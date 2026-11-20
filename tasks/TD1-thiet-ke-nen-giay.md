@@ -72,3 +72,16 @@ Làm lại 3 tấm (A/B/C, vẫn 1080×1920, tông kem G≈234, không chữ, kh
 5. Tự kiểm: xem 100% một vùng 400×400 — phải thấy sợi/gợn/loang, KHÔNG thấy "cát" đều. Báo cách tạo (code hay ảnh AI) trong ghi-chu.
 6. Ảnh xem-nhanh mới: mỗi tấm phóng 100% một vùng + toàn khung thu nhỏ.
 Ghi đè file cũ cùng tên; không đụng ngoài `public/nen-giay/` và `docs/thiet-ke/`.
+
+### Bổ sung vòng 3 (19:20) — tham chiếu từ nguồn ngoài, thay cho video tham chiếu
+Chủ kênh bảo không cần dùng video "mở nhỏ thôi" làm tham chiếu; dùng nguồn đáng tin về giấy thật. Điều phối đã tra, rút ra:
+- Bảo tàng/bảo tồn giấy (JAIC 1992, Harvard Art Museums, RIT): chất liệu giấy có BA tầng quy mô, không phải một lớp hạt:
+  1. "Surface grain" (~1 mm²): sợi nằm cạnh nhau, chỉ thấy rõ khi ánh sáng xiên.
+  2. "Formation" (~1 cm²): từng cụm hàng trăm sợi lệch nhau, thành mảng sáng tối LOANG, tương phản thấp, giống "bụi cây trên sườn đồi" khi soi qua ánh sáng. Đây là thứ mắt đọc là "giấy".
+  3. "Cockle" (~10 cm): cả vùng cao/thấp, gợn lăn tăn rộng, thấy rõ nhất khi ánh sáng xiên.
+- Giấy KHÔNG có hạt cát đều; lộ chất liệu nhờ ánh sáng xiên (raking light) làm hiện bóng đổ li ti của mạng sợi. Cách làm đáng tin: tạo HEIGHT FIELD (sợi + loang + gợn + nếp) rồi tính đổ bóng từ một hướng sáng, thay vì rắc nhiễu lên màu.
+- Chi tiết "đúng giấy": sợi vẽ rời (hàng nghìn), nếp gấp/nhàu nhẹ, đốm tạp thưa, lớp sắc độ chạy chu kỳ KHÁC với lớp sợi để không lặp.
+
+Điều chỉnh yêu cầu vòng 3:
+- Mỗi tấm = height field 3 tầng (sợi + formation + cockle), sau đó đổ sáng xiên ~25–35° từ góc trên trái, lưu ra màu kem. Tầng formation chiếm phần lớn cảm giác, std tần số thấp 2–3/255, KHÔNG thêm noise đều.
+- Xem-nhanh: mỗi tấm kèm 1 ảnh "chỉ height field đổ sáng" để kiểm cấu trúc.
