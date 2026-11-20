@@ -23,10 +23,10 @@ G. Giữ phong cách hiện có (font serif tiêu đề, bảng màu kem/cam), t
 H. (thêm sau khi xem cả trang) Chén có `cauDaChot` hiện huy hiệu "Câu gốc: <Tên bài> ↗" ngay dưới tiêu đề Ngăn 1 và trong khung "Tủ Chén & Lịch Đăng" cột phải; bấm mở câu trong Kho câu. Chén chưa gắn thì không hiện gì (TK2 mới thêm nút "Gắn câu").
 I. Nút mở hộp Airtable trên đầu trang giữ nguyên nhưng đổi nhãn rõ vai: "Airtable · Kho & Tủ Chén (0/20 đã đăng)".
 
-## ĐỀ XUẤT (mặc định TẮT — chủ kênh quyết, KHÔNG tự làm)
-- Gộp lối tạo chén: hiện có 4 nơi (Dán Gói Gemini, Nạp Gói Gemini ở đầu trang, Tạo Nháp Từ Câu Chữ Thô, Kho câu). Gợi ý 1 nút "Tạo chén ▾" với 3 nguồn: Kho câu / Dán Gói / Chữ thô.
-- Cột phải, khung Tủ Chén: ô Mood xuất hiện 2 lần (danh sách chọn + ô chữ "Nhẹ nhàng"); xem có thể gộp 1.
-- Nhãn "Dán Gói Gemini (Xem Ngay)" khó hiểu; đổi thành "Dán Gói Chén từ Gemini".
+J. (CHỦ KÊNH ĐÃ DUYỆT 16:36) Gộp lối tạo chén cột trái + đầu trang thành 1 nút "Tạo chén ▾" với 3 nguồn: Kho câu (mặc định, mở tab Kho câu) / Dán Gói Gemini / Chữ thô. Giữ nguyên hành vi từng nguồn, chỉ gộp lối vào; nút "Nạp Gói Gemini" đầu trang cũng đi qua menu này. Đổi nhãn "Dán Gói Gemini (Xem Ngay)" → "Dán Gói Chén từ Gemini".
+
+## ĐỀ XUẤT (mặc định TẮT)
+- Khung Tủ Chén cột phải: ô Mood xuất hiện 2 lần (danh sách chọn + ô chữ); xem có thể gộp 1.
 
 ## KHÔNG làm
 Gắn câu cho chén cũ, kéo caption từ Airtable vào chén (TK2) · PAT lên server · đổi cột Trạng thái.
