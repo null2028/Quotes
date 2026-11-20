@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   useCurrentFrame,
   interpolate,
@@ -21,12 +21,15 @@ import {
 } from '../engine/visualDnaResolver';
 import { resolveStageScript } from '../stage/stageScriptRegistry';
 
-const { fontFamily: notoSerifFontFamily } = loadNotoSerifFont('normal', {
+const {
+  fontFamily: notoSerifFontFamily,
+  waitUntilDone: waitNotoSerifNormal,
+} = loadNotoSerifFont('normal', {
   weights: ['400', '500', '600'],
   subsets: ['vietnamese', 'latin'],
 });
 
-loadNotoSerifFont('italic', {
+const { waitUntilDone: waitNotoSerifItalic } = loadNotoSerifFont('italic', {
   weights: ['400', '500', '600'],
   subsets: ['vietnamese', 'latin'],
 });
@@ -128,40 +131,299 @@ function renderFormattedLineContent(
   });
 }
 
+let cachedMeasureCtx: CanvasRenderingContext2D | null | undefined;
+let cachedDomMeasurer: HTMLSpanElement | null | undefined;
+
+function getTextMeasureContext(): CanvasRenderingContext2D | null {
+  if (cachedMeasureCtx !== undefined) return cachedMeasureCtx;
+  if (typeof document === 'undefined') {
+    cachedMeasureCtx = null;
+    return null;
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    cachedMeasureCtx = canvas.getContext('2d');
+  } catch {
+    cachedMeasureCtx = null;
+  }
+  return cachedMeasureCtx;
+}
+
+/**
+ * Offscreen DOM span measurer dùng đúng engine layout & font subsetting (Vietnamese unicode-range)
+ * của trình duyệt/Chromium, tránh sai số Canvas 2D khi @font-face chưa nạp vào canvas cache.
+ */
+function getDomTextMeasurer(): HTMLSpanElement | null {
+  if (cachedDomMeasurer && cachedDomMeasurer.isConnected) {
+    return cachedDomMeasurer;
+  }
+  if (typeof document === 'undefined' || !document.body) {
+    return null;
+  }
+  try {
+    const span = document.createElement('span');
+    span.setAttribute('aria-hidden', 'true');
+    span.style.position = 'fixed';
+    span.style.left = '-99999px';
+    span.style.top = '-99999px';
+    span.style.visibility = 'hidden';
+    span.style.pointerEvents = 'none';
+    span.style.whiteSpace = 'pre';
+    span.style.margin = '0';
+    span.style.padding = '0';
+    span.style.border = '0';
+    span.style.lineHeight = '1';
+    document.body.appendChild(span);
+    cachedDomMeasurer = span;
+    return span;
+  } catch {
+    return null;
+  }
+}
+
+function estimateFallbackTextWidthPx(
+  text: string,
+  fontSize: number,
+  fontWeight: number,
+  italic: boolean
+): number {
+  let emSum = 0;
+  for (const ch of text) {
+    if (ch === ' ') {
+      emSum += 0.28;
+    } else if ('.,;:!\'"`|iIljtf()[]{}'.includes(ch)) {
+      emSum += 0.34;
+    } else if ('r-–'.includes(ch)) {
+      emSum += 0.42;
+    } else if ('mwMWĐ…—'.includes(ch)) {
+      emSum += 0.86;
+    } else if (ch >= 'A' && ch <= 'Z') {
+      emSum += 0.72;
+    } else if (/[ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝĂĐĨŨƠƯẠ-Ỹ]/.test(ch) && ch === ch.toUpperCase()) {
+      emSum += 0.72;
+    } else {
+      emSum += 0.56;
+    }
+  }
+  const weightMul = fontWeight >= 600 ? 1.05 : 1.0;
+  const italicMul = italic ? 0.99 : 1.0;
+  return emSum * fontSize * weightMul * italicMul;
+}
+
+/**
+ * Đo bề rộng thật (px) của một đoạn chữ theo font đang dùng (ưu tiên DOM layout thật,
+ * kế tiếp Canvas 2D measureText, fallback sang ước lượng đã hiệu chuẩn cho Noto Serif tiếng Việt).
+ */
+function measureTextRunWidthPx(
+  text: string,
+  fontSize: number,
+  fontFamily: string,
+  fontWeight = 400,
+  italic = false
+): number {
+  if (!text) return 0;
+  const domEl = getDomTextMeasurer();
+  if (domEl) {
+    domEl.style.fontFamily = fontFamily;
+    domEl.style.fontSize = `${fontSize}px`;
+    domEl.style.fontWeight = String(fontWeight);
+    domEl.style.fontStyle = italic ? 'italic' : 'normal';
+    domEl.textContent = text;
+    const rectW = domEl.getBoundingClientRect().width;
+    if (Number.isFinite(rectW) && rectW > 0) {
+      return rectW;
+    }
+  }
+  const ctx = getTextMeasureContext();
+  if (ctx) {
+    ctx.font = `${italic ? 'italic ' : ''}${fontWeight} ${fontSize}px ${fontFamily}`;
+    const metrics = ctx.measureText(text);
+    const bboxWidth =
+      typeof metrics.actualBoundingBoxLeft === 'number' &&
+      typeof metrics.actualBoundingBoxRight === 'number'
+        ? Math.abs(metrics.actualBoundingBoxLeft) + metrics.actualBoundingBoxRight
+        : 0;
+    const measured = Math.max(metrics.width, bboxWidth);
+    if (Number.isFinite(measured) && measured > 0) {
+      return measured;
+    }
+  }
+  return estimateFallbackTextWidthPx(text, fontSize, fontWeight, italic);
+}
+
+interface MeasureStyledLineParams {
+  rawText: string;
+  fontSize: number;
+  fontFamily: string;
+  containsPivot?: boolean;
+  pivotStart?: number;
+  pivotEnd?: number;
+}
+
+function measureStyledLineWidthPx(params: MeasureStyledLineParams): number {
+  const {
+    rawText,
+    fontSize,
+    fontFamily,
+    containsPivot = false,
+    pivotStart = -1,
+    pivotEnd = -1,
+  } = params;
+  const chars = parseMarkdownChars(rawText);
+  if (chars.length === 0) return 0;
+
+  let totalWidth = 0;
+  let runText = '';
+  let runWeight = 400;
+  let runItalic = false;
+
+  const flush = () => {
+    if (!runText) return;
+    totalWidth += measureTextRunWidthPx(
+      runText,
+      fontSize,
+      fontFamily,
+      runWeight,
+      runItalic
+    );
+    runText = '';
+  };
+
+  for (let i = 0; i < chars.length; i++) {
+    const { ch, bold, italic } = chars[i];
+    const isPivot =
+      containsPivot && pivotStart !== -1 && i >= pivotStart && i < pivotEnd;
+    const w = bold || isPivot ? 600 : 400;
+    if (runText && (w !== runWeight || italic !== runItalic)) {
+      flush();
+    }
+    runWeight = w;
+    runItalic = italic;
+    runText += ch;
+  }
+  flush();
+  return totalWidth;
+}
+
+/**
+ * Đếm chính xác số dòng thị giác khi xuống dòng theo từ bằng độ rộng thật của font.
+ * Hỗ trợ thụt lề dòng nối (`hangingIndentPx`, VD 1em cho dòng thơ tràn ở 38px).
+ */
+function countWrappedVisualLines(params: {
+  rawText: string;
+  maxWidthPx: number;
+  fontSize: number;
+  fontFamily: string;
+  containsPivot?: boolean;
+  pivotStart?: number;
+  pivotEnd?: number;
+  hangingIndentPx?: number;
+}): number {
+  const {
+    rawText,
+    maxWidthPx,
+    fontSize,
+    fontFamily,
+    containsPivot = false,
+    pivotStart = -1,
+    pivotEnd = -1,
+    hangingIndentPx = 0,
+  } = params;
+  const clean = stripInlineMarkdown(rawText).trim();
+  if (clean.length === 0) return 0;
+
+  const fullWidth = measureStyledLineWidthPx({
+    rawText,
+    fontSize,
+    fontFamily,
+    containsPivot,
+    pivotStart,
+    pivotEnd,
+  });
+  if (fullWidth <= maxWidthPx) return 1;
+
+  // Khi có đậm/pivot, cộng nhẹ biên an toàn theo tỷ lệ đậm thật của cả dòng
+  const plainFullWidth = measureTextRunWidthPx(clean, fontSize, fontFamily, 400, false);
+  const styleFactor =
+    plainFullWidth > 0 ? Math.max(1, fullWidth / plainFullWidth) : 1;
+
+  const tokens = clean.split(/(\s+)/).filter((t) => t.length > 0);
+  let lineCount = 1;
+  let currentLineText = '';
+
+  const limitForLine = (lineNum: number) =>
+    Math.max(
+      fontSize * 3,
+      lineNum === 1 ? maxWidthPx : maxWidthPx - hangingIndentPx
+    );
+
+  for (const tok of tokens) {
+    const isSpace = /^\s+$/.test(tok);
+    if (!currentLineText && isSpace) continue;
+    const candidate = currentLineText + tok;
+    const candidateWidth =
+      measureTextRunWidthPx(candidate, fontSize, fontFamily, 400, false) *
+      styleFactor;
+    if (currentLineText && !isSpace && candidateWidth > limitForLine(lineCount)) {
+      lineCount += 1;
+      currentLineText = tok;
+    } else {
+      currentLineText = candidate;
+    }
+  }
+  return Math.max(1, lineCount);
+}
+
 function estimateBottomBlockHeightPx(params: {
-  segmentTexts: string[];
+  segments: Array<{
+    text: string;
+    containsPivot: boolean;
+    pivotCharStartIndex: number;
+    pivotCharEndIndex: number;
+  }>;
   quoteFontSize: number;
+  fontFamily: string;
   lineHeight: number;
   rowGapPx: number;
   maxTextWidthPx: number;
+  isPoem: boolean;
   hasAuthor: boolean;
   authorFontSize: number;
   sealMarginTop: number;
 }): number {
   const {
-    segmentTexts,
+    segments,
     quoteFontSize,
+    fontFamily,
     lineHeight,
     rowGapPx,
     maxTextWidthPx,
+    isPoem,
     hasAuthor,
     authorFontSize,
     sealMarginTop,
   } = params;
 
-  const avgCharWidth = quoteFontSize * 0.49;
-  const maxCharsPerLine = Math.max(16, Math.floor(maxTextWidthPx / avgCharWidth));
-
   let quoteBlockHeight = 0;
-  for (let i = 0; i < segmentTexts.length; i++) {
-    const clean = stripInlineMarkdown(segmentTexts[i]).trim();
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    const clean = stripInlineMarkdown(seg.text).trim();
     if (clean.length === 0) {
       quoteBlockHeight += Math.max(10, 22 - rowGapPx);
     } else {
-      const wrappedCount = Math.max(1, Math.ceil(clean.length / maxCharsPerLine));
+      const wrappedCount = countWrappedVisualLines({
+        rawText: seg.text,
+        maxWidthPx: maxTextWidthPx,
+        fontSize: quoteFontSize,
+        fontFamily,
+        containsPivot: seg.containsPivot,
+        pivotStart: seg.pivotCharStartIndex,
+        pivotEnd: seg.pivotCharEndIndex,
+        hangingIndentPx: isPoem ? quoteFontSize : 0,
+      });
       quoteBlockHeight += wrappedCount * quoteFontSize * lineHeight;
     }
-    if (i < segmentTexts.length - 1) {
+    if (i < segments.length - 1) {
       quoteBlockHeight += rowGapPx;
     }
   }
@@ -181,6 +443,21 @@ export const AdaptiveTypography: React.FC<{
   layoutGeo?: LayoutGeometry;
 }> = ({ props, sync, palette, visualDNA, layoutGeo }) => {
   const frame = useCurrentFrame();
+  const [, setFontMeasureTick] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      waitNotoSerifNormal().catch(() => undefined),
+      waitNotoSerifItalic().catch(() => undefined),
+    ]).then(() => {
+      if (active) setFontMeasureTick((t) => t + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const { typography } = LAYOUT_TOKENS;
   const activeGeo =
     layoutGeo ??
@@ -220,7 +497,12 @@ export const AdaptiveTypography: React.FC<{
     ? 0
     : 0.5 - 0.5 * Math.cos(Math.PI * rawLoopU);
 
-  const segmentTexts = sync.segmentTimings.map((s) => s.text);
+  const quotedNotoSerif =
+    notoSerifFontFamily.includes('"') || notoSerifFontFamily.includes("'")
+      ? notoSerifFontFamily
+      : `"${notoSerifFontFamily}"`;
+  const serifStack = `${quotedNotoSerif}, "Noto Serif", Georgia, serif`;
+  const isPoem = props.textFormat === 'POEM';
 
   const rawAuthor = (props.author ?? '').trim();
   const hasAuthor = rawAuthor.length > 0;
@@ -245,6 +527,37 @@ export const AdaptiveTypography: React.FC<{
   let lineHeight = 1.52;
   let rowGapPx = 16;
   let sealMarginTop = 34;
+
+  // TF4 #3: Với Thơ (POEM), KHÔNG gãy dòng giữa một dòng thơ — đo bề rộng thật bằng font đang dùng,
+  // nếu dòng dài nhất tràn khối thì co ĐỀU cả khối chữ xuống tối đa 0.88× (≈ sàn 38px).
+  const poemFitWidthPx = Math.max(100, activeGeo.typographyMaxWidth - 6);
+  const poemFloorFontSize = typography.minFontSize; // 38px (≈ 0.88× của 42px)
+  const measureMaxLineWidthAt = (fontSize: number): number => {
+    let maxW = 0;
+    for (const seg of sync.segmentTimings) {
+      if (stripInlineMarkdown(seg.text).trim().length === 0) continue;
+      const w = measureStyledLineWidthPx({
+        rawText: seg.text,
+        fontSize,
+        fontFamily: serifStack,
+        containsPivot: seg.containsPivot,
+        pivotStart: seg.pivotCharStartIndex,
+        pivotEnd: seg.pivotCharEndIndex,
+      });
+      if (w > maxW) maxW = w;
+    }
+    return maxW;
+  };
+
+  if (isPoem) {
+    while (
+      quoteFontSize > poemFloorFontSize &&
+      measureMaxLineWidthAt(quoteFontSize) > poemFitWidthPx
+    ) {
+      quoteFontSize -= 1;
+    }
+  }
+
   let authorFontSize = Math.max(23, Math.round(quoteFontSize * 0.66));
 
   const maxAllowedHeight =
@@ -254,11 +567,13 @@ export const AdaptiveTypography: React.FC<{
   while (
     (rowGapPx > 10 || sealMarginTop > 22 || lineHeight > 1.42) &&
     estimateBottomBlockHeightPx({
-      segmentTexts,
+      segments: sync.segmentTimings,
       quoteFontSize,
+      fontFamily: serifStack,
       lineHeight,
       rowGapPx,
       maxTextWidthPx: activeGeo.typographyMaxWidth,
+      isPoem,
       hasAuthor,
       authorFontSize,
       sealMarginTop,
@@ -277,11 +592,13 @@ export const AdaptiveTypography: React.FC<{
   while (
     quoteFontSize > typography.minFontSize &&
     estimateBottomBlockHeightPx({
-      segmentTexts,
+      segments: sync.segmentTimings,
       quoteFontSize,
+      fontFamily: serifStack,
       lineHeight,
       rowGapPx,
       maxTextWidthPx: activeGeo.typographyMaxWidth,
+      isPoem,
       hasAuthor,
       authorFontSize,
       sealMarginTop,
@@ -291,14 +608,35 @@ export const AdaptiveTypography: React.FC<{
     authorFontSize = Math.max(22, Math.round(quoteFontSize * 0.66));
   }
 
-  const maxCharsPerVisualLine = Math.max(
-    18,
-    Math.floor(activeGeo.typographyMaxWidth / (quoteFontSize * 0.49))
-  );
-  const lineWeights = sync.segmentTimings.map((seg) => {
-    const cleanLen = stripInlineMarkdown(seg.text).trim().length;
-    if (cleanLen === 0) return 0;
-    return Math.max(1, Math.ceil(cleanLen / maxCharsPerVisualLine));
+  // Xác định từng dòng thơ ở cỡ chữ cuối có còn tràn ở 38px không (chỉ khi vẫn tràn mới xuống dòng + thụt dòng nối 1em)
+  const poemLineOverflows = sync.segmentTimings.map((seg) => {
+    if (!isPoem) return false;
+    if (stripInlineMarkdown(seg.text).trim().length === 0) return false;
+    return (
+      measureStyledLineWidthPx({
+        rawText: seg.text,
+        fontSize: quoteFontSize,
+        fontFamily: serifStack,
+        containsPivot: seg.containsPivot,
+        pivotStart: seg.pivotCharStartIndex,
+        pivotEnd: seg.pivotCharEndIndex,
+      }) > poemFitWidthPx
+    );
+  });
+
+  const lineWeights = sync.segmentTimings.map((seg, idx) => {
+    if (stripInlineMarkdown(seg.text).trim().length === 0) return 0;
+    if (isPoem && !poemLineOverflows[idx]) return 1;
+    return countWrappedVisualLines({
+      rawText: seg.text,
+      maxWidthPx: activeGeo.typographyMaxWidth,
+      fontSize: quoteFontSize,
+      fontFamily: serifStack,
+      containsPivot: seg.containsPivot,
+      pivotStart: seg.pivotCharStartIndex,
+      pivotEnd: seg.pivotCharEndIndex,
+      hangingIndentPx: isPoem && poemLineOverflows[idx] ? quoteFontSize : 0,
+    });
   });
   const totalVisualLines = Math.max(
     1,
@@ -383,7 +721,6 @@ export const AdaptiveTypography: React.FC<{
   const sealTranslateY =
     interpolate(rawSealProgress, [0, 1], [8, 0]) - typoLoopBlend * 2;
 
-  const serifStack = `${notoSerifFontFamily}, 'Noto Serif', Georgia, serif`;
   const railToTextOffsetPx = typography.railOffsetPx;
 
   return (
@@ -433,6 +770,7 @@ export const AdaptiveTypography: React.FC<{
             position: 'relative',
             paddingLeft: railToTextOffsetPx,
             maxWidth: activeGeo.quoteBlockWidth,
+            boxSizing: 'border-box',
             display: 'flex',
             flexDirection: 'column',
             rowGap: rowGapPx,
@@ -497,6 +835,28 @@ export const AdaptiveTypography: React.FC<{
               : palette.inkPrimary;
 
             const hasSplitChunks = Boolean(seg.chunks && seg.chunks.length > 1);
+            const isOverflowingPoemLine = isPoem && poemLineOverflows[idx];
+            const lineWrapStyle: React.CSSProperties = isPoem
+              ? isOverflowingPoemLine
+                ? {
+                    whiteSpace: 'pre-wrap',
+                    overflowWrap: 'break-word',
+                    wordBreak: 'normal',
+                    paddingLeft: '1em',
+                    textIndent: '-1em',
+                    boxSizing: 'border-box',
+                  }
+                : {
+                    whiteSpace: 'pre-wrap',
+                    overflowWrap: 'break-word',
+                    wordBreak: 'normal',
+                  }
+              : {
+                  whiteSpace: 'pre-wrap',
+                  overflowWrap: 'break-word',
+                  wordBreak: 'normal',
+                  textWrap: 'pretty',
+                };
 
             if (hasSplitChunks && seg.chunks) {
               return (
@@ -515,10 +875,7 @@ export const AdaptiveTypography: React.FC<{
                     lineHeight,
                     color: palette.inkPrimary,
                     textAlign: 'left',
-                    whiteSpace: 'pre-wrap',
-                    overflowWrap: 'break-word',
-                    wordBreak: 'normal',
-                    textWrap: props.textFormat === 'POEM' ? 'wrap' : 'pretty',
+                    ...lineWrapStyle,
                     willChange: 'opacity, transform, filter',
                   }}
                 >
@@ -591,10 +948,7 @@ export const AdaptiveTypography: React.FC<{
                   lineHeight,
                   color: palette.inkPrimary,
                   textAlign: 'left',
-                  whiteSpace: 'pre-wrap',
-                  overflowWrap: 'break-word',
-                  wordBreak: 'normal',
-                  textWrap: props.textFormat === 'POEM' ? 'wrap' : 'pretty',
+                  ...lineWrapStyle,
                   willChange: 'opacity, transform, filter',
                 }}
               >

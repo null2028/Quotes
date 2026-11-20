@@ -82,21 +82,21 @@ export const LAYOUT_TOKENS = {
   height: 1920,
   fps: 60,
   strokeWidth: 3.1,
-  // Hệ Tọa Độ Chuẩn Thực Chiến Studio V8.5 (Khóa kép: Safe Đa Kênh X=[132,832], Y=[180,1540] VÀ Lưới Profile 3:4 Y=[240,1680]):
+  // Hệ Tọa Độ Chuẩn Thực Chiến Studio (Safe Đa Kênh X=[116,848], Y=[180,1540] VÀ Lưới Profile 3:4 Y=[240,1680]):
   // - Header (x = 132..948, y = 268..320): Đối xứng lề trái = lề phải = 132px (rộng 816px), thẳng trục hoàn toàn với Sân khấu.
-  // - Stage giữ tâm chuẩn khung 9:16 (x = 132..948, rộng 816px × cao 490px, y = 342..832).
-  // - Khối Quote + • TRÀ NGUỘI: gọn trong X=[132..832] (700px, né sạch cột icon TikTok X>=833), Y=[862..1538], chữ rộng 678px.
+  // - Stage giữ tâm chuẩn khung 9:16 (x = 132..948, rộng 816px × cao 490px, y = 342..832) — giữ nguyên.
+  // - Khối Quote + • TRÀ NGUỘI (TF4): nới nhẹ X=[116..848] (732px, trong vùng thấy 9:19.5 X=97..983 & né cột nút phải X>=850), Y=[862..1538], chữ rộng 710px.
   swissGrid: {
     iphoneCropX: 54,
     safeTop: 268,
     safeBottom: 382,
-    safeLeft: 132,
-    safeRight: 248,
-    contentWidth: 700,          // Khối chữ khóa chuẩn trong Safe Đa Kênh [132..832]
-    quoteBlockWidth: 700,       // 132 + 700 = 832 (<= 833, không chạm cột nút phải TikTok)
-    marginLeft: 132,            // Thẳng hàng stageLeft=132, cách mép xén iPhone 9:19.5 (97px) 35px
+    safeLeft: 116,
+    safeRight: 232,
+    contentWidth: 732,          // Khối chữ khóa chuẩn trong Safe Đa Kênh [116..848]
+    quoteBlockWidth: 732,       // 116 + 732 = 848 (< 850, không chạm cột nút phải TikTok)
+    marginLeft: 116,            // Cách mép xén iPhone 9:19.5 (97px) 19px
     marginRightTop: 132,        // Cân bằng lề phải Header = lề trái = 132px
-    marginRightBottom: 248,
+    marginRightBottom: 232,
     headerLeft: 132,            // Header đối xứng tâm X=[132..948] (132 + 816 + 132 = 1080)
     headerWidth: 816,
     headerTop: 268,             // (>= 240 của lưới 3:4 + 28px lề an toàn)
@@ -107,7 +107,7 @@ export const LAYOUT_TOKENS = {
     stageHeight: 490,
     typographyTop: 862,         // Neo 3 (Khối Quote + Tác giả + • TRÀ NGUỘI): 862..1538 (676px)
     typographyMaxBottom: 1538,  // Trần đáy khóa chặt trong Safe Zone Y <= 1540px
-    typographyMaxWidth: 678,    // 700px trừ 22px rãnh cọ đọc dọc -> 678px
+    typographyMaxWidth: 710,    // 732px trừ 22px rãnh cọ đọc dọc -> 710px
   },
   typography: {
     baseFontSize: 42,           // Cỡ chữ chuẩn mới rõ nét toàn kênh (42px ở 1.00x)

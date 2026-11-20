@@ -415,7 +415,7 @@ export function resolveLayoutGeometry(
         layout,
         brushOrientation: resolvedBrush,
         stageTop: 358,
-        stageLeft: sg.marginLeft,
+        stageLeft: sg.stageLeft,
         stageWidth: 388,
         stageHeight: 332,
         stageFrameMode: 'NONE',
