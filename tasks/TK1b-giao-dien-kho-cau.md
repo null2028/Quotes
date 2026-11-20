@@ -1,0 +1,30 @@
+# TK1b — Dọn UX/UI hộp "Kho Nội Dung & Tủ Chén" (Airtable) trước khi chủ kênh dùng thử TK1
+
+Agent: Antigravity (A). Chỉ sửa giao diện + nối đúng 1 đường "Dựng chén". KHÔNG đụng Gói Chén/parser/validator, KHÔNG thêm cơ chế đồng bộ mới.
+
+## Vấn đề thấy trên màn hình thật (3 ảnh của chủ kênh, 16:31–16:32)
+1. HAI đường cho cùng việc: tab "Câu đã chốt" trong hộp này có nút "Đẩy vào Chén" (đường cũ), còn tab "Kho câu" ở cột trái có "Dựng chén" (TK1). Đường cũ không ghi liên kết, không lưu `cauDaChot` → chén tạo từ đó mất nối với câu gốc. (vi phạm AGENTS luật 1)
+2. Tab "Table 1 (3)" hiện chuỗi lỗi thô `{"state":"error","errorType":"emptyDependency",...}` + nút "Đẩy vào Chén" bấm được.
+3. 6 tab ngang ngang hàng nhau, không phân vai: Câu đã chốt (nguồn chính) lẫn với Poetry 161, Wordplay 102, Production 69, Table 1 (rác). Tab Tủ Chén đổi sang chữ cam khi không chọn, tab chọn lại viền xanh/viền đen khác nhau → khó biết đang ở đâu.
+4. Thẻ "Câu đã chốt" hiện Thể, Vần cuối, Ngày chốt, Ý, Dài nhưng THIẾU thứ chủ kênh cần để quyết: Cụm lật, Vật đỏ gợi ý, Loạt, Mảng, Thứ tự đăng, và trạng thái chén (đã có chén chưa).
+5. Nút "Đồng bộ Tủ Chén (20)" trong khi tab ghi 21; thông báo xanh "Đã đồng bộ 20 Chén…" nằm mãi khi đổi tab.
+6. Thẻ Tủ Chén: dòng "Bình luận mồi" và caption bị dồn thành chip dài, khó đọc; không có nút copy.
+7. Nghi dữ liệu cũ: thẻ "Quỳ tím" hiện "…trung hoà cả tim anh" còn Airtable ghi "…trung hoà cả anh" → cache lệch bản thật. Kiểm: khi mở tab Câu đã chốt phải đọc tươi (hoặc hiện giờ đồng bộ + nút làm mới rõ ràng).
+
+## Làm
+A. Phân vai tab: hàng 1 (nổi bật) = "Kho câu" (Câu đã chốt) và "Tủ Chén & Lịch Đăng". Hàng 2 thu gọn "Nguồn khác ▾": Poetry, Wordplay, Production Library. BỎ "Table 1" khỏi danh sách (hoặc ẩn khi toàn bản ghi lỗi).
+B. MỘT đường duy nhất: nút trên thẻ câu ở hộp này gọi CHÍNH hàm "Dựng chén" của TK1 (cùng `buildCupPayloadFromCauDaChot` + `linkCauDaChotToTuChen`). Xoá/vô hiệu "Đẩy vào Chén" cho bảng Câu đã chốt. (Poetry/Wordplay giữ đường cũ nếu đang dùng, ghi chú "chưa nối câu gốc".)
+C. Thẻ câu: tiêu đề = Tên bài + huy hiệu Loạt; thân = trọn bài giữ xuống dòng; hàng phụ nhỏ: Cụm lật · Vật đỏ gợi ý · Mảng · Thứ tự đăng; huy hiệu trạng thái bên phải: "Chưa có chén" (nút "Dựng chén") / "Chén 22 · 🎬 Đã xuất MP4" (không nút, bấm để nhảy tới chén). Ẩn Vần/Dài/Ý vào dòng "Chi tiết ▾".
+D. Thanh lọc cho Kho câu: Tất cả · Chưa có chén · Đã có chén; sắp theo Loạt → Thứ tự đăng.
+E. Thẻ Tủ Chén: tách 3 khối rõ (Caption · Hashtag · Bình luận mồi), mỗi khối 1 nút Copy; chip nhỏ chỉ cho Trạng thái/Mã Chén/Khung giờ.
+F. Một chỗ báo trạng thái: thông báo đồng bộ tự tắt sau ~5 giây hoặc khi đổi tab; số trên nút khớp số bản ghi tab; bảng lỗi hiện thông điệp tiếng Việt ngắn ("Bảng này chưa có dữ liệu hợp lệ") thay JSON.
+G. Giữ phong cách hiện có (font serif tiêu đề, bảng màu kem/cam), tối đa dùng lại component cũ; không dựng thư viện UI mới.
+
+## KHÔNG làm
+Gắn câu cho chén cũ, kéo caption từ Airtable vào chén (TK2) · PAT lên server · đổi cột Trạng thái.
+
+## Nghiệm thu
+- Chụp lại 3 màn: Kho câu, Tủ Chén, Nguồn khác (ảnh vào qa-artifacts-ci/TK1b-*.png).
+- Chỉ còn 1 đường tạo chén từ câu đã chốt; grep không còn "Đẩy vào Chén" gắn với bảng Câu đã chốt.
+- Dựng chén 1 câu thử (không cần PAT thì dùng dữ liệu cache, ghi rõ) rồi thẻ chuyển sang trạng thái "Chén N".
+- typecheck + ui:build + qa:ci xanh; BAN-DO-HE-THONG sửa dòng #28; REPORT có "Thay đổi hành vi".
