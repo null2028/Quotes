@@ -161,6 +161,61 @@ function hydrateFreshStageScriptForRender(props: VideoInputProps): VideoInputPro
   }
 }
 
+export type ExportProfileName = 'base' | 'hq' | 'hq-grain';
+
+export interface ExportProfileConfig {
+  profile: ExportProfileName;
+  crf: number;
+  maxRateStr: `${number}M`;
+  bufSizeStr: `${number}M`;
+  x264Preset: 'medium' | 'slow';
+  noiseExpr: string;
+}
+
+/**
+ * TQ1: Giải mã biến môi trường duy nhất `TN_EXPORT_PROFILE`.
+ * Không đặt biến (hoặc giá trị khác) = hành vi mặc định hiện hành (`base`), giữ nguyên từng tham số.
+ */
+export function resolveExportProfileConfig(
+  isDarkTheme: boolean,
+  rawEnv: string | undefined = process.env.TN_EXPORT_PROFILE
+): ExportProfileConfig {
+  const normalized = (rawEnv ?? '').trim().toLowerCase();
+  if (normalized === 'hq') {
+    return {
+      profile: 'hq',
+      crf: 15,
+      maxRateStr: '12M',
+      bufSizeStr: '24M',
+      x264Preset: 'slow',
+      noiseExpr: isDarkTheme
+        ? 'noise=c0s=3:c0f=t+u'
+        : 'noise=c0s=1.5:c0f=t+u',
+    };
+  }
+  if (normalized === 'hq-grain') {
+    return {
+      profile: 'hq-grain',
+      crf: 15,
+      maxRateStr: '12M',
+      bufSizeStr: '24M',
+      x264Preset: 'slow',
+      noiseExpr: 'noise=c0s=3:c0f=t+u',
+    };
+  }
+  // Mặc định (`base` hoặc chưa đặt biến): giữ NGUYÊN y hệt cấu hình hiện hành
+  return {
+    profile: 'base',
+    crf: isDarkTheme ? 20 : 19,
+    maxRateStr: '5M',
+    bufSizeStr: '10M',
+    x264Preset: 'medium',
+    noiseExpr: isDarkTheme
+      ? 'noise=c0s=3:c0f=t+u'
+      : 'noise=c0s=1.5:c0f=t+u',
+  };
+}
+
 export function invalidateRemotionBundleCache(): void {
   cachedBundleLocation = null;
 }
@@ -265,11 +320,17 @@ async function processRenderQueue(): Promise<void> {
 
         const h264Level = composition.fps > 30 ? '4.2' : '4.1';
         const isDarkTheme = isDarkThemePalette(normalizedProps.themeId);
-        // -aq-mode 3 thiên vị bit cho vùng tối, nên nền tối dùng CRF 20 để dung lượng ổn định 2.5-4.2 MB
-        const targetCrf = isDarkTheme ? 20 : 19;
-        const maxRateStr = '5M';
-        const bufSizeStr = '10M';
+        // TQ1: Đọc biến môi trường TN_EXPORT_PROFILE (không đặt = hành vi mặc định y nguyên)
+        const exportCfg = resolveExportProfileConfig(isDarkTheme);
+        const targetCrf = exportCfg.crf;
+        const maxRateStr = exportCfg.maxRateStr;
+        const bufSizeStr = exportCfg.bufSizeStr;
         const supportsNoiseFilter = checkFfmpegSupportsNoiseFilter();
+        if (exportCfg.profile === 'hq-grain' && !supportsNoiseFilter) {
+          console.warn(
+            `⚠️ [TQ1] TN_EXPORT_PROFILE=hq-grain yêu cầu "${exportCfg.noiseExpr}" nhưng ffmpeg hiện tại KHÔNG có filter noise (noiseFilterApplied=false).`
+          );
+        }
 
         if (fs.existsSync(rawRenderTmpPath)) {
           fs.unlinkSync(rawRenderTmpPath);
@@ -284,7 +345,7 @@ async function processRenderQueue(): Promise<void> {
           crf: targetCrf,
           encodingMaxRate: maxRateStr,
           encodingBufferSize: bufSizeStr,
-          x264Preset: 'medium',
+          x264Preset: exportCfg.x264Preset,
           gopSize: composition.fps,
           colorSpace: 'bt709',
           audioCodec: 'aac',
@@ -309,10 +370,7 @@ async function processRenderQueue(): Promise<void> {
               next.splice(encoderIdx + 1, 0, ...extraFlags);
             }
             if (supportsNoiseFilter) {
-              appendVideoFilterSafe(
-                next,
-                isDarkTheme ? 'noise=c0s=3:c0f=t+u' : 'noise=c0s=1.5:c0f=t+u'
-              );
+              appendVideoFilterSafe(next, exportCfg.noiseExpr);
             }
             return next;
           },
@@ -426,11 +484,13 @@ async function processRenderQueue(): Promise<void> {
             (syncInfo.durationInFrames / syncInfo.fps).toFixed(2)
           ),
           encodingSpec: {
+            exportProfile: exportCfg.profile,
             resolution: `${composition.width}x${composition.height}`,
             fps: composition.fps,
             codec: `h264-high-L${h264Level}`,
+            x264Preset: exportCfg.x264Preset,
             colorSpace: 'bt709',
-            videoBitrate: `CRF ${targetCrf} (max ${maxRateStr})`,
+            videoBitrate: `CRF ${targetCrf} (max ${maxRateStr}, buf ${bufSizeStr})`,
             audio: `aac-${audioResult.audioMode === 'TIKTOK_SILENT' ? '96k' : '128k'}-48khz`,
             loudnessTarget:
               audioResult.audioMode === 'FOLEY_MASTER'
@@ -441,7 +501,14 @@ async function processRenderQueue(): Promise<void> {
             audioMode: audioResult.audioMode,
             foleyPivotStyle: resolvedFoleyPivotStyle,
             foleyMasterWav: audioFileName,
+            noiseFilterRequested: exportCfg.noiseExpr,
             noiseFilterApplied: supportsNoiseFilter,
+            ...(exportCfg.profile === 'hq-grain' && !supportsNoiseFilter
+              ? {
+                  noiseFilterWarning:
+                    'ffmpeg hiện tại không hỗ trợ filter noise — không áp được noise=c0s=3:c0f=t+u',
+                }
+              : {}),
             metadataSanitized: remuxRes.status === 0,
             faststart: true,
             seamlessLoop: true,
@@ -502,4 +569,205 @@ async function processRenderQueue(): Promise<void> {
   } finally {
     isWorkerRunning = false;
   }
+}
+
+/**
+ * TQ1: Xuất thử 1 Chén ra file MP4 riêng theo đúng biến môi trường `TN_EXPORT_PROFILE`
+ * (cùng pipeline renderMedia + ffmpegOverride + remux của processRenderQueue),
+ * KHÔNG ghi đè video xuất chính, KHÔNG đổi trạng thái Chén trong data/cups/, KHÔNG chạm Airtable.
+ */
+export async function renderCupWithProfileToFile(params: {
+  cupId: string;
+  outVideoPath: string;
+  outMetaPath?: string;
+}): Promise<{
+  videoPath: string;
+  encodingSpec: Record<string, unknown>;
+  durationSeconds: number;
+  durationInFrames: number;
+}> {
+  const cups = loadCups();
+  const target = cups.find((c) => c.id === params.cupId);
+  if (!target) {
+    throw new Error(`Không tìm thấy Chén "${params.cupId}"`);
+  }
+
+  if (!cachedBundleLocation) {
+    cachedBundleLocation = await bundle({
+      entryPoint: path.resolve(PROJECT_ROOT, 'src/index.ts'),
+    });
+  }
+
+  const hydratedProps = hydrateFreshStageScriptForRender(
+    VideoInputSchema.parse(target.props)
+  );
+  const normalizedProps = validateAndNormalizeVideoProps(hydratedProps);
+  const syncInfo = computeTimelineSync(normalizedProps);
+  const audioResult = synthesizeCupAudioByMode(normalizedProps, syncInfo);
+  const audioFileName = getAudioMasterFileName(
+    normalizedProps.id,
+    audioResult.audioMode
+  );
+  const wavBuf = Buffer.from(audioResult.wavBytes);
+
+  fs.mkdirSync(PUBLIC_AUDIO_DIR, { recursive: true });
+  fs.writeFileSync(path.resolve(PUBLIC_AUDIO_DIR, audioFileName), wavBuf);
+  const bundleAudioDir = path.resolve(cachedBundleLocation, 'public/audio');
+  fs.mkdirSync(bundleAudioDir, { recursive: true });
+  fs.writeFileSync(path.resolve(bundleAudioDir, audioFileName), wavBuf);
+
+  const composition = await selectComposition({
+    serveUrl: cachedBundleLocation,
+    id: 'MinimalQuoteVideo',
+    inputProps: normalizedProps,
+  });
+
+  const outDir = path.dirname(params.outVideoPath);
+  fs.mkdirSync(outDir, { recursive: true });
+  const rawRenderTmpPath = path.resolve(
+    outDir,
+    `.raw-${path.basename(params.outVideoPath)}`
+  );
+  if (fs.existsSync(rawRenderTmpPath)) {
+    fs.unlinkSync(rawRenderTmpPath);
+  }
+
+  const h264Level = composition.fps > 30 ? '4.2' : '4.1';
+  const isDarkTheme = isDarkThemePalette(normalizedProps.themeId);
+  const exportCfg = resolveExportProfileConfig(isDarkTheme);
+  const supportsNoiseFilter = checkFfmpegSupportsNoiseFilter();
+  if (exportCfg.profile === 'hq-grain' && !supportsNoiseFilter) {
+    console.warn(
+      `⚠️ [TQ1] TN_EXPORT_PROFILE=hq-grain yêu cầu "${exportCfg.noiseExpr}" nhưng ffmpeg hiện tại KHÔNG có filter noise (noiseFilterApplied=false).`
+    );
+  }
+
+  await renderMedia({
+    composition,
+    serveUrl: cachedBundleLocation,
+    codec: 'h264',
+    imageFormat: 'png',
+    pixelFormat: 'yuv420p',
+    crf: exportCfg.crf,
+    encodingMaxRate: exportCfg.maxRateStr,
+    encodingBufferSize: exportCfg.bufSizeStr,
+    x264Preset: exportCfg.x264Preset,
+    gopSize: composition.fps,
+    colorSpace: 'bt709',
+    audioCodec: 'aac',
+    audioBitrate: audioResult.audioMode === 'TIKTOK_SILENT' ? '96k' : '128k',
+    sampleRate: 48000,
+    enforceAudioTrack: true,
+    ffmpegOverride: ({ args }) => {
+      const encoderIdx = args.indexOf('libx264');
+      if (encoderIdx === -1) return args;
+      const next = [...args];
+      const extraFlags: string[] = [];
+      if (!next.includes('-profile:v')) {
+        extraFlags.push('-profile:v', 'high');
+      }
+      if (!next.includes('-level:v') && !next.includes('-level')) {
+        extraFlags.push('-level:v', h264Level);
+      }
+      if (!next.includes('-aq-mode')) {
+        extraFlags.push('-aq-mode', '3', '-aq-strength', '1.08');
+      }
+      if (extraFlags.length > 0) {
+        next.splice(encoderIdx + 1, 0, ...extraFlags);
+      }
+      if (supportsNoiseFilter) {
+        appendVideoFilterSafe(next, exportCfg.noiseExpr);
+      }
+      return next;
+    },
+    outputLocation: rawRenderTmpPath,
+    inputProps: normalizedProps,
+  });
+
+  const { ffmpegBin, env: ffEnv } = resolveRemotionFfmpegBinaries();
+  const creationIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const remuxRes = spawnSync(
+    ffmpegBin,
+    [
+      '-y',
+      '-v',
+      'error',
+      '-i',
+      rawRenderTmpPath,
+      '-map',
+      '0',
+      '-c',
+      'copy',
+      '-map_metadata',
+      '-1',
+      '-fflags',
+      '+bitexact',
+      '-flags:v',
+      '+bitexact',
+      '-flags:a',
+      '+bitexact',
+      '-movflags',
+      '+faststart',
+      '-metadata',
+      `creation_time=${creationIso}`,
+      params.outVideoPath,
+    ],
+    { env: ffEnv, encoding: 'utf-8' }
+  );
+  if (remuxRes.status === 0 && fs.existsSync(params.outVideoPath)) {
+    if (fs.existsSync(rawRenderTmpPath)) fs.unlinkSync(rawRenderTmpPath);
+  } else {
+    fs.renameSync(rawRenderTmpPath, params.outVideoPath);
+  }
+
+  const encodingSpec: Record<string, unknown> = {
+    exportProfile: exportCfg.profile,
+    resolution: `${composition.width}x${composition.height}`,
+    fps: composition.fps,
+    codec: `h264-high-L${h264Level}`,
+    x264Preset: exportCfg.x264Preset,
+    colorSpace: 'bt709',
+    videoBitrate: `CRF ${exportCfg.crf} (max ${exportCfg.maxRateStr}, buf ${exportCfg.bufSizeStr})`,
+    audio: `aac-${audioResult.audioMode === 'TIKTOK_SILENT' ? '96k' : '128k'}-48khz`,
+    audioMode: audioResult.audioMode,
+    noiseFilterRequested: exportCfg.noiseExpr,
+    noiseFilterApplied: supportsNoiseFilter,
+    ...(exportCfg.profile === 'hq-grain' && !supportsNoiseFilter
+      ? {
+          noiseFilterWarning:
+            'ffmpeg hiện tại không hỗ trợ filter noise — không áp được noise=c0s=3:c0f=t+u',
+        }
+      : {}),
+    metadataSanitized: remuxRes.status === 0,
+    faststart: true,
+    seamlessLoop: true,
+  };
+
+  if (params.outMetaPath) {
+    fs.mkdirSync(path.dirname(params.outMetaPath), { recursive: true });
+    fs.writeFileSync(
+      params.outMetaPath,
+      JSON.stringify(
+        {
+          id: normalizedProps.id,
+          title: normalizedProps.title,
+          themeId: normalizedProps.themeId,
+          durationInFrames: syncInfo.durationInFrames,
+          durationSeconds: Number((syncInfo.durationInFrames / syncInfo.fps).toFixed(2)),
+          encodingSpec,
+          videoFile: path.basename(params.outVideoPath),
+        },
+        null,
+        2
+      ) + '\n',
+      'utf-8'
+    );
+  }
+
+  return {
+    videoPath: params.outVideoPath,
+    encodingSpec,
+    durationSeconds: Number((syncInfo.durationInFrames / syncInfo.fps).toFixed(2)),
+    durationInFrames: syncInfo.durationInFrames,
+  };
 }
