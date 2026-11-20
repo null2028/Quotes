@@ -510,6 +510,9 @@ export function suggestDistinctVisualDNA(
         : allowedLayouts
   );
 
+  const isSemanticOrFree =
+    Boolean(script?.tags?.includes('semantic_v1')) ||
+    isFreeModeStageScript(script);
   const goboPool: LightingGobo[] = isDarkThemePalette(currentProps.themeId)
     ? ['WARM_LANTERN', 'PORCH_MIST', 'WINDOW_SLATS']
     : ['FOLIAGE_DAPPLE', 'WINDOW_SLATS', 'PORCH_MIST', 'WARM_LANTERN'];
@@ -517,13 +520,16 @@ export function suggestDistinctVisualDNA(
     (g) => g !== cur.lightingGobo && !avoidGobos.includes(g)
   );
   const fallbackGobos = goboPool.filter((g) => g !== cur.lightingGobo);
-  const lightingGobo = pick(
-    distinctGobos.length > 0
-      ? distinctGobos
-      : fallbackGobos.length > 0
-        ? fallbackGobos
-        : goboPool
-  );
+  // TF5: Mọi Chén MỚI (Gói Chén & tu_do) mặc định lightingGobo = NONE, không tự bốc gobo
+  const lightingGobo: LightingGobo = isSemanticOrFree
+    ? 'NONE'
+    : pick(
+        distinctGobos.length > 0
+          ? distinctGobos
+          : fallbackGobos.length > 0
+            ? fallbackGobos
+            : goboPool
+      );
 
   const pivotPool: PivotMechanic[] = [
     'PARALLAX_DRIFT',
