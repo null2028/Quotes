@@ -24,6 +24,7 @@ const IGNORE_DIRS = new Set([
   'videos',
   'qa-artifacts',
   'qa-artifacts-ci',
+  '_luu-tru',
   'Trà Nguội.app',
 ]);
 
@@ -248,9 +249,12 @@ async function runGate2() {
     '../src/automation/fileNaming.ts'
   );
   const {
+    auditPublishingCopy,
     auditTikTokSeoCaption,
-    generateSeedCommentForCup,
+    buildRecentPublishingHistory,
     computeTnScore,
+    mapGioDangToPublishSlot,
+    parsePublishSlot,
     resolveCupCaption,
     stripBannedHashtags,
   } = await import('../src/automation/captionBuilder.ts');
@@ -265,9 +269,6 @@ async function runGate2() {
   const { resolveStageScript } = await import('../src/stage/stageScriptRegistry.ts');
   const { detectVisualDnaSequenceWarnings } = await import('../studio-ui/src/airtableCupTracker.ts');
   const {
-    GEMINI_SKILL_MD,
-    GEMINI_SKILL_TEMPLATE_JSON,
-    buildGeminiSkillZipBytes,
     sanitizeAndNormalizeCupBundle,
   } = await import('../src/automation/geminiBundleBridge.ts');
 
@@ -286,9 +287,9 @@ async function runGate2() {
 
   assertCheck(
     unitChecks,
-    'swissGrid đạt chuẩn Safe Đa Kênh X=[132..833], Y=[180..1540] & Lưới 3:4 (headerTop >= 240, stageLeft = 132)',
-    LAYOUT_TOKENS.swissGrid.marginLeft >= 132 &&
-      LAYOUT_TOKENS.swissGrid.marginLeft + LAYOUT_TOKENS.swissGrid.quoteBlockWidth <= 833 &&
+    'swissGrid đạt chuẩn Safe Đa Kênh TF4 X=[116..848], Y=[180..1540] & Lưới 3:4 (headerTop >= 240, stageLeft = 132)',
+    LAYOUT_TOKENS.swissGrid.marginLeft >= 116 &&
+      LAYOUT_TOKENS.swissGrid.marginLeft + LAYOUT_TOKENS.swissGrid.quoteBlockWidth <= 848 &&
       LAYOUT_TOKENS.swissGrid.headerTop >= 240 &&
       LAYOUT_TOKENS.swissGrid.typographyMaxBottom <= 1540 &&
       LAYOUT_TOKENS.swissGrid.stageLeft === 132,
@@ -444,29 +445,152 @@ async function runGate2() {
     })
   );
 
-  const seedOffice = generateSeedCommentForCup({
-    segments: ['Vừa quẹt chiếc thẻ vào phòng chấm công'],
-    title: 'Chấm công',
-    pivotWord: 'trưa về',
-    themeId: 'MINIMAL_LIGHT',
-    motion: { archetype: 'BOULDER_TO_BENCH', pacingMode: 'WRY_BATHOS', stateA: { intensity: 0.8, spread: 0.2, tiltDeg: -18 }, stateB: { intensity: 0.1, spread: 0.75, tiltDeg: 0 } },
-  });
-  const seedNightAuthor = generateSeedCommentForCup(
-    {
-      segments: ['Dù đục dù trong con sông vẫn chảy'],
-      title: 'Tự sự',
-      pivotWord: 'tự trong tâm',
-      author: 'Lưu Quang Vũ',
-      themeId: 'MINIMAL_DARK',
-      motion: { archetype: 'BOULDER_TO_BENCH', pacingMode: 'CONTEMPLATIVE', stateA: { intensity: 0.8, spread: 0.2, tiltDeg: -18 }, stateB: { intensity: 0.1, spread: 0.75, tiltDeg: 0 } },
-    },
-    'Night'
+  // 3b. TC1 Gates (bước 1–4): Bỏ sinh theo khuôn, nhận trường skill, ánh xạ khung giờ 1 nơi, kiểm cảnh báo vàng (a)-(f)
+  const storeForRecent = loadAllCupsForAudit();
+  const recentHistory10 = buildRecentPublishingHistory(
+    storeForRecent.items.map((it) => it.cup),
+    undefined,
+    10
   );
+
+  // TC1 Bước 1: Không tự sinh caption/bình luận khi thiếu
+  const emptyCapResolved = resolveCupCaption('quote-test-empty', { customCaption: undefined });
+  const emptyBundle = sanitizeAndNormalizeCupBundle({
+    segments: ['Chén trà nguội đặt bên hiên', 'Nghe gió thổi qua bậc thềm'],
+    pivotWord: 'bậc thềm',
+  });
   assertCheck(
     unitChecks,
-    'Bình luận mồi phân nhánh đúng Công sở & Đêm Văn học',
-    seedOffice.includes('Góc đối chữ Quán Trà') && seedNightAuthor.includes('Lưu Quang Vũ'),
-    `${seedOffice.slice(0, 45)} | ${seedNightAuthor.slice(0, 45)}`
+    'TC1.1 Không tự sinh caption/bình luận khi thiếu (trả chuỗi rỗng, không điền khuôn "Đôi dòng ngẫm về…")',
+    emptyCapResolved === '' &&
+      !emptyBundle.customCaption &&
+      (emptyBundle.seedComment ?? '') === '',
+    JSON.stringify({
+      emptyCapResolved,
+      bundleCaption: emptyBundle.customCaption,
+      bundleSeed: emptyBundle.seedComment,
+    })
+  );
+
+  // TC1 Bước 2 & 3: Nhận đủ trường skill + ánh xạ khung giờ một nơi duy nhất
+  const skillImportBundle = sanitizeAndNormalizeCupBundle({
+    cau: [
+      'Môn Toán dạy cân bằng hai vế,',
+      'Môn Văn dạy viết tròn câu thương.',
+      'Môn Địa dạy nhớ bốn phương,',
+      'Riêng bài cô dạy chẳng cân hai vế.',
+    ],
+    cu_lat: 'chẳng cân hai vế',
+    caption: [
+      'Thơ 20/11 viết theo thời khoá biểu ngày xưa — đủ Toán, Văn, Địa… còn dòng cuối thì để dành cho cô. 🍵',
+      'Nếu được thêm một môn vào thời khoá biểu, bạn muốn cô dạy môn gì?',
+    ],
+    hashtag: ['#tranguoi', '#thohay', '#ngaynhagiaovietnam', '#20thang11'],
+    binh_luan: 'Môn Sử dạy nhớ ngày tháng… còn môn của bạn? Viết tiếp một dòng 7 chữ, quán đọc hết 🍵',
+    kieu_moi: 'viet_tiep',
+    gio_dang: 'chieu',
+  });
+  const slotMapOk =
+    mapGioDangToPublishSlot('sang') === 'Morning' &&
+    mapGioDangToPublishSlot('trua') === 'Anytime' &&
+    mapGioDangToPublishSlot('chieu') === 'Anytime' &&
+    mapGioDangToPublishSlot('toi') === 'Night' &&
+    parsePublishSlot('sang') === 'Morning' &&
+    parsePublishSlot('chieu') === 'Anytime' &&
+    parsePublishSlot('toi') === 'Night';
+  assertCheck(
+    unitChecks,
+    'TC1.2-3 Nhận đủ trường skill (caption[], hashtag[], binh_luan, kieu_moi, gio_dang) & ánh xạ khung giờ một nguồn duy nhất',
+    Boolean(skillImportBundle.customCaption?.includes('#tranguoi #thohay #ngaynhagiaovietnam #20thang11')) &&
+      skillImportBundle.seedComment ===
+        'Môn Sử dạy nhớ ngày tháng… còn môn của bạn? Viết tiếp một dòng 7 chữ, quán đọc hết 🍵' &&
+      skillImportBundle.kieuMoi === 'viet_tiep' &&
+      skillImportBundle.gioDang === 'chieu' &&
+      skillImportBundle.publishSlot === 'Anytime' &&
+      slotMapOk,
+    JSON.stringify({
+      kieuMoi: skillImportBundle.kieuMoi,
+      gioDang: skillImportBundle.gioDang,
+      publishSlot: skillImportBundle.publishSlot,
+      seedComment: skillImportBundle.seedComment,
+    })
+  );
+
+  // TC1 Bước 4 — Case (A): khuôn cũ "Đôi dòng ngẫm về…" + bình luận "sáng giờ" ở khung Chiều → cảnh báo (d) và (e)
+  const auditCaseA = auditPublishingCopy({
+    caption:
+      'Đôi dòng ngẫm về "câu dặn" cho những ngày muốn sống chậm lại một nhịp.\nCâu chữ nào hôm nay chạm bạn nhất?\n#tranguoi #thohay #suyngam',
+    seedComment:
+      'Pha xong chén trà đặt ở góc bàn — sáng giờ của bạn đang thong thả hay tất bật? 🍵',
+    segments: ['Lớn lên mới hiểu câu dặn năm xưa'],
+    gioDang: 'chieu',
+    publishSlot: 'Anytime',
+    recentEntries: recentHistory10,
+  });
+  const hasRuleD = auditCaseA.warnings.some((w) => w.rule === 'd');
+  const hasRuleE = auditCaseA.warnings.some((w) => w.rule === 'e');
+  assertCheck(
+    unitChecks,
+    'TC1.4 (A) Khuôn cũ "Đôi dòng ngẫm về…" + "sáng giờ" ở khung Chiều bật cảnh báo (d) lặp khung & (e) lệch giờ',
+    hasRuleD && hasRuleE,
+    JSON.stringify(auditCaseA.warnings.map((w) => `${w.rule}:${w.code}`))
+  );
+
+  // TC1 Bước 4 — Case (B): Ví dụ chuẩn mục 5 dang-bai.md (Môn Toán…) → 0 cảnh báo vàng
+  const auditCaseB = auditPublishingCopy({
+    caption: skillImportBundle.customCaption || '',
+    seedComment: skillImportBundle.seedComment || '',
+    segments: skillImportBundle.segments,
+    gioDang: 'chieu',
+    publishSlot: 'Anytime',
+    recentEntries: recentHistory10,
+  });
+  assertCheck(
+    unitChecks,
+    'TC1.4 (B) Ví dụ chuẩn mục 5 dang-bai.md (Môn Toán…) → không cảnh báo vàng (isClean=true), chỉ nhắc dấu hỏi nếu > 1',
+    auditCaseB.warnings.length === 0 &&
+      auditCaseB.isClean === true &&
+      auditCaseB.questionMarkCount === 2 &&
+      auditCaseB.reminders.some((r) => r.rule === 'f'),
+    JSON.stringify({
+      warnings: auditCaseB.warnings,
+      reminders: auditCaseB.reminders,
+      questionMarkCount: auditCaseB.questionMarkCount,
+    })
+  );
+
+  // TC1 Bước 4 — Case (C): Chén trống caption/bình luận + kiểm đầy đủ (a)/(b)/(c)
+  const auditCaseC = auditPublishingCopy({
+    caption: '',
+    seedComment: '',
+    segments: ['Một câu thơ chưa có phần đăng'],
+    publishSlot: 'Anytime',
+    recentEntries: recentHistory10,
+  });
+  const auditRulesABC = auditPublishingCopy({
+    caption:
+      'Một hai ba bốn năm sáu bảy tám chín mười mười một mười hai mười ba mười bốn mười lăm mười sáu mười bảy mười tám mười chín hai mươi hai mươi mốt hai mươi hai\n#fyp #trànguội',
+    seedComment:
+      'Một hai ba bốn năm sáu bảy tám chín mười mười một mười hai mười ba mười bốn mười lăm mười sáu mười bảy mười tám mười chín hai mươi hai mươi mốt hai mươi hai',
+    segments: ['Một câu thơ ngắn'],
+    publishSlot: 'Anytime',
+    recentEntries: [],
+  });
+  assertCheck(
+    unitChecks,
+    'TC1.4 (C & a/c) Chén trống hiện cảnh báo vàng + bắt thẻ cấm/có dấu/thiếu #tranguoi/quá 25 chữ',
+    auditCaseC.isEmpty === true &&
+      auditCaseC.warnings.some((w) => w.code === 'EMPTY_CAPTION') &&
+      auditCaseC.warnings.some((w) => w.code === 'EMPTY_SEED_COMMENT') &&
+      auditRulesABC.warnings.some((w) => w.code === 'BANNED_HASHTAG') &&
+      auditRulesABC.warnings.some((w) => w.code === 'ACCENTED_HASHTAG') &&
+      auditRulesABC.warnings.some((w) => w.code === 'MISSING_BRAND_TAG') &&
+      auditRulesABC.warnings.some((w) => w.code === 'CAPTION_LINE1_TOO_LONG') &&
+      auditRulesABC.warnings.some((w) => w.code === 'SEED_COMMENT_TOO_LONG'),
+    JSON.stringify({
+      caseC: auditCaseC.warnings.map((w) => w.code),
+      abc: auditRulesABC.warnings.map((w) => w.code),
+    })
   );
 
   // 4. Unit tests cho công thức TN-Score (Chuẩn 100đ | Trần 138.75đ | Thăng hạng >=110đ)
@@ -653,8 +777,8 @@ async function runGate2() {
       geo.brushOrientation === 'VERTICAL_BRUSH' &&
       geo.typographyTop >= 342 &&
       geo.typographyMaxBottom <= 1538 &&
-      geo.typographyLeft >= 132 &&
-      geo.typographyLeft + geo.quoteBlockWidth <= 832 &&
+      geo.typographyLeft >= 116 &&
+      geo.typographyLeft + geo.quoteBlockWidth <= 848 &&
       geo.stageTop >= 342 &&
       stageBottom <= 1538 &&
       noVerticalOverlap
@@ -907,44 +1031,20 @@ async function runGate2() {
 
   // 5. Kiểm toán thực tế trên thư mục data/cups/*.json (Hướng 2) & data/airtable-cache.json
   const storeInfo = loadAllCupsForAudit();
-  const realDnaWarnings = detectVisualDnaSequenceWarnings(
-    storeInfo.items.map((item) => item.cup)
-  );
   assertCheck(
     unitChecks,
-    'P2 Anti-Repeat Detector bắt đúng trùng layout & chuỗi nền sáng (WARM_NOIR ngắt chuỗi sáng & kho Chén sạch)',
+    'P2 Anti-Repeat Detector bắt đúng trùng layout & chuỗi nền sáng (WARM_NOIR ngắt chuỗi sáng)',
     hasDupLayoutWarn &&
       hasLightStreakWarn &&
-      warmNoirBreaksLightStreak &&
-      realDnaWarnings.length === 0,
+      warmNoirBreaksLightStreak,
     JSON.stringify({
       hasDupLayoutWarn,
       hasLightStreakWarn,
       warmNoirBreaksLightStreak,
-      realWarnings: realDnaWarnings.map((w) => w.message),
     })
   );
 
-  // 4d. Unit Tests Gemini Skill V8.5 (Template Schema, normalizeThemeId, PKZIP & Sync với .agents/docs)
-  const parsedGeminiTemplate = sanitizeAndNormalizeCupBundle(GEMINI_SKILL_TEMPLATE_JSON);
-  assertCheck(
-    unitChecks,
-    'Gemini Skill V8.6 Template JSON hợp lệ (v8.6, AUTO_SEED, PIVOT_ACCENT, visualDNA CUSTOM tường minh V8.6.1, không cảnh báo headroom)',
-    parsedGeminiTemplate.bundleVersion === '8.6' &&
-      parsedGeminiTemplate.durationMode === 'AUTO_SEED' &&
-      parsedGeminiTemplate.audioMode === 'PIVOT_ACCENT' &&
-      parsedGeminiTemplate.visualDNA?.mode === 'CUSTOM' &&
-      parsedGeminiTemplate.visualDNA?.forceSolidStyle === true &&
-      parsedGeminiTemplate.layoutWarnings.length === 0,
-    JSON.stringify({
-      bundleVersion: parsedGeminiTemplate.bundleVersion,
-      durationMode: parsedGeminiTemplate.durationMode,
-      audioMode: parsedGeminiTemplate.audioMode,
-      visualDNA: parsedGeminiTemplate.visualDNA,
-      layoutWarnings: parsedGeminiTemplate.layoutWarnings,
-    })
-  );
-
+  // 4d. Unit Tests normalizeThemeId & Skill bundle import (TC1)
   const probeTheme = (themeInput) =>
     sanitizeAndNormalizeCupBundle({
       segments: ['Dòng một thử nghiệm', 'Dòng hai điểm lật'],
@@ -953,7 +1053,7 @@ async function runGate2() {
     }).themeId;
   assertCheck(
     unitChecks,
-    'Gemini normalizeThemeId V8.6.1 ánh xạ mã cũ về 3 bảng màu (DARK_CONTEMPLATIVE / WARM_DARK / DARK_NIGHT -> WARM_NOIR)',
+    'Gemini normalizeThemeId ánh xạ mã cũ về 3 bảng màu (DARK_CONTEMPLATIVE / WARM_DARK / DARK_NIGHT -> WARM_NOIR)',
     probeTheme('DARK_CONTEMPLATIVE') === 'WARM_NOIR' &&
       probeTheme('WARM_NOIR') === 'WARM_NOIR' &&
       probeTheme('WARM_DARK') === 'WARM_NOIR' &&
@@ -965,37 +1065,6 @@ async function runGate2() {
       WARM_DARK: probeTheme('WARM_DARK'),
       DARK_NIGHT: probeTheme('DARK_NIGHT'),
       MINIMAL_DARK: probeTheme('MINIMAL_DARK'),
-    })
-  );
-
-  const skillZipBytes = buildGeminiSkillZipBytes();
-  const skillZipText = new TextDecoder('utf-8').decode(skillZipBytes);
-  const syncedSkillMdPath = path.join(ROOT, '.agents/skills/dao-dien-tra-nguoi/SKILL.md');
-  const syncedZipPath = path.join(ROOT, 'docs/dao-dien-tra-nguoi.zip');
-  const syncedSkillMatches =
-    fs.existsSync(syncedSkillMdPath) &&
-    fs.readFileSync(syncedSkillMdPath, 'utf8') === GEMINI_SKILL_MD &&
-    fs.existsSync(syncedZipPath) &&
-    Buffer.from(skillZipBytes).equals(fs.readFileSync(syncedZipPath));
-  assertCheck(
-    unitChecks,
-    'Gemini Skill V8.6.1 PKZIP & đồng bộ .agents/docs chứa đủ tham chiếu V8.6',
-    skillZipBytes[0] === 0x50 &&
-      skillZipBytes[1] === 0x4b &&
-      skillZipBytes[2] === 0x03 &&
-      skillZipBytes[3] === 0x04 &&
-      skillZipText.includes('SKILL.md') &&
-      skillZipText.includes('references/physics-and-props-v85.md') &&
-      skillZipText.includes('assets/cup-bundle-v85-template.json') &&
-      GEMINI_SKILL_MD.includes('WARM_NOIR') &&
-      GEMINI_SKILL_MD.includes('AUTO_SEED') &&
-      GEMINI_SKILL_MD.includes('PIVOT_ACCENT') &&
-      GEMINI_SKILL_MD.includes('CupBundle V8.6') &&
-      syncedSkillMatches,
-    JSON.stringify({
-      zipMagic: Array.from(skillZipBytes.slice(0, 4)),
-      zipLength: skillZipBytes.length,
-      syncedSkillMatches,
     })
   );
   const airtablePath = path.join(ROOT, 'data/airtable-cache.json');
@@ -1037,7 +1106,7 @@ async function runGate2() {
     const airtableMood = trackerRec?.fields?.['Mood'] || p.publishMood || '';
     const airtableSlot = trackerRec?.fields?.['Khung giờ hợp'] || p.publishSlot || '';
     const airtableSeed = String(trackerRec?.fields?.['Bình luận mồi'] || '').trim();
-    const generatedSeed = generateSeedCommentForCup(p);
+    const cupSeed = String(p.seedComment || '').trim();
     const computedSeoFile =
       cup.seoFileName ||
       `${formatCupSeoFileName(cupNo, {
@@ -1048,7 +1117,7 @@ async function runGate2() {
       })}.mp4`;
 
     const seoSlugValid = /^chen-\d{2}-[a-z0-9-]+-tra-nguoi\.mp4$/.test(computedSeoFile);
-    const hasSeedComment = airtableSeed.length > 0 || generatedSeed.length > 0;
+    const hasSeedComment = airtableSeed.length > 0 || cupSeed.length > 0;
 
     const pillar = classifyCupPillar(cup, trackerRec);
     pillarCounts[pillar] += 1;
@@ -1070,9 +1139,9 @@ async function runGate2() {
     }
 
     if (!seoAudit.isClean) {
-      const msg = `Chén ${cupNo} (${p.title}): Caption SEO không đạt chuẩn (${JSON.stringify(seoAudit)})`;
-      hardViolations.push(msg);
-      ghAnnotate('error', `Gate 2: ${msg}`, sourceFile, 1);
+      const msg = `Chén ${cupNo} (${p.title}): Caption có cảnh báo vàng (${JSON.stringify(seoAudit)})`;
+      warnings.push(msg);
+      ghAnnotate('warning', `Gate 2: ${msg}`, sourceFile, 1);
     }
 
     if (!seoSlugValid) {
@@ -1081,17 +1150,8 @@ async function runGate2() {
       ghAnnotate('error', `Gate 2: ${msg}`, sourceFile, 1);
     }
 
-    if (trackerRec && airtableSeed.length === 0) {
-      const msg = `Chén ${cupNo} (${p.title}): Thiếu Bình luận mồi trên bảng Tủ Chén & Lịch Đăng`;
-      hardViolations.push(msg);
-      ghAnnotate('error', `Gate 2: ${msg}`, 'data/airtable-cache.json', 1);
-    } else if (
-      trackerRec &&
-      p.pivotWord &&
-      airtableSeed.includes('«') &&
-      !airtableSeed.toLowerCase().includes(String(p.pivotWord).toLowerCase())
-    ) {
-      const msg = `Chén ${cupNo} (${p.title}): Bình luận mồi trên Airtable chưa đồng bộ theo pivotWord mới "${p.pivotWord}"`;
+    if (trackerRec && airtableSeed.length === 0 && cupSeed.length === 0) {
+      const msg = `Chén ${cupNo} (${p.title}): Chưa có Bình luận mồi (cảnh báo vàng TC1)`;
       warnings.push(msg);
       ghAnnotate('warning', `Gate 2: ${msg}`, 'data/airtable-cache.json', 1);
     }

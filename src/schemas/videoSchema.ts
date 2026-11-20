@@ -123,12 +123,27 @@ export const MotionParamsSchema = z.object({
     .default({ intensity: 0.1, spread: 0.75, tiltDeg: 0 }),
 });
 
+export const SkillKieuMoiEnum = z.enum([
+  'chon_phe',
+  'tag',
+  'viet_tiep',
+  'ke_mot_cau',
+]);
+
+export const SkillGioDangEnum = z.enum(['sang', 'trua', 'chieu', 'toi']);
+
+export type SkillKieuMoi = z.infer<typeof SkillKieuMoiEnum>;
+export type SkillGioDang = z.infer<typeof SkillGioDangEnum>;
+
 export const VideoInputSchema = z.object({
   id: z.string().default('cup-01'),
   textFormat: z.enum(['PROSE', 'POEM']).default('POEM'),
   title: z.string().optional(),
   author: z.string().optional(),
   customCaption: z.string().optional(),
+  seedComment: z.string().optional(),
+  kieuMoi: SkillKieuMoiEnum.optional(),
+  gioDang: SkillGioDangEnum.optional(),
   publishSlot: z.enum(['Morning', 'Anytime', 'Night']).optional(),
   publishMood: z.string().optional(),
   publishTopic: z.string().optional(),

@@ -543,6 +543,8 @@ export function importDirectorBundle(
   cups: CupRecord[];
   scenes: VaultSceneMeta[];
   seedComment?: string;
+  kieuMoi?: VideoInputProps['kieuMoi'];
+  gioDang?: VideoInputProps['gioDang'];
   layoutWarnings: StageLayoutWarning[];
   autoFixesApplied: string[];
 } {
@@ -688,6 +690,12 @@ export function importDirectorBundle(
       title: bundle.title || prevCup?.props.title || 'Trà Sớm',
       author: bundle.author || prevCup?.props.author || '',
       customCaption: bundle.customCaption ?? prevCup?.props.customCaption,
+      seedComment:
+        bundle.seedComment !== undefined && bundle.seedComment !== ''
+          ? bundle.seedComment
+          : prevCup?.props.seedComment,
+      kieuMoi: bundle.kieuMoi ?? prevCup?.props.kieuMoi,
+      gioDang: bundle.gioDang ?? prevCup?.props.gioDang,
       publishSlot: bundle.publishSlot ?? prevCup?.props.publishSlot,
       publishMood: bundle.publishMood || prevCup?.props.publishMood,
       publishTopic: bundle.publishTopic || prevCup?.props.publishTopic,
@@ -762,7 +770,9 @@ export function importDirectorBundle(
     cup: hydratedCup,
     cups: hydratedAll,
     scenes: loadVaultMeta(),
-    seedComment: bundle.seedComment,
+    seedComment: bundle.seedComment || '',
+    kieuMoi: bundle.kieuMoi,
+    gioDang: bundle.gioDang,
     layoutWarnings: finalLayoutWarnings,
     autoFixesApplied: finalAutoFixes,
   };

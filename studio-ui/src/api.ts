@@ -107,6 +107,8 @@ export const studioApi = {
       cups: CupRecord[];
       scenes: VaultSceneMeta[];
       seedComment?: string;
+      kieuMoi?: VideoInputProps['kieuMoi'];
+      gioDang?: VideoInputProps['gioDang'];
       layoutWarnings?: Array<{
         code: string;
         severity: 'warn' | 'info';

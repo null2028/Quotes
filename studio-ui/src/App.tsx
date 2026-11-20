@@ -584,6 +584,7 @@ export const App: React.FC = () => {
 
             <LivePhonePreview
               cup={activeCup}
+              recentCups={cups}
               onUpdateProps={handleUpdateActiveCupProps}
               onRenderSingleCup={async (cupId) => {
                 setJustRenderedCupIds((prev) =>
@@ -696,8 +697,13 @@ export const App: React.FC = () => {
               ...prevTrack,
               publishStatus: prevTrack?.publishStatus || 'draft',
               slot: res.cup.props.publishSlot || prevTrack?.slot || 'Anytime',
+              gioDang: res.gioDang ?? res.cup.props.gioDang ?? prevTrack?.gioDang,
+              kieuMoi: res.kieuMoi ?? res.cup.props.kieuMoi ?? prevTrack?.kieuMoi,
               mood: res.cup.props.publishMood || prevTrack?.mood || 'Nhẹ nhàng',
-              seedComment: res.seedComment || prevTrack?.seedComment,
+              seedComment:
+                res.seedComment !== undefined && res.seedComment !== ''
+                  ? res.seedComment
+                  : (res.cup.props.seedComment ?? prevTrack?.seedComment ?? ''),
             },
           });
           storedMap[res.cup.id] = nextTrack;

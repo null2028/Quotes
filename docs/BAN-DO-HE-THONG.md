@@ -43,7 +43,7 @@
 
 ---
 
-## 2. Bảng cơ chế (26 cơ chế)
+## 2. Bảng cơ chế (27 cơ chế)
 
 | # | Tên cơ chế | Làm gì | File chính | Bật khi nào | Hằng số chính | Có thể xung đột với |
 |---|---|---|---|---|---|---|
@@ -73,6 +73,7 @@
 | 24 | Auto-fix dán JSON cũ (`geminiBundleBridge`) | Tách JSON từ markdown, đổi synonym (`pose`/`layer`/`atmosphere`/`theme`), khớp lại `pivotWord`, sửa import `tsxCode`, lọc hashtag | `src/automation/geminiBundleBridge.ts` | Khi dán JSON không phải Gói Chén vào Studio UI | `ATMOSPHERE/POSE/COLOR_ROLE_SYNONYM_MAP` | Luật "không lỗi im lặng" (chỉ áp cho định dạng cũ) |
 | 25 | Auto-fix biên dịch ngữ nghĩa (`semanticStage`) | Tự nâng `thoi_luong` ngắn, gộp cue trùng, tự thêm cue đổi đỏ `pivot+0.4s`; vật đỏ nhỏ chỉ báo **cảnh báo vàng** (đã bỏ tự đẩy `1.14×` và tự `follow: hand` ở T8-DNA-a) | `src/stage/semanticStage.ts` | Mặc định khi biên dịch Gói Chén | `TEMPO`, `MIN_RED_AREA_PX2=2000` | Không còn chồng camera hay tự nhấc vật |
 | 26 | Skill sáng tác câu chữ (`sang-tac-tra-nguoi`) | Bước 0 trên Gemini Web trước bước Đạo diễn: sinh 12 bản thô (4 khuôn × 3) theo DNA giọng kênh, lọc lỗi cơ học bằng `kiem_cau.py` + một lượt biên tập riêng, chủ kênh chốt rồi chuyển nguyên văn sang skill đạo diễn; đóng gói `sang-tac-tra-nguoi.zip` gồm `SKILL.md`, toàn bộ `references/*.md` và `scripts/kiem_cau.py` (không đưa `__pycache__`) cùng lệnh `npm run gen:skill` | `.agents/skills/sang-tac-tra-nguoi/`, `scripts/kiem_cau.py`, `scripts/gen-stage-skill.mjs` | Khi sáng tác/tinh chỉnh câu chữ trên Gemini Web trước bước đạo diễn | 4 dải `S 6–13 · M 14–28 · L 29–42 · XL 43–58` âm; trần `48` (tự sáng tác) / `58` (có tác giả); `kiem_cau.py` bắt lỗi ĐỎ `Đ1–Đ7` & cảnh báo `V1–V9` | `goiChenParser.ts` đang khoá `cau` 2–4 phần tử (thơ 5–6 câu dải L/XL phải gộp câu) |
+| 27 | Phần đăng bài: Caption, Hashtag & Bình luận mồi (TC1) | Engine **không còn tự viết** caption hay bình luận mồi (đã xoá `CAPTION_ARCHETYPE_RULES`, khung `"Đôi dòng ngẫm về…"`, `generateSeoCaptionForCup`, `generateSeedCommentForCup`); chỉ **NHẬN** `caption`/`hashtag[]`/`binh_luan`/`kieu_moi`/`gio_dang` từ skill sáng tác (thiếu thì để chuỗi rỗng `""`), **ÁNH XẠ** khung giờ 1 nơi duy nhất (`sang→Morning`, `trua/chieu→Anytime`, `toi→Night`), **KIỂM** bằng cảnh báo vàng không chặn `(a)–(f)` (hashtag 3–5 có `#tranguoi`/không dấu/không thẻ cấm, không lặp quote, dòng 1 & bình luận ≤ 25 chữ, Jaccard ≥ 0.45 với ~10 Chén gần nhất, lệch từ chỉ giờ, nhắc nếu > 1 dấu `?`), và **LƯU** (`customCaption`, `seedComment`, `kieuMoi`, `gioDang`) kèm đồng bộ Airtable không tự điền khuôn | `src/automation/captionBuilder.ts`, `src/automation/geminiBundleBridge.ts`, `src/schemas/videoSchema.ts`, `studio-ui/src/components/LivePhonePreview.tsx`, `studio-ui/src/airtableCupTracker.ts`, `server/sceneManagerService.ts` | Luôn bật trên Studio UI (`Caption TikTok` & `Bình luận mồi Quán Trà`), khi nạp Gói Chén/JSON, và trong `scripts/qa-gates-ci.mjs` | `MAX_CAPTION_LINE1_WORDS=25`, `MAX_SEED_COMMENT_WORDS=25`, `RECENT_HISTORY_WINDOW=10`, `RECENT_SIMILARITY_JACCARD_THRESHOLD=0.45`, `GIO_DANG_TO_PUBLISH_SLOT` | Không tạo trường mới trên Airtable (`Tủ Chén & Lịch Đăng` chưa có cột `Ghi chú` riêng) |
 
 ---
 
@@ -94,7 +95,7 @@
 | 12 | `trackCompiler.ts` | Tự ép tắt hoàn toàn `pulseRing` và `glow` cho mọi `semantic_v1` | **Không** |
 | 13 | `DeclarativeStagePlayer.tsx` | **Legacy**: kéo ngược về `frame 0` (`1.5s`). **Gói Chén (`semantic_v1`)**: đã đổi sang mờ cả vùng hình về giấy `0.8s` cuối, giữ nguyên màu đỏ & chữ (T8-DNA-a) | **Không** |
 | 14 | `AdaptiveTypography.tsx` | Tự co `rowGap`/`lineHeight`/`sealMarginTop` rồi giảm `quoteFontSize` nếu văn bản dài chạm đáy Safe Zone | **Không** |
-| 15 | `geminiBundleBridge.ts` | Nhánh JSON cũ tự sửa synonym, khớp lại `pivotWord`, tách dòng, sửa import `tsxCode`, thay caption trùng quote | **Có một phần** (`autoFixesApplied`; `normalizeThemeId`/`ColorRole` không ghi) |
+| 15 | `geminiBundleBridge.ts` | Nhánh JSON cũ tự sửa synonym, khớp lại `pivotWord`, tách dòng, sửa import `tsxCode` (đã bỏ tự thay caption trùng quote và tự sinh bình luận mồi ở TC1) | **Có một phần** (`autoFixesApplied`; `normalizeThemeId`/`ColorRole` không ghi) |
 
 ---
 

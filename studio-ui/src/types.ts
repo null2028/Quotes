@@ -2,6 +2,8 @@ import {
   AudioMode,
   DurationMode,
   FoleyPivotStyle,
+  SkillGioDang,
+  SkillKieuMoi,
   VideoInputProps,
   StageTuning,
   VisualDNASpec,
@@ -40,6 +42,8 @@ export interface CupAirtableTrackMeta {
   airtableRecordId?: string;
   publishStatus: CupPublishStatus;
   slot: PublishSlot;
+  gioDang?: SkillGioDang;
+  kieuMoi?: SkillKieuMoi;
   mood: string;
   publishedDate?: string;
   seedComment?: string;
@@ -104,7 +108,14 @@ export interface CupBundleImport {
   segments: string[];
   pivotWord?: string;
   customCaption?: string;
+  caption?: string | string[];
+  hashtag?: string[];
   seedComment?: string;
+  binh_luan?: string;
+  kieuMoi?: SkillKieuMoi;
+  kieu_moi?: SkillKieuMoi;
+  gioDang?: SkillGioDang;
+  gio_dang?: SkillGioDang;
   publishSlot?: PublishSlot | string;
   publishMood?: string;
   publishTopic?: string;

@@ -21,9 +21,10 @@ import {
   VisualDNASchema,
 } from '../schemas/videoSchema';
 import {
-  auditTikTokSeoCaption,
-  generateSeedCommentForCup,
-  stripBannedHashtags,
+  PublishSlot,
+  SkillGioDang,
+  SkillKieuMoi,
+  extractSkillPublishingFields,
 } from './captionBuilder';
 import { ensureValidPivotSubstring } from './validator';
 import { auditVietnameseSyllables, computeTimelineSync } from '../engine/timelineSync';
@@ -70,7 +71,9 @@ export interface SanitizedCupBundle {
   visualDNA?: VisualDNASpec;
   audioMode: AudioMode;
   foleyPivotStyle: FoleyPivotStyle;
-  publishSlot: 'Morning' | 'Anytime' | 'Night';
+  publishSlot: PublishSlot;
+  gioDang?: SkillGioDang;
+  kieuMoi?: SkillKieuMoi;
   publishMood: string;
   publishTopic: string;
   sourceRecordId?: string;
@@ -241,18 +244,6 @@ export function extractJsonFromGeminiPaste(rawText: string): unknown {
   throw new Error(
     'Không tìm thấy khối JSON hợp lệ trong nội dung vừa dán. Hãy copy trọn vẹn khối ```json ... ``` mà Gemini xuất ra.'
   );
-}
-
-function normalizePublishSlot(raw?: unknown): 'Morning' | 'Anytime' | 'Night' {
-  const s = String(raw ?? '').trim().toLowerCase();
-  if (!s) return 'Anytime';
-  if (s === 'morning' || /sáng|binh minh|bình minh|06:|07:/i.test(s)) {
-    return 'Morning';
-  }
-  if (s === 'night' || /tối|đêm|khuya|21:|22:/i.test(s)) {
-    return 'Night';
-  }
-  return 'Anytime';
 }
 
 function normalizeThemeId(
@@ -1223,6 +1214,8 @@ function convertGoiChenToBundle(
     })
   );
 
+  const pubFields = extractSkillPublishingFields(obj);
+
   return {
     bundleVersion: 'goichen_1',
     mode: requestedMode,
@@ -1241,9 +1234,13 @@ function convertGoiChenToBundle(
     stageTuning: { offsetX: 0, offsetY: 0, scale: 1, strokeScale: 1 },
     audioMode: 'FOLEY_MASTER',
     foleyPivotStyle: 'AUTO',
-    publishSlot: 'Anytime',
+    publishSlot: pubFields.publishSlot ?? 'Anytime',
+    ...(pubFields.gioDang ? { gioDang: pubFields.gioDang } : {}),
+    ...(pubFields.kieuMoi ? { kieuMoi: pubFields.kieuMoi } : {}),
     publishMood: '',
     publishTopic: '',
+    ...(pubFields.customCaption ? { customCaption: pubFields.customCaption } : {}),
+    seedComment: pubFields.seedComment,
     customProps: {},
     stageScript: result.compiled,
     syllableCount: syl.count,
@@ -1307,6 +1304,8 @@ export function sanitizeAndNormalizeCupBundle(
   let rawSegments: string[] = [];
   if (Array.isArray(src.segments)) {
     rawSegments = src.segments.map((s) => String(s ?? '').trim());
+  } else if (Array.isArray(src.cau)) {
+    rawSegments = src.cau.map((s) => String(s ?? '').trim());
   } else if (typeof src.quote === 'string' || typeof src.rawText === 'string') {
     const txt = String(src.quote ?? src.rawText ?? '');
     rawSegments = txt
@@ -1350,7 +1349,7 @@ export function sanitizeAndNormalizeCupBundle(
           : 'PROSE';
 
   const candidatePivot = String(
-    src.pivotWord ?? options?.fallbackCupProps?.pivotWord ?? ''
+    src.pivotWord ?? src.cu_lat ?? options?.fallbackCupProps?.pivotWord ?? ''
   ).trim();
   const pivotWord = ensureValidPivotSubstring(rawSegments, candidatePivot);
   if (candidatePivot && pivotWord.toLowerCase() !== candidatePivot.toLowerCase()) {
@@ -1362,10 +1361,11 @@ export function sanitizeAndNormalizeCupBundle(
   const title =
     String(
       src.title ??
+        src.tieu_de ??
         (isStandaloneStageScript ? options?.fallbackCupProps?.title : '') ??
         'Trà Sớm'
     ).trim() || 'Trà Sớm';
-  const author = String(src.author ?? '').trim();
+  const author = String(src.author ?? src.tac_gia ?? '').trim();
 
   const fontSizeScaleRaw = Number(src.fontSizeScale ?? 1.0);
   const fontSizeScale = Number.isFinite(fontSizeScaleRaw)
@@ -1409,26 +1409,17 @@ export function sanitizeAndNormalizeCupBundle(
     src.foleyPivotStyle ?? bgmObj.foleyPivotStyle
   );
 
-  const publishSlot = normalizePublishSlot(src.publishSlot ?? src.slot);
+  const pubFields = extractSkillPublishingFields(src);
+  const publishSlot: PublishSlot = pubFields.publishSlot ?? 'Anytime';
+  const gioDang = pubFields.gioDang;
+  const kieuMoi = pubFields.kieuMoi;
   const publishMood = String(src.publishMood ?? src.mood ?? 'Nhẹ nhàng').trim();
   const publishTopic = String(src.publishTopic ?? src.topic ?? '').trim();
   const sourceRecordId = src.sourceRecordId
     ? String(src.sourceRecordId).trim()
     : undefined;
 
-  let customCaption: string | undefined;
-  const rawCaption = String(src.customCaption ?? src.captionText ?? '').trim();
-  if (rawCaption) {
-    const cleanedCap = stripBannedHashtags(rawCaption);
-    const seoCheck = auditTikTokSeoCaption(cleanedCap, rawSegments);
-    if (!seoCheck.duplicatesQuoteVerbatim) {
-      customCaption = cleanedCap;
-    } else {
-      autoFixes.push(
-        'Caption AI sinh bị lặp nguyên văn câu chữ -> Đã chuyển sang bộ sinh Caption SEO sạch chuẩn kênh'
-      );
-    }
-  }
+  const customCaption: string | undefined = pubFields.customCaption || undefined;
 
   // Gom toàn bộ customProps từ cấp gốc hoặc trong stageScript.customProps / customPropsResolved
   const customProps: Record<string, CustomPropDefinition> = {};
@@ -1571,28 +1562,7 @@ export function sanitizeAndNormalizeCupBundle(
   );
 
   const syl = auditVietnameseSyllables(rawSegments);
-  const seedComment =
-    String(src.seedComment ?? '').trim() ||
-    generateSeedCommentForCup(
-      {
-        title,
-        author,
-        segments: rawSegments,
-        pivotWord,
-        themeId,
-        publishSlot,
-        publishMood,
-        publishTopic,
-        motion: {
-          archetype: 'BOULDER_TO_BENCH',
-          pacingMode,
-          stateA: { intensity: 0.8, spread: 0.2, tiltDeg: -16 },
-          stateB: { intensity: 0.1, spread: 0.75, tiltDeg: 0 },
-        },
-      },
-      publishSlot,
-      publishMood
-    );
+  const seedComment = pubFields.seedComment;
 
   const isFreeMode = stageScript?.che_do === 'tu_do';
   let layoutWarnings: StageLayoutWarning[];
@@ -1676,6 +1646,8 @@ export function sanitizeAndNormalizeCupBundle(
     audioMode,
     foleyPivotStyle,
     publishSlot,
+    ...(gioDang ? { gioDang } : {}),
+    ...(kieuMoi ? { kieuMoi } : {}),
     publishMood,
     publishTopic,
     sourceRecordId,

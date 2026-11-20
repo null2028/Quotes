@@ -10,8 +10,12 @@ import {
 } from './types';
 import { studioApi } from './api';
 import {
+  KIEU_MOI_LABELS,
+  PUBLISH_SLOT_OPTIONS,
+  SkillKieuMoi,
   computeTnScore,
-  generateSeedCommentForCup,
+  mapGioDangToPublishSlot,
+  parsePublishSlot,
   resolveCupCaption,
 } from '../../src/automation/captionBuilder';
 import {
@@ -63,27 +67,7 @@ export interface VisualDnaSequenceWarning {
   message: string;
 }
 
-export const SLOT_OPTIONS: Array<{
-  value: PublishSlot;
-  shortLabel: string;
-  airtableChoice: string;
-}> = [
-  {
-    value: 'Morning',
-    shortLabel: '🌅 Sáng',
-    airtableChoice: '🌅 Sáng (06:30–08:30)',
-  },
-  {
-    value: 'Anytime',
-    shortLabel: '🌤️ Chiều',
-    airtableChoice: '🌤️ Trưa–Chiều',
-  },
-  {
-    value: 'Night',
-    shortLabel: '🌙 Tối',
-    airtableChoice: '🌙 Tối muộn (21:30–23:00)',
-  },
-];
+export const SLOT_OPTIONS = PUBLISH_SLOT_OPTIONS;
 
 export const PUBLISH_STATUS_OPTIONS: Array<{
   value: CupPublishStatus;
@@ -215,12 +199,7 @@ export function slotToAirtableChoice(slot: PublishSlot): string {
 }
 
 export function airtableChoiceToSlot(raw: unknown): PublishSlot | undefined {
-  const text = String(raw || '').trim();
-  if (!text) return undefined;
-  if (/sáng|morning/i.test(text)) return 'Morning';
-  if (/tối|night/i.test(text)) return 'Night';
-  if (/trưa|chiều|anytime/i.test(text)) return 'Anytime';
-  return undefined;
+  return parsePublishSlot(raw);
 }
 
 export function statusToAirtableChoice(status: CupPublishStatus): string {
@@ -260,7 +239,10 @@ export function inferCupDefaultSlotAndMood(
   cache?: AirtableWorkspaceCache | null
 ): { slot: PublishSlot; mood: string } {
   const stored = getStoredCupTrackMap()[cup.id];
-  let slot: PublishSlot | undefined = stored?.slot || cup.props.publishSlot;
+  let slot: PublishSlot | undefined =
+    stored?.slot ||
+    (cup.props.gioDang ? mapGioDangToPublishSlot(cup.props.gioDang) : undefined) ||
+    cup.props.publishSlot;
   let mood = (stored?.mood || cup.props.publishMood || '').trim();
 
   const effectiveCache = cache ?? cachedWorkspaceData;
@@ -346,7 +328,8 @@ function parseRemoteTnScoreNumber(raw: unknown): number | undefined {
 export function formatTnScoreSummaryLine(
   tnScore?: number,
   metrics?: TnMetrics,
-  promotedQCode?: string
+  promotedQCode?: string,
+  kieuMoi?: SkillKieuMoi
 ): string {
   if (tnScore === undefined || !Number.isFinite(tnScore)) return '';
   const evalRes = metrics ? computeTnScore(metrics) : null;
@@ -362,8 +345,9 @@ export function formatTnScoreSummaryLine(
     ? ` (C:${metrics.completionRate ?? 0}% · W:${metrics.watchRatio ?? 0}x · Sh:${metrics.shareRate ?? 0}% · Sv:${metrics.saveRate ?? 0}% · Cm:${metrics.commentRate ?? 0}%)`
     : '';
   const promotedSuffix = promotedQCode ? ` · Đã lên ${promotedQCode}` : '';
+  const kieuMoiSuffix = kieuMoi ? ` · Mồi: ${KIEU_MOI_LABELS[kieuMoi]}` : '';
   const scoreFixed = (evalRes ? evalRes.totalScore : tnScore).toFixed(1);
-  return `${scoreFixed}đ · ${badge}${metricDetail}${promotedSuffix}`;
+  return `${scoreFixed}đ · ${badge}${metricDetail}${kieuMoiSuffix}${promotedSuffix}`;
 }
 
 export function resolveEffectiveCupTrackMeta(
@@ -381,15 +365,19 @@ export function resolveEffectiveCupTrackMeta(
     publishStatus = 'rendered';
   }
 
-  const defaultSeed = generateSeedCommentForCup(cup.props, slot, mood);
-
   return {
     airtableRecordId: stored?.airtableRecordId,
     publishStatus,
     slot,
+    gioDang: stored?.gioDang ?? cup.props.gioDang,
+    kieuMoi: stored?.kieuMoi ?? cup.props.kieuMoi,
     mood,
     publishedDate: stored?.publishedDate,
-    seedComment: stored?.seedComment || defaultSeed,
+    seedComment: (
+      cup.props.seedComment !== undefined
+        ? cup.props.seedComment
+        : (stored?.seedComment ?? '')
+    ).trim(),
     tnMetrics: stored?.tnMetrics,
     tnScore: stored?.tnScore,
     promotedToQ: stored?.promotedToQ,
@@ -690,15 +678,14 @@ function buildTrackerFieldsPayload(
   }
 
   if (includeExtendedCols) {
-    const seedText =
-      (meta.seedComment || '').trim() ||
-      generateSeedCommentForCup(cup.props, meta.slot, meta.mood);
+    const seedText = (meta.seedComment ?? cup.props.seedComment ?? '').trim();
     fields['Bình luận mồi'] = seedText;
 
     const tnSummary = formatTnScoreSummaryLine(
       meta.tnScore,
       meta.tnMetrics,
-      meta.promotedQCode
+      meta.promotedQCode,
+      meta.kieuMoi ?? cup.props.kieuMoi
     );
     if (tnSummary) {
       fields['TN-Score (7 ngày)'] = tnSummary;
@@ -1041,12 +1028,16 @@ export async function syncAllCupsToAirtableTracker(
           airtableRecordId: remoteRec.id,
           publishStatus: mergedStatus,
           slot: effectiveSlot,
+          gioDang: prevLocal?.gioDang ?? cup.props.gioDang,
+          kieuMoi: prevLocal?.kieuMoi ?? cup.props.kieuMoi,
           mood: effectiveMood,
           publishedDate: remoteDate || prevLocal?.publishedDate,
-          seedComment:
-            prevLocal?.seedComment ||
-            remoteSeed ||
-            generateSeedCommentForCup(cup.props, effectiveSlot, effectiveMood),
+          seedComment: (
+            prevLocal?.seedComment ??
+            remoteSeed ??
+            cup.props.seedComment ??
+            ''
+          ).trim(),
           tnMetrics: prevLocal?.tnMetrics,
           tnScore: prevLocal?.tnScore ?? remoteTn,
           promotedToQ: prevLocal?.promotedToQ,
@@ -1075,11 +1066,15 @@ export async function syncAllCupsToAirtableTracker(
               ? 'rendered'
               : initStatus,
           slot: effectiveSlot,
+          gioDang: prevLocal?.gioDang ?? cup.props.gioDang,
+          kieuMoi: prevLocal?.kieuMoi ?? cup.props.kieuMoi,
           mood: effectiveMood,
           publishedDate: prevLocal?.publishedDate,
-          seedComment:
-            prevLocal?.seedComment ||
-            generateSeedCommentForCup(cup.props, effectiveSlot, effectiveMood),
+          seedComment: (
+            prevLocal?.seedComment ??
+            cup.props.seedComment ??
+            ''
+          ).trim(),
           tnMetrics: prevLocal?.tnMetrics,
           tnScore: prevLocal?.tnScore,
           promotedToQ: prevLocal?.promotedToQ,
