@@ -25,3 +25,11 @@ Tự tạo/chỉnh tài sản thiết kế · dùng ảnh đích làm nền · �
 
 ## Nghiệm thu
 typecheck + ui:build + qa:ci xanh; 4 file video + bảng số + ảnh so khung; mặc định (không đặt biến) ra nền cũ không đổi; BAN-DO-HE-THONG sửa dòng nền (`MinimalistBackground`) + REPORT "Thay đổi hành vi"; mục ĐỀ XUẤT cho mọi thứ ngoài phạm vi. Chủ kênh đăng 4 bản "Chỉ mình tôi" so trong TikTok rồi mới chọn mặc định.
+
+---
+## Ghi chú điều phối sau khi duyệt TD1 vòng 2 (20/11 19:00)
+- Tài sản đã duyệt: `public/nen-giay/tam-giay-A/B/C.png` + 2 ảnh đích. Đo thật: std tần số cao A 4.07, B 4.34, C 3.09; tâm/góc < 0.4%.
+- Tấm C (loang mây) hơi lốm đốm ở khung to; khi đặt dưới chữ có thể giống vết ố. Mặc định chọn A hoặc B; chỉ dùng C ở độ đậm nhẹ và kiểm trên ảnh 100% vùng chữ. Báo kết luận.
+- Ảnh đích: CHỈ lấy cảm giác ánh sáng + bóng mềm. HÌNH DẠNG nhân vật trong ảnh đích KHÔNG phải Lữ khách thật của engine → không bắt chước; bóng đổ phải bám Lữ khách/vật đỏ thật của engine.
+- Camera đẩy ở cú lật (tới ~2x): kiểm lớp nền giấy có phóng theo camera không. Nếu có và nền bị mềm → báo (cần tấm 2160×3840 hoặc giữ nền đứng yên theo cảnh); không tự quyết, ghi vào ĐỀ XUẤT.
+- Tấm chỉ 1080×1920; không tải thêm ảnh ngoài.
