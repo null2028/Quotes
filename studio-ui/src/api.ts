@@ -1,5 +1,6 @@
 import {
   AirtableWorkspaceCache,
+  CauDaChotMeta,
   CupBundleImport,
   CupRecord,
   SceneCodeResponse,
@@ -131,6 +132,7 @@ export const studioApi = {
     themeId?: 'MINIMAL_LIGHT' | 'MINIMAL_DARK' | 'WARM_NOIR';
     sceneId?: string;
     props?: Partial<VideoInputProps>;
+    cauDaChot?: CauDaChotMeta;
   }) =>
     requestJson<{ cup: CupRecord; cups: CupRecord[] }>('/api/cups', {
       method: 'POST',

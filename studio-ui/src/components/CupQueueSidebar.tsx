@@ -21,8 +21,12 @@ import {
   ChevronUp,
   RotateCcw,
   Layers,
+  BookOpen,
+  RefreshCw,
+  Hammer,
+  Database,
 } from 'lucide-react';
-import { CupRecord } from '../types';
+import { CauDaChotRecord, CupRecord } from '../types';
 import {
   computePortfolioMixSummary,
   detectConsecutiveSomberNightWarning,
@@ -129,9 +133,18 @@ interface Props {
   selectedCupIds: string[];
   justRenderedCupIds?: string[];
   editedArchivedCupIds?: string[];
+  khoCauItems?: CauDaChotRecord[];
+  khoCauLoading?: boolean;
+  khoCauError?: string | null;
+  khoCauActionError?: { recordId: string; message: string } | null;
+  buildingCauId?: string | null;
+  hasAirtablePat?: boolean;
   onSelectCup: (id: string) => void;
   onToggleBatchSelect: (id: string) => void;
   onOpenGeminiImport: () => void;
+  onOpenAirtableModal?: () => void;
+  onRefreshKhoCau?: () => Promise<void>;
+  onBuildCupFromCau?: (item: CauDaChotRecord) => Promise<void>;
   onCreateNewCupFromPaste: (payload: {
     title: string;
     segments: string[];
@@ -151,9 +164,18 @@ export const CupQueueSidebar: React.FC<Props> = ({
   selectedCupIds,
   justRenderedCupIds = [],
   editedArchivedCupIds = [],
+  khoCauItems = [],
+  khoCauLoading = false,
+  khoCauError = null,
+  khoCauActionError = null,
+  buildingCauId = null,
+  hasAirtablePat = false,
   onSelectCup,
   onToggleBatchSelect,
   onOpenGeminiImport,
+  onOpenAirtableModal,
+  onRefreshKhoCau,
+  onBuildCupFromCau,
   onCreateNewCupFromPaste,
   onDuplicateCup,
   onDeleteCup,
@@ -161,7 +183,10 @@ export const CupQueueSidebar: React.FC<Props> = ({
   onDismissJustRendered,
   onReopenCupAsDraft,
 }) => {
-  const [activeTab, setActiveTab] = useState<'working' | 'archived'>('working');
+  const [activeTab, setActiveTab] = useState<'working' | 'archived' | 'kho_cau'>(
+    'working'
+  );
+  const [khoCauLoadedOnce, setKhoCauLoadedOnce] = useState(false);
   const [archiveSubFilter, setArchiveSubFilter] = useState<
     'all' | 'ready' | 'published'
   >('all');
@@ -173,14 +198,32 @@ export const CupQueueSidebar: React.FC<Props> = ({
   const [creating, setCreating] = useState(false);
   const [reopeningCupId, setReopeningCupId] = useState<string | null>(null);
 
-  // Tự chuyển về tab Đang làm khi vừa nạp/tạo thêm Chén mới từ bên ngoài (Gemini Import, Airtable, v.v.)
+  // Tự chuyển về tab Đang làm khi vừa nạp/tạo thêm Chén mới từ bên ngoài (không giật khỏi tab Kho câu)
   const prevCupCountRef = useRef<number>(cups.length);
   useEffect(() => {
-    if (prevCupCountRef.current > 0 && cups.length > prevCupCountRef.current) {
+    if (
+      prevCupCountRef.current > 0 &&
+      cups.length > prevCupCountRef.current &&
+      activeTab !== 'kho_cau'
+    ) {
       setActiveTab('working');
     }
     prevCupCountRef.current = cups.length;
-  }, [cups.length]);
+  }, [cups.length, activeTab]);
+
+  // Tự tải Kho câu khi mở tab lần đầu (nếu đã có PAT)
+  useEffect(() => {
+    if (
+      activeTab === 'kho_cau' &&
+      hasAirtablePat &&
+      !khoCauLoadedOnce &&
+      !khoCauLoading &&
+      onRefreshKhoCau
+    ) {
+      setKhoCauLoadedOnce(true);
+      void onRefreshKhoCau();
+    }
+  }, [activeTab, hasAirtablePat, khoCauLoadedOnce, khoCauLoading, onRefreshKhoCau]);
 
   const isPinnedJustRendered = (cup: CupRecord): boolean =>
     cup.status === 'completed' &&
@@ -554,7 +597,7 @@ export const CupQueueSidebar: React.FC<Props> = ({
         : 'Tick ô vuông nếu cần xuất lại';
 
   return (
-    <aside className="w-[285px] shrink-0 border-r border-tea-border bg-tea-paper/90 flex flex-col h-full">
+    <aside className="w-[310px] shrink-0 border-r border-tea-border bg-tea-paper/90 flex flex-col h-full">
       {/* 1. Cụm Tạo Nhanh + Thanh Tỷ trọng thu gọn + 2 Tab Chế Độ */}
       <div className="p-2.5 border-b border-tea-border bg-tea-bg/50 space-y-2">
         <button
@@ -717,12 +760,13 @@ export const CupQueueSidebar: React.FC<Props> = ({
           </div>
         )}
 
-        {/* Thanh 2 Tab Chế Độ Rõ Ràng: Đang làm (Mặc định) ↔ Đã làm (Kho lưu trữ) */}
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/85 p-1 border border-tea-border">
+        {/* Thanh 3 Tab Chế Độ Rõ Ràng: Đang làm · Đã làm · Kho câu */}
+        <div className="grid grid-cols-3 gap-0.5 rounded-xl bg-white/85 p-1 border border-tea-border">
           <button
             type="button"
+            data-testid="tab-working"
             onClick={() => setActiveTab('working')}
-            className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition ${
+            className={`py-1.5 px-1 rounded-lg text-[10px] font-semibold flex items-center justify-center gap-0.5 transition ${
               activeTab === 'working'
                 ? 'bg-tea-ink text-tea-paper shadow-2xs'
                 : 'text-tea-muted hover:text-tea-ink'
@@ -731,7 +775,7 @@ export const CupQueueSidebar: React.FC<Props> = ({
             {activeTab === 'working' ? (
               <span className="w-1.5 h-1.5 rounded-full bg-tea-accent shrink-0" />
             ) : (
-              <Flame className="w-3 h-3 shrink-0" />
+              <Flame className="w-2.5 h-2.5 shrink-0" />
             )}
             <span className="truncate">Đang làm ({unrenderedCount})</span>
             {pinnedJustRenderedCount > 0 && (
@@ -744,22 +788,40 @@ export const CupQueueSidebar: React.FC<Props> = ({
 
           <button
             type="button"
+            data-testid="tab-archived"
             onClick={() => setActiveTab('archived')}
-            className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition ${
+            className={`py-1.5 px-1 rounded-lg text-[10px] font-semibold flex items-center justify-center gap-0.5 transition ${
               activeTab === 'archived'
                 ? 'bg-tea-ink text-tea-paper shadow-2xs'
                 : 'text-tea-muted hover:text-tea-ink'
             }`}
           >
-            <Archive className="w-3 h-3 shrink-0" />
+            <Archive className="w-2.5 h-2.5 shrink-0" />
             <span className="truncate">Đã làm ({archivedTotalCount})</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="tab-kho-cau"
+            onClick={() => setActiveTab('kho_cau')}
+            className={`py-1.5 px-1 rounded-lg text-[10px] font-semibold flex items-center justify-center gap-0.5 transition ${
+              activeTab === 'kho_cau'
+                ? 'bg-tea-ink text-tea-paper shadow-2xs'
+                : 'text-tea-muted hover:text-tea-ink'
+            }`}
+            title='Danh sách câu đã chốt từ bảng Airtable "Câu đã chốt" chưa có chén'
+          >
+            <BookOpen className="w-2.5 h-2.5 shrink-0" />
+            <span className="truncate">
+              Kho câu{khoCauItems.length > 0 ? ` (${khoCauItems.length})` : ''}
+            </span>
           </button>
         </div>
       </div>
 
-      {/* 2. Vùng Danh sách Chén theo Tab Đang chọn */}
+      {/* 2. Vùng Danh sách Chén / Kho câu theo Tab Đang chọn */}
       <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
-        {dnaWarnings.length > 0 && (
+        {activeTab !== 'kho_cau' && dnaWarnings.length > 0 && (
           <div className="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300/80 text-[10px] text-amber-950 flex items-start gap-1.5 leading-snug">
             <Layers className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
             <span>
@@ -845,6 +907,213 @@ export const CupQueueSidebar: React.FC<Props> = ({
               </div>
             )}
           </>
+        ) : activeTab === 'kho_cau' ? (
+          <div data-testid="kho-cau-panel" className="space-y-2.5">
+            {/* Thanh tiêu đề & Làm mới Kho câu */}
+            <div className="sticky top-0 z-10 -mx-0.5 px-0.5 pb-1 bg-tea-paper/95 backdrop-blur-xs flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-[11px] font-bold text-tea-ink">
+                  Câu đã chốt · Chờ dựng ({khoCauItems.length})
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="kho-cau-refresh-btn"
+                disabled={khoCauLoading}
+                onClick={() => {
+                  setKhoCauLoadedOnce(true);
+                  void onRefreshKhoCau?.();
+                }}
+                className="px-2 py-1 rounded-lg border border-tea-border bg-white text-[10.5px] font-semibold text-tea-ink hover:border-tea-accent flex items-center gap-1 transition disabled:opacity-50 shrink-0"
+                title='Tải lại bảng Airtable "Câu đã chốt"'
+              >
+                <RefreshCw
+                  className={`w-3 h-3 text-tea-accent ${
+                    khoCauLoading ? 'animate-spin' : ''
+                  }`}
+                />
+                <span>Làm mới</span>
+              </button>
+            </div>
+
+            {/* Thiếu PAT Airtable */}
+            {!hasAirtablePat && (
+              <div className="p-3 rounded-xl border border-amber-400/60 bg-amber-50/90 space-y-2 text-[11px] text-amber-950">
+                <div className="flex items-start gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
+                  <span>
+                    Chưa có mã <strong>Airtable PAT</strong>. Hãy dán mã{' '}
+                    <code>pat...</code> 1 lần để đọc bảng{' '}
+                    <strong>Câu đã chốt</strong>.
+                  </span>
+                </div>
+                {onOpenAirtableModal && (
+                  <button
+                    type="button"
+                    onClick={onOpenAirtableModal}
+                    className="w-full py-1.5 px-2.5 rounded-lg bg-amber-700 text-white text-[11px] font-semibold hover:bg-amber-800 flex items-center justify-center gap-1.5 transition"
+                  >
+                    <Database className="w-3 h-3" />
+                    Kết nối Airtable
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Lỗi mạng / Airtable */}
+            {khoCauError && (
+              <div className="p-2.5 rounded-xl border border-red-300 bg-red-50/90 space-y-2 text-[11px] text-red-900">
+                <div className="flex items-start gap-1.5 leading-snug">
+                  <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />
+                  <span>{khoCauError}</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={khoCauLoading}
+                  onClick={() => void onRefreshKhoCau?.()}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-red-300 text-[10.5px] font-semibold text-red-800 hover:border-red-500 transition disabled:opacity-50"
+                >
+                  Thử lại
+                </button>
+              </div>
+            )}
+
+            {/* Đang tải lần đầu */}
+            {khoCauLoading && khoCauItems.length === 0 ? (
+              <div className="py-8 text-center text-xs text-tea-muted flex flex-col items-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin text-tea-accent" />
+                <span>Đang tải danh sách Câu đã chốt từ Airtable...</span>
+              </div>
+            ) : khoCauItems.length > 0 ? (
+              <div className="space-y-2.5">
+                {khoCauItems.map((item) => {
+                  const existingLocalCup = cups.find(
+                    (c) => c.cauDaChot?.recordId === item.recordId
+                  );
+                  const isBuilding = buildingCauId === item.recordId;
+                  const cardErr =
+                    khoCauActionError?.recordId === item.recordId
+                      ? khoCauActionError.message
+                      : null;
+
+                  return (
+                    <div
+                      key={item.recordId}
+                      data-testid="kho-cau-card"
+                      data-record-id={item.recordId}
+                      className="p-2.5 rounded-xl border border-tea-border/90 bg-white/90 shadow-2xs space-y-2"
+                    >
+                      {/* Tiêu đề bài + Thứ tự đăng */}
+                      <div className="flex items-start justify-between gap-1.5">
+                        <h3 className="text-xs font-bold text-tea-ink leading-snug">
+                          {item.tenBai || '(Chưa đặt tên bài)'}
+                        </h3>
+                        {item.thuTuDang !== null && (
+                          <span
+                            className="px-1.5 py-0.5 rounded-md bg-tea-bg border border-tea-border text-[9.5px] font-mono font-semibold text-tea-ink shrink-0"
+                            title="Thứ tự đăng"
+                          >
+                            #{item.thuTuDang}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Loạt & Mảng */}
+                      {(item.loat || item.mang) && (
+                        <div className="flex flex-wrap items-center gap-1 text-[10px]">
+                          {item.loat && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-amber-500/12 border border-amber-500/25 text-amber-900 font-medium">
+                              Loạt: {item.loat}
+                            </span>
+                          )}
+                          {item.mang && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-tea-bg border border-tea-border text-tea-muted font-medium">
+                              {item.mang}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Trọn bài (giữ xuống dòng, chỉ đọc) */}
+                      <div className="rounded-lg border border-tea-border/60 bg-tea-bg/35 px-2.5 py-2 font-serif text-[12px] leading-relaxed text-tea-ink whitespace-pre-line select-text">
+                        {item.cau || '(Trống nội dung câu)'}
+                      </div>
+
+                      {/* Cụm lật & Vật đỏ gợi ý */}
+                      <div className="space-y-1 text-[10.5px] leading-snug">
+                        <div className="flex items-start gap-1">
+                          <span className="text-tea-muted shrink-0">
+                            Cụm lật:
+                          </span>
+                          <span className="font-semibold text-tea-accent">
+                            {item.cumLat || '—'}
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-1">
+                          <span className="text-tea-muted shrink-0">
+                            Vật đỏ gợi ý:
+                          </span>
+                          <span className="text-tea-ink">
+                            {item.vatDoGoiY || '—'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {existingLocalCup && (
+                        <div className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-300/70 text-[10px] text-amber-900">
+                          Đã có <strong>Chén {existingLocalCup.cupNumber}</strong>{' '}
+                          cục bộ — bấm nút dưới để gắn link Airtable (không tạo
+                          trùng).
+                        </div>
+                      )}
+
+                      {cardErr && (
+                        <div className="px-2 py-1.5 rounded-lg bg-red-50 border border-red-300 text-[10px] text-red-900 leading-snug">
+                          {cardErr}
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        data-testid="build-cup-btn"
+                        disabled={isBuilding || Boolean(buildingCauId)}
+                        onClick={() => void onBuildCupFromCau?.(item)}
+                        className="w-full py-1.5 px-2.5 rounded-lg bg-tea-accent text-white text-[11px] font-bold hover:bg-tea-accentHover flex items-center justify-center gap-1.5 transition disabled:opacity-50"
+                      >
+                        {isBuilding ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>Đang dựng & gắn liên kết...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Hammer className="w-3.5 h-3.5" />
+                            <span>
+                              {existingLocalCup ? 'Gắn link lại' : 'Dựng chén'}
+                            </span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              hasAirtablePat &&
+              !khoCauError && (
+                <div className="mt-4 px-3 py-6 rounded-2xl border border-dashed border-tea-border bg-white/60 text-center space-y-2">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 mx-auto" />
+                  <p className="text-xs font-semibold text-tea-ink">
+                    Kho câu đã dựng hết
+                  </p>
+                  <p className="text-[11px] text-tea-muted leading-relaxed">
+                    Mọi câu trong bảng <strong>Câu đã chốt</strong> đều đã được
+                    gắn với Chén.
+                  </p>
+                </div>
+              )
+            )}
+          </div>
         ) : (
           <>
             {/* Thanh Tra Cứu Kho Đã Làm (Tìm nhanh + Lọc Chờ đăng / Đã đăng) */}
@@ -922,17 +1191,19 @@ export const CupQueueSidebar: React.FC<Props> = ({
       </div>
 
       {/* 3. Nút Xuất Hàng Loạt Thông Minh ở Đáy Cột Trái */}
-      <div className="p-3 border-t border-tea-border bg-tea-bg/60">
-        <button
-          type="button"
-          disabled={footerDisabled}
-          onClick={() => void onEnqueueBatchRender(footerIdsToRender)}
-          className="w-full py-2 px-3 rounded-xl bg-tea-ink text-tea-paper text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-tea-accent transition disabled:opacity-40"
-        >
-          <Play className="w-3.5 h-3.5 fill-current" />
-          <span className="truncate">{footerLabel}</span>
-        </button>
-      </div>
+      {activeTab !== 'kho_cau' && (
+        <div className="p-3 border-t border-tea-border bg-tea-bg/60">
+          <button
+            type="button"
+            disabled={footerDisabled}
+            onClick={() => void onEnqueueBatchRender(footerIdsToRender)}
+            className="w-full py-2 px-3 rounded-xl bg-tea-ink text-tea-paper text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-tea-accent transition disabled:opacity-40"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span className="truncate">{footerLabel}</span>
+          </button>
+        </div>
+      )}
     </aside>
   );
 };

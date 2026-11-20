@@ -295,12 +295,25 @@ export function createStudioApiApp() {
         props = mapped;
       }
 
+      const rawCauMeta = body.cauDaChot;
+      const cauDaChot =
+        rawCauMeta &&
+        typeof rawCauMeta === 'object' &&
+        typeof rawCauMeta.recordId === 'string' &&
+        rawCauMeta.recordId.trim().length > 0
+          ? {
+              recordId: rawCauMeta.recordId.trim(),
+              tenBai: String(rawCauMeta.tenBai ?? props.title ?? '').trim(),
+            }
+          : undefined;
+
       const newCup: CupRecord = {
         id,
         cupNumber,
         status: 'draft',
         progress: 0,
         captionText: buildTraNguoiCaption(id, props),
+        ...(cauDaChot ? { cauDaChot } : {}),
         props,
       };
 

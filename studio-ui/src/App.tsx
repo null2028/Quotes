@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { BookOpen, Database, Power, Sparkles } from 'lucide-react';
 import { studioApi } from './api';
 import {
+  CauDaChotRecord,
   CupAirtableTrackMeta,
   CupRecord,
   RenderJobStatus,
@@ -22,9 +23,12 @@ import {
 import { CURRENT_AIRTABLE_BATCH_JOB } from './airtableBatchJob';
 import {
   TRACKER_TABLE_NAME,
+  buildCupPayloadFromCauDaChot,
+  fetchUnbuiltCauDaChotFromAirtable,
   getStoredCupTrackMap,
   hasSavedAirtableToken,
   hydrateCupsWithLocalTrack,
+  linkCauDaChotToTuChen,
   resolveEffectiveCupTrackMeta,
   saveStoredCupTrackMap,
   syncAllCupsToAirtableTracker,
@@ -68,6 +72,14 @@ export const App: React.FC = () => {
   const [isGeminiImportOpen, setIsGeminiImportOpen] = useState(false);
   const [isAirtableOpen, setIsAirtableOpen] = useState(false);
   const [isShutDown, setIsShutDown] = useState(false);
+  const [khoCauItems, setKhoCauItems] = useState<CauDaChotRecord[]>([]);
+  const [khoCauLoading, setKhoCauLoading] = useState(false);
+  const [khoCauError, setKhoCauError] = useState<string | null>(null);
+  const [khoCauActionError, setKhoCauActionError] = useState<{
+    recordId: string;
+    message: string;
+  } | null>(null);
+  const [buildingCauId, setBuildingCauId] = useState<string | null>(null);
   const [airtableBanner, setAirtableBanner] = useState<{
     tone: 'ok' | 'warn';
     text: string;
@@ -303,6 +315,90 @@ export const App: React.FC = () => {
     }, 280);
   };
 
+  const handleRefreshKhoCau = useCallback(async () => {
+    setKhoCauLoading(true);
+    setKhoCauError(null);
+    try {
+      const items = await fetchUnbuiltCauDaChotFromAirtable();
+      setKhoCauItems(items);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setKhoCauError(msg);
+    } finally {
+      setKhoCauLoading(false);
+    }
+  }, []);
+
+  const handleBuildCupFromCauDaChot = useCallback(
+    async (item: CauDaChotRecord) => {
+      if (buildingCauId) return;
+      setBuildingCauId(item.recordId);
+      setKhoCauActionError(null);
+      try {
+        let targetCup = cups.find(
+          (c) => c.cauDaChot?.recordId === item.recordId
+        );
+        let createdNewCup = false;
+
+        if (!targetCup) {
+          const { props, cauDaChot } = buildCupPayloadFromCauDaChot(item);
+          const res = await studioApi.createCup({ props, cauDaChot });
+          const hydrated = hydrateCupsWithLocalTrack(res.cups);
+          setCups(hydrated);
+          targetCup = hydrated.find((c) => c.id === res.cup.id) ?? res.cup;
+          setActiveCupId(targetCup.id);
+          createdNewCup = true;
+        } else {
+          setActiveCupId(targetCup.id);
+        }
+
+        try {
+          const meta = await upsertSingleCupOnAirtableTracker(targetCup);
+          applyCupTrackMeta(targetCup.id, meta);
+          if (!meta.airtableRecordId) {
+            throw new Error(
+              'Không lấy được mã bản ghi Tủ Chén sau khi đồng bộ Airtable.'
+            );
+          }
+          const linkRes = await linkCauDaChotToTuChen(
+            item.recordId,
+            meta.airtableRecordId
+          );
+          setKhoCauItems((prev) =>
+            prev.filter((x) => x.recordId !== item.recordId)
+          );
+          setAirtableBanner({
+            tone: 'ok',
+            text: linkRes.alreadyLinked
+              ? `✅ Chén ${targetCup.cupNumber} — "${targetCup.props.title}" đã có sẵn liên kết Airtable (${item.recordId} ↔ ${meta.airtableRecordId}), bỏ qua ghi trùng.`
+              : `✅ Đã dựng Chén ${targetCup.cupNumber} — "${targetCup.props.title}" & gắn liên kết 2 chiều Airtable (${item.recordId} ↔ ${meta.airtableRecordId}).`,
+          });
+          void handleRefreshKhoCau();
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err);
+          const safeNotice = createdNewCup
+            ? `Đã tạo Chén ${targetCup.cupNumber} cục bộ an toàn, nhưng chưa ghi được liên kết lên Airtable: ${msg}`
+            : `Chưa ghi được liên kết cho Chén ${targetCup.cupNumber}: ${msg}`;
+          setKhoCauActionError({ recordId: item.recordId, message: safeNotice });
+          setAirtableBanner({ tone: 'warn', text: safeNotice });
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setKhoCauActionError({
+          recordId: item.recordId,
+          message: `Không tạo được Chén mới: ${msg}`,
+        });
+        setAirtableBanner({
+          tone: 'warn',
+          text: `Không tạo được Chén từ "${item.tenBai}": ${msg}`,
+        });
+      } finally {
+        setBuildingCauId(null);
+      }
+    },
+    [buildingCauId, cups, applyCupTrackMeta, handleRefreshKhoCau]
+  );
+
   const handleReopenCupAsDraft = async (cupId: string) => {
     const res = await studioApi.reopenCupAsDraft(cupId);
     const storedMap = getStoredCupTrackMap();
@@ -453,8 +549,17 @@ export const App: React.FC = () => {
           selectedCupIds={selectedCupIds}
           justRenderedCupIds={justRenderedCupIds}
           editedArchivedCupIds={editedArchivedCupIds}
+          khoCauItems={khoCauItems}
+          khoCauLoading={khoCauLoading}
+          khoCauError={khoCauError}
+          khoCauActionError={khoCauActionError}
+          buildingCauId={buildingCauId}
+          hasAirtablePat={airtableConnected}
           onSelectCup={(id) => setActiveCupId(id)}
           onOpenGeminiImport={() => setIsGeminiImportOpen(true)}
+          onOpenAirtableModal={() => setIsAirtableOpen(true)}
+          onRefreshKhoCau={handleRefreshKhoCau}
+          onBuildCupFromCau={handleBuildCupFromCauDaChot}
           onDismissJustRendered={(cupId?: string) =>
             setJustRenderedCupIds((prev) =>
               cupId ? prev.filter((x) => x !== cupId) : []

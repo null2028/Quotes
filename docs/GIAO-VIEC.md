@@ -29,7 +29,7 @@
 | 10 | TF4c-chu-rung — sửa chữ rung 15Hz ở Chén 21 (xong, 1abe0f1) | — |
 | 11 | TC1 — engine không tự viết caption/bình luận; nhận từ skill sáng tác, kiểm, lưu (xong, 8b047d5) | — |
 | 12 | TC2 — đóng gói zip skill sáng tác (CHỈ sau khi chủ kênh báo skill đã chốt) | `Đọc tasks/TC2-dong-goi-skill-sang-tac.md và làm.` |
-| 13 | TK1 — tab Kho câu (Airtable) + Dựng chén + ghi liên kết | `Đọc tasks/TK1-kho-cau.md và làm.` |
+| 13 | TK1 — tab Kho câu + Dựng chén + ghi liên kết (code xong; CHỜ chủ kênh thử ghi thật 1 câu) | — |
 | 14 | TK2 — Gắn câu chén cũ + kéo caption/mồi vào đường TC1 (sau khi TK1 được thử thật) | `Đọc tasks/TK2-gan-cau-keo-caption.md và làm.` |
 | — | Sau đó: làm 2–3 Chén thật qua làn tự do, rồi mới quyết thêm gì | |
 TẠM DỪNG: T8-DNA-b, các họ đạo cụ (T8-HO), mọi luật mới.

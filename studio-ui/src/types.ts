@@ -54,6 +54,24 @@ export interface CupAirtableTrackMeta {
   syncedAt?: string;
 }
 
+export interface CauDaChotMeta {
+  recordId: string;
+  tenBai: string;
+}
+
+export interface CauDaChotRecord {
+  recordId: string;
+  tenBai: string;
+  cau: string;
+  cumLat: string;
+  vatDoGoiY: string;
+  loat: string;
+  mang: string;
+  thuTuDang: number | null;
+  linkedCupRecordIds: string[];
+  tienDoChen: string;
+}
+
 export interface CupRecord {
   id: string;
   cupNumber: string;
@@ -65,6 +83,7 @@ export interface CupRecord {
   thumbUrl?: string;
   captionText: string;
   errorMessage?: string;
+  cauDaChot?: CauDaChotMeta;
   publishTrack?: CupAirtableTrackMeta;
   props: VideoInputProps;
 }

@@ -15,6 +15,11 @@ export type RenderJobStatus =
   | 'completed'
   | 'failed';
 
+export interface CauDaChotMeta {
+  recordId: string;
+  tenBai: string;
+}
+
 export interface CupRecord {
   id: string;
   cupNumber: string;
@@ -30,6 +35,8 @@ export interface CupRecord {
   goiChenGoc?: Record<string, unknown>;
   /** Nguyên văn JSON kịch bản Làn tự do (`che_do: "tu_do"`) đã dán khi nhập */
   scriptGoc?: Record<string, unknown>;
+  /** Metadata liên kết nguồn câu đã chốt từ Airtable (TK1 — chỉ lưu ở metadata cup, ngoài Gói Chén/StageScript) */
+  cauDaChot?: CauDaChotMeta;
   props: VideoInputProps;
 }
 

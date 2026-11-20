@@ -267,7 +267,16 @@ async function runGate2() {
     suggestDistinctVisualDNA,
   } = await import('../src/engine/visualDnaResolver.ts');
   const { resolveStageScript } = await import('../src/stage/stageScriptRegistry.ts');
-  const { detectVisualDnaSequenceWarnings } = await import('../studio-ui/src/airtableCupTracker.ts');
+  const {
+    CAU_DA_CHOT_FIELDS,
+    CAU_DA_CHOT_TABLE_ID,
+    TU_CHEN_FIELDS,
+    TU_CHEN_TABLE_ID,
+    buildCupPayloadFromCauDaChot,
+    detectVisualDnaSequenceWarnings,
+    filterAndSortUnbuiltCauDaChot,
+    parseCauDaChotRecord,
+  } = await import('../studio-ui/src/airtableCupTracker.ts');
   const {
     sanitizeAndNormalizeCupBundle,
   } = await import('../src/automation/geminiBundleBridge.ts');
@@ -1065,6 +1074,84 @@ async function runGate2() {
       WARM_DARK: probeTheme('WARM_DARK'),
       DARK_NIGHT: probeTheme('DARK_NIGHT'),
       MINIMAL_DARK: probeTheme('MINIMAL_DARK'),
+    })
+  );
+
+  // 4e. TK1 Unit Tests: Kho câu Airtable Field IDs, lọc Chén rỗng, sắp Loạt -> Thứ tự đăng & metadata cup
+  const tk1RawRecords = [
+    {
+      id: 'recLinked01',
+      createdTime: '2026-11-20T00:00:00Z',
+      fields: {
+        [CAU_DA_CHOT_FIELDS.tenBai]: 'Đã có chén',
+        [CAU_DA_CHOT_FIELDS.cau]: 'Dòng một\nDòng hai',
+        [CAU_DA_CHOT_FIELDS.cumLat]: 'Dòng hai',
+        [CAU_DA_CHOT_FIELDS.loat]: 'Loạt 1',
+        [CAU_DA_CHOT_FIELDS.thuTuDang]: 1,
+        [CAU_DA_CHOT_FIELDS.chen]: ['recTuChenExisting'],
+      },
+    },
+    {
+      id: 'recPhoMa02',
+      createdTime: '2026-11-20T00:00:00Z',
+      fields: {
+        [CAU_DA_CHOT_FIELDS.tenBai]: 'Phò mã',
+        [CAU_DA_CHOT_FIELDS.cau]: 'Câu 1 phò mã\nCâu 2 phò mã\nCâu 3 phò mã\nCâu 4 phò mã',
+        [CAU_DA_CHOT_FIELDS.cumLat]: 'phò mã',
+        [CAU_DA_CHOT_FIELDS.vatDoGoiY]: 'Chiếc ô',
+        [CAU_DA_CHOT_FIELDS.loat]: 'Loạt B',
+        [CAU_DA_CHOT_FIELDS.mang]: 'Tự trào',
+        [CAU_DA_CHOT_FIELDS.thuTuDang]: 2,
+      },
+    },
+    {
+      id: 'recCauDan01',
+      createdTime: '2026-11-20T00:00:00Z',
+      fields: {
+        [CAU_DA_CHOT_FIELDS.tenBai]: 'Câu dặn',
+        [CAU_DA_CHOT_FIELDS.cau]: 'Toán dạy cộng trước trừ sau,\nVăn dạy chấm phẩy đặt đâu cho tròn.',
+        [CAU_DA_CHOT_FIELDS.cumLat]: 'đặt đâu cho tròn',
+        [CAU_DA_CHOT_FIELDS.vatDoGoiY]: 'Bút mực đỏ',
+        [CAU_DA_CHOT_FIELDS.loat]: 'Loạt A',
+        [CAU_DA_CHOT_FIELDS.mang]: 'Tri ân',
+        [CAU_DA_CHOT_FIELDS.thuTuDang]: 3,
+      },
+    },
+    {
+      id: 'recLoatA01',
+      createdTime: '2026-11-20T00:00:00Z',
+      fields: {
+        [CAU_DA_CHOT_FIELDS.tenBai]: 'Mở loạt A',
+        [CAU_DA_CHOT_FIELDS.cau]: 'Một dòng mở\nHai dòng lật',
+        [CAU_DA_CHOT_FIELDS.cumLat]: 'dòng lật',
+        [CAU_DA_CHOT_FIELDS.loat]: 'Loạt A',
+        [CAU_DA_CHOT_FIELDS.thuTuDang]: 1,
+      },
+    },
+  ];
+  const tk1Filtered = filterAndSortUnbuiltCauDaChot(
+    tk1RawRecords.map((r) => parseCauDaChotRecord(r))
+  );
+  const tk1CupPayload = buildCupPayloadFromCauDaChot(tk1Filtered[1]);
+  assertCheck(
+    unitChecks,
+    'TK1 Kho câu: dùng đúng Field IDs, lọc Chén rỗng, sắp Loạt → Thứ tự đăng & lưu cauDaChot ngoài props/StageScript',
+    CAU_DA_CHOT_TABLE_ID === 'tblnaZW59xuEqI1Ph' &&
+      TU_CHEN_TABLE_ID === 'tblUvm81GfyOYZ4jH' &&
+      CAU_DA_CHOT_FIELDS.chen === 'fldBmDizG8WuZlDOP' &&
+      TU_CHEN_FIELDS.cauDaChotLink === 'fldfxQCQlorNuBFHm' &&
+      tk1Filtered.length === 3 &&
+      tk1Filtered[0].recordId === 'recLoatA01' &&
+      tk1Filtered[1].recordId === 'recCauDan01' &&
+      tk1Filtered[2].recordId === 'recPhoMa02' &&
+      tk1CupPayload.props.segments.length === 2 &&
+      tk1CupPayload.props.pivotWord === 'đặt đâu cho tròn' &&
+      tk1CupPayload.cauDaChot.recordId === 'recCauDan01' &&
+      !('cauDaChot' in tk1CupPayload.props),
+    JSON.stringify({
+      ids: tk1Filtered.map((x) => `${x.loat}#${x.thuTuDang}:${x.recordId}`),
+      pivot: tk1CupPayload.props.pivotWord,
+      cauDaChot: tk1CupPayload.cauDaChot,
     })
   );
   const airtablePath = path.join(ROOT, 'data/airtable-cache.json');

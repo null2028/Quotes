@@ -2,12 +2,15 @@ import {
   AirtableFieldMeta,
   AirtableRecordItem,
   AirtableWorkspaceCache,
+  CauDaChotMeta,
+  CauDaChotRecord,
   CupAirtableTrackMeta,
   CupPublishStatus,
   CupRecord,
   PublishSlot,
   TnMetrics,
 } from './types';
+import { VideoInputProps } from '../../src/schemas/videoSchema';
 import { studioApi } from './api';
 import {
   KIEU_MOI_LABELS,
@@ -33,7 +36,29 @@ export const AIRTABLE_PAT_KEY = 'tra_nguoi_airtable_pat';
 export const DEFAULT_TRA_NGUOI_BASE_ID = 'app9rk1rYkbXuIi3e';
 export const QUOTE_LIBRARY_TABLE_ID = 'tblNySzay61Opo3SL';
 export const WORDPLAY_LAB_TABLE_ID = 'tblG0SqIZOVn5D2NJ';
+export const TU_CHEN_TABLE_ID = 'tblUvm81GfyOYZ4jH';
+export const CAU_DA_CHOT_TABLE_ID = 'tblnaZW59xuEqI1Ph';
 export const TRACKER_TABLE_NAME = 'Tủ Chén & Lịch Đăng';
+
+/** Field IDs chuẩn của bảng "Câu đã chốt" (tblnaZW59xuEqI1Ph) — luôn dùng Field ID, không dùng tên cột */
+export const CAU_DA_CHOT_FIELDS = {
+  tenBai: 'fldmtq73BJdaDVHF8',
+  cau: 'fldhJlB3rmeJyBqFq',
+  cumLat: 'fldfwSlazztIAQvam',
+  vatDoGoiY: 'fldh6Zj49H9dyAbDH',
+  loat: 'fldnd7uoNB9K4RCjU',
+  mang: 'fldsmE04pfPsponwp',
+  thuTuDang: 'fldvye5VHBFbg22pg',
+  chen: 'fldBmDizG8WuZlDOP',
+  tienDoChen: 'fld5fN6IsxA2cC1ZK',
+  trangThaiCau: 'fldXS5oCeg43WPEmY', // KHÔNG ghi trong TK1; để tay
+} as const;
+
+/** Field IDs chuẩn của bảng "Tủ Chén" (tblUvm81GfyOYZ4jH) */
+export const TU_CHEN_FIELDS = {
+  cauDaChotLink: 'fldfxQCQlorNuBFHm',
+  trangThaiChen: 'fldcsu1h5pMqa0sNv',
+} as const;
 
 const LS_TRACKER_TABLE_ID_KEY = 'tra_nguoi_cup_tracker_table_id_v1';
 const LS_CUP_TRACK_MAP_KEY = 'tra_nguoi_cup_publish_track_map_v1';
@@ -747,23 +772,30 @@ async function ensureCupTrackerTableId(
   token: string,
   baseId: string
 ): Promise<string> {
-  const schemaRes = await callAirtableProxy<{
-    tables: Array<{ id: string; name: string; fields?: AirtableFieldMeta[] }>;
-  }>(`/meta/bases/${encodeURIComponent(baseId)}/tables`, token);
+  try {
+    const schemaRes = await callAirtableProxy<{
+      tables: Array<{ id: string; name: string; fields?: AirtableFieldMeta[] }>;
+    }>(`/meta/bases/${encodeURIComponent(baseId)}/tables`, token);
 
-  const wanted = TRACKER_TABLE_NAME.trim().toLowerCase();
-  const existing = (schemaRes.tables || []).find(
-    (t) => t.name.trim().toLowerCase() === wanted
-  );
-  if (existing) {
-    window.localStorage.setItem(LS_TRACKER_TABLE_ID_KEY, existing.id);
-    await ensureExtendedTrackerFieldsOnExistingTable(
-      token,
-      baseId,
-      existing.id,
-      existing.fields || []
+    const wanted = TRACKER_TABLE_NAME.trim().toLowerCase();
+    const existing = (schemaRes.tables || []).find(
+      (t) => t.id === TU_CHEN_TABLE_ID || t.name.trim().toLowerCase() === wanted
     );
-    return existing.id;
+    if (existing) {
+      window.localStorage.setItem(LS_TRACKER_TABLE_ID_KEY, existing.id);
+      await ensureExtendedTrackerFieldsOnExistingTable(
+        token,
+        baseId,
+        existing.id,
+        existing.fields || []
+      );
+      return existing.id;
+    }
+  } catch (err) {
+    if (baseId === DEFAULT_TRA_NGUOI_BASE_ID) {
+      return TU_CHEN_TABLE_ID;
+    }
+    throw err;
   }
 
   const baseFields = [
@@ -1454,5 +1486,311 @@ export async function promoteWordplayCupToQuoteLibrary(
     qCode: finalQCode,
     updatedWordplayId,
     meta: syncedMeta,
+  };
+}
+
+// ── TK1: Kho câu (Bảng "Câu đã chốt" tblnaZW59xuEqI1Ph — đọc theo Field ID & ghi liên kết 2 chiều) ──
+
+function extractAirtableDisplayText(raw: unknown): string {
+  if (raw === null || raw === undefined) return '';
+  if (typeof raw === 'string') return raw.trim();
+  if (typeof raw === 'number' || typeof raw === 'boolean') return String(raw);
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => extractAirtableDisplayText(item))
+      .filter(Boolean)
+      .join(', ');
+  }
+  if (typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>;
+    if (typeof obj.name === 'string') return obj.name.trim();
+    if (typeof obj.value === 'string') return obj.value.trim();
+  }
+  return '';
+}
+
+function extractAirtableLinkIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => {
+      if (typeof item === 'string') return item.trim();
+      if (item && typeof item === 'object' && typeof (item as Record<string, unknown>).id === 'string') {
+        return String((item as Record<string, unknown>).id).trim();
+      }
+      return '';
+    })
+    .filter((id) => id.length > 0);
+}
+
+function parseOptionalOrderNumber(raw: unknown): number | null {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+  if (typeof raw === 'string' && raw.trim() !== '') {
+    const parsed = Number(raw.trim());
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
+/**
+ * Đọc một bản ghi từ bảng "Câu đã chốt" bằng FIELD ID (returnFieldsByFieldId=true).
+ * Không đọc/ghi theo tên cột; không chạm cột Trạng thái câu (fldXS5oCeg43WPEmY).
+ */
+export function parseCauDaChotRecord(rec: AirtableRecordItem): CauDaChotRecord {
+  const f = rec.fields || {};
+  const rawCau =
+    typeof f[CAU_DA_CHOT_FIELDS.cau] === 'string'
+      ? String(f[CAU_DA_CHOT_FIELDS.cau]).replace(/\r\n/g, '\n').trim()
+      : extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.cau]);
+
+  return {
+    recordId: rec.id,
+    tenBai: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.tenBai]),
+    cau: rawCau,
+    cumLat: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.cumLat]),
+    vatDoGoiY: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.vatDoGoiY]),
+    loat: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.loat]),
+    mang: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.mang]),
+    thuTuDang: parseOptionalOrderNumber(f[CAU_DA_CHOT_FIELDS.thuTuDang]),
+    linkedCupRecordIds: extractAirtableLinkIds(f[CAU_DA_CHOT_FIELDS.chen]),
+    tienDoChen: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.tienDoChen]),
+  };
+}
+
+/**
+ * Lọc câu có cột Chén (fldBmDizG8WuZlDOP) rỗng, sắp theo Loạt rồi Thứ tự đăng.
+ */
+export function filterAndSortUnbuiltCauDaChot(
+  items: CauDaChotRecord[]
+): CauDaChotRecord[] {
+  return items
+    .filter((item) => item.linkedCupRecordIds.length === 0)
+    .sort((a, b) => {
+      const aHasLoat = a.loat.length > 0;
+      const bHasLoat = b.loat.length > 0;
+      if (aHasLoat !== bHasLoat) return aHasLoat ? -1 : 1;
+      const loatCmp = a.loat.localeCompare(b.loat, 'vi', {
+        numeric: true,
+        sensitivity: 'base',
+      });
+      if (loatCmp !== 0) return loatCmp;
+
+      if (a.thuTuDang !== null && b.thuTuDang !== null && a.thuTuDang !== b.thuTuDang) {
+        return a.thuTuDang - b.thuTuDang;
+      }
+      if (a.thuTuDang !== null && b.thuTuDang === null) return -1;
+      if (a.thuTuDang === null && b.thuTuDang !== null) return 1;
+
+      return a.tenBai.localeCompare(b.tenBai, 'vi', {
+        numeric: true,
+        sensitivity: 'base',
+      });
+    });
+}
+
+/**
+ * Chuyển 1 câu đã chốt thành payload tạo Chén mới theo đúng đường tạo Chén hiện có:
+ * điền sẵn `segments[]` (tách dòng từ Câu), `pivotWord` (từ Cụm lật) và metadata `cauDaChot`.
+ * KHÔNG đụng schema Gói Chén / StageScript.
+ */
+export function buildCupPayloadFromCauDaChot(item: CauDaChotRecord): {
+  props: Omit<VideoInputProps, 'id'>;
+  cauDaChot: CauDaChotMeta;
+} {
+  const rawLines = item.cau
+    .replace(/^\s*\r?\n+|\r?\n+\s*$/g, '')
+    .split(/\r?\n/)
+    .map((line) => line.trim());
+
+  const normalizedLines: string[] = [];
+  for (const line of rawLines) {
+    if (line === '' && normalizedLines[normalizedLines.length - 1] === '') {
+      continue;
+    }
+    normalizedLines.push(line);
+  }
+
+  const segments =
+    normalizedLines.filter((l) => l.length > 0).length > 0
+      ? normalizedLines.slice(0, 12)
+      : [item.tenBai || 'Dòng thơ mới...'];
+
+  const nonEmpty = segments.filter(
+    (s) => s.replace(/\*+/g, '').trim().length > 0
+  );
+  const isPoem =
+    nonEmpty.length >= 2 &&
+    nonEmpty.every((s) => s.split(/\s+/).length <= 10 && s.length <= 54);
+
+  const fallbackPivot = (() => {
+    const lastSeg = (nonEmpty[nonEmpty.length - 1] || '').replace(/\*+/g, '');
+    const words = lastSeg
+      .replace(/[.,;!?…""''()]/g, '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    return words.length >= 2 ? words.slice(-2).join(' ') : lastSeg.trim();
+  })();
+
+  const pivotWord = item.cumLat.trim() || fallbackPivot || 'trà nguội';
+  const title = item.tenBai.trim() || 'Trà Nguội';
+
+  return {
+    props: {
+      textFormat: isPoem ? 'POEM' : 'PROSE',
+      title,
+      segments,
+      pivotWord,
+      highlightStyle: 'BOTH',
+      durationMode: 'AUTO_SEED',
+      targetDurationSeconds: 15,
+      typingSpeedMsPerChar: 55,
+      holdAfterFinishSeconds: 5.5,
+      themeId: 'MINIMAL_LIGHT',
+      stageTuning: {
+        offsetX: 0,
+        offsetY: 0,
+        scale: 1,
+        strokeScale: 1,
+      },
+      motion: {
+        sceneId: 'BOULDER_TO_BENCH',
+        archetype: 'BOULDER_TO_BENCH',
+        pacingMode: 'CONTEMPLATIVE',
+        stateA: { intensity: 0.85, spread: 0.25, tiltDeg: -14 },
+        stateB: { intensity: 0.05, spread: 0.65, tiltDeg: 0 },
+      },
+      bgm: {
+        audioMode: 'PIVOT_ACCENT',
+        foleyPivotStyle: 'AUTO',
+      },
+      brandText: 'TRÀ NGUỘI',
+    },
+    cauDaChot: {
+      recordId: item.recordId,
+      tenBai: title,
+    },
+  };
+}
+
+/**
+ * Đọc toàn bộ câu chưa có chén từ bảng "Câu đã chốt" (tblnaZW59xuEqI1Ph) qua proxy `/airtable-api`
+ * và PAT trong localStorage (cùng đường Airtable hiện có, dùng returnFieldsByFieldId=true).
+ */
+export async function fetchUnbuiltCauDaChotFromAirtable(): Promise<
+  CauDaChotRecord[]
+> {
+  const token = (window.localStorage.getItem(AIRTABLE_PAT_KEY) || '').trim();
+  if (!token) {
+    throw new Error(
+      'Chưa có mã Airtable PAT. Bấm nút "Airtable" trên thanh công cụ để dán mã pat... trước.'
+    );
+  }
+
+  const baseId = DEFAULT_TRA_NGUOI_BASE_ID;
+  const all: AirtableRecordItem[] = [];
+  let offset: string | undefined;
+
+  do {
+    const qs = new URLSearchParams({
+      pageSize: '100',
+      returnFieldsByFieldId: 'true',
+    });
+    if (offset) qs.set('offset', offset);
+    const page = await callAirtableProxy<{
+      records: AirtableRecordItem[];
+      offset?: string;
+    }>(
+      `/${encodeURIComponent(baseId)}/${encodeURIComponent(CAU_DA_CHOT_TABLE_ID)}?${qs.toString()}`,
+      token
+    );
+    if (Array.isArray(page.records)) {
+      all.push(...page.records);
+    }
+    offset = page.offset;
+  } while (offset && all.length < 500);
+
+  return filterAndSortUnbuiltCauDaChot(all.map(parseCauDaChotRecord));
+}
+
+export interface LinkCauDaChotResult {
+  cauRecordId: string;
+  tuChenRecordId: string;
+  alreadyLinked: boolean;
+  linkedCupRecordIds: string[];
+  reverseLinkedCauIds: string[];
+}
+
+/**
+ * Ghi liên kết 2 chiều giữa "Câu đã chốt" (fldBmDizG8WuZlDOP) ↔ "Tủ Chén" (fldfxQCQlorNuBFHm).
+ * Idempotent: kiểm bản ghi thật trên Airtable trước khi ghi — nếu đã có link thì bỏ qua không nhân đôi.
+ * TUYỆT ĐỐI KHÔNG ghi trường Trạng thái câu (fldXS5oCeg43WPEmY).
+ */
+export async function linkCauDaChotToTuChen(
+  cauRecordId: string,
+  tuChenRecordId: string
+): Promise<LinkCauDaChotResult> {
+  const cleanCauId = cauRecordId.trim();
+  const cleanCupRecId = tuChenRecordId.trim();
+  if (!cleanCauId || !cleanCupRecId) {
+    throw new Error('Thiếu mã bản ghi Câu đã chốt hoặc Tủ Chén để ghi liên kết.');
+  }
+
+  const token = (window.localStorage.getItem(AIRTABLE_PAT_KEY) || '').trim();
+  if (!token) {
+    throw new Error(
+      'Chưa có mã Airtable PAT. Bấm nút "Airtable" trên thanh công cụ để dán mã pat... rồi bấm lại để gắn liên kết.'
+    );
+  }
+
+  const baseId = DEFAULT_TRA_NGUOI_BASE_ID;
+
+  // 1. Kiểm bản ghi Câu đã chốt trước khi ghi (returnFieldsByFieldId=true)
+  const existingCau = await callAirtableProxy<AirtableRecordItem>(
+    `/${encodeURIComponent(baseId)}/${encodeURIComponent(CAU_DA_CHOT_TABLE_ID)}/${encodeURIComponent(cleanCauId)}?returnFieldsByFieldId=true`,
+    token
+  );
+  const existingCupIds = extractAirtableLinkIds(
+    existingCau.fields?.[CAU_DA_CHOT_FIELDS.chen]
+  );
+
+  let alreadyLinked = existingCupIds.includes(cleanCupRecId);
+  let linkedCupRecordIds = existingCupIds;
+
+  // 2. Chỉ PATCH khi chưa có liên kết — tránh nhân đôi / ghi thừa
+  if (!alreadyLinked) {
+    const mergedCupIds = Array.from(new Set([...existingCupIds, cleanCupRecId]));
+    const patchedCau = await callAirtableProxy<AirtableRecordItem>(
+      `/${encodeURIComponent(baseId)}/${encodeURIComponent(CAU_DA_CHOT_TABLE_ID)}/${encodeURIComponent(cleanCauId)}?returnFieldsByFieldId=true`,
+      token,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fields: {
+            [CAU_DA_CHOT_FIELDS.chen]: mergedCupIds,
+          },
+        }),
+      }
+    );
+    linkedCupRecordIds = extractAirtableLinkIds(
+      patchedCau.fields?.[CAU_DA_CHOT_FIELDS.chen]
+    );
+  }
+
+  // 3. Đối chiếu liên kết ngược ở bảng Tủ Chén (fldfxQCQlorNuBFHm)
+  const tuChenRec = await callAirtableProxy<AirtableRecordItem>(
+    `/${encodeURIComponent(baseId)}/${encodeURIComponent(TU_CHEN_TABLE_ID)}/${encodeURIComponent(cleanCupRecId)}?returnFieldsByFieldId=true`,
+    token
+  );
+  const reverseLinkedCauIds = extractAirtableLinkIds(
+    tuChenRec.fields?.[TU_CHEN_FIELDS.cauDaChotLink]
+  );
+
+  return {
+    cauRecordId: cleanCauId,
+    tuChenRecordId: cleanCupRecId,
+    alreadyLinked,
+    linkedCupRecordIds,
+    reverseLinkedCauIds,
   };
 }
