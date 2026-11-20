@@ -25,14 +25,18 @@ I. Nút mở hộp Airtable trên đầu trang giữ nguyên nhưng đổi nhãn
 
 J. (CHỦ KÊNH ĐÃ DUYỆT 16:36) Gộp lối tạo chén cột trái + đầu trang thành 1 nút "Tạo chén ▾" với 3 nguồn: Kho câu (mặc định, mở tab Kho câu) / Dán Gói Gemini / Chữ thô. Giữ nguyên hành vi từng nguồn, chỉ gộp lối vào; nút "Nạp Gói Gemini" đầu trang cũng đi qua menu này. Đổi nhãn "Dán Gói Gemini (Xem Ngay)" → "Dán Gói Chén từ Gemini".
 
-## ĐỀ XUẤT (mặc định TẮT)
-- Khung Tủ Chén cột phải: ô Mood xuất hiện 2 lần (danh sách chọn + ô chữ); xem có thể gộp 1.
+J. (chủ kênh ĐÃ DUYỆT 16:37) Gộp lối tạo chén: bỏ 4 nút rời (Dán Gói Gemini, Nạp Gói Gemini ở đầu trang, Tạo Nháp Từ Câu Chữ Thô, tab Kho câu như lối tạo) → MỘT nút "Tạo chén ▾" ở đầu cột trái với 3 nguồn:
+   1. "Từ Kho câu" (mặc định, đưa lên đầu) → mở/chuyển sang tab Kho câu để chọn câu rồi Dựng chén.
+   2. "Dán Gói Chén từ Gemini" (đúng chức năng Dán/Nạp Gói hiện có, gộp 2 nút làm 1, nhãn mới thay "(Xem Ngay)").
+   3. "Từ chữ thô" (đúng chức năng Tạo Nháp hiện có).
+   Chỉ gộp vị trí/nhãn, KHÔNG đổi logic từng đường; mọi đường cũ chạy y nguyên. Tab Kho câu vẫn là 1 trong 3 tab danh sách (Đang làm / Đã làm / Kho câu).
+K. Khung Tủ Chén cột phải: gộp ô Mood trùng (danh sách chọn + ô chữ) thành 1, giữ giá trị đang lưu.
 
 ## KHÔNG làm
 Gắn câu cho chén cũ, kéo caption từ Airtable vào chén (TK2) · PAT lên server · đổi cột Trạng thái.
 
 ## Nghiệm thu
 - Chụp lại 3 màn: Kho câu, Tủ Chén, Nguồn khác (ảnh vào qa-artifacts-ci/TK1b-*.png).
-- Chỉ còn 1 đường tạo chén từ câu đã chốt; grep không còn "Đẩy vào Chén" gắn với bảng Câu đã chốt.
+- Đầu cột trái chỉ còn 1 nút "Tạo chén ▾" (3 nguồn), 3 đường cũ vẫn chạy được (thử mỗi đường 1 lần, ghi vào REPORT); chỉ còn 1 đường tạo chén từ câu đã chốt; grep không còn "Đẩy vào Chén" gắn với bảng Câu đã chốt.
 - Dựng chén 1 câu thử (không cần PAT thì dùng dữ liệu cache, ghi rõ) rồi thẻ chuyển sang trạng thái "Chén N".
 - typecheck + ui:build + qa:ci xanh; BAN-DO-HE-THONG sửa dòng #28; REPORT có "Thay đổi hành vi".
