@@ -70,6 +70,14 @@ export interface CauDaChotRecord {
   thuTuDang: number | null;
   linkedCupRecordIds: string[];
   tienDoChen: string;
+  /** Các trường chi tiết phụ (chỉ đọc, ẩn trong mục "Chi tiết ▾") */
+  the?: string;
+  vanCuoi?: string;
+  dai?: string;
+  y?: string;
+  banLe?: string;
+  ngayChot?: string;
+  ghiChu?: string;
 }
 
 export interface CupRecord {

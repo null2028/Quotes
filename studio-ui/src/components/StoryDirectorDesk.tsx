@@ -23,6 +23,7 @@ import {
   Dices,
   Lock,
   Layers,
+  ArrowUpRight,
 } from 'lucide-react';
 import {
   CupRecord,
@@ -93,6 +94,7 @@ interface Props {
     cupId?: string;
   }) => Promise<VaultSceneMeta>;
   onDeleteCustomScene: (sceneId: string) => Promise<void>;
+  onOpenCauGoc?: (recordId: string) => void;
 }
 
 const THEME_META: Record<
@@ -134,6 +136,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
   onFetchSceneCode,
   onUpsertSceneCode,
   onDeleteCustomScene,
+  onOpenCauGoc,
 }) => {
   const { props } = cup;
   const activeSceneId = props.motion.sceneId || props.motion.archetype;
@@ -896,6 +899,20 @@ export const StoryDirectorDesk: React.FC<Props> = ({
             <h2 className="font-serif text-lg font-semibold text-tea-ink">
               CHÉN {cup.cupNumber} — {props.title || 'TRÀ NGUỘI'}
             </h2>
+            {cup.cauDaChot?.recordId && (
+              <button
+                type="button"
+                data-testid="desk-cau-goc-badge"
+                onClick={() => onOpenCauGoc?.(cup.cauDaChot!.recordId)}
+                className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/12 border border-amber-500/30 text-[11px] font-medium text-amber-950 hover:border-tea-accent hover:text-tea-accent transition"
+                title="Mở câu gốc này trong Kho câu"
+              >
+                <span>
+                  Câu gốc: {cup.cauDaChot.tenBai || cup.cauDaChot.recordId}
+                </span>
+                <ArrowUpRight className="w-3 h-3" />
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

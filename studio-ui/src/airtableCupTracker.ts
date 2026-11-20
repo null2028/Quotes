@@ -52,6 +52,14 @@ export const CAU_DA_CHOT_FIELDS = {
   chen: 'fldBmDizG8WuZlDOP',
   tienDoChen: 'fld5fN6IsxA2cC1ZK',
   trangThaiCau: 'fldXS5oCeg43WPEmY', // KHÔNG ghi trong TK1; để tay
+  // Các trường chỉ đọc phụ (ẩn trong mục "Chi tiết ▾")
+  the: 'fldDQyc954ewGNzNq',
+  vanCuoi: 'fldDS2L60a95KwL9y',
+  dai: 'fldHz6iqMBNat2JV9',
+  y: 'fldEueWqU7YFkMTk7',
+  banLe: 'fldXTtt6z8qPKyBkm',
+  ngayChot: 'fldETk7djIzkMZjIc',
+  ghiChu: 'fldhXpiFO4SwRYBxB',
 } as const;
 
 /** Field IDs chuẩn của bảng "Tủ Chén" (tblUvm81GfyOYZ4jH) */
@@ -1553,7 +1561,43 @@ export function parseCauDaChotRecord(rec: AirtableRecordItem): CauDaChotRecord {
     thuTuDang: parseOptionalOrderNumber(f[CAU_DA_CHOT_FIELDS.thuTuDang]),
     linkedCupRecordIds: extractAirtableLinkIds(f[CAU_DA_CHOT_FIELDS.chen]),
     tienDoChen: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.tienDoChen]),
+    the: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.the]) || undefined,
+    vanCuoi: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.vanCuoi]) || undefined,
+    dai: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.dai]) || undefined,
+    y: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.y]) || undefined,
+    banLe: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.banLe]) || undefined,
+    ngayChot: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.ngayChot]) || undefined,
+    ghiChu: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.ghiChu]) || undefined,
   };
+}
+
+/**
+ * Sắp xếp danh sách Câu đã chốt theo Loạt → Thứ tự đăng → Tên bài.
+ */
+export function sortCauDaChotRecords(
+  items: CauDaChotRecord[]
+): CauDaChotRecord[] {
+  return [...items].sort((a, b) => {
+    const aHasLoat = a.loat.length > 0;
+    const bHasLoat = b.loat.length > 0;
+    if (aHasLoat !== bHasLoat) return aHasLoat ? -1 : 1;
+    const loatCmp = a.loat.localeCompare(b.loat, 'vi', {
+      numeric: true,
+      sensitivity: 'base',
+    });
+    if (loatCmp !== 0) return loatCmp;
+
+    if (a.thuTuDang !== null && b.thuTuDang !== null && a.thuTuDang !== b.thuTuDang) {
+      return a.thuTuDang - b.thuTuDang;
+    }
+    if (a.thuTuDang !== null && b.thuTuDang === null) return -1;
+    if (a.thuTuDang === null && b.thuTuDang !== null) return 1;
+
+    return a.tenBai.localeCompare(b.tenBai, 'vi', {
+      numeric: true,
+      sensitivity: 'base',
+    });
+  });
 }
 
 /**
@@ -1562,29 +1606,38 @@ export function parseCauDaChotRecord(rec: AirtableRecordItem): CauDaChotRecord {
 export function filterAndSortUnbuiltCauDaChot(
   items: CauDaChotRecord[]
 ): CauDaChotRecord[] {
-  return items
-    .filter((item) => item.linkedCupRecordIds.length === 0)
-    .sort((a, b) => {
-      const aHasLoat = a.loat.length > 0;
-      const bHasLoat = b.loat.length > 0;
-      if (aHasLoat !== bHasLoat) return aHasLoat ? -1 : 1;
-      const loatCmp = a.loat.localeCompare(b.loat, 'vi', {
-        numeric: true,
-        sensitivity: 'base',
-      });
-      if (loatCmp !== 0) return loatCmp;
+  return sortCauDaChotRecords(
+    items.filter((item) => item.linkedCupRecordIds.length === 0)
+  );
+}
 
-      if (a.thuTuDang !== null && b.thuTuDang !== null && a.thuTuDang !== b.thuTuDang) {
-        return a.thuTuDang - b.thuTuDang;
+/**
+ * Đọc bảng "Câu đã chốt" từ cache cục bộ (chỉ dùng dự phòng khi chưa có PAT),
+ * tự ánh xạ tên cột sang Field ID từ metadata `table.fields` để tái dùng đúng `parseCauDaChotRecord`.
+ */
+export function loadCauDaChotFromCache(
+  cache: AirtableWorkspaceCache | null
+): CauDaChotRecord[] {
+  if (!cache?.tables) return [];
+  const table = cache.tables.find((t) => t.id === CAU_DA_CHOT_TABLE_ID);
+  if (!table) return [];
+  const nameToId = new Map<string, string>();
+  for (const field of table.fields || []) {
+    nameToId.set(field.name, field.id);
+  }
+  const normalized: AirtableRecordItem[] = (table.records || []).map((rec) => {
+    const mapped: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(rec.fields || {})) {
+      if (k.startsWith('fld')) {
+        mapped[k] = v;
+      } else {
+        const fid = nameToId.get(k);
+        if (fid) mapped[fid] = v;
       }
-      if (a.thuTuDang !== null && b.thuTuDang === null) return -1;
-      if (a.thuTuDang === null && b.thuTuDang !== null) return 1;
-
-      return a.tenBai.localeCompare(b.tenBai, 'vi', {
-        numeric: true,
-        sensitivity: 'base',
-      });
-    });
+    }
+    return { ...rec, fields: mapped };
+  });
+  return sortCauDaChotRecords(normalized.map(parseCauDaChotRecord));
 }
 
 /**
@@ -1673,10 +1726,10 @@ export function buildCupPayloadFromCauDaChot(item: CauDaChotRecord): {
 }
 
 /**
- * Đọc toàn bộ câu chưa có chén từ bảng "Câu đã chốt" (tblnaZW59xuEqI1Ph) qua proxy `/airtable-api`
- * và PAT trong localStorage (cùng đường Airtable hiện có, dùng returnFieldsByFieldId=true).
+ * Đọc TẤT CẢ bản ghi bảng "Câu đã chốt" (tblnaZW59xuEqI1Ph) tươi từ Airtable qua `/airtable-api`
+ * với `returnFieldsByFieldId=true`, sắp theo Loạt → Thứ tự đăng.
  */
-export async function fetchUnbuiltCauDaChotFromAirtable(): Promise<
+export async function fetchAllCauDaChotFromAirtable(): Promise<
   CauDaChotRecord[]
 > {
   const token = (window.localStorage.getItem(AIRTABLE_PAT_KEY) || '').trim();
@@ -1709,7 +1762,18 @@ export async function fetchUnbuiltCauDaChotFromAirtable(): Promise<
     offset = page.offset;
   } while (offset && all.length < 500);
 
-  return filterAndSortUnbuiltCauDaChot(all.map(parseCauDaChotRecord));
+  return sortCauDaChotRecords(all.map(parseCauDaChotRecord));
+}
+
+/**
+ * Đọc toàn bộ câu chưa có chén từ bảng "Câu đã chốt" (tblnaZW59xuEqI1Ph) qua proxy `/airtable-api`
+ * và PAT trong localStorage (cùng đường Airtable hiện có, dùng returnFieldsByFieldId=true).
+ */
+export async function fetchUnbuiltCauDaChotFromAirtable(): Promise<
+  CauDaChotRecord[]
+> {
+  const all = await fetchAllCauDaChotFromAirtable();
+  return filterAndSortUnbuiltCauDaChot(all);
 }
 
 export interface LinkCauDaChotResult {

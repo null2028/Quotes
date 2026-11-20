@@ -187,6 +187,8 @@ export const CupQueueSidebar: React.FC<Props> = ({
     'working'
   );
   const [khoCauLoadedOnce, setKhoCauLoadedOnce] = useState(false);
+  const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
+  const createMenuRef = useRef<HTMLDivElement | null>(null);
   const [archiveSubFilter, setArchiveSubFilter] = useState<
     'all' | 'ready' | 'published'
   >('all');
@@ -197,6 +199,21 @@ export const CupQueueSidebar: React.FC<Props> = ({
   const [newRawText, setNewRawText] = useState('');
   const [creating, setCreating] = useState(false);
   const [reopeningCupId, setReopeningCupId] = useState<string | null>(null);
+
+  // Đóng menu "Tạo chén ▾" khi bấm ra ngoài
+  useEffect(() => {
+    if (!isCreateMenuOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (
+        createMenuRef.current &&
+        !createMenuRef.current.contains(e.target as Node)
+      ) {
+        setIsCreateMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [isCreateMenuOpen]);
 
   // Tự chuyển về tab Đang làm khi vừa nạp/tạo thêm Chén mới từ bên ngoài (không giật khỏi tab Kho câu)
   const prevCupCountRef = useRef<number>(cups.length);
@@ -211,11 +228,10 @@ export const CupQueueSidebar: React.FC<Props> = ({
     prevCupCountRef.current = cups.length;
   }, [cups.length, activeTab]);
 
-  // Tự tải Kho câu khi mở tab lần đầu (nếu đã có PAT)
+  // Tự tải Kho câu khi mở tab lần đầu (tươi nếu có PAT, dự phòng cache nếu chưa có PAT)
   useEffect(() => {
     if (
       activeTab === 'kho_cau' &&
-      hasAirtablePat &&
       !khoCauLoadedOnce &&
       !khoCauLoading &&
       onRefreshKhoCau
@@ -223,7 +239,7 @@ export const CupQueueSidebar: React.FC<Props> = ({
       setKhoCauLoadedOnce(true);
       void onRefreshKhoCau();
     }
-  }, [activeTab, hasAirtablePat, khoCauLoadedOnce, khoCauLoading, onRefreshKhoCau]);
+  }, [activeTab, khoCauLoadedOnce, khoCauLoading, onRefreshKhoCau]);
 
   const isPinnedJustRendered = (cup: CupRecord): boolean =>
     cup.status === 'completed' &&
@@ -598,27 +614,102 @@ export const CupQueueSidebar: React.FC<Props> = ({
 
   return (
     <aside className="w-[310px] shrink-0 border-r border-tea-border bg-tea-paper/90 flex flex-col h-full">
-      {/* 1. Cụm Tạo Nhanh + Thanh Tỷ trọng thu gọn + 2 Tab Chế Độ */}
+      {/* 1. MỘT nút "Tạo chén ▾" (3 nguồn) + Thanh Tỷ trọng thu gọn + 3 Tab Danh sách */}
       <div className="p-2.5 border-b border-tea-border bg-tea-bg/50 space-y-2">
-        <button
-          type="button"
-          onClick={onOpenGeminiImport}
-          className="w-full py-2.5 px-3 rounded-xl bg-tea-accent text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-tea-accentHover shadow-xs transition"
-          title="Dán thẳng gói kịch bản JSON từ Gemini Web để lên đủ Câu chữ, Đạo cụ, Sân khấu & Xem Preview ngay"
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          Dán Gói Gemini (Xem Ngay)
-        </button>
-
         {!isAddingCup ? (
-          <button
-            type="button"
-            onClick={() => setIsAddingCup(true)}
-            className="w-full py-1.5 px-3 rounded-xl border border-tea-border bg-white/90 text-tea-ink text-[11px] font-semibold flex items-center justify-center gap-1.5 hover:border-tea-accent transition"
-          >
-            <Plus className="w-3 h-3 text-tea-accent" />
-            Tạo Nháp Từ Câu Chữ Thô
-          </button>
+          <div ref={createMenuRef} className="relative">
+            <button
+              type="button"
+              data-testid="create-cup-menu-btn"
+              onClick={() => setIsCreateMenuOpen((v) => !v)}
+              className="w-full py-2.5 px-3 rounded-xl bg-tea-accent text-white text-xs font-bold flex items-center justify-between gap-1.5 hover:bg-tea-accentHover shadow-xs transition"
+              title="Tạo chén mới từ Kho câu, Dán Gói Chén từ Gemini, hoặc chữ thô"
+            >
+              <span className="flex items-center gap-1.5">
+                <Plus className="w-3.5 h-3.5" />
+                <span>Tạo chén</span>
+              </span>
+              {isCreateMenuOpen ? (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
+            </button>
+
+            {isCreateMenuOpen && (
+              <div
+                data-testid="create-cup-menu"
+                className="absolute left-0 right-0 mt-1.5 z-30 rounded-xl border border-tea-border bg-white shadow-lg p-1.5 space-y-1"
+              >
+                <button
+                  type="button"
+                  data-testid="create-cup-opt-kho-cau"
+                  onClick={() => {
+                    setIsCreateMenuOpen(false);
+                    setActiveTab('kho_cau');
+                    setKhoCauLoadedOnce(true);
+                    void onRefreshKhoCau?.();
+                  }}
+                  className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-tea-accent/10 transition flex items-start gap-2"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-tea-accent shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-bold text-tea-ink">
+                        Từ Kho câu
+                      </span>
+                      <span className="text-[9.5px] px-1.5 py-0.2 rounded-full bg-tea-accent/12 text-tea-accent font-semibold">
+                        Mặc định
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-tea-muted">
+                      Mở tab Kho câu để chọn câu đã chốt rồi Dựng chén
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="create-cup-opt-gemini"
+                  onClick={() => {
+                    setIsCreateMenuOpen(false);
+                    onOpenGeminiImport();
+                  }}
+                  className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-tea-bg transition flex items-start gap-2"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-tea-accent shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-tea-ink">
+                      Dán Gói Chén từ Gemini
+                    </div>
+                    <p className="text-[10px] text-tea-muted">
+                      Dán JSON Gói Chén hoặc Làn tự do từ Gemini Web
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="create-cup-opt-raw"
+                  onClick={() => {
+                    setIsCreateMenuOpen(false);
+                    setIsAddingCup(true);
+                  }}
+                  className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-tea-bg transition flex items-start gap-2"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5 text-tea-ink shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-tea-ink">
+                      Từ chữ thô
+                    </div>
+                    <p className="text-[10px] text-tea-muted">
+                      Dán đoạn thơ / quote thô để tách dòng tạo nháp
+                    </p>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
         ) : (
           <form
             onSubmit={handleSubmitNewCup}
@@ -891,10 +982,14 @@ export const CupQueueSidebar: React.FC<Props> = ({
                 <div className="space-y-1.5 pt-1">
                   <button
                     type="button"
-                    onClick={onOpenGeminiImport}
+                    onClick={() => {
+                      setActiveTab('kho_cau');
+                      setKhoCauLoadedOnce(true);
+                      void onRefreshKhoCau?.();
+                    }}
                     className="w-full py-2 px-3 rounded-xl bg-tea-accent text-white text-[11px] font-bold hover:bg-tea-accentHover transition"
                   >
-                    + Dán Gói Gemini Tạo Chén Mới
+                    Mở Kho câu để Dựng chén →
                   </button>
                   <button
                     type="button"
@@ -938,20 +1033,21 @@ export const CupQueueSidebar: React.FC<Props> = ({
 
             {/* Thiếu PAT Airtable */}
             {!hasAirtablePat && (
-              <div className="p-3 rounded-xl border border-amber-400/60 bg-amber-50/90 space-y-2 text-[11px] text-amber-950">
+              <div className="p-2.5 rounded-xl border border-amber-400/60 bg-amber-50/90 space-y-1.5 text-[10.5px] text-amber-950">
                 <div className="flex items-start gap-1.5">
                   <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
                   <span>
-                    Chưa có mã <strong>Airtable PAT</strong>. Hãy dán mã{' '}
-                    <code>pat...</code> 1 lần để đọc bảng{' '}
-                    <strong>Câu đã chốt</strong>.
+                    Chưa có <strong>Airtable PAT</strong>
+                    {khoCauItems.length > 0
+                      ? ' — đang hiện dữ liệu cache. Kết nối PAT để đọc tươi & ghi liên kết 2 chiều.'
+                      : ' — hãy dán mã pat... 1 lần để đọc bảng Câu đã chốt.'}
                   </span>
                 </div>
                 {onOpenAirtableModal && (
                   <button
                     type="button"
                     onClick={onOpenAirtableModal}
-                    className="w-full py-1.5 px-2.5 rounded-lg bg-amber-700 text-white text-[11px] font-semibold hover:bg-amber-800 flex items-center justify-center gap-1.5 transition"
+                    className="w-full py-1 px-2 rounded-lg bg-amber-700 text-white text-[10.5px] font-semibold hover:bg-amber-800 flex items-center justify-center gap-1 transition"
                   >
                     <Database className="w-3 h-3" />
                     Kết nối Airtable

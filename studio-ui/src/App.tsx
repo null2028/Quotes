@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { BookOpen, Database, Power, Sparkles } from 'lucide-react';
+import { BookOpen, Database, Power } from 'lucide-react';
 import { studioApi } from './api';
 import {
   CauDaChotRecord,
@@ -22,13 +22,16 @@ import {
 } from './components/AirtableSyncModal';
 import { CURRENT_AIRTABLE_BATCH_JOB } from './airtableBatchJob';
 import {
+  CAU_DA_CHOT_TABLE_ID,
   TRACKER_TABLE_NAME,
   buildCupPayloadFromCauDaChot,
   fetchUnbuiltCauDaChotFromAirtable,
+  filterAndSortUnbuiltCauDaChot,
   getStoredCupTrackMap,
   hasSavedAirtableToken,
   hydrateCupsWithLocalTrack,
   linkCauDaChotToTuChen,
+  loadCauDaChotFromCache,
   resolveEffectiveCupTrackMeta,
   saveStoredCupTrackMap,
   syncAllCupsToAirtableTracker,
@@ -71,6 +74,12 @@ export const App: React.FC = () => {
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [isGeminiImportOpen, setIsGeminiImportOpen] = useState(false);
   const [isAirtableOpen, setIsAirtableOpen] = useState(false);
+  const [airtableInitialTableId, setAirtableInitialTableId] = useState<
+    string | undefined
+  >(undefined);
+  const [highlightCauRecordId, setHighlightCauRecordId] = useState<
+    string | null
+  >(null);
   const [isShutDown, setIsShutDown] = useState(false);
   const [khoCauItems, setKhoCauItems] = useState<CauDaChotRecord[]>([]);
   const [khoCauLoading, setKhoCauLoading] = useState(false);
@@ -315,15 +324,50 @@ export const App: React.FC = () => {
     }, 280);
   };
 
+  const handleOpenAirtableModal = useCallback(
+    (opts?: { tableId?: string; highlightCauId?: string | null }) => {
+      setAirtableInitialTableId(opts?.tableId);
+      setHighlightCauRecordId(opts?.highlightCauId ?? null);
+      setIsAirtableOpen(true);
+    },
+    []
+  );
+
+  const handleOpenCauGocInKhoCau = useCallback(
+    (recordId: string) => {
+      handleOpenAirtableModal({
+        tableId: CAU_DA_CHOT_TABLE_ID,
+        highlightCauId: recordId,
+      });
+    },
+    [handleOpenAirtableModal]
+  );
+
   const handleRefreshKhoCau = useCallback(async () => {
     setKhoCauLoading(true);
     setKhoCauError(null);
     try {
-      const items = await fetchUnbuiltCauDaChotFromAirtable();
-      setKhoCauItems(items);
+      if (hasSavedAirtableToken()) {
+        const items = await fetchUnbuiltCauDaChotFromAirtable();
+        setKhoCauItems(items);
+      } else {
+        const res = await studioApi.getAirtableCache();
+        const cachedAll = loadCauDaChotFromCache(res.cache);
+        setKhoCauItems(filterAndSortUnbuiltCauDaChot(cachedAll));
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setKhoCauError(msg);
+      // Dự phòng hiển thị bản cache khi mạng lỗi nhưng không che giấu lỗi
+      try {
+        const res = await studioApi.getAirtableCache();
+        const cachedAll = loadCauDaChotFromCache(res.cache);
+        if (cachedAll.length > 0) {
+          setKhoCauItems(filterAndSortUnbuiltCauDaChot(cachedAll));
+        }
+      } catch {
+        // ignore cache read error
+      }
     } finally {
       setKhoCauLoading(false);
     }
@@ -455,27 +499,17 @@ export const App: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
-          {/* Nút Nạp Gói Gemini 1 Chạm -> Xem Live Preview Ngay */}
+          {/* Nút Kho Câu & Tủ Chén Lịch Đăng Airtable */}
           <button
             type="button"
-            onClick={() => setIsGeminiImportOpen(true)}
-            className="px-3.5 py-1.5 rounded-xl bg-tea-accent text-white text-xs font-bold hover:bg-tea-accentHover shadow-xs flex items-center gap-1.5 transition"
-            title="Dán gói kịch bản JSON từ Gemini Web để xem Live Preview 60fps ngay lập tức"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Nạp Gói Gemini</span>
-          </button>
-
-          {/* Nút Kho Nội Dung & Tủ Chén Lịch Đăng Airtable */}
-          <button
-            type="button"
-            onClick={() => setIsAirtableOpen(true)}
+            data-testid="topbar-airtable-btn"
+            onClick={() => handleOpenAirtableModal()}
             className={`px-3.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${
               airtableConnected
                 ? 'border-emerald-300 bg-emerald-50/80 text-emerald-900 hover:border-emerald-500'
                 : 'border-tea-border bg-white/80 text-tea-ink hover:border-tea-accent'
             }`}
-            title='Mở Kho Nội Dung & Bảng "Tủ Chén & Lịch Đăng" trên Airtable'
+            title='Mở Kho Câu & Bảng "Tủ Chén & Lịch Đăng" trên Airtable'
           >
             <Database
               className={`w-3.5 h-3.5 ${
@@ -483,7 +517,7 @@ export const App: React.FC = () => {
               }`}
             />
             <span>
-              Airtable · Tủ Chén ({publishedCount}/{cups.length} đã đăng)
+              Airtable · Kho &amp; Tủ Chén ({publishedCount}/{cups.length} đã đăng)
             </span>
             {airtableConnected && (
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -557,7 +591,7 @@ export const App: React.FC = () => {
           hasAirtablePat={airtableConnected}
           onSelectCup={(id) => setActiveCupId(id)}
           onOpenGeminiImport={() => setIsGeminiImportOpen(true)}
-          onOpenAirtableModal={() => setIsAirtableOpen(true)}
+          onOpenAirtableModal={() => handleOpenAirtableModal()}
           onRefreshKhoCau={handleRefreshKhoCau}
           onBuildCupFromCau={handleBuildCupFromCauDaChot}
           onDismissJustRendered={(cupId?: string) =>
@@ -685,6 +719,7 @@ export const App: React.FC = () => {
                 setVaultScenes(res.scenes);
                 setCups(hydrateCupsWithLocalTrack(res.cups));
               }}
+              onOpenCauGoc={handleOpenCauGocInKhoCau}
             />
 
             <LivePhonePreview
@@ -702,7 +737,8 @@ export const App: React.FC = () => {
                 const res = await studioApi.enqueueRender([cupId]);
                 setCups(hydrateCupsWithLocalTrack(res.cups));
               }}
-              onOpenAirtableModal={() => setIsAirtableOpen(true)}
+              onOpenAirtableModal={() => handleOpenAirtableModal()}
+              onOpenCauGoc={handleOpenCauGocInKhoCau}
               onCupTrackUpdated={applyCupTrackMeta}
             />
           </>
@@ -752,11 +788,19 @@ export const App: React.FC = () => {
         onClose={() => setIsVaultOpen(false)}
       />
 
-      {/* HỘP THOẠI ĐỒNG BỘ DỮ LIỆU AIRTABLE & TỦ CHÉN LỊCH ĐĂNG */}
+      {/* HỘP THOẠI ĐỒNG BỘ DỮ LIỆU AIRTABLE & KHO CÂU / TỦ CHÉN LỊCH ĐĂNG */}
       <AirtableSyncModal
         isOpen={isAirtableOpen}
         cups={cups}
-        onClose={() => setIsAirtableOpen(false)}
+        initialTableId={airtableInitialTableId}
+        highlightCauRecordId={highlightCauRecordId}
+        buildingCauId={buildingCauId}
+        onClose={() => {
+          setIsAirtableOpen(false);
+          setHighlightCauRecordId(null);
+        }}
+        onBuildCupFromCau={handleBuildCupFromCauDaChot}
+        onSelectCup={(cupId) => setActiveCupId(cupId)}
         onImportRecordAsCup={async ({ title, rawText, pivotWord, themeId }) => {
           const res = await studioApi.createCup({
             title,

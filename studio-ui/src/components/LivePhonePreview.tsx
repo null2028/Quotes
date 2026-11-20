@@ -77,6 +77,7 @@ interface Props {
   onUpdateProps: (nextProps: VideoInputProps) => void;
   onRenderSingleCup: (cupId: string) => Promise<void>;
   onOpenAirtableModal?: () => void;
+  onOpenCauGoc?: (recordId: string) => void;
   onCupTrackUpdated?: (cupId: string, meta: CupAirtableTrackMeta) => void;
 }
 
@@ -86,6 +87,7 @@ export const LivePhonePreview: React.FC<Props> = ({
   onUpdateProps,
   onRenderSingleCup,
   onOpenAirtableModal,
+  onOpenCauGoc,
   onCupTrackUpdated,
 }) => {
   // Mặc định TẮT lớp phủ Safe-Zone để xem video phẳng chuẩn 9:16 (1080×1920);
@@ -815,6 +817,24 @@ export const LivePhonePreview: React.FC<Props> = ({
             )}
           </div>
 
+          {/* Huy hiệu Câu gốc (chỉ hiện khi chén đã gắn cauDaChot) */}
+          {cup.cauDaChot?.recordId && (
+            <div>
+              <button
+                type="button"
+                data-testid="preview-cau-goc-badge"
+                onClick={() => onOpenCauGoc?.(cup.cauDaChot!.recordId)}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/12 border border-amber-500/30 text-[10.5px] font-medium text-amber-950 hover:border-tea-accent hover:text-tea-accent transition"
+                title="Mở câu gốc này trong Kho câu"
+              >
+                <span>
+                  Câu gốc: {cup.cauDaChot.tenBai || cup.cauDaChot.recordId}
+                </span>
+                <ArrowUpRight className="w-3 h-3" />
+              </button>
+            </div>
+          )}
+
           {/* 4 Nút trạng thái đăng bài */}
           <div className="grid grid-cols-4 gap-1">
             {PUBLISH_STATUS_OPTIONS.map((st) => {
@@ -867,45 +887,36 @@ export const LivePhonePreview: React.FC<Props> = ({
             })}
           </div>
 
-          {/* Chọn hoặc nhập Mood */}
+          {/* 1 ô Mood duy nhất (chọn nhanh preset qua datalist hoặc gõ tự do, giữ nguyên giá trị đang lưu) */}
           <div className="flex items-center gap-1.5">
             <span className="text-[10.5px] text-tea-muted shrink-0">Mood:</span>
-            <select
-              value={
-                MOOD_PRESETS.includes(publishMood) ? publishMood : '__custom__'
-              }
-              onChange={(e) => {
-                if (e.target.value !== '__custom__') {
-                  handleChangeMood(e.target.value, true);
-                }
-              }}
-              className="rounded-lg border border-tea-border bg-tea-bg/40 px-2 py-1 text-[11px] font-medium text-tea-ink focus:outline-none focus:border-tea-accent"
-            >
-              {MOOD_PRESETS.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-              {!MOOD_PRESETS.includes(publishMood) && (
-                <option value="__custom__">{publishMood || 'Tùy chỉnh'}</option>
-              )}
-            </select>
-
             <input
               type="text"
+              list="tra-nguoi-mood-presets"
+              data-testid="mood-single-input"
               value={publishMood}
-              onChange={(e) => handleChangeMood(e.target.value, false)}
+              onChange={(e) => {
+                const next = e.target.value;
+                handleChangeMood(next, MOOD_PRESETS.includes(next));
+              }}
               onBlur={() =>
-                void pushTrackPatch({
+                syncTrackIfConnected({
                   publishStatus,
                   slot: publishSlot,
+                  gioDang: activeGioDang,
+                  kieuMoi: activeKieuMoi,
                   mood: publishMood,
                   seedComment,
                 })
               }
               placeholder="Nhẹ nhàng, Hoài niệm..."
-              className="flex-1 min-w-0 rounded-lg border border-tea-border bg-tea-bg/30 px-2 py-1 text-[11px] text-tea-ink focus:outline-none focus:border-tea-accent"
+              className="flex-1 min-w-0 rounded-lg border border-tea-border bg-tea-bg/35 px-2 py-1 text-[11px] font-medium text-tea-ink focus:outline-none focus:border-tea-accent"
             />
+            <datalist id="tra-nguoi-mood-presets">
+              {MOOD_PRESETS.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
           </div>
         </div>
 
