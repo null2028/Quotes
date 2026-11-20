@@ -1,6 +1,6 @@
 # Tài sản thiết kế nền giấy (TQ3)
 
-Chủ kênh thả file thiết kế (làm bằng GPT) vào đây trước khi giao TQ3.
+Agent D (GPT) làm theo tasks/TD1-thiet-ke-nen-giay.md và lưu thẳng vào đây; điều phối duyệt rồi mới giao TQ3.
 
 ## Bộ file mong đợi
 | File | Vai trò | Dùng trong engine? |

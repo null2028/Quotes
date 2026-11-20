@@ -1,6 +1,6 @@
 # TQ3 — Nền giấy có chất liệu + ánh sáng (thay nền gradient + hạt động)
 
-Agent: Antigravity (A). ĐIỀU KIỆN BẮT ĐẦU: (1) TQ2 đã xong; (2) chủ kênh đã thả tài sản thiết kế vào `public/nen-giay/` (xem README ở đó). Thiếu tài sản → DỪNG, báo chủ kênh, không tự tạo thay.
+Agent: Antigravity (A). ĐIỀU KIỆN BẮT ĐẦU: (1) TQ2 đã xong; (2) TD1 (GPT) đã xong và điều phối đã duyệt tài sản trong `public/nen-giay/` (xem README ở đó). Thiếu tài sản → DỪNG, báo chủ kênh, không tự tạo thay.
 
 ## Vì sao (đọc kỹ để hiểu ý đồ)
 Nền hiện tại = gradient tròn + hạt `feTurbulence` di động (`MinimalistBackground.tsx`). Chủ kênh thấy "tô màu", thiếu chất giấy. Video tham chiếu (kênh "mở nhỏ thôi", đã phân tích) cho thấy cảm giác cao cấp đến từ NỀN TĨNH có chất liệu thật + ánh sáng có hướng + bóng đổ dưới vật; hầu như không có chuyển động nền. Nền tĩnh cũng rẻ cho bộ nén (khung sau gần như không đổi) và giúp bản đăng TikTok đỡ nhoè hơn hạt động.

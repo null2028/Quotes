@@ -9,6 +9,9 @@
 | Được sửa | `src/stage/`, `src/kit/`, `.agents/skills/`, `scripts/` (skill/stage), `docs/` | `studio-ui/` (phần Airtable/hàng đợi), `server/` (phần đăng bài), `data/` |
 | Không được sửa | phần Airtable, đăng bài | `src/stage/`, `src/kit/`, skill, `propCatalog` |
 
+## Agent D — THIẾT KẾ (GPT, từ 20/11)
+Chỉ làm tài sản hình ảnh + ghi chú thiết kế, KHÔNG viết/sửa code. Chỉ ghi vào `public/nen-giay/` (và `docs/thiet-ke/`). Câu lệnh: `Đọc tasks/<tên task>.md và làm.` (task dạng `TD*`). Điều phối duyệt ảnh rồi mới giao Agent A thực thi (TQ3). Không làm 2 task thiết kế cùng lúc.
+
 ## Câu lệnh giao việc
 - Agent A, task có sẵn: `Đọc tasks/<tên task>.md và làm.`
   - Họ đạo cụ: `Đọc tasks/T8-HO.md và làm họ <tên họ>.`
@@ -33,7 +36,7 @@
 | 13b | TK1b — dọn UX/UI hộp Kho Nội Dung (một đường Dựng chén, phân vai tab, thẻ câu đủ thông tin) — LÀM TRƯỚC khi thử TK1 | `Đọc tasks/TK1b-giao-dien-kho-cau.md và làm.` |
 | 13c | TQ1 — xuất thử 3 mức chất lượng (base/hq/hq-grain) để so trên TikTok, không đổi mặc định | `Đọc tasks/TQ1-thu-chat-luong-xuat.md và làm.` |
 | 13d | TQ2 — hq làm mặc định xuất, xoá nhánh hạt ffmpeg chết, thử hạt engine x1.0/x1.6 | `Đọc tasks/TQ2-chat-luong-mac-dinh.md và làm.` |
-| 13e | TQ3 — nền giấy có chất liệu + ánh sáng (CHỜ: TQ2 xong + chủ kênh thả tài sản thiết kế vào public/nen-giay/) | `Đọc tasks/TQ3-nen-giay.md và làm.` |
+| 13e | TD1 (Agent D, GPT) thiết kế tấm giấy + ảnh đích → điều phối duyệt → TQ3 (Agent A) nền giấy có chất liệu + ánh sáng (TQ3 CHỜ TD1 duyệt + TQ2 xong) | `Đọc tasks/TD1-thiet-ke-nen-giay.md và làm.` (GPT) rồi `Đọc tasks/TQ3-nen-giay.md và làm.` (Gemini) |
 | 14 | TK2 — Gắn câu chén cũ + kéo caption/mồi vào đường TC1 (sau khi TK1 được thử thật) | `Đọc tasks/TK2-gan-cau-keo-caption.md và làm.` |
 | — | Sau đó: làm 2–3 Chén thật qua làn tự do, rồi mới quyết thêm gì | |
 TẠM DỪNG: T8-DNA-b, các họ đạo cụ (T8-HO), mọi luật mới.
