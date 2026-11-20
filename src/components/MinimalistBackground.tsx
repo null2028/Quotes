@@ -150,7 +150,8 @@ export const MinimalistBackground: React.FC<{
   jobId?: string;
   sync?: TimelineSyncResult;
   visualDNA?: ResolvedVisualDNA;
-}> = ({ palette, title, jobId = '01', sync, visualDNA }) => {
+  grainBoost?: number;
+}> = ({ palette, title, jobId = '01', sync, visualDNA, grainBoost }) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
   const { swissGrid } = LAYOUT_TOKENS;
@@ -177,6 +178,14 @@ export const MinimalistBackground: React.FC<{
 
   const grainShiftX = (1 - Math.cos(loopProgress * tau * 2)) * 18;
   const grainShiftY = (1 - Math.cos(loopProgress * tau * 3)) * 16;
+  const effectiveGrainBoost =
+    typeof grainBoost === 'number' && Number.isFinite(grainBoost) && grainBoost >= 0
+      ? Math.min(5, grainBoost)
+      : 1;
+  const effectiveGrainOpacity = Math.min(
+    1,
+    Math.max(0, palette.grainOpacity * effectiveGrainBoost)
+  );
 
   const breathWave = 0.5 + 0.5 * Math.cos(loopProgress * tau * kBreath);
   const dotOpacity = 0.74 + breathWave * 0.26;
@@ -251,7 +260,7 @@ export const MinimalistBackground: React.FC<{
           width: LAYOUT_TOKENS.width + 96,
           height: LAYOUT_TOKENS.height + 96,
           transform: `translate3d(${grainShiftX.toFixed(2)}px, ${grainShiftY.toFixed(2)}px, 0)`,
-          opacity: palette.grainOpacity,
+          opacity: effectiveGrainOpacity,
           pointerEvents: 'none',
           willChange: 'transform',
         }}

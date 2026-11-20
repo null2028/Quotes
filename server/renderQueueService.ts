@@ -47,7 +47,6 @@ const VIDEOS_EXPORT_DIR = path.resolve(PROJECT_ROOT, 'videos');
 let cachedBundleLocation: string | null = null;
 let isWorkerRunning = false;
 const pendingCupQueue: string[] = [];
-let cachedSupportsNoiseFilter: boolean | null = null;
 
 interface FfmpegBinaryResolution {
   ffmpegBin: string;
@@ -77,37 +76,6 @@ function resolveRemotionFfmpegBinaries(): FfmpegBinaryResolution {
     ffprobeBin: hasBundled ? bundledFfprobe : 'ffprobe',
     env,
   };
-}
-
-function checkFfmpegSupportsNoiseFilter(): boolean {
-  if (cachedSupportsNoiseFilter !== null) {
-    return cachedSupportsNoiseFilter;
-  }
-  const { ffmpegBin, env } = resolveRemotionFfmpegBinaries();
-  const res = spawnSync(ffmpegBin, ['-hide_banner', '-h', 'filter=noise'], {
-    env,
-    encoding: 'utf-8',
-  });
-  const combined = `${res.stdout || ''}\n${res.stderr || ''}`;
-  cachedSupportsNoiseFilter =
-    res.status === 0 && !/Unknown filter/i.test(combined);
-  return cachedSupportsNoiseFilter;
-}
-
-/**
- * Ràng buộc B.4: Nối filter mới vào tham số -vf/-filter:v sẵn có (nếu Remotion đã đặt)
- * thay vì truyền 2 cờ -vf xung đột lẫn nhau.
- */
-function appendVideoFilterSafe(args: string[], filterExpr: string): void {
-  const vfIdx = args.findIndex((a) => a === '-vf' || a === '-filter:v');
-  if (vfIdx !== -1 && vfIdx + 1 < args.length) {
-    args[vfIdx + 1] = `${args[vfIdx + 1]},${filterExpr}`;
-  } else {
-    const encIdx = args.indexOf('libx264');
-    if (encIdx !== -1) {
-      args.splice(encIdx + 1, 0, '-vf', filterExpr);
-    }
-  }
 }
 
 export function buildTraNguoiCaption(id: string, props: VideoInputProps): string {
@@ -161,7 +129,7 @@ function hydrateFreshStageScriptForRender(props: VideoInputProps): VideoInputPro
   }
 }
 
-export type ExportProfileName = 'base' | 'hq' | 'hq-grain';
+export type ExportProfileName = 'hq' | 'base';
 
 export interface ExportProfileConfig {
   profile: ExportProfileName;
@@ -169,51 +137,51 @@ export interface ExportProfileConfig {
   maxRateStr: `${number}M`;
   bufSizeStr: `${number}M`;
   x264Preset: 'medium' | 'slow';
-  noiseExpr: string;
 }
 
 /**
- * TQ1: Giải mã biến môi trường duy nhất `TN_EXPORT_PROFILE`.
- * Không đặt biến (hoặc giá trị khác) = hành vi mặc định hiện hành (`base`), giữ nguyên từng tham số.
+ * TQ2: Giải mã biến môi trường `TN_EXPORT_PROFILE`.
+ * Mặc định (không đặt biến hoặc `hq`): hồ sơ `hq` (CRF 15, max 12M, buf 24M, preset slow).
+ * Đặt `TN_EXPORT_PROFILE=base` để quay về cấu hình cũ (CRF 19/20, max 5M, buf 10M, preset medium).
+ * Hạt nền do engine vẽ bằng SVG `feTurbulence` trong `MinimalistBackground.tsx`.
  */
 export function resolveExportProfileConfig(
   isDarkTheme: boolean,
   rawEnv: string | undefined = process.env.TN_EXPORT_PROFILE
 ): ExportProfileConfig {
   const normalized = (rawEnv ?? '').trim().toLowerCase();
-  if (normalized === 'hq') {
+  if (normalized === 'base') {
     return {
-      profile: 'hq',
-      crf: 15,
-      maxRateStr: '12M',
-      bufSizeStr: '24M',
-      x264Preset: 'slow',
-      noiseExpr: isDarkTheme
-        ? 'noise=c0s=3:c0f=t+u'
-        : 'noise=c0s=1.5:c0f=t+u',
+      profile: 'base',
+      crf: isDarkTheme ? 20 : 19,
+      maxRateStr: '5M',
+      bufSizeStr: '10M',
+      x264Preset: 'medium',
     };
   }
-  if (normalized === 'hq-grain') {
-    return {
-      profile: 'hq-grain',
-      crf: 15,
-      maxRateStr: '12M',
-      bufSizeStr: '24M',
-      x264Preset: 'slow',
-      noiseExpr: 'noise=c0s=3:c0f=t+u',
-    };
-  }
-  // Mặc định (`base` hoặc chưa đặt biến): giữ NGUYÊN y hệt cấu hình hiện hành
   return {
-    profile: 'base',
-    crf: isDarkTheme ? 20 : 19,
-    maxRateStr: '5M',
-    bufSizeStr: '10M',
-    x264Preset: 'medium',
-    noiseExpr: isDarkTheme
-      ? 'noise=c0s=3:c0f=t+u'
-      : 'noise=c0s=1.5:c0f=t+u',
+    profile: 'hq',
+    crf: 15,
+    maxRateStr: '12M',
+    bufSizeStr: '24M',
+    x264Preset: 'slow',
   };
+}
+
+/**
+ * TQ2: Đọc hệ số nhân hạt nền của engine từ `TN_GRAIN_BOOST` (mặc định 1, không đổi palettes.ts).
+ */
+export function resolveGrainBoost(
+  rawEnv: string | undefined = process.env.TN_GRAIN_BOOST
+): number {
+  if (rawEnv === undefined || rawEnv.trim() === '') {
+    return 1;
+  }
+  const parsed = Number(rawEnv.trim());
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return 1;
+  }
+  return Math.min(5, parsed);
 }
 
 export function invalidateRemotionBundleCache(): void {
@@ -301,10 +269,16 @@ async function processRenderQueue(): Promise<void> {
         fs.mkdirSync(jobOutDir, { recursive: true });
         fs.mkdirSync(VIDEOS_EXPORT_DIR, { recursive: true });
 
+        const grainBoost = resolveGrainBoost();
+        const renderInputProps: VideoInputProps =
+          grainBoost !== 1
+            ? { ...normalizedProps, grainBoost }
+            : normalizedProps;
+
         const composition = await selectComposition({
           serveUrl: cachedBundleLocation,
           id: 'MinimalQuoteVideo',
-          inputProps: normalizedProps,
+          inputProps: renderInputProps,
         });
 
         const cupBaseName = formatCupBaseFileName(
@@ -320,17 +294,11 @@ async function processRenderQueue(): Promise<void> {
 
         const h264Level = composition.fps > 30 ? '4.2' : '4.1';
         const isDarkTheme = isDarkThemePalette(normalizedProps.themeId);
-        // TQ1: Đọc biến môi trường TN_EXPORT_PROFILE (không đặt = hành vi mặc định y nguyên)
+        // TQ2: Mặc định hồ sơ `hq` (CRF 15, 12M/24M, slow); đặt TN_EXPORT_PROFILE=base để quay về cũ
         const exportCfg = resolveExportProfileConfig(isDarkTheme);
         const targetCrf = exportCfg.crf;
         const maxRateStr = exportCfg.maxRateStr;
         const bufSizeStr = exportCfg.bufSizeStr;
-        const supportsNoiseFilter = checkFfmpegSupportsNoiseFilter();
-        if (exportCfg.profile === 'hq-grain' && !supportsNoiseFilter) {
-          console.warn(
-            `⚠️ [TQ1] TN_EXPORT_PROFILE=hq-grain yêu cầu "${exportCfg.noiseExpr}" nhưng ffmpeg hiện tại KHÔNG có filter noise (noiseFilterApplied=false).`
-          );
-        }
 
         if (fs.existsSync(rawRenderTmpPath)) {
           fs.unlinkSync(rawRenderTmpPath);
@@ -369,13 +337,10 @@ async function processRenderQueue(): Promise<void> {
             if (extraFlags.length > 0) {
               next.splice(encoderIdx + 1, 0, ...extraFlags);
             }
-            if (supportsNoiseFilter) {
-              appendVideoFilterSafe(next, exportCfg.noiseExpr);
-            }
             return next;
           },
           outputLocation: rawRenderTmpPath,
-          inputProps: normalizedProps,
+          inputProps: renderInputProps,
           onProgress: ({ progress }) => {
             const pct = Math.min(95, Math.max(10, Math.round(10 + progress * 85)));
             updateCupInStore(nextCupId, (c) => ({
@@ -501,14 +466,8 @@ async function processRenderQueue(): Promise<void> {
             audioMode: audioResult.audioMode,
             foleyPivotStyle: resolvedFoleyPivotStyle,
             foleyMasterWav: audioFileName,
-            noiseFilterRequested: exportCfg.noiseExpr,
-            noiseFilterApplied: supportsNoiseFilter,
-            ...(exportCfg.profile === 'hq-grain' && !supportsNoiseFilter
-              ? {
-                  noiseFilterWarning:
-                    'ffmpeg hiện tại không hỗ trợ filter noise — không áp được noise=c0s=3:c0f=t+u',
-                }
-              : {}),
+            grainSource: 'engine-feTurbulence',
+            grainBoost,
             metadataSanitized: remuxRes.status === 0,
             faststart: true,
             seamlessLoop: true,
@@ -572,8 +531,8 @@ async function processRenderQueue(): Promise<void> {
 }
 
 /**
- * TQ1: Xuất thử 1 Chén ra file MP4 riêng theo đúng biến môi trường `TN_EXPORT_PROFILE`
- * (cùng pipeline renderMedia + ffmpegOverride + remux của processRenderQueue),
+ * TQ1/TQ2: Xuất thử 1 Chén ra file MP4 riêng theo `TN_EXPORT_PROFILE` (mặc định `hq`, hoặc `base`)
+ * và `TN_GRAIN_BOOST` (mặc định `1`) qua đúng pipeline renderMedia + ffmpegOverride + remux của processRenderQueue,
  * KHÔNG ghi đè video xuất chính, KHÔNG đổi trạng thái Chén trong data/cups/, KHÔNG chạm Airtable.
  */
 export async function renderCupWithProfileToFile(params: {
@@ -616,10 +575,16 @@ export async function renderCupWithProfileToFile(params: {
   fs.mkdirSync(bundleAudioDir, { recursive: true });
   fs.writeFileSync(path.resolve(bundleAudioDir, audioFileName), wavBuf);
 
+  const grainBoost = resolveGrainBoost();
+  const renderInputProps: VideoInputProps =
+    grainBoost !== 1
+      ? { ...normalizedProps, grainBoost }
+      : normalizedProps;
+
   const composition = await selectComposition({
     serveUrl: cachedBundleLocation,
     id: 'MinimalQuoteVideo',
-    inputProps: normalizedProps,
+    inputProps: renderInputProps,
   });
 
   const outDir = path.dirname(params.outVideoPath);
@@ -635,12 +600,6 @@ export async function renderCupWithProfileToFile(params: {
   const h264Level = composition.fps > 30 ? '4.2' : '4.1';
   const isDarkTheme = isDarkThemePalette(normalizedProps.themeId);
   const exportCfg = resolveExportProfileConfig(isDarkTheme);
-  const supportsNoiseFilter = checkFfmpegSupportsNoiseFilter();
-  if (exportCfg.profile === 'hq-grain' && !supportsNoiseFilter) {
-    console.warn(
-      `⚠️ [TQ1] TN_EXPORT_PROFILE=hq-grain yêu cầu "${exportCfg.noiseExpr}" nhưng ffmpeg hiện tại KHÔNG có filter noise (noiseFilterApplied=false).`
-    );
-  }
 
   await renderMedia({
     composition,
@@ -675,13 +634,10 @@ export async function renderCupWithProfileToFile(params: {
       if (extraFlags.length > 0) {
         next.splice(encoderIdx + 1, 0, ...extraFlags);
       }
-      if (supportsNoiseFilter) {
-        appendVideoFilterSafe(next, exportCfg.noiseExpr);
-      }
       return next;
     },
     outputLocation: rawRenderTmpPath,
-    inputProps: normalizedProps,
+    inputProps: renderInputProps,
   });
 
   const { ffmpegBin, env: ffEnv } = resolveRemotionFfmpegBinaries();
@@ -730,14 +686,8 @@ export async function renderCupWithProfileToFile(params: {
     videoBitrate: `CRF ${exportCfg.crf} (max ${exportCfg.maxRateStr}, buf ${exportCfg.bufSizeStr})`,
     audio: `aac-${audioResult.audioMode === 'TIKTOK_SILENT' ? '96k' : '128k'}-48khz`,
     audioMode: audioResult.audioMode,
-    noiseFilterRequested: exportCfg.noiseExpr,
-    noiseFilterApplied: supportsNoiseFilter,
-    ...(exportCfg.profile === 'hq-grain' && !supportsNoiseFilter
-      ? {
-          noiseFilterWarning:
-            'ffmpeg hiện tại không hỗ trợ filter noise — không áp được noise=c0s=3:c0f=t+u',
-        }
-      : {}),
+    grainSource: 'engine-feTurbulence',
+    grainBoost,
     metadataSanitized: remuxRes.status === 0,
     faststart: true,
     seamlessLoop: true,

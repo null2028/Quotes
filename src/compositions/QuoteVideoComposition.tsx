@@ -38,6 +38,7 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
         jobId={props.id}
         sync={sync}
         visualDNA={visualDNA}
+        grainBoost={props.grainBoost}
       />
 
       {/* 2. Sân khấu Animation theo Archetype Bố cục & 4 Cơ chế Điểm Lật Pivot */}

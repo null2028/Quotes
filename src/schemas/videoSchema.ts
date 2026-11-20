@@ -149,6 +149,8 @@ export const VideoInputSchema = z.object({
   publishTopic: z.string().optional(),
   sourceRecordId: z.string().optional(),
   fontSizeScale: z.number().min(0.8).max(1.3).optional(),
+  /** TQ2: Hệ số nhân tạm cho palette.grainOpacity (truyền từ TN_GRAIN_BOOST khi render thử, mặc định 1, không lưu vào tủ Chén) */
+  grainBoost: z.number().min(0).max(5).optional(),
   segments: z.array(z.string()).min(1).max(12),
   pivotWord: z.string(),
   highlightStyle: z
