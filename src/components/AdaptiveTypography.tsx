@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  continueRender,
+  delayRender,
   useCurrentFrame,
   interpolate,
   interpolateColors,
@@ -443,18 +445,23 @@ export const AdaptiveTypography: React.FC<{
   layoutGeo?: LayoutGeometry;
 }> = ({ props, sync, palette, visualDNA, layoutGeo }) => {
   const frame = useCurrentFrame();
-  const [, setFontMeasureTick] = useState(0);
+  const [fontMeasureTick, setFontMeasureTick] = useState(0);
 
   useEffect(() => {
     let active = true;
+    const handle = delayRender('AdaptiveTypography:waitNotoSerif');
     Promise.all([
       waitNotoSerifNormal().catch(() => undefined),
       waitNotoSerifItalic().catch(() => undefined),
     ]).then(() => {
-      if (active) setFontMeasureTick((t) => t + 1);
+      if (active) {
+        setFontMeasureTick((t) => t + 1);
+      }
+      continueRender(handle);
     });
     return () => {
       active = false;
+      continueRender(handle);
     };
   }, []);
 
@@ -512,136 +519,177 @@ export const AdaptiveTypography: React.FC<{
       : `— ${rawAuthor}`
     : '';
 
-  // Khóa cỡ chữ chuẩn cố định toàn kênh (42px ở 1.00x), biên tinh chỉnh nhất quán [38px..48px] (0.88x..1.15x)
-  const effectiveScale = Math.max(
-    0.88,
-    Math.min(1.15, props.fontSizeScale ?? 1.0)
-  );
-  let quoteFontSize = Math.max(
-    typography.minFontSize,
-    Math.min(
-      typography.maxFontSize,
-      Math.round(typography.baseFontSize * effectiveScale)
-    )
-  );
-  let lineHeight = 1.52;
-  let rowGapPx = 16;
-  let sealMarginTop = 34;
-
-  // TF4 #3: Với Thơ (POEM), KHÔNG gãy dòng giữa một dòng thơ — đo bề rộng thật bằng font đang dùng,
-  // nếu dòng dài nhất tràn khối thì co ĐỀU cả khối chữ xuống tối đa 0.88× (≈ sàn 38px).
-  const poemFitWidthPx = Math.max(100, activeGeo.typographyMaxWidth - 6);
-  const poemFloorFontSize = typography.minFontSize; // 38px (≈ 0.88× của 42px)
-  const measureMaxLineWidthAt = (fontSize: number): number => {
-    let maxW = 0;
-    for (const seg of sync.segmentTimings) {
-      if (stripInlineMarkdown(seg.text).trim().length === 0) continue;
-      const w = measureStyledLineWidthPx({
-        rawText: seg.text,
-        fontSize,
-        fontFamily: serifStack,
-        containsPivot: seg.containsPivot,
-        pivotStart: seg.pivotCharStartIndex,
-        pivotEnd: seg.pivotCharEndIndex,
-      });
-      if (w > maxW) maxW = w;
-    }
-    return maxW;
-  };
-
-  if (isPoem) {
-    while (
-      quoteFontSize > poemFloorFontSize &&
-      measureMaxLineWidthAt(quoteFontSize) > poemFitWidthPx
-    ) {
-      quoteFontSize -= 1;
-    }
-  }
-
-  let authorFontSize = Math.max(23, Math.round(quoteFontSize * 0.66));
-
   const maxAllowedHeight =
     activeGeo.typographyMaxBottom - activeGeo.typographyTop;
 
-  // Tầng A: Nếu đoạn trích dẫn dài chạm trần đáy Safe Zone, ưu tiên co nhẹ khoảng thưa dọc TRƯỚC để giữ nguyên cỡ chữ chuẩn
-  while (
-    (rowGapPx > 10 || sealMarginTop > 22 || lineHeight > 1.42) &&
-    estimateBottomBlockHeightPx({
-      segments: sync.segmentTimings,
-      quoteFontSize,
-      fontFamily: serifStack,
-      lineHeight,
-      rowGapPx,
-      maxTextWidthPx: activeGeo.typographyMaxWidth,
-      isPoem,
-      hasAuthor,
-      authorFontSize,
-      sealMarginTop,
-    }) > maxAllowedHeight
-  ) {
-    if (rowGapPx > 10) {
-      rowGapPx = Math.max(10, rowGapPx - 2);
-    } else if (sealMarginTop > 22) {
-      sealMarginTop = Math.max(22, sealMarginTop - 4);
-    } else {
-      lineHeight = Math.max(1.42, Number((lineHeight - 0.03).toFixed(2)));
+  // TF4c: Khóa tính cỡ chữ/hình học thành hàm tất định 1 lần theo (câu chữ, font, hình học khối),
+  // không đo lại DOM trên mỗi khung hình.
+  const segmentsLayoutKey = sync.segmentTimings
+    .map(
+      (s) =>
+        `${s.text}|${s.containsPivot ? 1 : 0}|${s.pivotCharStartIndex}|${s.pivotCharEndIndex}`
+    )
+    .join('\n');
+
+  const computedLayout = useMemo(() => {
+    const effectiveScale = Math.max(
+      0.88,
+      Math.min(1.15, props.fontSizeScale ?? 1.0)
+    );
+    let qFontSize = Math.max(
+      typography.minFontSize,
+      Math.min(
+        typography.maxFontSize,
+        Math.round(typography.baseFontSize * effectiveScale)
+      )
+    );
+    let lHeight = 1.52;
+    let rGapPx = 16;
+    let sMarginTop = 34;
+
+    // TF4 #3: Với Thơ (POEM), KHÔNG gãy dòng giữa một dòng thơ — đo bề rộng thật bằng font đang dùng,
+    // nếu dòng dài nhất tràn khối thì co ĐỀU cả khối chữ xuống tối đa 0.88× (≈ sàn 38px).
+    const poemFitWidthPx = Math.max(100, activeGeo.typographyMaxWidth - 6);
+    const poemFloorFontSize = typography.minFontSize; // 38px (≈ 0.88× của 42px)
+    const measureMaxLineWidthAt = (fontSize: number): number => {
+      let maxW = 0;
+      for (const seg of sync.segmentTimings) {
+        if (stripInlineMarkdown(seg.text).trim().length === 0) continue;
+        const w = measureStyledLineWidthPx({
+          rawText: seg.text,
+          fontSize,
+          fontFamily: serifStack,
+          containsPivot: seg.containsPivot,
+          pivotStart: seg.pivotCharStartIndex,
+          pivotEnd: seg.pivotCharEndIndex,
+        });
+        if (w > maxW) maxW = w;
+      }
+      return maxW;
+    };
+
+    if (isPoem) {
+      while (
+        qFontSize > poemFloorFontSize &&
+        measureMaxLineWidthAt(qFontSize) > poemFitWidthPx
+      ) {
+        qFontSize -= 1;
+      }
     }
-  }
 
-  // Tầng B: Chỉ khi trích dẫn văn học siêu dài vẫn vượt trần mới giảm từng 1px và khóa cứng sàn tuyệt đối ở minFontSize (38px)
-  while (
-    quoteFontSize > typography.minFontSize &&
-    estimateBottomBlockHeightPx({
-      segments: sync.segmentTimings,
-      quoteFontSize,
-      fontFamily: serifStack,
-      lineHeight,
-      rowGapPx,
-      maxTextWidthPx: activeGeo.typographyMaxWidth,
-      isPoem,
-      hasAuthor,
-      authorFontSize,
-      sealMarginTop,
-    }) > maxAllowedHeight
-  ) {
-    quoteFontSize -= 1;
-    authorFontSize = Math.max(22, Math.round(quoteFontSize * 0.66));
-  }
+    let aFontSize = Math.max(23, Math.round(qFontSize * 0.66));
 
-  // Xác định từng dòng thơ ở cỡ chữ cuối có còn tràn ở 38px không (chỉ khi vẫn tràn mới xuống dòng + thụt dòng nối 1em)
-  const poemLineOverflows = sync.segmentTimings.map((seg) => {
-    if (!isPoem) return false;
-    if (stripInlineMarkdown(seg.text).trim().length === 0) return false;
-    return (
-      measureStyledLineWidthPx({
+    // Tầng A: Nếu đoạn trích dẫn dài chạm trần đáy Safe Zone, ưu tiên co nhẹ khoảng thưa dọc TRƯỚC để giữ nguyên cỡ chữ chuẩn
+    while (
+      (rGapPx > 10 || sMarginTop > 22 || lHeight > 1.42) &&
+      estimateBottomBlockHeightPx({
+        segments: sync.segmentTimings,
+        quoteFontSize: qFontSize,
+        fontFamily: serifStack,
+        lineHeight: lHeight,
+        rowGapPx: rGapPx,
+        maxTextWidthPx: activeGeo.typographyMaxWidth,
+        isPoem,
+        hasAuthor,
+        authorFontSize: aFontSize,
+        sealMarginTop: sMarginTop,
+      }) > maxAllowedHeight
+    ) {
+      if (rGapPx > 10) {
+        rGapPx = Math.max(10, rGapPx - 2);
+      } else if (sMarginTop > 22) {
+        sMarginTop = Math.max(22, sMarginTop - 4);
+      } else {
+        lHeight = Math.max(1.42, Number((lHeight - 0.03).toFixed(2)));
+      }
+    }
+
+    // Tầng B: Chỉ khi trích dẫn văn học siêu dài vẫn vượt trần mới giảm từng 1px và khóa cứng sàn tuyệt đối ở minFontSize (38px)
+    while (
+      qFontSize > typography.minFontSize &&
+      estimateBottomBlockHeightPx({
+        segments: sync.segmentTimings,
+        quoteFontSize: qFontSize,
+        fontFamily: serifStack,
+        lineHeight: lHeight,
+        rowGapPx: rGapPx,
+        maxTextWidthPx: activeGeo.typographyMaxWidth,
+        isPoem,
+        hasAuthor,
+        authorFontSize: aFontSize,
+        sealMarginTop: sMarginTop,
+      }) > maxAllowedHeight
+    ) {
+      qFontSize -= 1;
+      aFontSize = Math.max(22, Math.round(qFontSize * 0.66));
+    }
+
+    // Xác định từng dòng thơ ở cỡ chữ cuối có còn tràn ở 38px không (chỉ khi vẫn tràn mới xuống dòng + thụt dòng nối 1em)
+    const pOverflows = sync.segmentTimings.map((seg) => {
+      if (!isPoem) return false;
+      if (stripInlineMarkdown(seg.text).trim().length === 0) return false;
+      return (
+        measureStyledLineWidthPx({
+          rawText: seg.text,
+          fontSize: qFontSize,
+          fontFamily: serifStack,
+          containsPivot: seg.containsPivot,
+          pivotStart: seg.pivotCharStartIndex,
+          pivotEnd: seg.pivotCharEndIndex,
+        }) > poemFitWidthPx
+      );
+    });
+
+    const weights = sync.segmentTimings.map((seg, idx) => {
+      if (stripInlineMarkdown(seg.text).trim().length === 0) return 0;
+      if (isPoem && !pOverflows[idx]) return 1;
+      return countWrappedVisualLines({
         rawText: seg.text,
-        fontSize: quoteFontSize,
+        maxWidthPx: activeGeo.typographyMaxWidth,
+        fontSize: qFontSize,
         fontFamily: serifStack,
         containsPivot: seg.containsPivot,
         pivotStart: seg.pivotCharStartIndex,
         pivotEnd: seg.pivotCharEndIndex,
-      }) > poemFitWidthPx
-    );
-  });
-
-  const lineWeights = sync.segmentTimings.map((seg, idx) => {
-    if (stripInlineMarkdown(seg.text).trim().length === 0) return 0;
-    if (isPoem && !poemLineOverflows[idx]) return 1;
-    return countWrappedVisualLines({
-      rawText: seg.text,
-      maxWidthPx: activeGeo.typographyMaxWidth,
-      fontSize: quoteFontSize,
-      fontFamily: serifStack,
-      containsPivot: seg.containsPivot,
-      pivotStart: seg.pivotCharStartIndex,
-      pivotEnd: seg.pivotCharEndIndex,
-      hangingIndentPx: isPoem && poemLineOverflows[idx] ? quoteFontSize : 0,
+        hangingIndentPx: isPoem && pOverflows[idx] ? qFontSize : 0,
+      });
     });
-  });
-  const totalVisualLines = Math.max(
-    1,
-    lineWeights.reduce((a, b) => a + b, 0)
-  );
+
+    return {
+      quoteFontSize: qFontSize,
+      lineHeight: lHeight,
+      rowGapPx: rGapPx,
+      sealMarginTop: sMarginTop,
+      authorFontSize: aFontSize,
+      poemLineOverflows: pOverflows,
+      lineWeights: weights,
+      totalVisualLines: Math.max(
+        1,
+        weights.reduce((a, b) => a + b, 0)
+      ),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    segmentsLayoutKey,
+    isPoem,
+    props.fontSizeScale,
+    hasAuthor,
+    activeGeo.typographyMaxWidth,
+    maxAllowedHeight,
+    serifStack,
+    fontMeasureTick,
+  ]);
+
+  const {
+    quoteFontSize,
+    lineHeight,
+    rowGapPx,
+    sealMarginTop,
+    authorFontSize,
+    poemLineOverflows,
+    lineWeights,
+    totalVisualLines,
+  } = computedLayout;
 
   // PA-B (TNS-RES-TYPO-ELASTIC-V1.0): Dùng Ease-Out Cubic đúng thời gian thấm mực từng chế độ
   // để chữ đạt >75% độ nét ngay ~0.30s đầu (bảo toàn vùng nhìn ngoại vi 14-15 ký tự).
@@ -859,24 +907,27 @@ export const AdaptiveTypography: React.FC<{
                 };
 
             if (hasSplitChunks && seg.chunks) {
+              const splitTranslateY = -typoLoopBlend * 2.5;
               return (
                 <div
                   key={seg.index}
                   style={{
                     maxWidth: activeGeo.typographyMaxWidth,
                     opacity: 1 - typoLoopBlend,
-                    transform: `translateY(${(-typoLoopBlend * 2.5).toFixed(2)}px)`,
+                    transform:
+                      Math.abs(splitTranslateY) >= 0.01
+                        ? `translateY(${splitTranslateY.toFixed(2)}px)`
+                        : undefined,
                     filter:
                       exitBlurPx > 0.05
                         ? `blur(${exitBlurPx.toFixed(2)}px)`
-                        : 'none',
+                        : undefined,
                     fontFamily: serifStack,
                     fontSize: quoteFontSize,
                     lineHeight,
                     color: palette.inkPrimary,
                     textAlign: 'left',
                     ...lineWrapStyle,
-                    willChange: 'opacity, transform, filter',
                   }}
                 >
                   {seg.chunks.map((chunk, ci) => {
@@ -916,7 +967,7 @@ export const AdaptiveTypography: React.FC<{
                           filter:
                             chunkBlur > 0.05
                               ? `blur(${chunkBlur.toFixed(2)}px)`
-                              : 'none',
+                              : undefined,
                         }}
                       >
                         {ci > 0 ? ' ' : null}
@@ -940,16 +991,18 @@ export const AdaptiveTypography: React.FC<{
                 style={{
                   maxWidth: activeGeo.typographyMaxWidth,
                   opacity: lineProgress,
-                  transform: `translateY(${translateY.toFixed(2)}px)`,
+                  transform:
+                    Math.abs(translateY) >= 0.01
+                      ? `translateY(${translateY.toFixed(2)}px)`
+                      : undefined,
                   filter:
-                    blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px)` : 'none',
+                    blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px)` : undefined,
                   fontFamily: serifStack,
                   fontSize: quoteFontSize,
                   lineHeight,
                   color: palette.inkPrimary,
                   textAlign: 'left',
                   ...lineWrapStyle,
-                  willChange: 'opacity, transform, filter',
                 }}
               >
                 {renderFormattedLineContent(
@@ -978,12 +1031,14 @@ export const AdaptiveTypography: React.FC<{
               lineHeight: 1.4,
               color: palette.inkSecondary,
               opacity: authorProgress * 0.85,
-              transform: `translateY(${authorTranslateY.toFixed(2)}px)`,
+              transform:
+                Math.abs(authorTranslateY) >= 0.01
+                  ? `translateY(${authorTranslateY.toFixed(2)}px)`
+                  : undefined,
               filter:
                 authorBlurPx > 0.05
                   ? `blur(${authorBlurPx.toFixed(2)}px)`
-                  : 'none',
-              willChange: 'opacity, transform, filter',
+                  : undefined,
             }}
           >
             {formattedAuthor}
@@ -999,7 +1054,10 @@ export const AdaptiveTypography: React.FC<{
             alignItems: 'center',
             gap: 12,
             opacity: sealProgress * 0.88,
-            transform: `translateY(${sealTranslateY.toFixed(2)}px)`,
+            transform:
+              Math.abs(sealTranslateY) >= 0.01
+                ? `translateY(${sealTranslateY.toFixed(2)}px)`
+                : undefined,
           }}
         >
           <span
