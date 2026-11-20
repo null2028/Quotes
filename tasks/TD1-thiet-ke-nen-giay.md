@@ -56,3 +56,19 @@ Nhận xét: tài sản đúng kỹ thuật theo tiêu chuẩn vòng 1, nhưng t
 
 ## Giữ nguyên
 Quy định ranh giới Agent D, tên file, tiêu chí trung tính (không vệt sáng/vignette trong tấm A/B/C), tự kiểm số, ghi chú thiết kế (cập nhật số mới + prompt mới).
+
+---
+## VÒNG 3 (20/11 19:10) — "ra tường, chưa ra giấy"
+Chủ kênh xem vòng 2: nhìn như TƯỜNG TRÁT hơn là giấy. Lỗi do điều phối: thông số vòng 2 đòi hạt mịn tần số cao đều khắp khung — đó là dấu hiệu của tường/cát, không phải giấy. Số đo đạt nhưng mắt không đạt. Tiêu chí duy nhất của vòng này là MẮT: nhìn 1 giây phải nói "giấy".
+
+Làm lại 3 tấm (A/B/C, vẫn 1080×1920, tông kem G≈234, không chữ, không vật thể):
+1. GIẢM mạnh hạt mịn đẳng hướng (speckle). Chỉ giữ rất nhẹ (std tần số cao ≤ 1.5/255).
+2. THÊM cấu trúc đặc trưng của giấy, mỗi tấm một kiểu chủ đạo:
+   - A: giấy thủ công — sợi dài thưa (dài 30–200px, rộng 1–3px, đủ hướng), vài đốm tạp nhỏ màu sẫm/nhạt rải rất thưa.
+   - B: giấy dày có gợn — mặt hơi nhấp nhô (cockle) nhìn rõ khi ánh sáng xiên, loang đậm nhạt theo độ dày (std tần số thấp ~2–3/255), KHÔNG hạt.
+   - C: giấy từng được gấp — 1–2 nếp gấp rất mờ chạy xuyên khung (chênh sáng ≤ 3%), kèm sợi nhẹ.
+3. Ánh sáng xiên nhẹ bake sẵn trong tấm chỉ để lộ độ gợn; không vignette nặng (engine tự làm).
+4. Không lặp ô vuông; không mờ nhòe kiểu blur; không noise Gaussian phủ đều.
+5. Tự kiểm: xem 100% một vùng 400×400 — phải thấy sợi/gợn/loang, KHÔNG thấy "cát" đều. Báo cách tạo (code hay ảnh AI) trong ghi-chu.
+6. Ảnh xem-nhanh mới: mỗi tấm phóng 100% một vùng + toàn khung thu nhỏ.
+Ghi đè file cũ cùng tên; không đụng ngoài `public/nen-giay/` và `docs/thiet-ke/`.

@@ -33,3 +33,6 @@ typecheck + ui:build + qa:ci xanh; 4 file video + bảng số + ảnh so khung; 
 - Ảnh đích: CHỈ lấy cảm giác ánh sáng + bóng mềm. HÌNH DẠNG nhân vật trong ảnh đích KHÔNG phải Lữ khách thật của engine → không bắt chước; bóng đổ phải bám Lữ khách/vật đỏ thật của engine.
 - Camera đẩy ở cú lật (tới ~2x): kiểm lớp nền giấy có phóng theo camera không. Nếu có và nền bị mềm → báo (cần tấm 2160×3840 hoặc giữ nền đứng yên theo cảnh); không tự quyết, ghi vào ĐỀ XUẤT.
 - Tấm chỉ 1080×1920; không tải thêm ảnh ngoài.
+
+## CẬP NHẬT 19:10 — tấm vòng 2 BỊ TRẢ LẠI (nhìn ra tường, không ra giấy)
+GPT đang làm lại tấm (vòng 3, đổi đặc tính: sợi/gợn/nếp thay vì hạt mịn). Gemini làm CƠ CHẾ (lớp tĩnh, blend, ánh sáng, bóng, env, zoom camera) và đừng tinh chỉnh độ đậm theo tấm A/B/C hiện tại; khi tấm mới về chỉ thay file cùng tên. Bản render so sánh chờ tấm mới.
