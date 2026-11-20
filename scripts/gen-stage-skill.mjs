@@ -75,14 +75,8 @@ const EXAMPLE_C19_PATH = path.join(REF_DIR, 'c19.json');
 const ZIP_PATH = path.join(SKILL_DIR, 'dao-dien-tra-nguoi.zip');
 
 const SANG_TAC_SKILL_DIR = path.join(ROOT, '.agents/skills/sang-tac-tra-nguoi');
+const SANG_TAC_REF_DIR = path.join(SANG_TAC_SKILL_DIR, 'references');
 const SANG_TAC_ZIP_PATH = path.join(SANG_TAC_SKILL_DIR, 'sang-tac-tra-nguoi.zip');
-const SANG_TAC_FILES = [
-  'SKILL.md',
-  'references/giong-tra-nguoi.md',
-  'references/loi-mon.md',
-  'references/motif.md',
-  'scripts/kiem_cau.py',
-];
 
 const HO_DAO_CU_PATH = path.join(ROOT, 'docs/motif/HO-DAO-CU.md');
 const BO_BOI_CANH_PATH = path.join(ROOT, 'docs/motif/BO-BOI-CANH.md');
@@ -586,8 +580,16 @@ with zipfile.ZipFile(${JSON.stringify(ZIP_PATH)}, "w", compression=zipfile.ZIP_D
   const r = spawnSync('/usr/bin/python3', ['-c', pyZip], { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('python3 zip thất bại');
 
-  // TS1: Đóng gói skill sáng tác câu chữ (chỉ đóng đúng 5 file nguồn, không sửa nội dung, không đưa __pycache__)
-  const sangTacEntries = SANG_TAC_FILES.map((rel) => {
+  // TS1: Đóng gói skill sáng tác câu chữ gồm SKILL.md, toàn bộ references/*.md và scripts/kiem_cau.py (không sửa nội dung, không đưa __pycache__ hay file khác)
+  const sangTacRefMdFiles = fs.existsSync(SANG_TAC_REF_DIR)
+    ? fs
+        .readdirSync(SANG_TAC_REF_DIR, { withFileTypes: true })
+        .filter((d) => d.isFile() && d.name.endsWith('.md'))
+        .map((d) => `references/${d.name}`)
+        .sort()
+    : [];
+  const sangTacRelFiles = ['SKILL.md', ...sangTacRefMdFiles, 'scripts/kiem_cau.py'];
+  const sangTacEntries = sangTacRelFiles.map((rel) => {
     const abs = path.join(SANG_TAC_SKILL_DIR, rel);
     if (!fs.existsSync(abs)) {
       throw new Error(`Thiếu file skill sáng tác: ${path.relative(ROOT, abs)}`);

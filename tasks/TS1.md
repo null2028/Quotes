@@ -3,9 +3,9 @@ CÁCH LÀM VIỆC (bắt buộc): đọc AGENTS.md (nhất là MỤC ĐÍCH GỐ
 Đọc thêm: scripts/gen-stage-skill.mjs, toàn bộ .agents/skills/sang-tac-tra-nguoi/ (SKILL.md, references/, scripts/kiem_cau.py), docs/NHAT-KY-QUYET-DINH.md.
 
 TS1. Cài skill sáng tác câu chữ `sang-tac-tra-nguoi` vào luồng Gemini Web
-Bối cảnh: skill `.agents/skills/sang-tac-tra-nguoi/` đã được viết tay (Claude, 19/11) từ dữ liệu `data/airtable-cache.json`. Chủ kênh dùng nó trên Gemini Web để sinh câu chữ TRƯỚC bước đạo diễn. Gemini Web chỉ đọc file zip, không đọc repo. KHÔNG sửa nội dung SKILL.md, references/giong-tra-nguoi.md, loi-mon.md, motif.md, scripts/kiem_cau.py.
+Bối cảnh: skill `.agents/skills/sang-tac-tra-nguoi/` đã được viết tay (Claude, 19/11) từ dữ liệu `data/airtable-cache.json`. Chủ kênh dùng nó trên Gemini Web để sinh câu chữ TRƯỚC bước đạo diễn. Gemini Web chỉ đọc file zip, không đọc repo. KHÔNG sửa nội dung bất kỳ file nào trong thư mục skill này (SKILL.md, references/, scripts/).
 1. Mở rộng `scripts/gen-stage-skill.mjs` (không dựng script thứ hai): sau khi sinh skill đạo diễn,
-   - đóng `.agents/skills/sang-tac-tra-nguoi/sang-tac-tra-nguoi.zip` gồm: SKILL.md, references/giong-tra-nguoi.md, references/loi-mon.md, references/motif.md, scripts/kiem_cau.py. Không đưa `__pycache__` hay file khác.
+   - đóng `.agents/skills/sang-tac-tra-nguoi/sang-tac-tra-nguoi.zip` gồm: SKILL.md, toàn bộ `references/*.md`, scripts/kiem_cau.py. Không đưa `__pycache__` hay file khác.
    - Dòng log cuối in thêm kích thước zip sáng tác.
 2. AGENTS.md:
    - Mục 1 "Luồng chính hiện hành": thêm bước 0 trước bước Đạo diễn — "Sáng tác câu chữ trên Gemini Web bằng skill `sang-tac-tra-nguoi` (`sang-tac-tra-nguoi.zip`): Gemini sinh 12 bản thô → lọc bằng `kiem_cau.py` + một lượt biên tập riêng → chủ kênh chốt → câu chốt giữ nguyên văn sang skill đạo diễn".
