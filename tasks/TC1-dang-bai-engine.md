@@ -1,0 +1,24 @@
+CÁCH LÀM VIỆC (bắt buộc): đọc AGENTS.md (nhất là MỤC ĐÍCH GỐC và 4 luật). Báo xong phải kèm bằng chứng thật (output lệnh), không mô tả suông.
+Đọc thêm: src/automation/captionBuilder.ts, src/automation/geminiBundleBridge.ts, studio-ui/src/components/LivePhonePreview.tsx (khối "Caption TikTok" và "Bình luận mồi Quán Trà"), studio-ui/src/airtableCupTracker.ts, scripts/qa-gates-ci.mjs (~dòng 468), và `.agents/skills/sang-tac-tra-nguoi/references/dang-bai.md` + mục "Nhịp đăng" trong SKILL.md (CHỈ ĐỌC, không sửa).
+
+TC1. Engine không còn tự viết caption/bình luận; chỉ nhận từ skill sáng tác, kiểm, lưu
+Bối cảnh (bằng chứng thật, 20/11): `captionBuilder.ts` sinh caption/bình luận theo khuôn regex → 90 caption đã lưu có khung câu mở lặp (khung "Đôi dòng ngẫm về "X" cho những ngày muốn sống chậm lại một nhịp" 3 lần, 3 câu mở khác 2 lần); 21 bình luận có 2 khung chiếm 10 (5 + 5); nhánh mặc định cố định chữ "sáng giờ của bạn" nên video đăng khung Chiều vẫn nhận bình luận "sáng giờ" (chụp màn hình Chén 21). Quyết định: câu chữ phần đăng do skill `sang-tac-tra-nguoi` viết (AI tự do về chữ); engine chỉ NHẬN, KIỂM bằng cảnh báo, LƯU.
+
+Phạm vi được sửa: `src/automation/captionBuilder.ts`, `src/automation/geminiBundleBridge.ts`, `src/schemas/videoSchema.ts` (nếu cần trường mới), `studio-ui/src/` (chỉ khối caption/bình luận, types, api), `server/` (chỉ phần lưu cup nếu cần), `studio-ui/src/airtableCupTracker.ts`, `scripts/qa-gates-ci.mjs`, docs. KHÔNG sửa: `src/stage/`, `src/kit/`, `.agents/skills/`, `data/` (không viết lại caption/bình luận của Chén đã đăng).
+
+Việc làm:
+1. Bỏ sinh theo khuôn: xoá `CAPTION_ARCHETYPE_RULES`, khung dự phòng "Đôi dòng ngẫm về…" và `generateSeedCommentForCup` (kèm chỗ gọi trong geminiBundleBridge.ts ~dòng 1574). Thiếu caption/bình luận từ skill thì để TRỐNG (chuỗi rỗng), không điền gì. `resolveCupCaption` chỉ trả `customCaption`. Giữ `CaptionSeoAudit`/`BANNED_GENERIC_HASHTAGS` và tái dùng.
+2. Nhận từ skill: Gói Chén/JSON nhập vào Studio nhận các trường của skill: `caption` (mảng 2 dòng hoặc chuỗi), `hashtag[]`, `binh_luan` (đồng nghĩa `seedComment`), `kieu_moi` (`chon_phe|tag|viet_tiep|ke_mot_cau`), `gio_dang` (`sang|trua|chieu|toi`). Ghép caption + dòng hashtag thành `customCaption`; `binh_luan` thành `seedComment`; lưu thêm `kieuMoi` và `gioDang` vào cup.
+3. Ánh xạ khung giờ MỘT nơi duy nhất: skill dùng `sang|trua|chieu|toi`, Studio hiện Sáng/Chiều/Tối, code dùng `Morning|Anytime|Night`. Viết một hàm ánh xạ rõ ràng (gợi ý: sang→Morning, trua/chieu→Anytime, toi→Night) và dùng nó ở mọi nơi; nếu ánh xạ mất thông tin (trua vs chieu) thì ghi trong báo cáo. Không đoán ngầm.
+4. Kiểm bằng CẢNH BÁO VÀNG (không chặn, vì gu là ghi chú): (a) hashtag 3–5, có `#tranguoi`, không có thẻ cấm hoặc thẻ có dấu tiếng Việt; (b) caption không lặp nguyên văn câu quote; (c) dòng 1 ≤ 25 chữ, bình luận ≤ 25 chữ; (d) giống khung với ~10 caption/bình luận gần nhất trong `data/cups` (đo độ giống đơn giản trên dòng 1, ví dụ Jaccard theo từ; ngưỡng ghi rõ trong code); (e) từ chỉ giờ không khớp `gio_dang` ("sáng giờ", "buổi sáng" trên video đăng chiều/tối…); (f) báo số dấu hỏi trong caption + bình luận nếu > 1 (chỉ nhắc). Hiện cảnh báo ngay dưới ô trong Studio.
+5. Giao diện ô "Caption TikTok" và "Bình luận mồi Quán Trà": thay hai nút "Tạo tự động"/"Gợi ý" bằng ô dán + nút "Kiểm". Ô trống hiện dòng vàng "Chưa có caption/bình luận — dán từ skill sáng tác". Giữ nút Copy.
+6. Airtable: đồng bộ `Bình luận mồi` như cũ; ghi `kieu_moi` vào trường ghi chú SẴN CÓ (xem airtableCupTracker.ts), KHÔNG tạo trường mới trong base Airtable. Nếu không có chỗ phù hợp thì ghi đề xuất trong báo cáo.
+7. `scripts/qa-gates-ci.mjs`: gate cũ ~dòng 468 đang khẳng định chuỗi "Góc đối chữ Quán Trà" → thay bằng gate mới cho bước 1–4.
+
+Nghiệm thu (bằng chứng thật):
+- `npm run typecheck` sạch; `node scripts/qa-gates-ci.mjs` (hoặc cách chạy hiện hành) xanh.
+- Chạy kiểm trên 3 đầu vào, đính kèm output: (A) caption khuôn cũ "Đôi dòng ngẫm về…" + bình luận "sáng giờ" ở khung Chiều → phải có cảnh báo (d) và (e); (B) ví dụ chuẩn mục 5 của `dang-bai.md` (câu Môn Toán…) → không cảnh báo; (C) Chén không có caption → để trống + cảnh báo vàng, không điền khuôn.
+- Ảnh chụp Studio thật cho ô caption/bình luận ở 3 trạng thái: trống, có nội dung sạch, có cảnh báo.
+- Cập nhật `docs/BAN-DO-HE-THONG.md` (dòng liên quan caption/bình luận/âm thanh Foley không đổi; thêm hoặc sửa đúng dòng caption, bình luận), 1 dòng vào `docs/NHAT-KY-QUYET-DINH.md` (20/11: caption/hashtag/bình luận do skill sáng tác viết, engine chỉ nhận–kiểm–lưu, thiếu thì trống + cảnh báo), mục "Thay đổi hành vi" trong `tasks/REPORT-TF.md`.
+- ĐỀ XUẤT (nếu thấy cần) ghi mục `ĐỀ XUẤT`, mặc định TẮT. Không thêm hành vi ngầm.
+- Chỉ commit file của task này. KHÔNG đụng: `.agents/skills/sang-tac-tra-nguoi/*` (thread khác), `data/*`, `docs/TON-DONG.md`.

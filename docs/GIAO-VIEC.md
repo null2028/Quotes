@@ -26,6 +26,9 @@
 | 7 | TS1 — đóng gói skill sáng tác `sang-tac-tra-nguoi`, cập nhật AGENTS/bản đồ/nhật ký | `Đọc tasks/TS1.md và làm.` |
 | 8 | TF7 — đồng bộ skill đạo diễn với engine (độ dài câu, TF5, PA-B, mẹo timeline) | `Đọc tasks/TF7.md và làm.` |
 | 9 | TF4b-chu — khối chữ 116..848, thơ không gãy giữa câu (xong) · TF5b-gobo — gobo mặc định tắt (xong) | — |
+| 10 | TF4c-chu-rung — sửa chữ rung 15Hz ở Chén 21 (xong, 1abe0f1) | — |
+| 11 | TC1 — engine không tự viết caption/bình luận; nhận từ skill sáng tác, kiểm, lưu (xong, 8b047d5) | — |
+| 12 | TC2 — đóng gói zip skill sáng tác (CHỈ sau khi chủ kênh báo skill đã chốt) | `Đọc tasks/TC2-dong-goi-skill-sang-tac.md và làm.` |
 | — | Sau đó: làm 2–3 Chén thật qua làn tự do, rồi mới quyết thêm gì | |
 TẠM DỪNG: T8-DNA-b, các họ đạo cụ (T8-HO), mọi luật mới.
 
