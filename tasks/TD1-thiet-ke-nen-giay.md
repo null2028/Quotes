@@ -35,3 +35,24 @@ Với mỗi tấm trung tính (có thể dùng Python/PIL nếu có công cụ):
 
 ## Nghiệm thu
 Đủ file A + B + C; bảng số tự kiểm; ảnh xem nhanh (contact sheet 5 ảnh) lưu `public/nen-giay/xem-nhanh.png`. KHÔNG báo xong nếu thiếu tự kiểm số. Điều phối sẽ xem ảnh và có thể trả về chỉnh.
+
+---
+# VÒNG 2 (điều phối duyệt 20/11 18:50 — chưa đạt, làm lại các mục dưới)
+
+Nhận xét: tài sản đúng kỹ thuật theo tiêu chuẩn vòng 1, nhưng tiêu chuẩn vòng 1 do điều phối đặt QUÁ NHẸ. Đo trên tấm A: độ lệch chuẩn tần số cao (chi tiết thớ ~6px) = 1.18/255. Tường tham chiếu (video "mở nhỏ thôi") = 4.64/255, gấp ~4 lần. Ở mức 1.18, chất giấy sẽ biến mất sau khi TikTok nén; ảnh 1:1 trông như nền phẳng có vài đường nứt mờ. Contact sheet cho thấy 3 tấm gần như giống nhau.
+
+## Sửa tiêu chuẩn (thay các con số vòng 1)
+- Độ lệch chuẩn TẦN SỐ CAO (thớ/sợi, làm mờ Gaussian 6px rồi trừ): **3.0–4.5 / 255** (đo và báo số thật từng tấm).
+- Độ lệch chuẩn tổng: 3–5 / 255. Chênh tâm/góc vẫn < 3% (vẫn trung tính, không vệt sáng).
+- Vân phải NHÌN THẤY ở xem 100% trên màn hình điện thoại: mịn, đều, kiểu giấy dó/giấy thủ công có thớ nổi nhẹ (có thể giống tường trát mịn), KHÔNG phải vết nứt/đường gân lớn rải rác.
+- Tông: kênh lục ≈ 234 (gần #F1EAE0 = 241,234,224). Hiện G≈230, B≈224, R≈243–245 → hơi hồng/nhạt. Chỉnh về kem trà ấm đúng nhận diện.
+- 3 tấm A/B/C khác nhau RÕ ở xem nhanh (khác mật độ sợi, khác độ nổi) nhưng cùng họ giấy; cho một tấm "thớ mịn", một "thớ sợi dài", một "loang mây nhẹ".
+
+## Ảnh đích (làm lại)
+- Ánh sáng chéo phải NHÌN THẤY rõ hơn: vùng sáng nhất so với vùng tối nhất chênh khoảng 8–12% độ sáng (ảnh hiện gần như không thấy). Vẫn ấm, giờ vàng, kiềm chế, không rực.
+- Bóng đổ mềm rõ hơn dưới vật; có thể thêm 1 vệt bóng cửa sổ/giấy dó rất mờ (KHÔNG bóng lá).
+- Nhân vật: KHÔNG dùng hình người nữ có tay chân. Dùng Lữ khách đúng nhận diện kênh (xem `images/` và `src/components/CloakedTraveler.tsx`: bóng mực áo choàng, không mắt, cao 28% vùng hình) hoặc bỏ nhân vật, chỉ giữ vật đỏ chu sa nhỏ + bóng.
+- Chừa vùng chữ thấp trống; đặt thử 4 dòng chữ serif giả lập vào MỘT bản đích để thấy độ đọc (ghi rõ đó là chữ giả lập).
+
+## Giữ nguyên
+Quy định ranh giới Agent D, tên file, tiêu chí trung tính (không vệt sáng/vignette trong tấm A/B/C), tự kiểm số, ghi chú thiết kế (cập nhật số mới + prompt mới).
