@@ -279,3 +279,21 @@
   2. **Trong nhà gần cửa sổ ngày mưa (`flat` + `rain`, câu `Lỗi tại em`)**: `qa-artifacts-ci/TB1-trong-nha-mua.json` → `qa-artifacts-ci/TB1-trong-nha-mua.png` — `check-goi`: **QUA** (`0` lỗi chặn cứng, `1` cảnh báo vàng `laptop_do` đặt trên mặt bàn `y=-28` so với mặt đất); ảnh preview sạch, laptop nằm gọn trên bàn, mưa ngoài cửa sổ rõ.
   3. **Đồi cao đêm có trăng (`hill` + `WARM_NOIR` + `crescent`, câu `Cực phẩm`)**: `qa-artifacts-ci/TB1-doi-dem-trang.json` → `qa-artifacts-ci/TB1-doi-dem-trang.png` — `check-goi`: **QUA** (`0` lỗi chặn cứng, **`0` cảnh báo vàng**); ảnh preview sạch, trăng lưỡi liềm & kim la bàn đảo đỏ về phía em rõ nét.
 - Kiểm tra: **không chạm code**; `git diff .agents/skills/dao-dien-tra-nguoi/references/lan-tu-do.md` trống; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`37/37`** unit checks).
+
+---
+- **TB1b (Đồng bộ `gen:skill` với bảng bối cảnh + sửa 2 cảnh thử yếu — 21/11)** — Sửa `scripts/gen-stage-skill.mjs`, `.agents/skills/dao-dien-tra-nguoi/references/boi-canh-goi-mo.md`, chạy `npm run gen:skill` sinh lại `.agents/skills/dao-dien-tra-nguoi/dao-dien-tra-nguoi.zip` (7 file), cập nhật `docs/BAN-DO-HE-THONG.md` (dòng `#23`) và `docs/NHAT-KY-QUYET-DINH.md` (dòng 21/11). Không sửa `src/`, `server/`, `studio-ui/`, `data/`, hay skill `sang-tac-tra-nguoi`.
+- **Thay đổi hành vi (21/11)**: **Không đổi hành vi engine** — chỉ đồng bộ công cụ đóng gói skill (`scripts/gen-stage-skill.mjs`) và cập nhật gợi ý gu trong `references/boi-canh-goi-mo.md`.
+- **Diff `scripts/gen-stage-skill.mjs` & bằng chứng `gen:skill`**:
+  - Thêm `REF_BOI_CANH_GOI_MO_PATH`, chèn đúng 5 dòng mục *"Gợi mở bối cảnh"* vào `SKILL_MD_CONTENT` (Bước 2), và thêm `references/boi-canh-goi-mo.md` vào danh sách nén `dao-dien-tra-nguoi.zip`. Không đổi cách sinh `lan-tu-do.md` và `thu-vien.md`.
+  - Sau khi chạy `npm run gen:skill`: `git diff .agents/skills/dao-dien-tra-nguoi/SKILL.md` = **0 dòng** (giữ nguyên mục trỏ TB1, tổng `55` dòng); `git diff` trên `lan-tu-do.md` & `thu-vien.md` = **0 dòng**.
+  - `unzip -l .agents/skills/dao-dien-tra-nguoi/dao-dien-tra-nguoi.zip`: `7 files` gồm `SKILL.md` (`8,189 B`), `references/lan-tu-do.md` (`9,811 B`), **`references/boi-canh-goi-mo.md` (`9,000 B`)**, `references/c19.json` (`4,230 B`), `references/thu-vien.md` (`25,704 B`), `references/goi-chen.md` (`10,762 B`), `references/q001.json` (`1,888 B`).
+- **2 cảnh thử mới & số đo diện tích vật đỏ ở khung cuối (`computePropRedStageArea × PX2_PER_STAGE_UNIT2 × zoom²`)**:
+  1. **Bến đò / Bờ nước (`Lực hút`, `water_shore`)**: `qa-artifacts-ci/TB1b-bo-nuoc.json` → `qa-artifacts-ci/TB1b-bo-nuoc.png`
+     - Sửa: thêm mảng nước `mang_nuoc_bo` (`fill: "secondary"` `0.24` + 3 nét gợn `ink`, đáy `y: 0`), cọc gỗ bờ sông `coc_ben`, và con thuyền gỗ cụ thể `thuyen_go_do` (thân + mui/cánh buồm, đáy `y: 0`) hoá đỏ chu sa ở cú lật và trôi về phía em.
+     - Kết quả: `check-goi` **QUA (`0` lỗi chặn cứng, `0` cảnh báo vàng)**; diện tích vật đỏ khung cuối (`f=990`, `zoom=1.12`): **`17,679 px²`** (vượt ngưỡng `2,000 px²`). Ảnh đọc rõ mảng nước gợn sóng + con thuyền đỏ.
+  2. **Trong nhà gần cửa sổ ngày mưa (`Lỗi tại em`, `flat` + `rain`)**: `qa-artifacts-ci/TB1b-trong-nha-mua.json` → `qa-artifacts-ci/TB1b-trong-nha-mua.png`
+     - Sửa: thay `porch_window` mảnh bằng `khung_cua_so_mua` có sẵn các nét mưa chéo trong ô kính kết hợp `atmosphere: rain`, thay `desk_laptop` nét đơn bằng `laptop_man_hinh_do` (`anchorType: "center"` đặt gọn trên bàn) có màn hình tô đỏ `fill: "accent"` (`0.92`) kèm dấu treo `×`.
+     - Kết quả: `check-goi` **QUA (`0` lỗi chặn cứng, `0` cảnh báo vàng)**; diện tích vật đỏ khung cuối (`f=960`, `zoom=1.18`): **`9,464 px²`** (vượt ngưỡng `2,000 px²`). Ảnh thấy rõ khung cửa sổ có mưa và màn hình laptop đỏ từ P3→P8 đến khung cuối.
+  *(Đối chiếu thêm cảnh 3 của TB1 `TB1-doi-dem-trang.json`: `la_ban_do` đạt `13,821 px²`, `0` lỗi, `0` cảnh báo vàng.)*
+- **Cập nhật `references/boi-canh-goi-mo.md`**: cập nhật mô tả mục 1 & 2 khớp ảnh `TB1b` đã kiểm chứng, bổ sung 3 ghi chú gu thực tế vào *"Nhắc nhanh"* (nước cần mảng tô + nét gợn; mưa qua cửa sổ nên vẽ gọn trong khung kính; vật đỏ nên có mảng `fill: "accent"` rõ thay vì nét đơn).
+- Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`37/37`** unit checks).

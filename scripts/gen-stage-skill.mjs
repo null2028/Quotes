@@ -70,6 +70,7 @@ const SKILL_MD_PATH = path.join(SKILL_DIR, 'SKILL.md');
 const REF_THU_VIEN_PATH = path.join(REF_DIR, 'thu-vien.md');
 const REF_GOI_CHEN_PATH = path.join(REF_DIR, 'goi-chen.md');
 const REF_LAN_TU_DO_PATH = path.join(REF_DIR, 'lan-tu-do.md');
+const REF_BOI_CANH_GOI_MO_PATH = path.join(REF_DIR, 'boi-canh-goi-mo.md');
 const EXAMPLE_Q001_PATH = path.join(REF_DIR, 'q001.json');
 const EXAMPLE_C19_PATH = path.join(REF_DIR, 'c19.json');
 const ZIP_PATH = path.join(SKILL_DIR, 'dao-dien-tra-nguoi.zip');
@@ -491,6 +492,11 @@ Bạn là Đạo diễn kênh **Trà Nguội**. Trước khi làm, hãy đọc \
 
 ## Bước 2 — Cú lật (3 phương án ngắn, DỪNG chờ chốt)
 NGUYÊN TẮC: hình không kể lại chữ, hình làm cú lật mạnh hơn. Chữ là chính. Sáng tạo tự do hình ảnh đắt nhất cho từng câu (chỉ bị giới hạn bởi kho đạo cụ tầng A/B/C và "chỉ mô tả những gì Gói Chén thể hiện được" khi chủ kênh chọn lối tắt **"gói chén"**).
+
+### Gợi mở bối cảnh (ghi chú gu, không phải luật chặn)
+- Trước khi chọn bối cảnh ở Bước 2, đọc \`references/boi-canh-goi-mo.md\` để đổi mới không gian (bờ nước, trong nhà ngày mưa, đồi đêm có trăng, ngã ba, quán nhỏ, ga tàu…) thay vì lặp lại đường phẳng + mặt trời nhỏ.
+- Nhìn lại 3 Chén gần nhất và cân nhắc đổi ít nhất **địa hình**, **khí quyển** hoặc **thời điểm trong ngày** khi hợp nghĩa câu.
+
 Mỗi phương án (đưa 3, xếp mạnh → yếu) ghi đủ, mỗi mục 1 dòng:
 1. Bản lề: "Người xem tưởng A → câu lật thành B." Không viết được thì hỏi lại chủ kênh.
 2. Trước cú lật: hình dựng thế giới của A (bối cảnh quen, Lữ khách sống bình thường), KHÔNG lộ B.
@@ -572,6 +578,7 @@ import zipfile
 with zipfile.ZipFile(${JSON.stringify(ZIP_PATH)}, "w", compression=zipfile.ZIP_DEFLATED) as zf:
     zf.write(${JSON.stringify(SKILL_MD_PATH)}, arcname="SKILL.md")
     zf.write(${JSON.stringify(REF_LAN_TU_DO_PATH)}, arcname="references/lan-tu-do.md")
+    zf.write(${JSON.stringify(REF_BOI_CANH_GOI_MO_PATH)}, arcname="references/boi-canh-goi-mo.md")
     zf.write(${JSON.stringify(EXAMPLE_C19_PATH)}, arcname="references/c19.json")
     zf.write(${JSON.stringify(REF_THU_VIEN_PATH)}, arcname="references/thu-vien.md")
     zf.write(${JSON.stringify(REF_GOI_CHEN_PATH)}, arcname="references/goi-chen.md")
