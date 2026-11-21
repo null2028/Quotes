@@ -66,6 +66,7 @@ import {
   MOOD_PRESETS,
   PUBLISH_STATUS_OPTIONS,
   SLOT_OPTIONS,
+  getCauBuildState,
   getStoredCupTrackMap,
   hasSavedAirtableToken,
   loadCachedAirtableWorkspace,
@@ -953,32 +954,40 @@ export const LivePhonePreview: React.FC<Props> = ({
                             );
                           })
                           .slice(0, 30)
-                          .map((it) => (
-                            <button
-                              key={it.recordId}
-                              type="button"
-                              disabled={pullingFromAirtable}
-                              onClick={async () => {
-                                setShowAttachPicker(false);
-                                await onAttachCauToCup(cup, it);
-                              }}
-                              className="w-full text-left px-2 py-1.5 rounded-md bg-white border border-tea-border/70 hover:border-tea-accent transition flex items-center justify-between gap-2"
-                            >
-                              <div className="min-w-0">
-                                <div className="text-[11px] font-semibold text-tea-ink truncate">
-                                  {it.tenBai || '(Không tên)'}
+                          .map((it) => {
+                            const { isBuilt, isOrphanDeleted } =
+                              getCauBuildState(it, recentCups);
+                            return (
+                              <button
+                                key={it.recordId}
+                                type="button"
+                                disabled={pullingFromAirtable}
+                                onClick={async () => {
+                                  setShowAttachPicker(false);
+                                  await onAttachCauToCup(cup, it);
+                                }}
+                                className="w-full text-left px-2 py-1.5 rounded-md bg-white border border-tea-border/70 hover:border-tea-accent transition flex items-center justify-between gap-2"
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-[11px] font-semibold text-tea-ink truncate">
+                                    {it.tenBai || '(Không tên)'}
+                                  </div>
+                                  <div className="text-[10px] text-tea-muted truncate">
+                                    {it.cau.replace(/\n+/g, ' / ')}
+                                  </div>
                                 </div>
-                                <div className="text-[10px] text-tea-muted truncate">
-                                  {it.cau.replace(/\n+/g, ' / ')}
-                                </div>
-                              </div>
-                              {it.linkedCupRecordIds.length > 0 && (
-                                <span className="text-[9.5px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-900 shrink-0">
-                                  Đã có chén
-                                </span>
-                              )}
-                            </button>
-                          ))}
+                                {isBuilt ? (
+                                  <span className="text-[9.5px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-900 shrink-0">
+                                    Đã có chén
+                                  </span>
+                                ) : isOrphanDeleted ? (
+                                  <span className="text-[9.5px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-900 shrink-0">
+                                    Chén đã xoá
+                                  </span>
+                                ) : null}
+                              </button>
+                            );
+                          })}
                       </div>
                     )}
                   </div>

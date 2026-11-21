@@ -275,6 +275,7 @@ async function runGate2() {
     buildCupPayloadFromCauDaChot,
     detectVisualDnaSequenceWarnings,
     filterAndSortUnbuiltCauDaChot,
+    getCauBuildState,
     parseCauDaChotRecord,
   } = await import('../studio-ui/src/airtableCupTracker.ts');
   const {
@@ -1231,6 +1232,64 @@ async function runGate2() {
       tk2MergedWin.publishSlot === 'Morning' &&
       tk2MergedWin.preservedLabels.length === 0,
     JSON.stringify({ kept: tk2MergedKeep.preservedLabels, win: tk2MergedWin.publishSlot })
+  );
+
+  // 4g. TK4 Unit Tests: Chén mồ côi (Airtable còn link nhưng Chén cục bộ đã xoá) -> isBuilt=false, isOrphanDeleted=true, vào lọc Chưa dựng
+  const tk4Items = [
+    parseCauDaChotRecord({
+      id: 'recActive',
+      fields: {
+        [CAU_DA_CHOT_FIELDS.tenBai]: 'Đang có chén',
+        [CAU_DA_CHOT_FIELDS.cau]: 'Câu A',
+        [CAU_DA_CHOT_FIELDS.chen]: ['recTuChenA'],
+      },
+    }),
+    parseCauDaChotRecord({
+      id: 'recOrphan',
+      fields: {
+        [CAU_DA_CHOT_FIELDS.tenBai]: 'Chén đã xoá cục bộ',
+        [CAU_DA_CHOT_FIELDS.cau]: 'Câu B',
+        [CAU_DA_CHOT_FIELDS.chen]: ['recTuChenDeleted'],
+      },
+    }),
+    parseCauDaChotRecord({
+      id: 'recFresh',
+      fields: {
+        [CAU_DA_CHOT_FIELDS.tenBai]: 'Chưa từng dựng',
+        [CAU_DA_CHOT_FIELDS.cau]: 'Câu C',
+      },
+    }),
+  ];
+  const tk4LocalCups = [
+    {
+      id: 'quote-021',
+      cupNumber: '21',
+      cauDaChot: { recordId: 'recActive', tenBai: 'Đang có chén' },
+      publishTrack: { airtableRecordId: 'recTuChenA', publishStatus: 'draft', slot: 'Anytime', mood: 'Nhẹ nhàng', seedComment: '' },
+    },
+  ];
+  const tk4ActiveState = getCauBuildState(tk4Items[0], tk4LocalCups);
+  const tk4OrphanState = getCauBuildState(tk4Items[1], tk4LocalCups);
+  const tk4FreshState = getCauBuildState(tk4Items[2], tk4LocalCups);
+  const tk4Unbuilt = filterAndSortUnbuiltCauDaChot(tk4Items, tk4LocalCups);
+  assertCheck(
+    unitChecks,
+    'TK4 Chén mồ côi: "đã dựng" = có Chén cục bộ; liên kết Airtable mồ côi tính vào Chưa dựng + isOrphanDeleted',
+    tk4ActiveState.isBuilt === true &&
+      tk4ActiveState.isOrphanDeleted === false &&
+      tk4OrphanState.isBuilt === false &&
+      tk4OrphanState.isOrphanDeleted === true &&
+      tk4FreshState.isBuilt === false &&
+      tk4FreshState.isOrphanDeleted === false &&
+      tk4Unbuilt.length === 2 &&
+      tk4Unbuilt.some((x) => x.recordId === 'recOrphan') &&
+      tk4Unbuilt.some((x) => x.recordId === 'recFresh') &&
+      !tk4Unbuilt.some((x) => x.recordId === 'recActive'),
+    JSON.stringify({
+      active: tk4ActiveState.isBuilt,
+      orphan: tk4OrphanState,
+      unbuiltIds: tk4Unbuilt.map((x) => x.recordId),
+    })
   );
   const airtablePath = path.join(ROOT, 'data/airtable-cache.json');
   const airtable = fs.existsSync(airtablePath) ? JSON.parse(fs.readFileSync(airtablePath, 'utf8')) : null;

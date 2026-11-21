@@ -43,6 +43,7 @@ import {
   linkCauDaChotToTuChen,
   loadCauDaChotFromCache,
   resolveEffectiveCupTrackMeta,
+  resolveExistingTuChenForRebuild,
   saveStoredCupTrackMap,
   syncAllCupsToAirtableTracker,
   upsertSingleCupOnAirtableTracker,
@@ -363,35 +364,39 @@ export const App: React.FC = () => {
     [handleOpenAirtableModal]
   );
 
-  const handleRefreshKhoCau = useCallback(async () => {
-    setKhoCauLoading(true);
-    setKhoCauError(null);
-    try {
-      if (hasSavedAirtableToken()) {
-        const items = await fetchUnbuiltCauDaChotFromAirtable();
-        setKhoCauItems(items);
-      } else {
-        const res = await studioApi.getAirtableCache();
-        const cachedAll = loadCauDaChotFromCache(res.cache);
-        setKhoCauItems(filterAndSortUnbuiltCauDaChot(cachedAll));
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setKhoCauError(msg);
-      // Dự phòng hiển thị bản cache khi mạng lỗi nhưng không che giấu lỗi
+  const handleRefreshKhoCau = useCallback(
+    async (cupsOverride?: CupRecord[]) => {
+      const localCups = cupsOverride ?? cups;
+      setKhoCauLoading(true);
+      setKhoCauError(null);
       try {
-        const res = await studioApi.getAirtableCache();
-        const cachedAll = loadCauDaChotFromCache(res.cache);
-        if (cachedAll.length > 0) {
-          setKhoCauItems(filterAndSortUnbuiltCauDaChot(cachedAll));
+        if (hasSavedAirtableToken()) {
+          const items = await fetchUnbuiltCauDaChotFromAirtable(localCups);
+          setKhoCauItems(items);
+        } else {
+          const res = await studioApi.getAirtableCache();
+          const cachedAll = loadCauDaChotFromCache(res.cache);
+          setKhoCauItems(filterAndSortUnbuiltCauDaChot(cachedAll, localCups));
         }
-      } catch {
-        // ignore cache read error
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setKhoCauError(msg);
+        // Dự phòng hiển thị bản cache khi mạng lỗi nhưng không che giấu lỗi
+        try {
+          const res = await studioApi.getAirtableCache();
+          const cachedAll = loadCauDaChotFromCache(res.cache);
+          if (cachedAll.length > 0) {
+            setKhoCauItems(filterAndSortUnbuiltCauDaChot(cachedAll, localCups));
+          }
+        } catch {
+          // ignore cache read error
+        }
+      } finally {
+        setKhoCauLoading(false);
       }
-    } finally {
-      setKhoCauLoading(false);
-    }
-  }, []);
+    },
+    [cups]
+  );
 
   const handleBuildCupFromCauDaChot = useCallback(
     async (item: CauDaChotRecord) => {
@@ -404,13 +409,28 @@ export const App: React.FC = () => {
         );
         let createdNewCup = false;
         let filledPublishingLabels: string[] = [];
+        let reusedTuChenRecordId: string | undefined;
 
         if (!targetCup) {
           const built = buildCupPayloadFromCauDaChot(item);
           filledPublishingLabels = built.filledPublishingLabels;
+
+          // TK4: Nếu câu có liên kết Tủ Chén mồ côi trên Airtable → tái dùng đúng bản ghi & số Chén cũ
+          let preferredCupNumber: number | undefined;
+          if (item.linkedCupRecordIds.length > 0) {
+            const existingTuChen = await resolveExistingTuChenForRebuild(
+              item.linkedCupRecordIds
+            );
+            if (existingTuChen) {
+              reusedTuChenRecordId = existingTuChen.airtableRecordId;
+              preferredCupNumber = existingTuChen.cupNumberInt;
+            }
+          }
+
           const res = await studioApi.createCup({
             props: built.props,
             cauDaChot: built.cauDaChot,
+            ...(preferredCupNumber ? { preferredCupNumber } : {}),
           });
           const hydrated = hydrateCupsWithLocalTrack(res.cups);
           setCups(hydrated);
@@ -418,8 +438,9 @@ export const App: React.FC = () => {
           setActiveCupId(targetCup.id);
           createdNewCup = true;
 
-          // Đồng bộ slot / gioDang / seedComment vào local publishTrack ngay để Tủ Chén không bị mặc định sai
+          // Đồng bộ airtableRecordId (nếu tái dùng) + slot / gioDang / seedComment vào local publishTrack ngay
           if (
+            reusedTuChenRecordId ||
             targetCup.props.publishSlot ||
             targetCup.props.gioDang ||
             targetCup.props.seedComment
@@ -430,6 +451,9 @@ export const App: React.FC = () => {
               ...targetCup,
               publishTrack: {
                 ...curTrack,
+                ...(reusedTuChenRecordId
+                  ? { airtableRecordId: reusedTuChenRecordId }
+                  : {}),
                 publishStatus: curTrack?.publishStatus || 'draft',
                 slot:
                   targetCup.props.publishSlot || curTrack?.slot || 'Anytime',
@@ -440,7 +464,10 @@ export const App: React.FC = () => {
               },
             });
             saveStoredCupTrackMap(sm);
-            setCups(hydrateCupsWithLocalTrack(res.cups));
+            const rehydrated = hydrateCupsWithLocalTrack(res.cups);
+            setCups(rehydrated);
+            targetCup =
+              rehydrated.find((c) => c.id === res.cup.id) ?? targetCup;
           }
         } else {
           setActiveCupId(targetCup.id);
@@ -467,6 +494,9 @@ export const App: React.FC = () => {
 
         try {
           const meta = await upsertSingleCupOnAirtableTracker(targetCup, {
+            ...(reusedTuChenRecordId
+              ? { airtableRecordId: reusedTuChenRecordId }
+              : {}),
             slot: targetCup.props.publishSlot,
             gioDang: targetCup.props.gioDang,
             seedComment: targetCup.props.seedComment,
@@ -1263,6 +1293,7 @@ export const App: React.FC = () => {
             if (activeCupId === id) {
               setActiveCupId(pickDefaultActiveCupId(hydrated));
             }
+            void handleRefreshKhoCau(hydrated);
           }}
           onEnqueueBatchRender={async (ids) => {
             setJustRenderedCupIds((prev) =>

@@ -39,6 +39,7 @@ import {
   TRACKER_TABLE_NAME,
   TU_CHEN_TABLE_ID,
   fetchAllCauDaChotFromAirtable,
+  getCauBuildState,
   loadCauDaChotFromCache,
   sortCauDaChotRecords,
   syncAllCupsToAirtableTracker,
@@ -937,37 +938,24 @@ export const AirtableSyncModal: React.FC<AirtableSyncModalProps> = ({
     return loadCauDaChotFromCache(cache);
   }, [liveKhoCau, cache]);
 
-  const findCupForCau = useCallback(
-    (item: CauDaChotRecord): CupRecord | undefined => {
-      return cups.find(
-        (c) =>
-          c.cauDaChot?.recordId === item.recordId ||
-          (c.publishTrack?.airtableRecordId &&
-            item.linkedCupRecordIds.includes(c.publishTrack.airtableRecordId))
-      );
-    },
-    [cups]
-  );
-
   const khoCauCounts = useMemo(() => {
     let built = 0;
     let unbuilt = 0;
     for (const item of allKhoCauRecords) {
-      const hasCup =
-        Boolean(findCupForCau(item)) || item.linkedCupRecordIds.length > 0;
-      if (hasCup) built += 1;
+      // TK4: "đã dựng" = có Chén cục bộ tồn tại; liên kết Airtable mồ côi tính vào "Chưa dựng"
+      const { isBuilt } = getCauBuildState(item, cups);
+      if (isBuilt) built += 1;
       else unbuilt += 1;
     }
     return { all: allKhoCauRecords.length, unbuilt, built };
-  }, [allKhoCauRecords, findCupForCau]);
+  }, [allKhoCauRecords, cups]);
 
   const filteredKhoCauRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allKhoCauRecords.filter((item) => {
-      const hasCup =
-        Boolean(findCupForCau(item)) || item.linkedCupRecordIds.length > 0;
-      if (khoCauFilter === 'unbuilt' && hasCup) return false;
-      if (khoCauFilter === 'built' && !hasCup) return false;
+      const { isBuilt } = getCauBuildState(item, cups);
+      if (khoCauFilter === 'unbuilt' && isBuilt) return false;
+      if (khoCauFilter === 'built' && !isBuilt) return false;
       if (!q) return true;
       const haystack = [
         item.tenBai,
@@ -981,7 +969,7 @@ export const AirtableSyncModal: React.FC<AirtableSyncModalProps> = ({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [allKhoCauRecords, khoCauFilter, searchQuery, findCupForCau]);
+  }, [allKhoCauRecords, khoCauFilter, searchQuery, cups]);
 
   const filteredRecords = useMemo(() => {
     if (!activeTable || isKhoCauActive) return [];
@@ -1328,10 +1316,10 @@ export const AirtableSyncModal: React.FC<AirtableSyncModalProps> = ({
                     </div>
                   ) : (
                     filteredKhoCauRecords.map((item) => {
-                      const matchedCup = findCupForCau(item);
-                      const hasCup =
-                        Boolean(matchedCup) ||
-                        item.linkedCupRecordIds.length > 0;
+                      const { matchedCup, isOrphanDeleted } = getCauBuildState(
+                        item,
+                        cups
+                      );
                       const isBuilding = buildingCauId === item.recordId;
                       const isExpanded = Boolean(
                         expandedDetailIds[item.recordId]
@@ -1375,37 +1363,37 @@ export const AirtableSyncModal: React.FC<AirtableSyncModalProps> = ({
                             </div>
 
                             <div className="flex items-center gap-2 shrink-0">
-                              {hasCup ? (
-                                matchedCup ? (
-                                  <button
-                                    type="button"
-                                    data-testid="modal-jump-cup-btn"
-                                    onClick={() => {
-                                      onSelectCup?.(matchedCup.id);
-                                      onClose();
-                                    }}
-                                    className="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100 flex items-center gap-1 transition"
-                                    title="Bấm để nhảy tới Chén này trên bàn làm việc"
-                                  >
-                                    <span>
-                                      Chén {matchedCup.cupNumber} ·{' '}
-                                      {formatCupStatusLabel(matchedCup)}
-                                    </span>
-                                    <ArrowUpRight className="w-3 h-3" />
-                                  </button>
-                                ) : (
-                                  <span className="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] font-semibold text-emerald-900">
-                                    Đã gắn chén
-                                    {item.tienDoChen
-                                      ? ` · ${item.tienDoChen}`
-                                      : ''}
+                              {matchedCup ? (
+                                <button
+                                  type="button"
+                                  data-testid="modal-jump-cup-btn"
+                                  onClick={() => {
+                                    onSelectCup?.(matchedCup.id);
+                                    onClose();
+                                  }}
+                                  className="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100 flex items-center gap-1 transition"
+                                  title="Bấm để nhảy tới Chén này trên bàn làm việc"
+                                >
+                                  <span>
+                                    Chén {matchedCup.cupNumber} ·{' '}
+                                    {formatCupStatusLabel(matchedCup)}
                                   </span>
-                                )
+                                  <ArrowUpRight className="w-3 h-3" />
+                                </button>
                               ) : (
                                 <>
-                                  <span className="px-2 py-0.5 rounded-full bg-tea-bg border border-tea-border text-[10.5px] font-medium text-tea-muted">
-                                    Chưa có chén
-                                  </span>
+                                  {isOrphanDeleted ? (
+                                    <span
+                                      data-testid="modal-orphan-badge"
+                                      className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-[10.5px] font-medium text-amber-900"
+                                    >
+                                      Chén đã xoá
+                                    </span>
+                                  ) : (
+                                    <span className="px-2 py-0.5 rounded-full bg-tea-bg border border-tea-border text-[10.5px] font-medium text-tea-muted">
+                                      Chưa có chén
+                                    </span>
+                                  )}
                                   <button
                                     type="button"
                                     data-testid="modal-build-cup-btn"
@@ -1425,7 +1413,11 @@ export const AirtableSyncModal: React.FC<AirtableSyncModalProps> = ({
                                     ) : (
                                       <>
                                         <Hammer className="w-3.5 h-3.5" />
-                                        <span>Dựng chén</span>
+                                        <span>
+                                          {isOrphanDeleted
+                                            ? 'Dựng lại'
+                                            : 'Dựng chén'}
+                                        </span>
                                       </>
                                     )}
                                   </button>

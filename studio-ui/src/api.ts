@@ -134,6 +134,7 @@ export const studioApi = {
     sceneId?: string;
     props?: Partial<VideoInputProps>;
     cauDaChot?: CauDaChotMeta;
+    preferredCupNumber?: number;
   }) =>
     requestJson<{ cup: CupRecord; cups: CupRecord[] }>('/api/cups', {
       method: 'POST',

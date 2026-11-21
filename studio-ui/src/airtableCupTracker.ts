@@ -1621,11 +1621,53 @@ export function sortCauDaChotRecords(
 }
 
 /**
- * Lọc câu có cột Chén (fldBmDizG8WuZlDOP) rỗng, sắp theo Loạt rồi Thứ tự đăng.
+ * TK4: Tìm Chén cục bộ khớp với 1 bản ghi Câu đã chốt (theo cauDaChot.recordId hoặc airtableRecordId).
+ * Nguyên tắc duy nhất: "đã dựng" = có Chén cục bộ tồn tại.
+ */
+export function findLocalCupForCau(
+  item: CauDaChotRecord,
+  localCups: CupRecord[]
+): CupRecord | undefined {
+  return localCups.find(
+    (c) =>
+      c.cauDaChot?.recordId === item.recordId ||
+      (Boolean(c.publishTrack?.airtableRecordId) &&
+        item.linkedCupRecordIds.includes(c.publishTrack!.airtableRecordId!))
+  );
+}
+
+/**
+ * TK4: Xác định trạng thái dựng của 1 câu trong Kho theo Chén cục bộ:
+ * - isBuilt: có Chén cục bộ tồn tại
+ * - isOrphanDeleted: Airtable còn linkedCupRecordIds nhưng Chén cục bộ đã bị xoá -> cần hiện "Chén đã xoá" + "Dựng lại"
+ */
+export function getCauBuildState(
+  item: CauDaChotRecord,
+  localCups: CupRecord[]
+): {
+  matchedCup?: CupRecord;
+  isBuilt: boolean;
+  isOrphanDeleted: boolean;
+} {
+  const matchedCup = findLocalCupForCau(item, localCups);
+  const isBuilt = Boolean(matchedCup);
+  const isOrphanDeleted = !matchedCup && item.linkedCupRecordIds.length > 0;
+  return { matchedCup, isBuilt, isOrphanDeleted };
+}
+
+/**
+ * Lọc câu "Chưa dựng" (gồm cả câu chưa từng dựng lẫn câu mồ côi đã xoá Chén cục bộ khi truyền `localCups`),
+ * sắp theo Loạt rồi Thứ tự đăng.
  */
 export function filterAndSortUnbuiltCauDaChot(
-  items: CauDaChotRecord[]
+  items: CauDaChotRecord[],
+  localCups?: CupRecord[]
 ): CauDaChotRecord[] {
+  if (localCups) {
+    return sortCauDaChotRecords(
+      items.filter((item) => !findLocalCupForCau(item, localCups))
+    );
+  }
   return sortCauDaChotRecords(
     items.filter((item) => item.linkedCupRecordIds.length === 0)
   );
@@ -1844,14 +1886,68 @@ export async function fetchAllCauDaChotFromAirtable(): Promise<
 }
 
 /**
+ * TK4: Kiểm tra bản ghi Tủ Chén liên kết sẵn (nếu có) trước khi dựng lại câu mồ côi:
+ * - Nếu bản ghi còn tồn tại trên Airtable (hoặc cache khi thiếu PAT) → trả lại đúng `airtableRecordId`
+ *   và `cupNumberInt` cũ để tái dùng (không tạo bản ghi Tủ Chén thứ hai, không cấp số mới).
+ * - Nếu bản ghi đã bị xoá trên Airtable (404/lỗi) → trả `null` để tạo mới như thường.
+ */
+export async function resolveExistingTuChenForRebuild(
+  linkedCupRecordIds: string[]
+): Promise<{ airtableRecordId: string; cupNumberInt?: number } | null> {
+  const firstId = (linkedCupRecordIds || []).find((id) => id.trim().length > 0);
+  if (!firstId) return null;
+
+  const token = (window.localStorage.getItem(AIRTABLE_PAT_KEY) || '').trim();
+  const baseId = DEFAULT_TRA_NGUOI_BASE_ID;
+
+  if (token) {
+    try {
+      const rec = await callAirtableProxy<AirtableRecordItem>(
+        `/${encodeURIComponent(baseId)}/${encodeURIComponent(TU_CHEN_TABLE_ID)}/${encodeURIComponent(firstId.trim())}`,
+        token
+      );
+      if (rec && rec.id) {
+        const maChen = extractAirtableDisplayText(
+          rec.fields?.['Mã Chén'] ?? rec.fields?.['Ma Chen']
+        );
+        const num = extractCupNumberInt(maChen);
+        return {
+          airtableRecordId: rec.id,
+          ...(num !== null && num > 0 ? { cupNumberInt: num } : {}),
+        };
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Không có PAT: thử đọc số Chén cũ từ cache cục bộ (không gọi mạng)
+  const cache = await loadCachedAirtableWorkspace();
+  const trackerTable = cache?.tables?.find(
+    (t) => t.id === TU_CHEN_TABLE_ID || t.name === TRACKER_TABLE_NAME
+  );
+  const cachedRec = trackerTable?.records?.find((r) => r.id === firstId.trim());
+  if (!cachedRec) return null;
+  const maChen = extractAirtableDisplayText(
+    cachedRec.fields?.['Mã Chén'] ?? cachedRec.fields?.['Ma Chen']
+  );
+  const num = extractCupNumberInt(maChen);
+  return {
+    airtableRecordId: cachedRec.id,
+    ...(num !== null && num > 0 ? { cupNumberInt: num } : {}),
+  };
+}
+
+/**
  * Đọc toàn bộ câu chưa có chén từ bảng "Câu đã chốt" (tblnaZW59xuEqI1Ph) qua proxy `/airtable-api`
  * và PAT trong localStorage (cùng đường Airtable hiện có, dùng returnFieldsByFieldId=true).
  */
-export async function fetchUnbuiltCauDaChotFromAirtable(): Promise<
-  CauDaChotRecord[]
-> {
+export async function fetchUnbuiltCauDaChotFromAirtable(
+  localCups?: CupRecord[]
+): Promise<CauDaChotRecord[]> {
   const all = await fetchAllCauDaChotFromAirtable();
-  return filterAndSortUnbuiltCauDaChot(all);
+  return filterAndSortUnbuiltCauDaChot(all, localCups);
 }
 
 export interface LinkCauDaChotResult {

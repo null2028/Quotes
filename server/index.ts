@@ -245,10 +245,30 @@ export function createStudioApiApp() {
   });
 
   // 5. Quản lý Danh sách Chén (Cups CRUD)
-  function computeNextCupIdentity(existingCups: CupRecord[]): {
+  function computeNextCupIdentity(
+    existingCups: CupRecord[],
+    preferredCupNumber?: number
+  ): {
     id: string;
     cupNumber: string;
   } {
+    if (
+      typeof preferredCupNumber === 'number' &&
+      Number.isInteger(preferredCupNumber) &&
+      preferredCupNumber > 0
+    ) {
+      const padded2 = String(preferredCupNumber).padStart(2, '0');
+      const padded3 = String(preferredCupNumber).padStart(3, '0');
+      const wantedId = `quote-${padded3}`;
+      const conflict = existingCups.some(
+        (c) =>
+          c.id === wantedId ||
+          Number(c.cupNumber) === preferredCupNumber
+      );
+      if (!conflict) {
+        return { id: wantedId, cupNumber: padded2 };
+      }
+    }
     let maxNum = 0;
     for (const c of existingCups) {
       const m = c.id.match(/\d+/) || c.cupNumber.match(/\d+/);
@@ -267,9 +287,17 @@ export function createStudioApiApp() {
   app.post('/api/cups', (req, res) => {
     try {
       const cups = loadCups();
-      const { id, cupNumber } = computeNextCupIdentity(cups);
-
       const body = req.body || {};
+      const preferredCupNumber =
+        typeof body.preferredCupNumber === 'number' &&
+        Number.isInteger(body.preferredCupNumber) &&
+        body.preferredCupNumber > 0
+          ? body.preferredCupNumber
+          : undefined;
+      const { id, cupNumber } = computeNextCupIdentity(
+        cups,
+        preferredCupNumber
+      );
       let props;
       if (body.props) {
         props = VideoInputSchema.parse({

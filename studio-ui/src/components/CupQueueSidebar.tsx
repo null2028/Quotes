@@ -576,6 +576,13 @@ export const CupQueueSidebar: React.FC<Props> = ({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
+                const hasLinkedOrigin = Boolean(
+                  cup.cauDaChot?.recordId || cup.publishTrack?.airtableRecordId
+                );
+                const msg = hasLinkedOrigin
+                  ? `Xoá Chén ${cup.cupNumber} — "${cup.props.title || 'Trà Nguội'}" khỏi bàn làm việc?\nCâu vẫn nằm ở Kho — dựng lại được.`
+                  : `Xoá Chén ${cup.cupNumber} — "${cup.props.title || 'Trà Nguội'}" khỏi bàn làm việc?`;
+                if (!window.confirm(msg)) return;
                 void onDeleteCup(cup.id);
               }}
               className="p-1 rounded hover:bg-red-500/10 hover:text-red-600"
@@ -1128,6 +1135,8 @@ export const CupQueueSidebar: React.FC<Props> = ({
                   const existingLocalCup = cups.find(
                     (c) => c.cauDaChot?.recordId === item.recordId
                   );
+                  const isOrphanDeleted =
+                    !existingLocalCup && item.linkedCupRecordIds.length > 0;
                   const isBuilding = buildingCauId === item.recordId;
                   const cardErr =
                     khoCauActionError?.recordId === item.recordId
@@ -1141,11 +1150,21 @@ export const CupQueueSidebar: React.FC<Props> = ({
                       data-record-id={item.recordId}
                       className="p-2.5 rounded-xl border border-tea-border/90 bg-white/90 shadow-2xs space-y-2"
                     >
-                      {/* Tiêu đề bài + Thứ tự đăng */}
+                      {/* Tiêu đề bài + Chén đã xoá + Thứ tự đăng */}
                       <div className="flex items-start justify-between gap-1.5">
-                        <h3 className="text-xs font-bold text-tea-ink leading-snug">
-                          {item.tenBai || '(Chưa đặt tên bài)'}
-                        </h3>
+                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                          <h3 className="text-xs font-bold text-tea-ink leading-snug">
+                            {item.tenBai || '(Chưa đặt tên bài)'}
+                          </h3>
+                          {isOrphanDeleted && (
+                            <span
+                              data-testid="sidebar-orphan-badge"
+                              className="px-1.5 py-0.2 rounded-full bg-amber-500/15 border border-amber-500/35 text-[9.5px] font-medium text-amber-900"
+                            >
+                              Chén đã xoá
+                            </span>
+                          )}
+                        </div>
                         {item.thuTuDang !== null && (
                           <span
                             className="px-1.5 py-0.5 rounded-md bg-tea-bg border border-tea-border text-[9.5px] font-mono font-semibold text-tea-ink shrink-0"
@@ -1227,7 +1246,11 @@ export const CupQueueSidebar: React.FC<Props> = ({
                           <>
                             <Hammer className="w-3.5 h-3.5" />
                             <span>
-                              {existingLocalCup ? 'Gắn link lại' : 'Dựng chén'}
+                              {existingLocalCup
+                                ? 'Gắn link lại'
+                                : isOrphanDeleted
+                                  ? 'Dựng lại'
+                                  : 'Dựng chén'}
                             </span>
                           </>
                         )}
