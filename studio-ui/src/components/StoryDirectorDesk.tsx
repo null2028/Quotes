@@ -24,6 +24,7 @@ import {
   Lock,
   Layers,
   ArrowUpRight,
+  Copy,
 } from 'lucide-react';
 import {
   CupRecord,
@@ -95,6 +96,7 @@ interface Props {
   }) => Promise<VaultSceneMeta>;
   onDeleteCustomScene: (sceneId: string) => Promise<void>;
   onOpenCauGoc?: (recordId: string) => void;
+  onCopyCupQuote?: (cup: CupRecord) => void;
 }
 
 const THEME_META: Record<
@@ -137,6 +139,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
   onUpsertSceneCode,
   onDeleteCustomScene,
   onOpenCauGoc,
+  onCopyCupQuote,
 }) => {
   const { props } = cup;
   const activeSceneId = props.motion.sceneId || props.motion.archetype;
@@ -900,18 +903,32 @@ export const StoryDirectorDesk: React.FC<Props> = ({
               CHÉN {cup.cupNumber} — {props.title || 'TRÀ NGUỘI'}
             </h2>
             {cup.cauDaChot?.recordId && (
-              <button
-                type="button"
-                data-testid="desk-cau-goc-badge"
-                onClick={() => onOpenCauGoc?.(cup.cauDaChot!.recordId)}
-                className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/12 border border-amber-500/30 text-[11px] font-medium text-amber-950 hover:border-tea-accent hover:text-tea-accent transition"
-                title="Mở câu gốc này trong Kho câu"
-              >
-                <span>
-                  Câu gốc: {cup.cauDaChot.tenBai || cup.cauDaChot.recordId}
-                </span>
-                <ArrowUpRight className="w-3 h-3" />
-              </button>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="desk-cau-goc-badge"
+                  onClick={() => onOpenCauGoc?.(cup.cauDaChot!.recordId)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/12 border border-amber-500/30 text-[11px] font-medium text-amber-950 hover:border-tea-accent hover:text-tea-accent transition"
+                  title="Mở câu gốc này trong Kho câu"
+                >
+                  <span>
+                    Câu gốc: {cup.cauDaChot.tenBai || cup.cauDaChot.recordId}
+                  </span>
+                  <ArrowUpRight className="w-3 h-3" />
+                </button>
+                {onCopyCupQuote && (
+                  <button
+                    type="button"
+                    data-testid="desk-copy-cau-btn"
+                    onClick={() => onCopyCupQuote(cup)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-tea-border text-[11px] font-medium text-tea-ink hover:border-tea-accent hover:text-tea-accent transition"
+                    title="Chép nguyên văn câu để dán sang Gemini (không dựng lại Chén)"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>Chép câu</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
 

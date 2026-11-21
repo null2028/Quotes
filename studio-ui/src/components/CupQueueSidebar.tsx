@@ -25,6 +25,7 @@ import {
   RefreshCw,
   Hammer,
   Database,
+  Bot,
 } from 'lucide-react';
 import { CauDaChotRecord, CupRecord } from '../types';
 import {
@@ -142,6 +143,9 @@ interface Props {
   onSelectCup: (id: string) => void;
   onToggleBatchSelect: (id: string) => void;
   onOpenGeminiImport: () => void;
+  onQuickPasteGemini: () => void;
+  quickPastingGemini?: boolean;
+  onOpenSkillInstall: () => void;
   onOpenAirtableModal?: () => void;
   onRefreshKhoCau?: () => Promise<void>;
   onBuildCupFromCau?: (item: CauDaChotRecord) => Promise<void>;
@@ -173,6 +177,9 @@ export const CupQueueSidebar: React.FC<Props> = ({
   onSelectCup,
   onToggleBatchSelect,
   onOpenGeminiImport,
+  onQuickPasteGemini,
+  quickPastingGemini = false,
+  onOpenSkillInstall,
   onOpenAirtableModal,
   onRefreshKhoCau,
   onBuildCupFromCau,
@@ -618,23 +625,41 @@ export const CupQueueSidebar: React.FC<Props> = ({
       <div className="p-2.5 border-b border-tea-border bg-tea-bg/50 space-y-2">
         {!isAddingCup ? (
           <div ref={createMenuRef} className="relative">
-            <button
-              type="button"
-              data-testid="create-cup-menu-btn"
-              onClick={() => setIsCreateMenuOpen((v) => !v)}
-              className="w-full py-2.5 px-3 rounded-xl bg-tea-accent text-white text-xs font-bold flex items-center justify-between gap-1.5 hover:bg-tea-accentHover shadow-xs transition"
-              title="Tạo chén mới từ Kho câu, Dán Gói Chén từ Gemini, hoặc chữ thô"
-            >
-              <span className="flex items-center gap-1.5">
-                <Plus className="w-3.5 h-3.5" />
-                <span>Tạo chén</span>
-              </span>
-              {isCreateMenuOpen ? (
-                <ChevronUp className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" />
-              )}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="create-cup-menu-btn"
+                onClick={() => setIsCreateMenuOpen((v) => !v)}
+                className="flex-1 py-2 px-2.5 rounded-xl border border-tea-border bg-white text-tea-ink text-xs font-bold flex items-center justify-between gap-1 hover:border-tea-accent transition"
+                title="Tạo chén từ Kho câu, Dán Gói Chén, chữ thô hoặc cài Skill Gemini"
+              >
+                <span className="flex items-center gap-1">
+                  <Plus className="w-3.5 h-3.5 text-tea-accent" />
+                  <span>Tạo chén</span>
+                </span>
+                {isCreateMenuOpen ? (
+                  <ChevronUp className="w-3.5 h-3.5 text-tea-muted" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5 text-tea-muted" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                data-testid="quick-paste-gemini-btn"
+                disabled={quickPastingGemini}
+                onClick={onQuickPasteGemini}
+                className="flex-[1.25] py-2 px-2.5 rounded-xl bg-tea-accent text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-tea-accentHover shadow-xs transition disabled:opacity-60"
+                title="Đọc JSON từ Clipboard và nạp ngay vào Chén (1 chạm)"
+              >
+                {quickPastingGemini ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <ClipboardPaste className="w-3.5 h-3.5" />
+                )}
+                <span className="truncate">Dán Gói Chén</span>
+              </button>
+            </div>
 
             {isCreateMenuOpen && (
               <div
@@ -683,7 +708,7 @@ export const CupQueueSidebar: React.FC<Props> = ({
                       Dán Gói Chén từ Gemini
                     </div>
                     <p className="text-[10px] text-tea-muted">
-                      Dán JSON Gói Chén hoặc Làn tự do từ Gemini Web
+                      Mở ô dán thủ công để kiểm tra trước khi nạp
                     </p>
                   </div>
                 </button>
@@ -707,6 +732,23 @@ export const CupQueueSidebar: React.FC<Props> = ({
                     </p>
                   </div>
                 </button>
+
+                <div className="border-t border-tea-border/70 pt-1 mt-1">
+                  <button
+                    type="button"
+                    data-testid="create-cup-opt-skill"
+                    onClick={() => {
+                      setIsCreateMenuOpen(false);
+                      onOpenSkillInstall();
+                    }}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-tea-bg transition flex items-center gap-2 text-tea-muted hover:text-tea-ink"
+                  >
+                    <Bot className="w-3.5 h-3.5 shrink-0" />
+                    <span className="text-[11px] font-medium">
+                      Cài Skill Gemini
+                    </span>
+                  </button>
+                </div>
               </div>
             )}
           </div>

@@ -91,6 +91,8 @@ export interface CupRecord {
   thumbUrl?: string;
   captionText: string;
   errorMessage?: string;
+  goiChenGoc?: unknown;
+  scriptGoc?: unknown;
   cauDaChot?: CauDaChotMeta;
   publishTrack?: CupAirtableTrackMeta;
   props: VideoInputProps;

@@ -14,6 +14,12 @@ import { StoryDirectorDesk } from './components/StoryDirectorDesk';
 import { LivePhonePreview } from './components/LivePhonePreview';
 import { VaultExplorerModal } from './components/VaultExplorerModal';
 import { GeminiBundleImportModal } from './components/GeminiBundleImportModal';
+import { GeminiSkillInstallModal } from './components/GeminiSkillInstallModal';
+import { sanitizeAndNormalizeCupBundle } from '../../src/automation/geminiBundleBridge';
+import {
+  cupHasDirectorScript,
+  resolveBundleImportTarget,
+} from './utils/bundleTargetMatcher';
 import {
   AirtableSyncModal,
   TOKEN_STORAGE_KEY,
@@ -73,6 +79,13 @@ export const App: React.FC = () => {
 
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [isGeminiImportOpen, setIsGeminiImportOpen] = useState(false);
+  const [geminiModalInitialRawText, setGeminiModalInitialRawText] =
+    useState('');
+  const [geminiModalInitialError, setGeminiModalInitialError] = useState<
+    string | null
+  >(null);
+  const [isSkillInstallOpen, setIsSkillInstallOpen] = useState(false);
+  const [quickPastingGemini, setQuickPastingGemini] = useState(false);
   const [isAirtableOpen, setIsAirtableOpen] = useState(false);
   const [airtableInitialTableId, setAirtableInitialTableId] = useState<
     string | undefined
@@ -92,6 +105,8 @@ export const App: React.FC = () => {
   const [airtableBanner, setAirtableBanner] = useState<{
     tone: 'ok' | 'warn';
     text: string;
+    primaryAction?: { label: string; onClick: () => void };
+    secondaryAction?: { label: string; onClick: () => void };
   } | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
@@ -396,6 +411,21 @@ export const App: React.FC = () => {
           setActiveCupId(targetCup.id);
         }
 
+        // TK3 #1: Tự chép nguyên văn trường "Câu" của Kho câu vào clipboard (giữ xuống dòng, không tiền tố)
+        let copiedQuoteOk = false;
+        const exactQuoteText = item.cau ?? '';
+        if (exactQuoteText && navigator.clipboard?.writeText) {
+          try {
+            await navigator.clipboard.writeText(exactQuoteText);
+            copiedQuoteOk = true;
+          } catch {
+            copiedQuoteOk = false;
+          }
+        }
+        const copyPrefix = copiedQuoteOk
+          ? 'Đã chép câu — dán sang Gemini. '
+          : '';
+
         try {
           const meta = await upsertSingleCupOnAirtableTracker(targetCup);
           applyCupTrackMeta(targetCup.id, meta);
@@ -414,17 +444,20 @@ export const App: React.FC = () => {
           setAirtableBanner({
             tone: 'ok',
             text: linkRes.alreadyLinked
-              ? `✅ Chén ${targetCup.cupNumber} — "${targetCup.props.title}" đã có sẵn liên kết Airtable (${item.recordId} ↔ ${meta.airtableRecordId}), bỏ qua ghi trùng.`
-              : `✅ Đã dựng Chén ${targetCup.cupNumber} — "${targetCup.props.title}" & gắn liên kết 2 chiều Airtable (${item.recordId} ↔ ${meta.airtableRecordId}).`,
+              ? `${copyPrefix}Chén ${targetCup.cupNumber} — "${targetCup.props.title}" đã sẵn sàng (đã có liên kết Airtable).`
+              : `${copyPrefix}Đã dựng Chén ${targetCup.cupNumber} — "${targetCup.props.title}" & gắn liên kết 2 chiều Airtable.`,
           });
           void handleRefreshKhoCau();
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : String(err);
           const safeNotice = createdNewCup
-            ? `Đã tạo Chén ${targetCup.cupNumber} cục bộ an toàn, nhưng chưa ghi được liên kết lên Airtable: ${msg}`
-            : `Chưa ghi được liên kết cho Chén ${targetCup.cupNumber}: ${msg}`;
+            ? `${copyPrefix}Đã tạo Chén ${targetCup.cupNumber} cục bộ, chưa ghi liên kết Airtable: ${msg}`
+            : `${copyPrefix}Chưa ghi được liên kết cho Chén ${targetCup.cupNumber}: ${msg}`;
           setKhoCauActionError({ recordId: item.recordId, message: safeNotice });
-          setAirtableBanner({ tone: 'warn', text: safeNotice });
+          setAirtableBanner({
+            tone: copiedQuoteOk ? 'ok' : 'warn',
+            text: safeNotice,
+          });
         }
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -442,6 +475,267 @@ export const App: React.FC = () => {
     },
     [buildingCauId, cups, applyCupTrackMeta, handleRefreshKhoCau]
   );
+
+  const handleCopyCupQuote = useCallback(
+    async (cup: CupRecord) => {
+      const matched = cup.cauDaChot?.recordId
+        ? khoCauItems.find((x) => x.recordId === cup.cauDaChot?.recordId)
+        : undefined;
+      const text = matched?.cau || cup.props.segments.join('\n');
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        setAirtableBanner({
+          tone: 'ok',
+          text: `Đã chép câu — dán sang Gemini (Chén ${cup.cupNumber} — "${cup.props.title}").`,
+        });
+      } catch {
+        setAirtableBanner({
+          tone: 'warn',
+          text: 'Trình duyệt chưa cấp quyền ghi Clipboard — hãy copy trực tiếp trong ô biên tập câu.',
+        });
+      }
+    },
+    [khoCauItems]
+  );
+
+  const handleOpenManualGeminiImport = useCallback(
+    (initialRawText = '', initialError: string | null = null) => {
+      setGeminiModalInitialRawText(initialRawText);
+      setGeminiModalInitialError(initialError);
+      setIsGeminiImportOpen(true);
+    },
+    []
+  );
+
+  const executeGeminiImport = useCallback(
+    async ({
+      rawText,
+      mode,
+      targetCupId,
+      autoFixHeadroom,
+    }: {
+      rawText: string;
+      mode: 'create_new' | 'overwrite_cup';
+      targetCupId?: string;
+      autoFixHeadroom: boolean;
+    }) => {
+      const currentActiveCup =
+        cups.find((c) => c.id === activeCupId) || cups[0];
+      const prevCupForUndo =
+        mode === 'overwrite_cup' && targetCupId
+          ? cups.find((c) => c.id === targetCupId)
+          : undefined;
+      const prevPropsSnapshot: VideoInputProps | undefined = prevCupForUndo
+        ? (JSON.parse(JSON.stringify(prevCupForUndo.props)) as VideoInputProps)
+        : undefined;
+      const storedBefore = getStoredCupTrackMap();
+      const prevTrackSnapshot = prevCupForUndo
+        ? storedBefore[prevCupForUndo.id]
+        : undefined;
+      const hadDirectorScriptBefore = cupHasDirectorScript(prevCupForUndo);
+
+      const res = await studioApi.importBundle({
+        rawText,
+        mode,
+        targetCupId,
+        autoFixHeadroom,
+      });
+
+      const storedMap = getStoredCupTrackMap();
+      const prevTrack = storedMap[res.cup.id];
+      const nextTrack: CupAirtableTrackMeta = resolveEffectiveCupTrackMeta({
+        ...res.cup,
+        publishTrack: {
+          ...prevTrack,
+          publishStatus: prevTrack?.publishStatus || 'draft',
+          slot: res.cup.props.publishSlot || prevTrack?.slot || 'Anytime',
+          gioDang: res.gioDang ?? res.cup.props.gioDang ?? prevTrack?.gioDang,
+          kieuMoi: res.kieuMoi ?? res.cup.props.kieuMoi ?? prevTrack?.kieuMoi,
+          mood: res.cup.props.publishMood || prevTrack?.mood || 'Nhẹ nhàng',
+          seedComment:
+            res.seedComment !== undefined && res.seedComment !== ''
+              ? res.seedComment
+              : (res.cup.props.seedComment ?? prevTrack?.seedComment ?? ''),
+        },
+      });
+      storedMap[res.cup.id] = nextTrack;
+      saveStoredCupTrackMap(storedMap);
+
+      setVaultScenes(res.scenes);
+      const hydrated = hydrateCupsWithLocalTrack(res.cups);
+      setCups(hydrated);
+      setJustRenderedCupIds((prev) => prev.filter((x) => x !== res.cup.id));
+      setEditedArchivedCupIds((prev) => prev.filter((x) => x !== res.cup.id));
+      setActiveCupId(res.cup.id);
+
+      const actionTag = mode === 'overwrite_cup' ? 'đã cập nhật' : 'tạo mới';
+
+      const restorePrevCup = async () => {
+        if (!prevCupForUndo || !prevPropsSnapshot) return;
+        const upd = await studioApi.updateCup(
+          prevCupForUndo.id,
+          prevPropsSnapshot
+        );
+        const m = getStoredCupTrackMap();
+        if (prevTrackSnapshot) {
+          m[prevCupForUndo.id] = prevTrackSnapshot;
+        } else {
+          delete m[prevCupForUndo.id];
+        }
+        saveStoredCupTrackMap(m);
+        setCups((prev) =>
+          hydrateCupsWithLocalTrack(
+            prev.map((c) => (c.id === upd.cup.id ? upd.cup : c))
+          )
+        );
+        setActiveCupId(prevCupForUndo.id);
+      };
+
+      const primaryAction =
+        mode === 'overwrite_cup' && prevCupForUndo && prevPropsSnapshot
+          ? {
+              label: 'Đảo lại: tạo mới',
+              onClick: () => {
+                void (async () => {
+                  await restorePrevCup();
+                  await executeGeminiImport({
+                    rawText,
+                    mode: 'create_new',
+                    autoFixHeadroom,
+                  });
+                })();
+              },
+            }
+          : mode === 'create_new' &&
+              currentActiveCup &&
+              currentActiveCup.id !== res.cup.id
+            ? {
+                label: `Đảo lại: cập nhật Chén ${currentActiveCup.cupNumber}`,
+                onClick: () => {
+                  void (async () => {
+                    await studioApi.deleteCup(res.cup.id);
+                    await executeGeminiImport({
+                      rawText,
+                      mode: 'overwrite_cup',
+                      targetCupId: currentActiveCup.id,
+                      autoFixHeadroom,
+                    });
+                  })();
+                },
+              }
+            : undefined;
+
+      const secondaryAction =
+        mode === 'overwrite_cup' &&
+        prevCupForUndo &&
+        prevPropsSnapshot &&
+        hadDirectorScriptBefore
+          ? {
+              label: 'Hoàn tác',
+              onClick: () => {
+                void (async () => {
+                  await restorePrevCup();
+                  setAirtableBanner({
+                    tone: 'ok',
+                    text: `Đã hoàn tác Chén ${prevCupForUndo.cupNumber} về bản trước đó.`,
+                  });
+                })();
+              },
+            }
+          : undefined;
+
+      setAirtableBanner({
+        tone: 'ok',
+        text: `Đã nạp vào Chén ${res.cup.cupNumber} — "${res.cup.props.title}" (${actionTag})`,
+        primaryAction,
+        secondaryAction,
+      });
+
+      if (hasSavedAirtableToken()) {
+        void upsertSingleCupOnAirtableTracker(res.cup, {
+          slot: nextTrack.slot,
+          mood: nextTrack.mood,
+          seedComment: nextTrack.seedComment,
+        })
+          .then((meta) => applyCupTrackMeta(res.cup.id, meta))
+          .catch(() => undefined);
+      }
+    },
+    [cups, activeCupId, applyCupTrackMeta]
+  );
+
+  const handleQuickPasteGemini = useCallback(async () => {
+    if (quickPastingGemini) return;
+    setQuickPastingGemini(true);
+    try {
+      let clip = '';
+      try {
+        clip = await navigator.clipboard.readText();
+      } catch {
+        handleOpenManualGeminiImport(
+          '',
+          'Không đọc được Clipboard tự động — nhấn Cmd+V vào ô bên dưới.'
+        );
+        return;
+      }
+
+      if (!clip.trim()) {
+        handleOpenManualGeminiImport(
+          '',
+          'Clipboard đang trống — dán khối JSON từ Gemini vào ô bên dưới.'
+        );
+        return;
+      }
+
+      const currentActiveCup =
+        cups.find((c) => c.id === activeCupId) || cups[0];
+
+      let parsed;
+      try {
+        parsed = sanitizeAndNormalizeCupBundle(clip, {
+          defaultMode: 'create_new',
+          targetCupId: currentActiveCup?.id,
+          fallbackCupProps: currentActiveCup
+            ? {
+                title: currentActiveCup.props.title,
+                segments: currentActiveCup.props.segments,
+                pivotWord: currentActiveCup.props.pivotWord,
+                textFormat: currentActiveCup.props.textFormat,
+              }
+            : undefined,
+        });
+      } catch {
+        // Mở hộp thoại gọn kèm nội dung đã đọc để hiện rõ lỗi kiểm hợp lệ
+        handleOpenManualGeminiImport(clip, null);
+        return;
+      }
+
+      const decision = resolveBundleImportTarget(
+        parsed.segments,
+        currentActiveCup
+      );
+      try {
+        await executeGeminiImport({
+          rawText: clip,
+          mode: decision.mode,
+          targetCupId: decision.targetCupId,
+          autoFixHeadroom: true,
+        });
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        handleOpenManualGeminiImport(clip, msg);
+      }
+    } finally {
+      setQuickPastingGemini(false);
+    }
+  }, [
+    quickPastingGemini,
+    cups,
+    activeCupId,
+    handleOpenManualGeminiImport,
+    executeGeminiImport,
+  ]);
 
   const handleReopenCupAsDraft = async (cupId: string) => {
     const res = await studioApi.reopenCupAsDraft(cupId);
@@ -556,6 +850,7 @@ export const App: React.FC = () => {
 
       {airtableBanner && (
         <div
+          data-testid="studio-status-banner"
           className={`px-5 py-2 text-xs flex items-center justify-between border-b ${
             airtableBanner.tone === 'ok'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
@@ -563,7 +858,27 @@ export const App: React.FC = () => {
           }`}
         >
           <span>{airtableBanner.text}</span>
-          <div className="flex items-center gap-3 ml-4 shrink-0">
+          <div className="flex items-center gap-2.5 ml-4 shrink-0">
+            {airtableBanner.secondaryAction && (
+              <button
+                type="button"
+                data-testid="banner-undo-btn"
+                onClick={airtableBanner.secondaryAction.onClick}
+                className="px-2 py-0.5 rounded-md border border-current/30 bg-white/70 font-semibold hover:bg-white transition"
+              >
+                {airtableBanner.secondaryAction.label}
+              </button>
+            )}
+            {airtableBanner.primaryAction && (
+              <button
+                type="button"
+                data-testid="banner-flip-mode-btn"
+                onClick={airtableBanner.primaryAction.onClick}
+                className="px-2 py-0.5 rounded-md border border-current/30 bg-white/70 font-semibold hover:bg-white transition"
+              >
+                {airtableBanner.primaryAction.label}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setAirtableBanner(null)}
@@ -590,7 +905,10 @@ export const App: React.FC = () => {
           buildingCauId={buildingCauId}
           hasAirtablePat={airtableConnected}
           onSelectCup={(id) => setActiveCupId(id)}
-          onOpenGeminiImport={() => setIsGeminiImportOpen(true)}
+          onOpenGeminiImport={() => handleOpenManualGeminiImport('', null)}
+          onQuickPasteGemini={() => void handleQuickPasteGemini()}
+          quickPastingGemini={quickPastingGemini}
+          onOpenSkillInstall={() => setIsSkillInstallOpen(true)}
           onOpenAirtableModal={() => handleOpenAirtableModal()}
           onRefreshKhoCau={handleRefreshKhoCau}
           onBuildCupFromCau={handleBuildCupFromCauDaChot}
@@ -720,6 +1038,7 @@ export const App: React.FC = () => {
                 setCups(hydrateCupsWithLocalTrack(res.cups));
               }}
               onOpenCauGoc={handleOpenCauGocInKhoCau}
+              onCopyCupQuote={(cup) => void handleCopyCupQuote(cup)}
             />
 
             <LivePhonePreview
@@ -739,6 +1058,7 @@ export const App: React.FC = () => {
               }}
               onOpenAirtableModal={() => handleOpenAirtableModal()}
               onOpenCauGoc={handleOpenCauGocInKhoCau}
+              onCopyCupQuote={(cup) => void handleCopyCupQuote(cup)}
               onCupTrackUpdated={applyCupTrackMeta}
             />
           </>
@@ -820,74 +1140,24 @@ export const App: React.FC = () => {
         onTrackerMapUpdated={applyFullTrackerMap}
       />
 
-      {/* HỘP THOẠI NẠP GÓI KỊCH BẢN GEMINI 1 CHẠM -> XEM PREVIEW NGAY */}
+      {/* HỘP THOẠI DÁN GÓI CHÉN GỌN (chỉ mở khi cần quyết định/lỗi hoặc chọn thủ công) */}
       <GeminiBundleImportModal
         isOpen={isGeminiImportOpen}
         activeCup={activeCup}
-        onClose={() => setIsGeminiImportOpen(false)}
-        onImportBundle={async ({
-          rawText,
-          mode,
-          targetCupId,
-          autoFixHeadroom,
-        }) => {
-          const res = await studioApi.importBundle({
-            rawText,
-            mode,
-            targetCupId,
-            autoFixHeadroom,
-          });
-
-          const storedMap = getStoredCupTrackMap();
-          const prevTrack = storedMap[res.cup.id];
-          const nextTrack: CupAirtableTrackMeta = resolveEffectiveCupTrackMeta({
-            ...res.cup,
-            publishTrack: {
-              ...prevTrack,
-              publishStatus: prevTrack?.publishStatus || 'draft',
-              slot: res.cup.props.publishSlot || prevTrack?.slot || 'Anytime',
-              gioDang: res.gioDang ?? res.cup.props.gioDang ?? prevTrack?.gioDang,
-              kieuMoi: res.kieuMoi ?? res.cup.props.kieuMoi ?? prevTrack?.kieuMoi,
-              mood: res.cup.props.publishMood || prevTrack?.mood || 'Nhẹ nhàng',
-              seedComment:
-                res.seedComment !== undefined && res.seedComment !== ''
-                  ? res.seedComment
-                  : (res.cup.props.seedComment ?? prevTrack?.seedComment ?? ''),
-            },
-          });
-          storedMap[res.cup.id] = nextTrack;
-          saveStoredCupTrackMap(storedMap);
-
-          setVaultScenes(res.scenes);
-          const hydrated = hydrateCupsWithLocalTrack(res.cups);
-          setCups(hydrated);
-          setJustRenderedCupIds((prev) =>
-            prev.filter((x) => x !== res.cup.id)
-          );
-          setEditedArchivedCupIds((prev) =>
-            prev.filter((x) => x !== res.cup.id)
-          );
-          setActiveCupId(res.cup.id);
-
-          const fixNote =
-            res.autoFixesApplied && res.autoFixesApplied.length > 0
-              ? ` (${res.autoFixesApplied.join(' · ')})`
-              : '';
-          setAirtableBanner({
-            tone: 'ok',
-            text: `✨ Đã nạp thành công Chén ${res.cup.cupNumber} — "${res.cup.props.title}" từ Gemini lên <Player> 60fps!${fixNote}`,
-          });
-
-          if (hasSavedAirtableToken()) {
-            void upsertSingleCupOnAirtableTracker(res.cup, {
-              slot: nextTrack.slot,
-              mood: nextTrack.mood,
-              seedComment: nextTrack.seedComment,
-            })
-              .then((meta) => applyCupTrackMeta(res.cup.id, meta))
-              .catch(() => undefined);
-          }
+        initialRawText={geminiModalInitialRawText}
+        initialError={geminiModalInitialError}
+        onClose={() => {
+          setIsGeminiImportOpen(false);
+          setGeminiModalInitialRawText('');
+          setGeminiModalInitialError(null);
         }}
+        onImportBundle={executeGeminiImport}
+      />
+
+      {/* HỘP THOẠI CÀI SKILL GEMINI RIÊNG (mở từ mục "Cài Skill Gemini" trong Tạo chén ▾) */}
+      <GeminiSkillInstallModal
+        isOpen={isSkillInstallOpen}
+        onClose={() => setIsSkillInstallOpen(false)}
       />
     </div>
   );

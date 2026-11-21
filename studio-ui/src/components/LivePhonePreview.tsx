@@ -78,6 +78,7 @@ interface Props {
   onRenderSingleCup: (cupId: string) => Promise<void>;
   onOpenAirtableModal?: () => void;
   onOpenCauGoc?: (recordId: string) => void;
+  onCopyCupQuote?: (cup: CupRecord) => void;
   onCupTrackUpdated?: (cupId: string, meta: CupAirtableTrackMeta) => void;
 }
 
@@ -88,6 +89,7 @@ export const LivePhonePreview: React.FC<Props> = ({
   onRenderSingleCup,
   onOpenAirtableModal,
   onOpenCauGoc,
+  onCopyCupQuote,
   onCupTrackUpdated,
 }) => {
   // Mặc định TẮT lớp phủ Safe-Zone để xem video phẳng chuẩn 9:16 (1080×1920);
@@ -819,7 +821,7 @@ export const LivePhonePreview: React.FC<Props> = ({
 
           {/* Huy hiệu Câu gốc (chỉ hiện khi chén đã gắn cauDaChot) */}
           {cup.cauDaChot?.recordId && (
-            <div>
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 data-testid="preview-cau-goc-badge"
@@ -832,6 +834,18 @@ export const LivePhonePreview: React.FC<Props> = ({
                 </span>
                 <ArrowUpRight className="w-3 h-3" />
               </button>
+              {onCopyCupQuote && (
+                <button
+                  type="button"
+                  data-testid="preview-copy-cau-btn"
+                  onClick={() => onCopyCupQuote(cup)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-tea-border text-[10.5px] font-medium text-tea-ink hover:border-tea-accent hover:text-tea-accent transition"
+                  title="Chép nguyên văn câu để dán sang Gemini (không dựng lại Chén)"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>Chép câu</span>
+                </button>
+              )}
             </div>
           )}
 

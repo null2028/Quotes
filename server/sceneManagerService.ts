@@ -753,6 +753,7 @@ export function importDirectorBundle(
       : prevCup?.scriptGoc
         ? { scriptGoc: prevCup.scriptGoc }
         : {}),
+    ...(prevCup?.cauDaChot ? { cauDaChot: prevCup.cauDaChot } : {}),
     props: fullProps,
   };
 
