@@ -172,3 +172,22 @@
   1. Sau khi chủ kênh đăng 5 bản thử "Chỉ mình tôi" trên TikTok và chốt phương án: chuyển mặc định sang `TN_NEN=giay` (`p5.png` mức `1.0` hoặc tự chọn `p1.png` cho bài dài dải L/XL nhiều chữ) và thêm tuỳ chọn chọn nền trên Studio UI.
   2. Hiện nền giấy đứng yên ngoài `cameraTransform` (không mềm nét khi đẩy máy 2×); nếu sau này muốn nền giấy phóng cùng máy quay khi đẩy cú lật, cần nướng thêm bản `2160×3840` (2×) trước khi đưa vào `cameraTransform`.
 - Kiểm tra: `npm run typecheck` sạch; `npm run ui:build` sạch; `npm run qa:ci` xanh (Gate 1 PASS, Gate 2 PASS `33/33`); `shasum data/cups/quote-021.json` giữ nguyên `e7939505368fb44231f5e1660a619f4e7f361735`, `git diff src/theme/palettes.ts` = `0` dòng.
+
+---
+- **TQ5 (Nhịp hiện chữ: mỗi ranh giới chỉ một khoảng nghỉ, neo đầu nhịp chỉ khi xuống dòng thật — 21/11)** — Sửa duy nhất tại `src/engine/timelineSync.ts` (`BeatMetrics.continuesSameLine` trong `buildLineAndBeatPlan` + công thức bước nhịp trong `computeElasticBeatScheduleSec`), không đổi `AUTO_PACING_PROFILES`, không thêm biến môi trường/tuỳ chọn, không sửa `data/cups/*.json`, không tự dựng lại video. Cập nhật dòng `#19` trong `docs/BAN-DO-HE-THONG.md`.
+- **Thay đổi hành vi (21/11)**:
+  - **Nguyên lý**: *Người đọc dừng MỘT lần tại MỘT ranh giới; neo đầu nhịp (`tAnchorSec`) chỉ cộng khi mắt phải chuyển sang dòng hiển thị mới.*
+  - Trong `computeElasticBeatScheduleSec`: cho mỗi ranh giới `cur → next`: (1) `boundaryPause = Math.max(cur.hasStrongPauseAfter ? tPausePunctSec : 0, next.containsPivot ? tPrePivotSec : 0)` thay vì cộng dồn hai khoảng nghỉ; (2) `anchor = next.continuesSameLine ? 0 : profile.tAnchorSec` (mảnh tách bằng `" / "` nằm cùng dòng hiển thị với `cur` không cộng `tAnchorSec`); (3) giữ nguyên sàn `tFadeSec + 0.15`, `spanScale` và trần `24s`. Nhánh `isLegacyTimingCup` không đổi.
+- **Riêng Chén 22 (`quote-022`, "Phò mã" — `"Nhà em... / còn tuyển phò mã không?"`)**:
+  - Trước: `"Nhà em..."` hiện `8.87s` (`532f`) → `"còn tuyển phò mã không?"` hiện `10.82s` (`649f`), khoảng cách **`1.95s`** (`117f`); tổng **`18.0s`** (`1080f`), `pivotFrame = 670` (`11.17s`).
+  - Sau: `"Nhà em..."` hiện `8.87s` (`532f`) → `"còn tuyển phò mã không?"` hiện `10.02s` (`601f`), khoảng cách **`1.15s`** (`69f`, khớp công thức `0 + 2×0.32 + 0.50 = 1.14s` làm tròn 60fps); tổng **`17.0s`** (`1020f`), `pivotFrame = 622` (`10.37s`).
+- **Bảng trước/sau toàn bộ 20 Chén trong `data/cups/*.json`**:
+  - **5 Chén có đổi** (`quote-010`, `quote-014`, `quote-020`, `quote-021`, `quote-022`):
+    - `quote-010` (Người nhà, `AUTO_SEED`): tổng `12.0s → 11.5s`, `pivotFrame 395 → 376`, `3/3` ranh giới đổi (có co `spanScale < 1` nhẹ cả trước & sau do làm tròn `11.5s`; ranh giới trước pivot giảm `2.22s → 1.95s`).
+    - `quote-014` (Thứ 2, `AUTO_SEED`): tổng `14.0s → 13.5s`, `pivotFrame 518 → 496`, `4/4` ranh giới đổi (có co `spanScale < 1` nhẹ cả trước & sau; ranh giới trước pivot giảm `2.00s → 1.72s`).
+    - `quote-020` (Dừng lại cũng là bản lĩnh, `AUTO_SEED`): tổng `18.0s → 17.5s`, `pivotFrame 689 → 659`, `1/4` ranh giới đổi (`" / "` cuối: `1.97s → 1.47s`, `spanScale = 1`).
+    - `quote-021` (Câu dặn, `AUTO_SEED`): tổng `18.0s → 17.0s`, `pivotFrame 650 → 602`, `1/4` ranh giới đổi (`"Vấp rồi... / câu dặn..."`: `1.93s → 1.13s`, `spanScale = 1`).
+    - `quote-022` (Phò mã, `AUTO_SEED`): tổng `18.0s → 17.0s`, `pivotFrame 670 → 622`, `1/4` ranh giới đổi (`"Nhà em... / còn tuyển..."`: `1.95s → 1.15s`, `spanScale = 1`).
+  - **15 Chén KHÔNG đổi gì**: `quote-001` (`15.0s`, `409f`), `quote-002` (`15.0s`, `298f`), `quote-003` (`15.0s`, `409f`), `quote-004` (`15.0s`, `334f`), `quote-005` (`15.0s`, `416f`), `quote-006` (`15.0s`, `406f`), `quote-007` (`15.0s`, `418f`) *(7 Chén `legacyTiming`)*; và `quote-008` (`16.0s`, `475f`), `quote-009` (`17.0s`, `607f`), `quote-011` (`13.5s`, `468f`), `quote-012` (`12.5s`, `407f`), `quote-015` (`13.0s`, `452f`), `quote-017` (`14.0s`, `438f`), `quote-018` (`11.5s`, `384f`), `quote-019` (`17.5s`, `667f`).
+  - **Chạm trần 24s**: `0/20` Chén chạm trần 24s cả trước lẫn sau. **Co `spanScale`**: chỉ `quote-010` và `quote-014` có co nhẹ `< 1` cả trước & sau (các Chén `quote-020..022` đều `spanScale = 1`).
+- Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS `33/33` unit checks, không có test nhịp nào bị vỡ hay cần sửa).

@@ -195,6 +195,8 @@ interface BeatMetrics {
   chars: number;
   hasStrongPauseAfter: boolean;
   containsPivot: boolean;
+  /** TQ5: true nếu nhịp là mảnh tách bằng " / " nằm CÙNG DÒNG hiển thị với nhịp ngay trước đó */
+  continuesSameLine: boolean;
 }
 
 function buildLineAndBeatPlan(
@@ -210,6 +212,7 @@ function buildLineAndBeatPlan(
 } {
   let beatCursor = -1;
   let hasAnyActiveLine = false;
+  const sameLineContinuationBeats = new Set<number>();
   const linePlans: ParsedLinePlan[] = segments.map((rawText, index) => {
     const parsed = parseSegmentBeatStructure(rawText);
     if (parsed.cleanText.length === 0) {
@@ -232,6 +235,9 @@ function buildLineAndBeatPlan(
         // Nối cùng nhịp với mảnh cuối của dòng trên
       } else {
         beatCursor += 1;
+        if (pIdx > 0) {
+          sameLineContinuationBeats.add(beatCursor);
+        }
       }
       const partRaw = rawParts[pIdx];
       const partClean = partRaw.replace(/\*+/g, '');
@@ -278,6 +284,7 @@ function buildLineAndBeatPlan(
     chars: 0,
     hasStrongPauseAfter: false,
     containsPivot: false,
+    continuesSameLine: sameLineContinuationBeats.has(bi),
   }));
 
   let lastBeatSeen = -1;
@@ -336,13 +343,17 @@ function computeElasticBeatScheduleSec(
   elasticDurationSec: number;
   hasAuthorExtraSec: number;
 } {
+  // TQ5 (21/11): Người đọc dừng MỘT lần tại MỘT ranh giới — khoảng nghỉ lấy max(nghỉ dấu câu, nghỉ trước pivot),
+  // không cộng dồn; neo đầu nhịp (tAnchorSec) chỉ cộng khi nhịp sau mở dòng mới (mảnh tách " / " cùng dòng => anchor = 0).
   const rawStepsSec: number[] = [];
   for (let b = 0; b < beats.length - 1; b++) {
     const cur = beats[b];
     const next = beats[b + 1];
-    let dt = profile.tAnchorSec + cur.syllables * profile.tauSylSec;
-    if (cur.hasStrongPauseAfter) dt += profile.tPausePunctSec;
-    if (next.containsPivot) dt += profile.tPrePivotSec;
+    const anchor = next.continuesSameLine ? 0 : profile.tAnchorSec;
+    const punctPause = cur.hasStrongPauseAfter ? profile.tPausePunctSec : 0;
+    const prePivotPause = next.containsPivot ? profile.tPrePivotSec : 0;
+    const boundaryPause = Math.max(punctPause, prePivotPause);
+    let dt = anchor + cur.syllables * profile.tauSylSec + boundaryPause;
     // Sàn tối thiểu để nhịp rất ngắn vẫn kịp bắt nét dễ chịu
     dt = Math.max(profile.tFadeSec + 0.15, dt);
     rawStepsSec.push(dt);
