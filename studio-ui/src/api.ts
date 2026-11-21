@@ -118,6 +118,7 @@ export const studioApi = {
         suggestedLiftY?: number;
       }>;
       autoFixesApplied?: string[];
+      preservedPublishingFields?: string[];
     }>('/api/bundles/import', {
       method: 'POST',
       body: JSON.stringify(bundlePayload),
@@ -142,7 +143,7 @@ export const studioApi = {
   updateCup: (
     id: string,
     props: VideoInputProps,
-    options?: { resetToDraft?: boolean }
+    options?: { resetToDraft?: boolean; cauDaChot?: CauDaChotMeta }
   ) =>
     requestJson<{ cup: CupRecord; cups?: CupRecord[] }>(
       `/api/cups/${encodeURIComponent(id)}`,
@@ -151,6 +152,7 @@ export const studioApi = {
         body: JSON.stringify({
           props,
           ...(options?.resetToDraft ? { resetToDraft: true } : {}),
+          ...(options?.cauDaChot ? { cauDaChot: options.cauDaChot } : {}),
         }),
       }
     ),

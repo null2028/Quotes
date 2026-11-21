@@ -280,6 +280,9 @@ async function runGate2() {
   const {
     sanitizeAndNormalizeCupBundle,
   } = await import('../src/automation/geminiBundleBridge.ts');
+  const {
+    mergePublishingFieldsWithPriority,
+  } = await import('../server/sceneManagerService.ts');
 
   const unitChecks = [];
 
@@ -1153,6 +1156,81 @@ async function runGate2() {
       pivot: tk1CupPayload.props.pivotWord,
       cauDaChot: tk1CupPayload.cauDaChot,
     })
+  );
+
+  // 4f. TK2 Unit Tests: đọc 4 trường đăng bài (Caption, Hashtag, Bình luận mồi, Giờ đăng) + quy tắc ưu tiên khi nạp Gói Chén
+  const tk2ParsedNotRuoi = parseCauDaChotRecord({
+    id: 'recNotRuoiTK2',
+    createdTime: '2026-11-21T00:00:00Z',
+    fields: {
+      [CAU_DA_CHOT_FIELDS.tenBai]: 'Nốt ruồi',
+      [CAU_DA_CHOT_FIELDS.cau]: 'Nốt ruồi nhỏ bên môi,\nlàm lỡ nhịp anh.',
+      [CAU_DA_CHOT_FIELDS.cumLat]: 'làm lỡ nhịp anh',
+      [CAU_DA_CHOT_FIELDS.caption]: 'Dòng caption mở đầu.\nCâu hỏi kết nhẹ?',
+      [CAU_DA_CHOT_FIELDS.hashtag]: '#tranguoi #thathinh #demkhuya',
+      [CAU_DA_CHOT_FIELDS.binhLuanMoi]: 'Tối nay ai làm bạn lỡ nhịp?',
+      [CAU_DA_CHOT_FIELDS.gioDang]: 'Tối',
+    },
+  });
+  const tk2BuiltNotRuoi = buildCupPayloadFromCauDaChot(tk2ParsedNotRuoi);
+  assertCheck(
+    unitChecks,
+    'TK2 Kho câu: đọc đủ 4 trường (Caption/Hashtag/Bình luận mồi/Giờ đăng) & ánh xạ Tối → publishSlot Night',
+    CAU_DA_CHOT_FIELDS.caption === 'fldB29bRhmY25WmRP' &&
+      CAU_DA_CHOT_FIELDS.hashtag === 'fldDB04iBPnth4gKt' &&
+      CAU_DA_CHOT_FIELDS.binhLuanMoi === 'fldLJLwFnwXQadMOx' &&
+      CAU_DA_CHOT_FIELDS.gioDang === 'fldRyukoHf3BL4YOm' &&
+      tk2ParsedNotRuoi.gioDang === 'Tối' &&
+      tk2BuiltNotRuoi.props.gioDang === 'toi' &&
+      tk2BuiltNotRuoi.props.publishSlot === 'Night' &&
+      Boolean(tk2BuiltNotRuoi.props.customCaption?.includes('#tranguoi')) &&
+      Boolean(tk2BuiltNotRuoi.props.customCaption?.includes('Dòng caption mở đầu.')) &&
+      tk2BuiltNotRuoi.props.seedComment === 'Tối nay ai làm bạn lỡ nhịp?',
+    JSON.stringify({
+      gioDang: tk2BuiltNotRuoi.props.gioDang,
+      publishSlot: tk2BuiltNotRuoi.props.publishSlot,
+      caption: tk2BuiltNotRuoi.props.customCaption,
+      seed: tk2BuiltNotRuoi.props.seedComment,
+    })
+  );
+
+  const tk2MergedKeep = mergePublishingFieldsWithPriority(
+    { customCaption: '', seedComment: '', gioDang: undefined, publishSlot: undefined },
+    {
+      customCaption: tk2BuiltNotRuoi.props.customCaption,
+      seedComment: tk2BuiltNotRuoi.props.seedComment,
+      gioDang: tk2BuiltNotRuoi.props.gioDang,
+      publishSlot: tk2BuiltNotRuoi.props.publishSlot,
+    }
+  );
+  const tk2MergedWin = mergePublishingFieldsWithPriority(
+    {
+      customCaption: 'Caption mới đạo diễn\n#tranguoi #moi #test',
+      seedComment: 'Mồi mới đạo diễn',
+      gioDang: 'sang',
+      publishSlot: 'Morning',
+    },
+    {
+      customCaption: tk2BuiltNotRuoi.props.customCaption,
+      seedComment: tk2BuiltNotRuoi.props.seedComment,
+      gioDang: tk2BuiltNotRuoi.props.gioDang,
+      publishSlot: tk2BuiltNotRuoi.props.publishSlot,
+    }
+  );
+  assertCheck(
+    unitChecks,
+    'TK2 Ưu tiên khi nạp Gói Chén: Gói Chén có thì thắng, Gói Chén rỗng thì giữ nguyên từ Kho câu',
+    tk2MergedKeep.customCaption === tk2BuiltNotRuoi.props.customCaption &&
+      tk2MergedKeep.seedComment === tk2BuiltNotRuoi.props.seedComment &&
+      tk2MergedKeep.gioDang === 'toi' &&
+      tk2MergedKeep.publishSlot === 'Night' &&
+      tk2MergedKeep.preservedLabels.length === 3 &&
+      tk2MergedWin.customCaption === 'Caption mới đạo diễn\n#tranguoi #moi #test' &&
+      tk2MergedWin.seedComment === 'Mồi mới đạo diễn' &&
+      tk2MergedWin.gioDang === 'sang' &&
+      tk2MergedWin.publishSlot === 'Morning' &&
+      tk2MergedWin.preservedLabels.length === 0,
+    JSON.stringify({ kept: tk2MergedKeep.preservedLabels, win: tk2MergedWin.publishSlot })
   );
   const airtablePath = path.join(ROOT, 'data/airtable-cache.json');
   const airtable = fs.existsSync(airtablePath) ? JSON.parse(fs.readFileSync(airtablePath, 'utf8')) : null;

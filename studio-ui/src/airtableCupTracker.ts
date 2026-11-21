@@ -15,8 +15,10 @@ import { studioApi } from './api';
 import {
   KIEU_MOI_LABELS,
   PUBLISH_SLOT_OPTIONS,
+  SkillGioDang,
   SkillKieuMoi,
   computeTnScore,
+  extractSkillPublishingFields,
   mapGioDangToPublishSlot,
   parsePublishSlot,
   resolveCupCaption,
@@ -60,6 +62,11 @@ export const CAU_DA_CHOT_FIELDS = {
   banLe: 'fldXTtt6z8qPKyBkm',
   ngayChot: 'fldETk7djIzkMZjIc',
   ghiChu: 'fldhXpiFO4SwRYBxB',
+  // TK2: 4 trường phần đăng bài trên bảng Câu đã chốt
+  caption: 'fldB29bRhmY25WmRP',
+  hashtag: 'fldDB04iBPnth4gKt',
+  binhLuanMoi: 'fldLJLwFnwXQadMOx',
+  gioDang: 'fldRyukoHf3BL4YOm',
 } as const;
 
 /** Field IDs chuẩn của bảng "Tủ Chén" (tblUvm81GfyOYZ4jH) */
@@ -1550,6 +1557,15 @@ export function parseCauDaChotRecord(rec: AirtableRecordItem): CauDaChotRecord {
       ? String(f[CAU_DA_CHOT_FIELDS.cau]).replace(/\r\n/g, '\n').trim()
       : extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.cau]);
 
+  const rawCaption =
+    typeof f[CAU_DA_CHOT_FIELDS.caption] === 'string'
+      ? String(f[CAU_DA_CHOT_FIELDS.caption]).replace(/\r\n/g, '\n').trim()
+      : extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.caption]);
+  const rawBinhLuanMoi =
+    typeof f[CAU_DA_CHOT_FIELDS.binhLuanMoi] === 'string'
+      ? String(f[CAU_DA_CHOT_FIELDS.binhLuanMoi]).replace(/\r\n/g, '\n').trim()
+      : extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.binhLuanMoi]);
+
   return {
     recordId: rec.id,
     tenBai: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.tenBai]),
@@ -1568,6 +1584,10 @@ export function parseCauDaChotRecord(rec: AirtableRecordItem): CauDaChotRecord {
     banLe: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.banLe]) || undefined,
     ngayChot: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.ngayChot]) || undefined,
     ghiChu: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.ghiChu]) || undefined,
+    caption: rawCaption || undefined,
+    hashtag: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.hashtag]) || undefined,
+    binhLuanMoi: rawBinhLuanMoi || undefined,
+    gioDang: extractAirtableDisplayText(f[CAU_DA_CHOT_FIELDS.gioDang]) || undefined,
   };
 }
 
@@ -1641,13 +1661,45 @@ export function loadCauDaChotFromCache(
 }
 
 /**
+ * TK2: Chuyển 4 trường phần đăng bài từ bản ghi Câu đã chốt sang đúng chuẩn TC1
+ * (dùng chung `extractSkillPublishingFields`, `mapGioDangToPublishSlot` — không tạo bộ chuẩn hoá thứ hai).
+ */
+export function extractPublishingPropsFromCauDaChot(item: CauDaChotRecord): {
+  customCaption?: string;
+  seedComment?: string;
+  gioDang?: SkillGioDang;
+  publishSlot?: PublishSlot;
+  filledLabels: string[];
+} {
+  const extracted = extractSkillPublishingFields({
+    caption: item.caption,
+    hashtag: item.hashtag,
+    binh_luan: item.binhLuanMoi,
+    gio_dang: item.gioDang,
+  });
+  const filledLabels: string[] = [];
+  if (extracted.customCaption) filledLabels.push('caption');
+  if (extracted.seedComment) filledLabels.push('bình luận mồi');
+  if (extracted.gioDang || extracted.publishSlot) filledLabels.push('giờ đăng');
+
+  return {
+    ...(extracted.customCaption ? { customCaption: extracted.customCaption } : {}),
+    ...(extracted.seedComment ? { seedComment: extracted.seedComment } : {}),
+    ...(extracted.gioDang ? { gioDang: extracted.gioDang } : {}),
+    ...(extracted.publishSlot ? { publishSlot: extracted.publishSlot } : {}),
+    filledLabels,
+  };
+}
+
+/**
  * Chuyển 1 câu đã chốt thành payload tạo Chén mới theo đúng đường tạo Chén hiện có:
- * điền sẵn `segments[]` (tách dòng từ Câu), `pivotWord` (từ Cụm lật) và metadata `cauDaChot`.
+ * điền sẵn `segments[]` (tách dòng từ Câu), `pivotWord` (từ Cụm lật), 4 trường đăng bài (TK2) và metadata `cauDaChot`.
  * KHÔNG đụng schema Gói Chén / StageScript.
  */
 export function buildCupPayloadFromCauDaChot(item: CauDaChotRecord): {
   props: Omit<VideoInputProps, 'id'>;
   cauDaChot: CauDaChotMeta;
+  filledPublishingLabels: string[];
 } {
   const rawLines = item.cau
     .replace(/^\s*\r?\n+|\r?\n+\s*$/g, '')
@@ -1686,11 +1738,16 @@ export function buildCupPayloadFromCauDaChot(item: CauDaChotRecord): {
 
   const pivotWord = item.cumLat.trim() || fallbackPivot || 'trà nguội';
   const title = item.tenBai.trim() || 'Trà Nguội';
+  const pub = extractPublishingPropsFromCauDaChot(item);
 
   return {
     props: {
       textFormat: isPoem ? 'POEM' : 'PROSE',
       title,
+      ...(pub.customCaption ? { customCaption: pub.customCaption } : {}),
+      ...(pub.seedComment ? { seedComment: pub.seedComment } : {}),
+      ...(pub.gioDang ? { gioDang: pub.gioDang } : {}),
+      ...(pub.publishSlot ? { publishSlot: pub.publishSlot } : {}),
       segments,
       pivotWord,
       highlightStyle: 'BOTH',
@@ -1722,7 +1779,28 @@ export function buildCupPayloadFromCauDaChot(item: CauDaChotRecord): {
       recordId: item.recordId,
       tenBai: title,
     },
+    filledPublishingLabels: pub.filledLabels,
   };
+}
+
+/**
+ * TK2: Đọc tươi 1 bản ghi "Câu đã chốt" theo recordId (returnFieldsByFieldId=true).
+ */
+export async function fetchSingleCauDaChotFromAirtable(
+  recordId: string
+): Promise<CauDaChotRecord> {
+  const token = (window.localStorage.getItem(AIRTABLE_PAT_KEY) || '').trim();
+  if (!token) {
+    throw new Error(
+      'Chưa có mã Airtable PAT. Bấm nút "Airtable" trên thanh công cụ để dán mã pat... trước.'
+    );
+  }
+  const baseId = DEFAULT_TRA_NGUOI_BASE_ID;
+  const rec = await callAirtableProxy<AirtableRecordItem>(
+    `/${encodeURIComponent(baseId)}/${encodeURIComponent(CAU_DA_CHOT_TABLE_ID)}/${encodeURIComponent(recordId.trim())}?returnFieldsByFieldId=true`,
+    token
+  );
+  return parseCauDaChotRecord(rec);
 }
 
 /**

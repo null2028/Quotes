@@ -32,6 +32,9 @@ import {
   CAU_DA_CHOT_TABLE_ID,
   TRACKER_TABLE_NAME,
   buildCupPayloadFromCauDaChot,
+  extractPublishingPropsFromCauDaChot,
+  fetchAllCauDaChotFromAirtable,
+  fetchSingleCauDaChotFromAirtable,
   fetchUnbuiltCauDaChotFromAirtable,
   filterAndSortUnbuiltCauDaChot,
   getStoredCupTrackMap,
@@ -87,6 +90,7 @@ export const App: React.FC = () => {
   >(null);
   const [isSkillInstallOpen, setIsSkillInstallOpen] = useState(false);
   const [quickPastingGemini, setQuickPastingGemini] = useState(false);
+  const [pullingFromAirtable, setPullingFromAirtable] = useState(false);
   const [isAirtableOpen, setIsAirtableOpen] = useState(false);
   const [airtableInitialTableId, setAirtableInitialTableId] = useState<
     string | undefined
@@ -399,15 +403,45 @@ export const App: React.FC = () => {
           (c) => c.cauDaChot?.recordId === item.recordId
         );
         let createdNewCup = false;
+        let filledPublishingLabels: string[] = [];
 
         if (!targetCup) {
-          const { props, cauDaChot } = buildCupPayloadFromCauDaChot(item);
-          const res = await studioApi.createCup({ props, cauDaChot });
+          const built = buildCupPayloadFromCauDaChot(item);
+          filledPublishingLabels = built.filledPublishingLabels;
+          const res = await studioApi.createCup({
+            props: built.props,
+            cauDaChot: built.cauDaChot,
+          });
           const hydrated = hydrateCupsWithLocalTrack(res.cups);
           setCups(hydrated);
           targetCup = hydrated.find((c) => c.id === res.cup.id) ?? res.cup;
           setActiveCupId(targetCup.id);
           createdNewCup = true;
+
+          // Đồng bộ slot / gioDang / seedComment vào local publishTrack ngay để Tủ Chén không bị mặc định sai
+          if (
+            targetCup.props.publishSlot ||
+            targetCup.props.gioDang ||
+            targetCup.props.seedComment
+          ) {
+            const sm = getStoredCupTrackMap();
+            const curTrack = sm[targetCup.id];
+            sm[targetCup.id] = resolveEffectiveCupTrackMeta({
+              ...targetCup,
+              publishTrack: {
+                ...curTrack,
+                publishStatus: curTrack?.publishStatus || 'draft',
+                slot:
+                  targetCup.props.publishSlot || curTrack?.slot || 'Anytime',
+                gioDang: targetCup.props.gioDang ?? curTrack?.gioDang,
+                mood: targetCup.props.publishMood || curTrack?.mood || 'Nhẹ nhàng',
+                seedComment:
+                  targetCup.props.seedComment ?? curTrack?.seedComment ?? '',
+              },
+            });
+            saveStoredCupTrackMap(sm);
+            setCups(hydrateCupsWithLocalTrack(res.cups));
+          }
         } else {
           setActiveCupId(targetCup.id);
         }
@@ -426,9 +460,17 @@ export const App: React.FC = () => {
         const copyPrefix = copiedQuoteOk
           ? 'Đã chép câu — dán sang Gemini. '
           : '';
+        const pubNote =
+          filledPublishingLabels.length > 0
+            ? ` Đã lấy ${filledPublishingLabels.join(', ')} từ Kho câu.`
+            : '';
 
         try {
-          const meta = await upsertSingleCupOnAirtableTracker(targetCup);
+          const meta = await upsertSingleCupOnAirtableTracker(targetCup, {
+            slot: targetCup.props.publishSlot,
+            gioDang: targetCup.props.gioDang,
+            seedComment: targetCup.props.seedComment,
+          });
           applyCupTrackMeta(targetCup.id, meta);
           if (!meta.airtableRecordId) {
             throw new Error(
@@ -445,14 +487,14 @@ export const App: React.FC = () => {
           setAirtableBanner({
             tone: 'ok',
             text: linkRes.alreadyLinked
-              ? `${copyPrefix}Chén ${targetCup.cupNumber} — "${targetCup.props.title}" đã sẵn sàng (đã có liên kết Airtable).`
-              : `${copyPrefix}Đã dựng Chén ${targetCup.cupNumber} — "${targetCup.props.title}" & gắn liên kết 2 chiều Airtable.`,
+              ? `${copyPrefix}Chén ${targetCup.cupNumber} — "${targetCup.props.title}" đã sẵn sàng (đã có liên kết Airtable).${pubNote}`
+              : `${copyPrefix}Đã dựng Chén ${targetCup.cupNumber} — "${targetCup.props.title}" & gắn liên kết 2 chiều Airtable.${pubNote}`,
           });
           void handleRefreshKhoCau();
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : String(err);
           const safeNotice = createdNewCup
-            ? `${copyPrefix}Đã tạo Chén ${targetCup.cupNumber} cục bộ, chưa ghi liên kết Airtable: ${msg}`
+            ? `${copyPrefix}Đã tạo Chén ${targetCup.cupNumber} cục bộ.${pubNote} (Chưa ghi liên kết Airtable: ${msg})`
             : `${copyPrefix}Chưa ghi được liên kết cho Chén ${targetCup.cupNumber}: ${msg}`;
           setKhoCauActionError({ recordId: item.recordId, message: safeNotice });
           setAirtableBanner({
@@ -653,9 +695,14 @@ export const App: React.FC = () => {
             }
           : undefined;
 
+      const preservedNote =
+        res.preservedPublishingFields && res.preservedPublishingFields.length > 0
+          ? ` · Giữ nguyên ${res.preservedPublishingFields.join(', ')} từ Kho câu`
+          : '';
+
       setAirtableBanner({
         tone: 'ok',
-        text: `Đã nạp vào Chén ${res.cup.cupNumber} — "${res.cup.props.title}" (${actionTag})`,
+        text: `Đã nạp vào Chén ${res.cup.cupNumber} — "${res.cup.props.title}" (${actionTag})${preservedNote}`,
         primaryAction,
         secondaryAction,
       });
@@ -745,6 +792,217 @@ export const App: React.FC = () => {
     handleOpenManualGeminiImport,
     executeGeminiImport,
   ]);
+
+  const handleLoadAllKhoCauForPicker = useCallback(async (): Promise<
+    CauDaChotRecord[]
+  > => {
+    if (hasSavedAirtableToken()) {
+      try {
+        return await fetchAllCauDaChotFromAirtable();
+      } catch {
+        // fallback cache below
+      }
+    }
+    const res = await studioApi.getAirtableCache();
+    return loadCauDaChotFromCache(res.cache);
+  }, []);
+
+  const handlePullPublishingFromAirtable = useCallback(
+    async (
+      cup: CupRecord,
+      preloadedRecord?: CauDaChotRecord,
+      extraPrefix = ''
+    ) => {
+      const recordId =
+        preloadedRecord?.recordId || cup.cauDaChot?.recordId || '';
+      if (!recordId) return;
+      setPullingFromAirtable(true);
+      try {
+        let sourceRec = preloadedRecord;
+        let usedCacheFallback = false;
+        if (!sourceRec) {
+          if (hasSavedAirtableToken()) {
+            sourceRec = await fetchSingleCauDaChotFromAirtable(recordId);
+          } else {
+            const res = await studioApi.getAirtableCache();
+            sourceRec = loadCauDaChotFromCache(res.cache).find(
+              (x) => x.recordId === recordId
+            );
+            usedCacheFallback = true;
+          }
+        }
+        if (!sourceRec) {
+          setAirtableBanner({
+            tone: 'warn',
+            text: `Không tìm thấy bản ghi Câu đã chốt (${recordId}) trên Airtable/cache.`,
+          });
+          return;
+        }
+
+        const pub = extractPublishingPropsFromCauDaChot(sourceRec);
+        const curCap = (cup.props.customCaption ?? '').trim();
+        const curSeed = (cup.props.seedComment ?? '').trim();
+        const curGio = cup.props.gioDang;
+        const curSlot = cup.props.publishSlot;
+
+        const conflicts: string[] = [];
+        if (pub.customCaption && curCap && curCap !== pub.customCaption.trim()) {
+          conflicts.push('Caption');
+        }
+        if (pub.seedComment && curSeed && curSeed !== pub.seedComment.trim()) {
+          conflicts.push('Bình luận mồi');
+        }
+        if (
+          pub.gioDang &&
+          curGio &&
+          curGio !== pub.gioDang
+        ) {
+          conflicts.push('Giờ đăng');
+        } else if (
+          !curGio &&
+          pub.publishSlot &&
+          curSlot &&
+          curSlot !== pub.publishSlot
+        ) {
+          conflicts.push('Giờ đăng');
+        }
+
+        let allowOverwrite = false;
+        if (conflicts.length > 0) {
+          allowOverwrite = window.confirm(
+            `Ô ${conflicts.join(', ')} đã có nội dung khác. Ghi đè bằng dữ liệu từ Airtable?`
+          );
+        }
+
+        const nextProps: VideoInputProps = { ...cup.props };
+        const applied: string[] = [];
+
+        if (
+          pub.customCaption &&
+          (!curCap || (allowOverwrite && curCap !== pub.customCaption.trim()))
+        ) {
+          nextProps.customCaption = pub.customCaption;
+          applied.push('caption');
+        }
+        if (
+          pub.seedComment &&
+          (!curSeed || (allowOverwrite && curSeed !== pub.seedComment.trim()))
+        ) {
+          nextProps.seedComment = pub.seedComment;
+          applied.push('bình luận mồi');
+        }
+        if (
+          (pub.gioDang || pub.publishSlot) &&
+          ((!curGio && !curSlot) ||
+            allowOverwrite ||
+            (pub.gioDang && !curGio && (!curSlot || curSlot === pub.publishSlot)))
+        ) {
+          if (pub.gioDang) nextProps.gioDang = pub.gioDang;
+          if (pub.publishSlot) nextProps.publishSlot = pub.publishSlot;
+          applied.push('giờ đăng');
+        }
+
+        if (applied.length > 0) {
+          const res = await studioApi.updateCup(cup.id, nextProps);
+          const sm = getStoredCupTrackMap();
+          const prevTrack = sm[cup.id];
+          sm[cup.id] = resolveEffectiveCupTrackMeta({
+            ...res.cup,
+            publishTrack: {
+              ...prevTrack,
+              publishStatus: prevTrack?.publishStatus || 'draft',
+              slot: nextProps.publishSlot || prevTrack?.slot || 'Anytime',
+              gioDang: nextProps.gioDang ?? prevTrack?.gioDang,
+              mood: nextProps.publishMood || prevTrack?.mood || 'Nhẹ nhàng',
+              seedComment:
+                nextProps.seedComment ?? prevTrack?.seedComment ?? '',
+            },
+          });
+          saveStoredCupTrackMap(sm);
+          setCups((prev) =>
+            hydrateCupsWithLocalTrack(
+              res.cups ?? prev.map((c) => (c.id === res.cup.id ? res.cup : c))
+            )
+          );
+          const cacheNote = usedCacheFallback ? ' (từ cache cục bộ)' : '';
+          setAirtableBanner({
+            tone: 'ok',
+            text: `${extraPrefix}Đã lấy ${applied.join(', ')} từ Kho câu${cacheNote}.`,
+          });
+        } else {
+          setAirtableBanner({
+            tone: 'ok',
+            text: `${extraPrefix}Không có trường mới nào cần điền từ Kho câu.`,
+          });
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setAirtableBanner({
+          tone: 'warn',
+          text: `Không lấy được từ Airtable: ${msg}`,
+        });
+      } finally {
+        setPullingFromAirtable(false);
+      }
+    },
+    []
+  );
+
+  const handleAttachCauToCup = useCallback(
+    async (cup: CupRecord, item: CauDaChotRecord) => {
+      setPullingFromAirtable(true);
+      try {
+        const cauDaChot = {
+          recordId: item.recordId,
+          tenBai: item.tenBai || cup.props.title || 'Trà Nguội',
+        };
+        const updRes = await studioApi.updateCup(cup.id, cup.props, {
+          cauDaChot,
+        });
+        const hydrated = hydrateCupsWithLocalTrack(
+          updRes.cups ??
+            cups.map((c) => (c.id === updRes.cup.id ? updRes.cup : c))
+        );
+        setCups(hydrated);
+        const updatedCup =
+          hydrated.find((c) => c.id === cup.id) ?? {
+            ...updRes.cup,
+            cauDaChot,
+          };
+
+        let linkNote = `Đã gắn câu "${cauDaChot.tenBai}" vào Chén ${cup.cupNumber}. `;
+        if (hasSavedAirtableToken()) {
+          try {
+            const meta = await upsertSingleCupOnAirtableTracker(updatedCup);
+            applyCupTrackMeta(updatedCup.id, meta);
+            if (meta.airtableRecordId) {
+              const linkRes = await linkCauDaChotToTuChen(
+                item.recordId,
+                meta.airtableRecordId
+              );
+              linkNote = linkRes.alreadyLinked
+                ? `Đã gắn câu "${cauDaChot.tenBai}" cục bộ (Airtable đã có liên kết sẵn, không ghi trùng). `
+                : `Đã gắn câu "${cauDaChot.tenBai}" & nối liên kết 2 chiều Airtable. `;
+            }
+          } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : String(err);
+            linkNote = `Đã gắn câu "${cauDaChot.tenBai}" cục bộ (chưa nối Airtable: ${msg}). `;
+          }
+        }
+
+        await handlePullPublishingFromAirtable(updatedCup, item, linkNote);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setAirtableBanner({
+          tone: 'warn',
+          text: `Không gắn được câu: ${msg}`,
+        });
+      } finally {
+        setPullingFromAirtable(false);
+      }
+    },
+    [cups, applyCupTrackMeta, handlePullPublishingFromAirtable]
+  );
 
   const handleReopenCupAsDraft = async (cupId: string) => {
     const res = await studioApi.reopenCupAsDraft(cupId);
@@ -1068,6 +1326,12 @@ export const App: React.FC = () => {
               onOpenAirtableModal={() => handleOpenAirtableModal()}
               onOpenCauGoc={handleOpenCauGocInKhoCau}
               onCopyCupQuote={(cup) => void handleCopyCupQuote(cup)}
+              onPullFromAirtable={(cup) =>
+                handlePullPublishingFromAirtable(cup)
+              }
+              pullingFromAirtable={pullingFromAirtable}
+              onAttachCauToCup={handleAttachCauToCup}
+              onLoadAllKhoCauForPicker={handleLoadAllKhoCauForPicker}
               onCupTrackUpdated={applyCupTrackMeta}
             />
           </>

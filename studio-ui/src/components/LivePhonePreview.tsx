@@ -25,8 +25,13 @@ import {
   ArrowUpRight,
   Camera,
   LayoutGrid,
+  RefreshCw,
+  Link2,
+  Hash,
+  X,
 } from 'lucide-react';
 import {
+  CauDaChotRecord,
   CupAirtableTrackMeta,
   CupPublishStatus,
   CupRecord,
@@ -51,6 +56,7 @@ import {
   auditPublishingCopy,
   buildRecentPublishingHistory,
   computeTnScore,
+  extractCaptionHashtags,
   resolveCupCaption,
 } from '../../../src/automation/captionBuilder';
 import {
@@ -79,6 +85,10 @@ interface Props {
   onOpenAirtableModal?: () => void;
   onOpenCauGoc?: (recordId: string) => void;
   onCopyCupQuote?: (cup: CupRecord) => void;
+  onPullFromAirtable?: (cup: CupRecord) => Promise<void>;
+  pullingFromAirtable?: boolean;
+  onAttachCauToCup?: (cup: CupRecord, item: CauDaChotRecord) => Promise<void>;
+  onLoadAllKhoCauForPicker?: () => Promise<CauDaChotRecord[]>;
   onCupTrackUpdated?: (cupId: string, meta: CupAirtableTrackMeta) => void;
 }
 
@@ -90,6 +100,10 @@ export const LivePhonePreview: React.FC<Props> = ({
   onOpenAirtableModal,
   onOpenCauGoc,
   onCopyCupQuote,
+  onPullFromAirtable,
+  pullingFromAirtable = false,
+  onAttachCauToCup,
+  onLoadAllKhoCauForPicker,
   onCupTrackUpdated,
 }) => {
   // Mặc định TẮT lớp phủ Safe-Zone để xem video phẳng chuẩn 9:16 (1080×1920);
@@ -113,6 +127,11 @@ export const LivePhonePreview: React.FC<Props> = ({
   );
   const [promotingToQ, setPromotingToQ] = useState<boolean>(false);
   const [syncingTracker, setSyncingTracker] = useState(false);
+  const [copiedHashtags, setCopiedHashtags] = useState(false);
+  const [showAttachPicker, setShowAttachPicker] = useState(false);
+  const [attachSearch, setAttachSearch] = useState('');
+  const [attachItems, setAttachItems] = useState<CauDaChotRecord[]>([]);
+  const [attachLoading, setAttachLoading] = useState(false);
   const [trackerNote, setTrackerNote] = useState<{
     tone: 'ok' | 'err';
     text: string;
@@ -819,8 +838,8 @@ export const LivePhonePreview: React.FC<Props> = ({
             )}
           </div>
 
-          {/* Huy hiệu Câu gốc (chỉ hiện khi chén đã gắn cauDaChot) */}
-          {cup.cauDaChot?.recordId && (
+          {/* Huy hiệu Câu gốc / nút Lấy từ Airtable / Gắn câu cho chén cũ */}
+          {cup.cauDaChot?.recordId ? (
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
@@ -846,7 +865,126 @@ export const LivePhonePreview: React.FC<Props> = ({
                   <span>Chép câu</span>
                 </button>
               )}
+              {onPullFromAirtable && (
+                <button
+                  type="button"
+                  data-testid="pull-from-airtable-btn"
+                  disabled={pullingFromAirtable}
+                  onClick={() => void onPullFromAirtable(cup)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-tea-border text-[10.5px] font-medium text-tea-ink hover:border-tea-accent hover:text-tea-accent transition disabled:opacity-50"
+                  title="Đọc lại Caption, Hashtag, Bình luận mồi, Giờ đăng từ bảng Câu đã chốt trên Airtable"
+                >
+                  {pullingFromAirtable ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3 h-3" />
+                  )}
+                  <span>Lấy từ Airtable</span>
+                </button>
+              )}
             </div>
+          ) : (
+            onAttachCauToCup &&
+            onLoadAllKhoCauForPicker && (
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  data-testid="attach-cau-btn"
+                  disabled={pullingFromAirtable}
+                  onClick={async () => {
+                    const nextOpen = !showAttachPicker;
+                    setShowAttachPicker(nextOpen);
+                    if (nextOpen) {
+                      setAttachSearch('');
+                      setAttachLoading(true);
+                      try {
+                        const list = await onLoadAllKhoCauForPicker();
+                        setAttachItems(list);
+                      } catch {
+                        setAttachItems([]);
+                      } finally {
+                        setAttachLoading(false);
+                      }
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-tea-border text-[10.5px] font-medium text-tea-ink hover:border-tea-accent hover:text-tea-accent transition disabled:opacity-50"
+                  title="Gắn 1 câu trong Kho câu vào Chén này và tự lấy Caption / Bình luận mồi / Giờ đăng"
+                >
+                  <Link2 className="w-3 h-3 text-tea-accent" />
+                  <span>Gắn câu từ Kho</span>
+                </button>
+
+                {showAttachPicker && (
+                  <div
+                    data-testid="attach-cau-picker"
+                    className="rounded-lg border border-tea-border bg-tea-bg/40 p-2 space-y-1.5"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={attachSearch}
+                        onChange={(e) => setAttachSearch(e.target.value)}
+                        placeholder="Tìm tên bài hoặc nội dung câu..."
+                        className="flex-1 min-w-0 rounded-md border border-tea-border bg-white px-2 py-1 text-[11px] text-tea-ink focus:outline-none focus:border-tea-accent"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAttachPicker(false)}
+                        className="p-1 rounded text-tea-muted hover:text-tea-ink"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    {attachLoading ? (
+                      <div className="text-[10.5px] text-tea-muted py-1 flex items-center gap-1">
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        Đang tải Kho câu...
+                      </div>
+                    ) : (
+                      <div className="max-h-40 overflow-y-auto space-y-1">
+                        {attachItems
+                          .filter((it) => {
+                            const q = attachSearch.trim().toLowerCase();
+                            if (!q) return true;
+                            return (
+                              it.tenBai.toLowerCase().includes(q) ||
+                              it.cau.toLowerCase().includes(q) ||
+                              it.loat.toLowerCase().includes(q)
+                            );
+                          })
+                          .slice(0, 30)
+                          .map((it) => (
+                            <button
+                              key={it.recordId}
+                              type="button"
+                              disabled={pullingFromAirtable}
+                              onClick={async () => {
+                                setShowAttachPicker(false);
+                                await onAttachCauToCup(cup, it);
+                              }}
+                              className="w-full text-left px-2 py-1.5 rounded-md bg-white border border-tea-border/70 hover:border-tea-accent transition flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-semibold text-tea-ink truncate">
+                                  {it.tenBai || '(Không tên)'}
+                                </div>
+                                <div className="text-[10px] text-tea-muted truncate">
+                                  {it.cau.replace(/\n+/g, ' / ')}
+                                </div>
+                              </div>
+                              {it.linkedCupRecordIds.length > 0 && (
+                                <span className="text-[9.5px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-900 shrink-0">
+                                  Đã có chén
+                                </span>
+                              )}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
           )}
 
           {/* 4 Nút trạng thái đăng bài */}
@@ -973,6 +1111,31 @@ export const LivePhonePreview: React.FC<Props> = ({
               >
                 <CheckCircle2 className="w-3 h-3 text-tea-accent" />
                 {auditFlash === 'caption' ? 'Đã kiểm' : 'Kiểm'}
+              </button>
+
+              <button
+                type="button"
+                data-testid="copy-hashtags-btn"
+                disabled={extractCaptionHashtags(activeCaption).length === 0}
+                onClick={async () => {
+                  const tags = extractCaptionHashtags(activeCaption).join(' ');
+                  if (!tags) return;
+                  await navigator.clipboard.writeText(tags);
+                  setCopiedHashtags(true);
+                  setTimeout(() => setCopiedHashtags(false), 1800);
+                }}
+                className="px-2 py-1 rounded-lg border border-tea-border bg-tea-bg/60 text-[10.5px] font-medium text-tea-ink hover:border-tea-accent flex items-center gap-1 transition disabled:opacity-40"
+                title="Copy riêng danh sách hashtag"
+              >
+                {copiedHashtags ? (
+                  <>
+                    <Check className="w-3 h-3 text-emerald-600" /> Đã Copy
+                  </>
+                ) : (
+                  <>
+                    <Hash className="w-3 h-3 text-tea-accent" /> Copy
+                  </>
+                )}
               </button>
 
               <button

@@ -363,8 +363,23 @@ export function createStudioApiApp() {
       }
 
       const resetToDraft = Boolean(req.body?.resetToDraft);
+      const rawCauDaChot = req.body?.cauDaChot;
+      const incomingCauDaChot =
+        rawCauDaChot &&
+        typeof rawCauDaChot === 'object' &&
+        typeof rawCauDaChot.recordId === 'string' &&
+        rawCauDaChot.recordId.trim().length > 0
+          ? {
+              recordId: String(rawCauDaChot.recordId).trim(),
+              tenBai:
+                typeof rawCauDaChot.tenBai === 'string'
+                  ? rawCauDaChot.tenBai.trim()
+                  : '',
+            }
+          : undefined;
       cups[idx] = {
         ...cups[idx],
+        ...(incomingCauDaChot ? { cauDaChot: incomingCauDaChot } : {}),
         ...(resetToDraft
           ? {
               status: 'draft' as const,

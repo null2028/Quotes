@@ -535,6 +535,87 @@ export function deleteCustomScene(
   return { scenes: nextScenes, cups: loadCups() };
 }
 
+/**
+ * TK2 (21/11): Quy tắc ưu tiên phần đăng bài khi nạp Gói Chén lên Chén đang có sẵn dữ liệu từ Kho câu:
+ * - Gói Chén CÓ giá trị (không rỗng) → giá trị của Gói Chén thắng (mới nhất, do đạo diễn viết).
+ * - Gói Chén KHÔNG có / rỗng → GIỮ nguyên giá trị đã điền sẵn trên Chén (không xoá), và ghi tên trường giữ lại.
+ */
+export function mergePublishingFieldsWithPriority(
+  incoming: {
+    customCaption?: string;
+    seedComment?: string;
+    kieuMoi?: VideoInputProps['kieuMoi'];
+    gioDang?: VideoInputProps['gioDang'];
+    publishSlot?: VideoInputProps['publishSlot'];
+  },
+  prev?: {
+    customCaption?: string;
+    seedComment?: string;
+    kieuMoi?: VideoInputProps['kieuMoi'];
+    gioDang?: VideoInputProps['gioDang'];
+    publishSlot?: VideoInputProps['publishSlot'];
+  }
+): {
+  customCaption?: string;
+  seedComment?: string;
+  kieuMoi?: VideoInputProps['kieuMoi'];
+  gioDang?: VideoInputProps['gioDang'];
+  publishSlot?: VideoInputProps['publishSlot'];
+  preservedLabels: string[];
+} {
+  const preservedLabels: string[] = [];
+
+  const incCap = (incoming.customCaption ?? '').trim();
+  const prevCap = (prev?.customCaption ?? '').trim();
+  let customCaption: string | undefined;
+  if (incCap) {
+    customCaption = incoming.customCaption;
+  } else if (prevCap) {
+    customCaption = prev?.customCaption;
+    preservedLabels.push('caption');
+  } else {
+    customCaption = incoming.customCaption ?? prev?.customCaption;
+  }
+
+  const incSeed = (incoming.seedComment ?? '').trim();
+  const prevSeed = (prev?.seedComment ?? '').trim();
+  let seedComment: string | undefined;
+  if (incSeed) {
+    seedComment = incoming.seedComment;
+  } else if (prevSeed) {
+    seedComment = prev?.seedComment;
+    preservedLabels.push('bình luận mồi');
+  } else {
+    seedComment = incoming.seedComment ?? prev?.seedComment;
+  }
+
+  const kieuMoi = incoming.kieuMoi ?? prev?.kieuMoi;
+
+  let gioDang = incoming.gioDang;
+  let publishSlot = incoming.publishSlot;
+  if (!gioDang && prev?.gioDang) {
+    gioDang = prev.gioDang;
+    if (!publishSlot && prev?.publishSlot) {
+      publishSlot = prev.publishSlot;
+    }
+    preservedLabels.push('giờ đăng');
+  } else if (!publishSlot && prev?.publishSlot) {
+    publishSlot = prev.publishSlot;
+    if (!incoming.gioDang) {
+      preservedLabels.push('giờ đăng');
+    }
+  }
+
+  return {
+    customCaption,
+    seedComment,
+    kieuMoi,
+    gioDang,
+    publishSlot,
+    preservedLabels,
+  };
+}
+
 export function importDirectorBundle(
   rawPayload: unknown,
   onInvalidateBundle?: () => void
@@ -547,6 +628,7 @@ export function importDirectorBundle(
   gioDang?: VideoInputProps['gioDang'];
   layoutWarnings: StageLayoutWarning[];
   autoFixesApplied: string[];
+  preservedPublishingFields: string[];
 } {
   const existingCups = loadCups();
   const wrapper =
@@ -682,6 +764,16 @@ export function importDirectorBundle(
       : bundle.cupId || `quote-${String(resolvedNum).padStart(3, '0')}`;
 
   const prevCup = existingIdx !== -1 ? cups[existingIdx] : null;
+  const mergedPublishing = mergePublishingFieldsWithPriority(
+    {
+      customCaption: bundle.customCaption,
+      seedComment: bundle.seedComment,
+      kieuMoi: bundle.kieuMoi,
+      gioDang: bundle.gioDang,
+      publishSlot: bundle.publishSlot,
+    },
+    prevCup?.props
+  );
 
   const fullProps: VideoInputProps = validateAndNormalizeVideoProps(
     VideoInputSchema.parse({
@@ -689,14 +781,11 @@ export function importDirectorBundle(
       textFormat: bundle.textFormat,
       title: bundle.title || prevCup?.props.title || 'Trà Sớm',
       author: bundle.author || prevCup?.props.author || '',
-      customCaption: bundle.customCaption ?? prevCup?.props.customCaption,
-      seedComment:
-        bundle.seedComment !== undefined && bundle.seedComment !== ''
-          ? bundle.seedComment
-          : prevCup?.props.seedComment,
-      kieuMoi: bundle.kieuMoi ?? prevCup?.props.kieuMoi,
-      gioDang: bundle.gioDang ?? prevCup?.props.gioDang,
-      publishSlot: bundle.publishSlot ?? prevCup?.props.publishSlot,
+      customCaption: mergedPublishing.customCaption,
+      seedComment: mergedPublishing.seedComment,
+      kieuMoi: mergedPublishing.kieuMoi,
+      gioDang: mergedPublishing.gioDang,
+      publishSlot: mergedPublishing.publishSlot,
       publishMood: bundle.publishMood || prevCup?.props.publishMood,
       publishTopic: bundle.publishTopic || prevCup?.props.publishTopic,
       sourceRecordId: bundle.sourceRecordId ?? prevCup?.props.sourceRecordId,
@@ -771,9 +860,10 @@ export function importDirectorBundle(
     cup: hydratedCup,
     cups: hydratedAll,
     scenes: loadVaultMeta(),
-    seedComment: bundle.seedComment || '',
-    kieuMoi: bundle.kieuMoi,
-    gioDang: bundle.gioDang,
+    seedComment: mergedPublishing.seedComment || '',
+    kieuMoi: mergedPublishing.kieuMoi,
+    gioDang: mergedPublishing.gioDang,
+    preservedPublishingFields: mergedPublishing.preservedLabels,
     layoutWarnings: finalLayoutWarnings,
     autoFixesApplied: finalAutoFixes,
   };

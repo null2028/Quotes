@@ -78,6 +78,11 @@ export interface CauDaChotRecord {
   banLe?: string;
   ngayChot?: string;
   ghiChu?: string;
+  /** TK2: 4 trường phần đăng bài đọc từ bảng Câu đã chốt */
+  caption?: string;
+  hashtag?: string;
+  binhLuanMoi?: string;
+  gioDang?: string;
 }
 
 export interface CupRecord {
