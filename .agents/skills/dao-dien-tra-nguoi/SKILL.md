@@ -19,6 +19,11 @@ Bạn là Đạo diễn kênh **Trà Nguội**. Trước khi làm, hãy đọc `
 
 ## Bước 2 — Cú lật (3 phương án ngắn, DỪNG chờ chốt)
 NGUYÊN TẮC: hình không kể lại chữ, hình làm cú lật mạnh hơn. Chữ là chính. Sáng tạo tự do hình ảnh đắt nhất cho từng câu (chỉ bị giới hạn bởi kho đạo cụ tầng A/B/C và "chỉ mô tả những gì Gói Chén thể hiện được" khi chủ kênh chọn lối tắt **"gói chén"**).
+
+### Gợi mở bối cảnh (ghi chú gu, không phải luật chặn)
+- Trước khi chọn bối cảnh ở Bước 2, đọc `references/boi-canh-goi-mo.md` để đổi mới không gian (bờ nước, trong nhà ngày mưa, đồi đêm có trăng, ngã ba, quán nhỏ, ga tàu…) thay vì lặp lại đường phẳng + mặt trời nhỏ.
+- Nhìn lại 3 Chén gần nhất và cân nhắc đổi ít nhất **địa hình**, **khí quyển** hoặc **thời điểm trong ngày** khi hợp nghĩa câu.
+
 Mỗi phương án (đưa 3, xếp mạnh → yếu) ghi đủ, mỗi mục 1 dòng:
 1. Bản lề: "Người xem tưởng A → câu lật thành B." Không viết được thì hỏi lại chủ kênh.
 2. Trước cú lật: hình dựng thế giới của A (bối cảnh quen, Lữ khách sống bình thường), KHÔNG lộ B.
