@@ -1291,6 +1291,39 @@ async function runGate2() {
       unbuiltIds: tk4Unbuilt.map((x) => x.recordId),
     })
   );
+
+  // 4h. TQ6 Unit Tests: Nền giấy nhẹ mặc định CHỈ cho MINIMAL_LIGHT, giữ nền cũ cho MINIMAL_DARK/WARM_NOIR, TN_NEN=cu/giay và override strength/tam
+  const { resolvePaperBgConfig } = await import('../server/renderQueueService.ts');
+  const tq6LightDef = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, undefined);
+  const tq6DarkDef = resolvePaperBgConfig('MINIMAL_DARK', undefined, undefined, undefined);
+  const tq6NoirDef = resolvePaperBgConfig('WARM_NOIR', undefined, undefined, undefined);
+  const tq6ForceCu = resolvePaperBgConfig('MINIMAL_LIGHT', 'cu', undefined, undefined);
+  const tq6ForceGiayNoir = resolvePaperBgConfig('WARM_NOIR', 'giay', undefined, undefined);
+  const tq6Override = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, '1.0', 'p1');
+  assertCheck(
+    unitChecks,
+    'TQ6 resolvePaperBgConfig: mặc định giấy nhẹ (p5, 0.6) chỉ cho MINIMAL_LIGHT; MINIMAL_DARK & WARM_NOIR nền cũ; TN_NEN=cu ép cũ; TN_NEN=giay ép giấy',
+    tq6LightDef.paperMode === 'giay' &&
+      tq6LightDef.paperTexture === 'p5' &&
+      tq6LightDef.paperStrength === 0.6 &&
+      tq6DarkDef.paperMode === undefined &&
+      tq6NoirDef.paperMode === undefined &&
+      tq6ForceCu.paperMode === undefined &&
+      tq6ForceGiayNoir.paperMode === 'giay' &&
+      tq6ForceGiayNoir.paperStrength === 0.6 &&
+      tq6ForceGiayNoir.paperTexture === 'p5' &&
+      tq6Override.paperMode === 'giay' &&
+      tq6Override.paperStrength === 1.0 &&
+      tq6Override.paperTexture === 'p1',
+    JSON.stringify({
+      tq6LightDef,
+      tq6DarkDef,
+      tq6NoirDef,
+      tq6ForceCu,
+      tq6ForceGiayNoir,
+      tq6Override,
+    })
+  );
   const airtablePath = path.join(ROOT, 'data/airtable-cache.json');
   const airtable = fs.existsSync(airtablePath) ? JSON.parse(fs.readFileSync(airtablePath, 'utf8')) : null;
 

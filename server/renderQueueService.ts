@@ -191,21 +191,31 @@ export interface PaperBgConfig {
 }
 
 /**
- * TQ3 (21/11): Đọc công tắc nền giấy tĩnh `TN_NEN=giay`, độ đậm `TN_NEN_STRENGTH` (0.6/1.0/1.5, mặc định 1.0)
- * và chọn tấm `TN_NEN_TAM` (`p5` chính / `p1` nhẹ, mặc định `p5`).
- * Không đặt `TN_NEN=giay` => giữ nguyên nền gradient + hạt động cũ (mặc định KHÔNG đổi).
+ * TQ6 (21/11): Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`.
+ * - Không đặt `TN_NEN` (mặc định):
+ *   + `MINIMAL_LIGHT` => nền giấy nhẹ (`paperMode: 'giay'`, `paperTexture: 'p5'`, `paperStrength: 0.6`).
+ *   + Các chủ đề khác (`MINIMAL_DARK`, `WARM_NOIR`) => giữ nền cũ (chưa có bằng chứng TikTok thật).
+ * - `TN_NEN=cu`: ép về nền cũ cho mọi chủ đề.
+ * - `TN_NEN=giay`: ép bật nền giấy cho mọi chủ đề (kể cả chủ đề tối, dùng để thử).
+ * - `TN_NEN_STRENGTH` (`nhe`=0.6 / `vua`=1.0 / `dam`=1.5 / số 0..2) và `TN_NEN_TAM` (`p5` / `p1`) vẫn ghi đè như cũ.
  */
 export function resolvePaperBgConfig(
+  themeId?: string,
   rawNen: string | undefined = process.env.TN_NEN,
   rawStrength: string | undefined = process.env.TN_NEN_STRENGTH,
   rawTexture: string | undefined = process.env.TN_NEN_TAM
 ): PaperBgConfig {
   const nenNorm = (rawNen ?? '').trim().toLowerCase();
-  if (nenNorm !== 'giay') {
-    return { paperMode: undefined, paperStrength: 1, paperTexture: 'p5' };
+  if (nenNorm === 'cu') {
+    return { paperMode: undefined, paperStrength: 0.6, paperTexture: 'p5' };
+  }
+  const isMinimalLight = !themeId || themeId === 'MINIMAL_LIGHT';
+  const usePaper = nenNorm === 'giay' || (nenNorm === '' && isMinimalLight);
+  if (!usePaper) {
+    return { paperMode: undefined, paperStrength: 0.6, paperTexture: 'p5' };
   }
   const strNorm = (rawStrength ?? '').trim().toLowerCase();
-  let paperStrength = 1;
+  let paperStrength = 0.6;
   if (strNorm === 'nhe') {
     paperStrength = 0.6;
   } else if (strNorm === 'vua') {
@@ -309,7 +319,7 @@ async function processRenderQueue(): Promise<void> {
         fs.mkdirSync(VIDEOS_EXPORT_DIR, { recursive: true });
 
         const grainBoost = resolveGrainBoost();
-        const paperCfg = resolvePaperBgConfig();
+        const paperCfg = resolvePaperBgConfig(normalizedProps.themeId);
         const renderInputProps: VideoInputProps = {
           ...normalizedProps,
           ...(grainBoost !== 1 ? { grainBoost } : {}),
@@ -634,7 +644,7 @@ export async function renderCupWithProfileToFile(params: {
   fs.writeFileSync(path.resolve(bundleAudioDir, audioFileName), wavBuf);
 
   const grainBoost = resolveGrainBoost();
-  const paperCfg = resolvePaperBgConfig();
+  const paperCfg = resolvePaperBgConfig(normalizedProps.themeId);
   const renderInputProps: VideoInputProps = {
     ...normalizedProps,
     ...(grainBoost !== 1 ? { grainBoost } : {}),

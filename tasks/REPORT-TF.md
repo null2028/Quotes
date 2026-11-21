@@ -234,3 +234,26 @@
   - **Dựng lại không tạo bản ghi trùng trên Airtable & tái dùng số Chén cũ**: `resolveExistingTuChenForRebuild()` kiểm tra bản ghi Tủ Chén liên kết sẵn (nếu còn trên Airtable/cache) để truyền `preferredCupNumber` vào `POST /api/cups` (`computeNextCupIdentity` tái dùng đúng số Chén cũ nếu chưa bị chiếm) và truyền `airtableRecordId` vào `upsertSingleCupOnAirtableTracker` (PATCH đúng bản ghi cũ, không tạo bản ghi thứ hai, `linkCauDaChotToTuChen` idempotent không ghi trùng; nếu bản ghi cũ không còn trên Airtable thì tạo mới như thường).
   - **Hộp xác nhận xoá Chén**: khi xoá Chén có `cauDaChot` hoặc `airtableRecordId`, hiện thêm dòng `"Câu vẫn nằm ở Kho — dựng lại được."`; sau khi xoá tự làm mới `khoCauItems` để câu hiện lại ngay ở tab Kho câu.
 - Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run ui:build` xanh; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`36/36`** unit checks gồm unit test mới của TK4).
+
+---
+- **TQ6 (Chuyển nền giấy nhẹ thành MẶC ĐỊNH cho `MINIMAL_LIGHT` — 21/11)** — Sửa `server/renderQueueService.ts`, `scripts/qa-gates-ci.mjs`, `AGENTS.md`, `docs/BAN-DO-HE-THONG.md` (dòng sơ đồ nền & dòng `#29`). Không sửa `MinimalistBackground.tsx`, không sửa `data/cups/*.json`, không thêm biến môi trường mới.
+- **Thay đổi hành vi (21/11)**:
+  - `resolvePaperBgConfig(themeId, rawNen, rawStrength, rawTexture)` trong `server/renderQueueService.ts` đổi mặc định khi **không đặt `TN_NEN`**: với **`MINIMAL_LIGHT`** tự bật nền giấy nhẹ (`paperMode: 'giay'`, `paperTexture: 'p5'`, `paperStrength: 0.6`) theo lựa chọn của chủ kênh sau thử TikTok thật; với **`MINIMAL_DARK` và `WARM_NOIR`** giữ nguyên nền cũ (vì chưa có bằng chứng).
+  - Thêm **`TN_NEN=cu`** để ép quay lại nền cũ cho mọi chủ đề; **`TN_NEN=giay`** vẫn ép bật nền giấy cho mọi chủ đề (kể cả chủ đề tối, dùng để thử); `TN_NEN_STRENGTH` và `TN_NEN_TAM` vẫn ghi đè như cũ. Video đã đăng không bị ảnh hưởng, chỉ áp cho các lần xuất sau.
+- **Bảng đo thực nghiệm trên Chén 21 (`quote-021`, `MINIMAL_LIGHT`, không đặt `TN_NEN`, xuất vào `videos/thu-chat-luong/chen21-tq6-mac-dinh.mp4`)**:
+  - **Kích thước & Bitrate**:
+    | Bản xuất (Chén 21 · hồ sơ `base`) | Thời lượng | Kích thước | Tổng bitrate | Video bitrate | Ghi chú |
+    | :--- | ---: | ---: | ---: | ---: | :--- |
+    | Nền cũ (`chen21-nen-cu.mp4`, TQ3) | `18.0s` | `2.46 MB` (`2,574,981 B`) | `1,144.1 kbps` | `1,005.2 kbps` | Đối chiếu nền cũ |
+    | Giấy nhẹ (`chen21-giay-nhe.mp4`, TQ3) | `18.0s` | `6.77 MB` (`7,101,659 B`) | `3,155.4 kbps` | `3,017.1 kbps` | Đối chiếu TQ3 trước TQ5 |
+    | **Mặc định mới TQ6 (`chen21-tq6-mac-dinh.mp4`)** | `17.0s` | **`6.34 MB`** (`6,643,540 B`) | **`3,125.8 kbps`** | **`2,987.1 kbps`** | `TN_NEN` không đặt → tự chọn `p5` · `0.6` *(ngắn hơn 1s do TQ5)* |
+  - **Độ rung chữ dọc (TF4c, đo 30 khung liên tiếp `12.5s..13.0s` khi chữ đã đứng yên)**: `maxStepΔY = 0.0003 px`, `peakToPeakΔY = 0.0005 px` → **ĐẠT NGƯỠNG** (`< 0.15 px`).
+  - **Tương phản chữ (WCAG 2.1, đo từ ảnh khung `13s` trên vùng chữ)**:
+    - `MINIMAL_LIGHT`: nền cũ `13.41:1` → giấy nhẹ `p5 0.6` **`14.99:1`** (đạt AAA).
+    - `MINIMAL_DARK`: nền cũ `12.02:1` → giấy nhẹ `p5 0.6` **`15.29:1`** (đạt AAA).
+    - `WARM_NOIR`: nền cũ `14.19:1` → giấy nhẹ `p5 0.6` **`13.65:1`** (đạt AAA).
+- **Ảnh duyệt 3 chủ đề (6 ô, không dựng MP4)**: `qa-artifacts-ci/TQ6-3-chu-de.png` (Chén 21, khung giây `13` / frame `780`, 3 cột `MINIMAL_LIGHT` / `MINIMAL_DARK` / `WARM_NOIR` × 2 hàng `Nền cũ` / `Giấy nhẹ p5 · 0.6`).
+- **Giới hạn & lưu ý cho chủ kênh khi duyệt ảnh**:
+  - `MINIMAL_DARK` và `WARM_NOIR` vẫn giữ mặc định nền cũ cho đến khi chủ kênh xem `qa-artifacts-ci/TQ6-3-chu-de.png` và quyết định.
+  - Quan sát trực tiếp trên ảnh `TQ6-3-chu-de.png`: ở cột `MINIMAL_DARK`, khi ép `TN_NEN=giay`, lớp giấy sáng của `MinimalistBackground.tsx` (hiện chỉ phân nhánh `isDark < 0.25`) làm nền `MINIMAL_DARK` sáng gần bằng `MINIMAL_LIGHT` (`bgLum = 0.868` thay vì `0.672`), mất sắc khói trà chiều `#E4DDD3`; nếu sau này muốn bật giấy cho `MINIMAL_DARK` sẽ cần 1 task nhỏ riêng giữ sắc nền `#E4DDD3`. Ở `WARM_NOIR`, vân giấy nhẹ hiện rõ dịu và giữ tương phản `13.65:1`.
+- Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`37/37`** unit checks gồm unit test mới của TQ6 cho `resolvePaperBgConfig`).
