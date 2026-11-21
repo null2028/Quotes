@@ -151,6 +151,10 @@ export const VideoInputSchema = z.object({
   fontSizeScale: z.number().min(0.8).max(1.3).optional(),
   /** TQ2: Hệ số nhân tạm cho palette.grainOpacity (truyền từ TN_GRAIN_BOOST khi render thử, mặc định 1, không lưu vào tủ Chén) */
   grainBoost: z.number().min(0).max(5).optional(),
+  /** TQ3: Công tắc tạm cho nền giấy tĩnh (truyền từ TN_NEN=giay / TN_NEN_STRENGTH / TN_NEN_TAM khi render, mặc định undefined = nền cũ) */
+  paperMode: z.enum(['giay']).optional(),
+  paperStrength: z.number().min(0).max(2).optional(),
+  paperTexture: z.enum(['p5', 'p1']).optional(),
   segments: z.array(z.string()).min(1).max(12),
   pivotWord: z.string(),
   highlightStyle: z

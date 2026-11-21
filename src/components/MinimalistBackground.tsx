@@ -1,5 +1,11 @@
 import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import {
+  AbsoluteFill,
+  Img,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 import { loadFont as loadBeVietnamProFont } from '@remotion/google-fonts/BeVietnamPro';
 import {
   ThemePalette,
@@ -143,6 +149,19 @@ const LightingGoboLayer: React.FC<{
   );
 };
 
+export function hashPaperSeed(jobId: string): number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < jobId.length; i++) {
+    h ^= jobId.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+export function isPaperLightFromLeft(jobId: string): boolean {
+  return ((hashPaperSeed(jobId) >>> 8) & 1) === 0;
+}
+
 export const MinimalistBackground: React.FC<{
   palette: ThemePalette;
   brandText?: string;
@@ -151,7 +170,20 @@ export const MinimalistBackground: React.FC<{
   sync?: TimelineSyncResult;
   visualDNA?: ResolvedVisualDNA;
   grainBoost?: number;
-}> = ({ palette, title, jobId = '01', sync, visualDNA, grainBoost }) => {
+  paperMode?: 'giay';
+  paperStrength?: number;
+  paperTexture?: 'p5' | 'p1';
+}> = ({
+  palette,
+  title,
+  jobId = '01',
+  sync,
+  visualDNA,
+  grainBoost,
+  paperMode,
+  paperStrength,
+  paperTexture,
+}) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
   const { swissGrid } = LAYOUT_TOKENS;
@@ -232,13 +264,71 @@ export const MinimalistBackground: React.FC<{
     ? `CHÉN ${issueNumber}  —  ${title.toUpperCase()}`
     : `CHÉN ${issueNumber}  —  TRÀ NGUỘI`;
 
+  const isPaperMode = paperMode === 'giay';
+  const effectivePaperStrength =
+    typeof paperStrength === 'number' && Number.isFinite(paperStrength)
+      ? Math.min(2, Math.max(0, paperStrength))
+      : 1;
+  const activePaperTexture: 'p5' | 'p1' = paperTexture === 'p1' ? 'p1' : 'p5';
+  const paperSeed = hashPaperSeed(jobId);
+  const paperFlipX = (paperSeed & 1) === 1;
+  const paperShiftX = ((paperSeed >>> 1) % 17) - 8;
+  const paperShiftY = ((paperSeed >>> 5) % 17) - 8;
+  const lightFromLeft = isPaperLightFromLeft(jobId);
+  const paperLightAngleDeg = lightFromLeft ? 132 : 228;
+  const paperSrc = staticFile(
+    `nen-giay/paper-remotion/${activePaperTexture}.png`
+  );
+  // Nền dưới tấm giấy: nâng nhẹ kem nền sáng để bù độ tối của multiply, giữ tương phản chữ >= nền cũ
+  const paperBaseColor = isDark ? palette.background : '#FAF5ED';
+  const paperImgOpacity = isDark
+    ? Math.min(0.45, Math.max(0, 0.2 * effectivePaperStrength))
+    : Math.min(1, Math.max(0, 0.58 * effectivePaperStrength));
+
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(ellipse at ${bgCenterX.toFixed(2)}% ${bgCenterY.toFixed(2)}%, ${palette.background} 0%, ${palette.backgroundEdge} 100%)`,
+        background: isPaperMode
+          ? paperBaseColor
+          : `radial-gradient(ellipse at ${bgCenterX.toFixed(2)}% ${bgCenterY.toFixed(2)}%, ${palette.background} 0%, ${palette.backgroundEdge} 100%)`,
       }}
     >
-      {isDark && (
+      {isPaperMode && (
+        <>
+          {/* TQ3: Tấm chất liệu giấy tĩnh nướng sẵn (p5 chính / p1 nhẹ), lật/dịch tĩnh theo seed, KHÔNG willChange */}
+          <Img
+            src={paperSrc}
+            style={{
+              position: 'absolute',
+              left: -16,
+              top: -16,
+              width: LAYOUT_TOKENS.width + 32,
+              height: LAYOUT_TOKENS.height + 32,
+              objectFit: 'cover',
+              transform: `translate(${paperShiftX}px, ${paperShiftY}px)${paperFlipX ? ' scaleX(-1)' : ''}`,
+              mixBlendMode: isDark ? 'soft-light' : 'multiply',
+              opacity: paperImgOpacity,
+              pointerEvents: 'none',
+            }}
+          />
+          {/* TQ3: Ánh sáng chéo TĨNH + vignette góc ~8–12% (quyết định cảm giác giấy thật trên khung điện thoại) */}
+          <AbsoluteFill
+            style={{
+              pointerEvents: 'none',
+              background: isDark
+                ? [
+                    `linear-gradient(${paperLightAngleDeg}deg, rgba(236, 228, 214, 0.085) 0%, rgba(236, 228, 214, 0.02) 38%, rgba(6, 7, 10, 0.04) 68%, rgba(4, 5, 8, 0.18) 100%)`,
+                    `radial-gradient(ellipse 84% 78% at ${lightFromLeft ? 44 : 56}% 46%, transparent 48%, rgba(4, 5, 8, 0.22) 100%)`,
+                  ].join(', ')
+                : [
+                    `linear-gradient(${paperLightAngleDeg}deg, rgba(255, 253, 248, 0.34) 0%, rgba(255, 252, 245, 0.12) 32%, transparent 56%, rgba(122, 104, 84, 0.085) 84%, rgba(98, 82, 64, 0.14) 100%)`,
+                    `radial-gradient(ellipse 86% 80% at ${lightFromLeft ? 44 : 56}% 46%, rgba(255, 253, 248, 0.08) 0%, transparent 54%, rgba(108, 92, 74, 0.085) 86%, rgba(88, 74, 58, 0.135) 100%)`,
+                  ].join(', '),
+            }}
+          />
+        </>
+      )}
+      {!isPaperMode && isDark && (
         <AbsoluteFill
           style={{
             pointerEvents: 'none',
@@ -252,31 +342,34 @@ export const MinimalistBackground: React.FC<{
         loopProgress={loopProgress}
         durationSec={durationSec}
       />
-      <div
-        style={{
-          position: 'absolute',
-          left: -48,
-          top: -48,
-          width: LAYOUT_TOKENS.width + 96,
-          height: LAYOUT_TOKENS.height + 96,
-          transform: `translate3d(${grainShiftX.toFixed(2)}px, ${grainShiftY.toFixed(2)}px, 0)`,
-          opacity: effectiveGrainOpacity,
-          pointerEvents: 'none',
-          willChange: 'transform',
-        }}
-      >
-        <svg width="100%" height="100%">
-          <filter id="minimal-grain">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.8"
-              numOctaves={3}
-              stitchTiles="stitch"
-            />
-          </filter>
-          <rect width="100%" height="100%" filter="url(#minimal-grain)" />
-        </svg>
-      </div>
+      {/* TQ3: Tắt hạt động feTurbulence cũ khi bật nền giấy tĩnh (không chồng hai lớp hạt) */}
+      {!isPaperMode && (
+        <div
+          style={{
+            position: 'absolute',
+            left: -48,
+            top: -48,
+            width: LAYOUT_TOKENS.width + 96,
+            height: LAYOUT_TOKENS.height + 96,
+            transform: `translate3d(${grainShiftX.toFixed(2)}px, ${grainShiftY.toFixed(2)}px, 0)`,
+            opacity: effectiveGrainOpacity,
+            pointerEvents: 'none',
+            willChange: 'transform',
+          }}
+        >
+          <svg width="100%" height="100%">
+            <filter id="minimal-grain">
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.8"
+                numOctaves={3}
+                stitchTiles="stitch"
+              />
+            </filter>
+            <rect width="100%" height="100%" filter="url(#minimal-grain)" />
+          </svg>
+        </div>
+      )}
 
       <svg
         width={LAYOUT_TOKENS.width}

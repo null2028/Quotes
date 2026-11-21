@@ -151,3 +151,24 @@
   - `videos/thu-chat-luong/chen21-hq-grain1.0.mp4` (`9.094 MB`, `4,099.0 kbps`), `videos/thu-chat-luong/chen21-hq-grain1.6.mp4` (`10.963 MB`, `4,970.0 kbps`).
   - `qa-artifacts-ci/TQ2-nen-phang.png`, `qa-artifacts-ci/TQ2-vung-chu.png`.
 - Kiểm tra: `grep -in noise server/renderQueueService.ts` = `0` dòng; `npm run typecheck` sạch; `npm run ui:build` sạch; `npm run qa:ci` xanh (Gate 1 PASS, Gate 2 PASS `33/33`); `shasum data/cups/quote-021.json` không đổi (`e7939505368fb44231f5e1660a619f4e7f361735`), `git diff src/theme/palettes.ts` = `0` dòng.
+
+---
+- **TQ3 (Nền giấy có chất liệu tĩnh + ánh sáng chéo + bóng đổ mềm, dùng tấm `paper-remotion/p5.png` & `p1.png` theo cập nhật 21/11 — mặc định KHÔNG đổi)** — Mở rộng trực tiếp cơ chế nền hiện có trong `MinimalistBackground.tsx` (không dựng nền thứ hai) + bóng tiếp đất mềm trong `DeclarativeStagePlayer.tsx` + công tắc env `TN_NEN=giay`, `TN_NEN_STRENGTH` (`0.6`/`1.0`/`1.5`, mặc định `1.0`), `TN_NEN_TAM` (`p5` chính / `p1` nhẹ, mặc định `p5`) trong `server/renderQueueService.ts`. Cập nhật `docs/BAN-DO-HE-THONG.md` (dòng sơ đồ `MinimalistBackground` & dòng `#29`).
+- **Thay đổi hành vi**:
+  - **Mặc định KHÔNG đổi**: không đặt `TN_NEN=giay` → xuất ra nền gradient + hạt động `feTurbulence` y hệt cũ (đã kiểm `chen21-nen-cu.mp4` khớp từng byte `2,574,981 B` với `chen21-base.mp4`).
+  - **Khi đặt `TN_NEN=giay`**: vẽ theo đúng thứ tự nền palette (`#FAF5ED` nâng nhẹ trên nền sáng để bù `multiply`) → tấm giấy tĩnh `p5.png` (hoặc `p1.png`) qua `<Img>` + `staticFile()` (lật/dịch tĩnh theo seed, **không `willChange`**, tắt hoàn toàn hạt động `feTurbulence` cũ để không chồng hai lớp hạt) → ánh sáng chéo tĩnh (hướng theo seed) + vignette góc `~9–10%` → bóng tiếp đất mềm (`<radialGradient>` SVG thuần, nằm trong `<clipPath>` sân khấu phía trên vùng chữ) dưới Lữ khách và các vật đỏ đặt đất (bỏ qua vật bầu trời như mặt trời `layer: 'sky'` trên Chén 21).
+- **Bảng số liệu thật 5 bản Chén 21 (`quote-021`, 18.0s / 1080f · `1080×1920 @ 60fps` · mặc định `base` CRF 19 sau TQ4)**:
+  - `chen21-nen-cu.mp4` *(đối chứng, không đặt `TN_NEN`)*: **2.456 MB** · video **1,005.2 kbps** (tổng `1,144.1`) · render **46.40s** (gồm cold bundle) · tương phản chữ mực **12.81:1** / chữ đỏ **3.99:1** · tối góc **-2.8%** · `-27.06 LUFS`.
+  - `chen21-giay-nhe.mp4` *(`p5`, `strength=0.6`)*: **6.773 MB** · video **3,017.1 kbps** (tổng `3,155.4`) · render **25.11s** *(nhanh hơn ~37%)* · tương phản chữ mực **14.32:1** / chữ đỏ **4.46:1** · tối góc **-9.7%** · `-27.06 LUFS`.
+  - `chen21-giay-vua.mp4` *(`p5`, `strength=1.0`)*: **7.796 MB** · video **3,493.9 kbps** (tổng `3,632.1`) · render **27.48s** · tương phản chữ mực **13.75:1** / chữ đỏ **4.28:1** · tối góc **-9.7%** · `-27.06 LUFS`.
+  - `chen21-giay-dam.mp4` *(`p5`, `strength=1.5`)*: **9.090 MB** · video **4,097.0 kbps** (tổng `4,235.0`) · render **26.78s** · tương phản chữ mực **13.20:1** / chữ đỏ **4.11:1** · tối góc **-9.9%** · `-27.06 LUFS`.
+  - `chen21-giay-p1-vua.mp4` *(`p1`, `strength=1.0`)*: **7.479 MB** · video **3,346.4 kbps** (tổng `3,484.6`) · render **27.43s** · tương phản chữ mực **13.66:1** / chữ đỏ **4.25:1** · tối góc **-9.3%** · `-27.06 LUFS`.
+- **Kiểm tra chất lượng, camera đẩy & rung chữ TF4c**:
+  - **Tương phản chữ & vật đỏ**: cả 4 bản nền giấy đều đạt tương phản chữ mực (`13.20–14.32:1`) và chữ đỏ (`4.11–4.46:1`) **cao hơn** nền cũ (`12.81:1` / `3.99:1`).
+  - **Camera đẩy ở cú lật (tới ~2×)**: `MinimalistBackground` nằm ngoài `cameraTransform` nên tấm nền giấy `1080×1920` **đứng yên hoàn toàn**, không bị phóng to hay mềm/vỡ nét khi camera đẩy vào sân khấu.
+  - **Đo rung chữ dọc TF4c (60 khung liên tiếp `t = 12.0..13.0s`, L1–L5)**: `giay-vua` đạt `σ ≤ 0.0003 px, span ≤ 0.0017 px`; `giay-dam` đạt `σ ≤ 0.0004 px, span ≤ 0.0025 px` (tương đương `nen-cu`: `σ ≤ 0.0005 px, span ≤ 0.0033 px`, chặt hơn `> 50×` ngưỡng TF4c `σ ≤ 0.02 px, span ≤ 0.1 px`). Lớp nền giấy KHÔNG ép chữ lên lớp GPU riêng.
+  - **Ảnh so khung & video thử**: `qa-artifacts-ci/TQ3-toan-khung.png`, `qa-artifacts-ci/TQ3-so-khung-100.png`; 5 file trong `videos/thu-chat-luong/` (`chen21-nen-cu.mp4`, `chen21-giay-nhe.mp4`, `chen21-giay-vua.mp4`, `chen21-giay-dam.mp4`, `chen21-giay-p1-vua.mp4`).
+- **ĐỀ XUẤT** (mặc định TẮT, chưa làm):
+  1. Sau khi chủ kênh đăng 5 bản thử "Chỉ mình tôi" trên TikTok và chốt phương án: chuyển mặc định sang `TN_NEN=giay` (`p5.png` mức `1.0` hoặc tự chọn `p1.png` cho bài dài dải L/XL nhiều chữ) và thêm tuỳ chọn chọn nền trên Studio UI.
+  2. Hiện nền giấy đứng yên ngoài `cameraTransform` (không mềm nét khi đẩy máy 2×); nếu sau này muốn nền giấy phóng cùng máy quay khi đẩy cú lật, cần nướng thêm bản `2160×3840` (2×) trước khi đưa vào `cameraTransform`.
+- Kiểm tra: `npm run typecheck` sạch; `npm run ui:build` sạch; `npm run qa:ci` xanh (Gate 1 PASS, Gate 2 PASS `33/33`); `shasum data/cups/quote-021.json` giữ nguyên `e7939505368fb44231f5e1660a619f4e7f361735`, `git diff src/theme/palettes.ts` = `0` dòng.

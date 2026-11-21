@@ -67,6 +67,8 @@ export const DeclarativeStagePlayer: React.FC<{
   stageBox?: { width: number; height: number };
   frameMode?: 'NONE' | 'WINDOW_ARCH' | 'ASYMMETRIC_CARD';
   showDebugBBoxes?: boolean;
+  enablePaperShadows?: boolean;
+  paperLightFromLeft?: boolean;
 }> = ({
   script,
   state,
@@ -80,6 +82,8 @@ export const DeclarativeStagePlayer: React.FC<{
   stageBox,
   frameMode = 'NONE',
   showDebugBBoxes = false,
+  enablePaperShadows = false,
+  paperLightFromLeft = true,
 }) => {
   const svgWidth = stageBox?.width ?? LAYOUT_TOKENS.swissGrid.stageWidth;
   const svgHeight = stageBox?.height ?? LAYOUT_TOKENS.swissGrid.stageHeight;
@@ -967,6 +971,64 @@ export const DeclarativeStagePlayer: React.FC<{
     script.tags?.includes('bo_cuc:khung_cua')
   );
   const stageClipId = `stage-clip-${(script.sceneId || 'cup').replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+  const groundShadowGradId = `paper-shadow-${(script.sceneId || 'cup').replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+  const shadowDirSign = paperLightFromLeft ? 1 : -1;
+
+  const renderPaperGroundShadows = (layer: StageLayer) => {
+    if (!enablePaperShadows) return null;
+    const nodes: React.ReactNode[] = [];
+    for (const { key, actor } of blendedActors) {
+      if (actor.layer !== layer || actor.opacity <= 0.05) continue;
+      const rx = Math.max(12, 20 * actor.scale);
+      const ry = Math.max(3, 4.6 * actor.scale);
+      const cx = actor.x + shadowDirSign * 4.5;
+      const cy = actor.groundY + 2.2;
+      nodes.push(
+        <ellipse
+          key={`pshadow-a-${key}`}
+          cx={cx.toFixed(1)}
+          cy={cy.toFixed(1)}
+          rx={rx.toFixed(1)}
+          ry={ry.toFixed(1)}
+          fill={`url(#${groundShadowGradId})`}
+          opacity={(actor.opacity * Math.min(1, actor.drawProgress)).toFixed(3)}
+          pointerEvents="none"
+        />
+      );
+    }
+    for (const { key, prop } of blendedProps) {
+      if (prop.layer !== layer || prop.layer === 'sky' || prop.opacity <= 0.05) {
+        continue;
+      }
+      const isAccent =
+        prop.spec.colorRole === 'accent' || prop.color === propAccentColor;
+      if (!isAccent) continue;
+      const box = getPropWorldBBox(
+        prop,
+        script.customPropsResolved,
+        isAfterPivot
+      );
+      if (!box) continue;
+      const w = Math.max(12, box.x1 - box.x0);
+      const rx = Math.min(30, Math.max(9, w * 0.48));
+      const ry = Math.min(5.5, Math.max(2.6, w * 0.11));
+      const cx = (box.x0 + box.x1) / 2 + shadowDirSign * 3.5;
+      const cy = box.y1 + 1.8;
+      nodes.push(
+        <ellipse
+          key={`pshadow-p-${key}`}
+          cx={cx.toFixed(1)}
+          cy={cy.toFixed(1)}
+          rx={rx.toFixed(1)}
+          ry={ry.toFixed(1)}
+          fill={`url(#${groundShadowGradId})`}
+          opacity={(prop.opacity * Math.min(1, prop.drawProgress)).toFixed(3)}
+          pointerEvents="none"
+        />
+      );
+    }
+    return nodes.length > 0 ? nodes : null;
+  };
 
   return (
     <svg
@@ -980,6 +1042,25 @@ export const DeclarativeStagePlayer: React.FC<{
         <clipPath id={stageClipId}>
           <rect x="0" y="126" width="540" height="250" />
         </clipPath>
+        {enablePaperShadows && (
+          <radialGradient id={groundShadowGradId} cx="50%" cy="50%" r="50%">
+            <stop
+              offset="0%"
+              stopColor={isDarkSpotTheme ? '#050608' : '#2C2319'}
+              stopOpacity={isDarkSpotTheme ? '0.36' : '0.24'}
+            />
+            <stop
+              offset="58%"
+              stopColor={isDarkSpotTheme ? '#050608' : '#2C2319'}
+              stopOpacity={isDarkSpotTheme ? '0.14' : '0.09'}
+            />
+            <stop
+              offset="100%"
+              stopColor={isDarkSpotTheme ? '#050608' : '#2C2319'}
+              stopOpacity="0"
+            />
+          </radialGradient>
+        )}
         {spotlight.strength > 0.005 && (
           <radialGradient
             id={spotGradId}
@@ -1029,6 +1110,7 @@ export const DeclarativeStagePlayer: React.FC<{
           opacity={postPivotFade * peripheryDim}
           transform={`translate(${parallax.far.toFixed(2)}, 0)`}
         >
+          {renderPaperGroundShadows('far')}
           {renderPropsByLayer('far')}
           {renderActorsByLayer('far')}
         </g>
@@ -1061,6 +1143,7 @@ export const DeclarativeStagePlayer: React.FC<{
           />
 
           <g opacity={postPivotFade}>
+            {renderPaperGroundShadows('mid')}
             {renderPropsByLayer('mid')}
             {renderActorsByLayer('mid')}
           </g>
@@ -1070,6 +1153,7 @@ export const DeclarativeStagePlayer: React.FC<{
           opacity={postPivotFade}
           transform={`translate(${parallax.fore.toFixed(2)}, 0)`}
         >
+          {renderPaperGroundShadows('fore')}
           {renderActorsByLayer('fore')}
           {renderPropsByLayer('fore')}
         </g>

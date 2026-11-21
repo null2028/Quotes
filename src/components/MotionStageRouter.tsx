@@ -7,6 +7,7 @@ import { ThemePalette, LAYOUT_TOKENS } from '../theme/palettes';
 import { resolveSceneComponent } from '../scenes/vaultIndex';
 import { resolveStageScript } from '../stage/stageScriptRegistry';
 import { DeclarativeStagePlayer } from '../stage/DeclarativeStagePlayer';
+import { isPaperLightFromLeft } from './MinimalistBackground';
 import {
   LayoutGeometry,
   ResolvedVisualDNA,
@@ -109,6 +110,8 @@ export const MotionStageRouter: React.FC<{
               height: activeGeo.stageHeight,
             }}
             frameMode={activeGeo.stageFrameMode}
+            enablePaperShadows={props.paperMode === 'giay'}
+            paperLightFromLeft={isPaperLightFromLeft(props.id)}
           />
         </div>
       ) : (

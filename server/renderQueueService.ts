@@ -184,6 +184,45 @@ export function resolveGrainBoost(
   return Math.min(5, parsed);
 }
 
+export interface PaperBgConfig {
+  paperMode?: 'giay';
+  paperStrength: number;
+  paperTexture: 'p5' | 'p1';
+}
+
+/**
+ * TQ3 (21/11): Đọc công tắc nền giấy tĩnh `TN_NEN=giay`, độ đậm `TN_NEN_STRENGTH` (0.6/1.0/1.5, mặc định 1.0)
+ * và chọn tấm `TN_NEN_TAM` (`p5` chính / `p1` nhẹ, mặc định `p5`).
+ * Không đặt `TN_NEN=giay` => giữ nguyên nền gradient + hạt động cũ (mặc định KHÔNG đổi).
+ */
+export function resolvePaperBgConfig(
+  rawNen: string | undefined = process.env.TN_NEN,
+  rawStrength: string | undefined = process.env.TN_NEN_STRENGTH,
+  rawTexture: string | undefined = process.env.TN_NEN_TAM
+): PaperBgConfig {
+  const nenNorm = (rawNen ?? '').trim().toLowerCase();
+  if (nenNorm !== 'giay') {
+    return { paperMode: undefined, paperStrength: 1, paperTexture: 'p5' };
+  }
+  const strNorm = (rawStrength ?? '').trim().toLowerCase();
+  let paperStrength = 1;
+  if (strNorm === 'nhe') {
+    paperStrength = 0.6;
+  } else if (strNorm === 'vua') {
+    paperStrength = 1.0;
+  } else if (strNorm === 'dam') {
+    paperStrength = 1.5;
+  } else if (strNorm !== '') {
+    const parsed = Number(strNorm);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      paperStrength = Math.min(2, parsed);
+    }
+  }
+  const texNorm = (rawTexture ?? '').trim().toLowerCase();
+  const paperTexture: 'p5' | 'p1' = texNorm === 'p1' ? 'p1' : 'p5';
+  return { paperMode: 'giay', paperStrength, paperTexture };
+}
+
 export function invalidateRemotionBundleCache(): void {
   cachedBundleLocation = null;
 }
@@ -270,10 +309,18 @@ async function processRenderQueue(): Promise<void> {
         fs.mkdirSync(VIDEOS_EXPORT_DIR, { recursive: true });
 
         const grainBoost = resolveGrainBoost();
-        const renderInputProps: VideoInputProps =
-          grainBoost !== 1
-            ? { ...normalizedProps, grainBoost }
-            : normalizedProps;
+        const paperCfg = resolvePaperBgConfig();
+        const renderInputProps: VideoInputProps = {
+          ...normalizedProps,
+          ...(grainBoost !== 1 ? { grainBoost } : {}),
+          ...(paperCfg.paperMode
+            ? {
+                paperMode: paperCfg.paperMode,
+                paperStrength: paperCfg.paperStrength,
+                paperTexture: paperCfg.paperTexture,
+              }
+            : {}),
+        };
 
         const composition = await selectComposition({
           serveUrl: cachedBundleLocation,
@@ -466,8 +513,19 @@ async function processRenderQueue(): Promise<void> {
             audioMode: audioResult.audioMode,
             foleyPivotStyle: resolvedFoleyPivotStyle,
             foleyMasterWav: audioFileName,
-            grainSource: 'engine-feTurbulence',
-            grainBoost,
+            backgroundMode: paperCfg.paperMode
+              ? 'paper-static'
+              : 'gradient-grain',
+            ...(paperCfg.paperMode
+              ? {
+                  paperTexture: paperCfg.paperTexture,
+                  paperStrength: paperCfg.paperStrength,
+                }
+              : {}),
+            grainSource: paperCfg.paperMode
+              ? 'static-paper-png'
+              : 'engine-feTurbulence',
+            grainBoost: paperCfg.paperMode ? 0 : grainBoost,
             metadataSanitized: remuxRes.status === 0,
             faststart: true,
             seamlessLoop: true,
@@ -576,10 +634,18 @@ export async function renderCupWithProfileToFile(params: {
   fs.writeFileSync(path.resolve(bundleAudioDir, audioFileName), wavBuf);
 
   const grainBoost = resolveGrainBoost();
-  const renderInputProps: VideoInputProps =
-    grainBoost !== 1
-      ? { ...normalizedProps, grainBoost }
-      : normalizedProps;
+  const paperCfg = resolvePaperBgConfig();
+  const renderInputProps: VideoInputProps = {
+    ...normalizedProps,
+    ...(grainBoost !== 1 ? { grainBoost } : {}),
+    ...(paperCfg.paperMode
+      ? {
+          paperMode: paperCfg.paperMode,
+          paperStrength: paperCfg.paperStrength,
+          paperTexture: paperCfg.paperTexture,
+        }
+      : {}),
+  };
 
   const composition = await selectComposition({
     serveUrl: cachedBundleLocation,
@@ -686,8 +752,17 @@ export async function renderCupWithProfileToFile(params: {
     videoBitrate: `CRF ${exportCfg.crf} (max ${exportCfg.maxRateStr}, buf ${exportCfg.bufSizeStr})`,
     audio: `aac-${audioResult.audioMode === 'TIKTOK_SILENT' ? '96k' : '128k'}-48khz`,
     audioMode: audioResult.audioMode,
-    grainSource: 'engine-feTurbulence',
-    grainBoost,
+    backgroundMode: paperCfg.paperMode ? 'paper-static' : 'gradient-grain',
+    ...(paperCfg.paperMode
+      ? {
+          paperTexture: paperCfg.paperTexture,
+          paperStrength: paperCfg.paperStrength,
+        }
+      : {}),
+    grainSource: paperCfg.paperMode
+      ? 'static-paper-png'
+      : 'engine-feTurbulence',
+    grainBoost: paperCfg.paperMode ? 0 : grainBoost,
     metadataSanitized: remuxRes.status === 0,
     faststart: true,
     seamlessLoop: true,
