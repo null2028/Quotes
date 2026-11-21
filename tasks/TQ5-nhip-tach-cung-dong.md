@@ -1,26 +1,24 @@
-# TQ5 — Nhịp "tách trên cùng một dòng" (" / ") nhanh hơn, không cộng dồn khoảng nghỉ
+# TQ5 — Rà soát NHỊP HIỆN CHỮ (CHỈ PHÂN TÍCH, CHƯA SỬA ENGINE)
 
-Agent A (Gemini) làm. Điều phối: Claude. 21/11. Chủ kênh yêu cầu (đã xem thật trên điện thoại): giữ nguyên chữ "Nhà em… / còn tuyển phò mã không?" nhưng người xem đang phải chờ quá lâu giữa hai mảnh.
+Agent A (Gemini) làm. Điều phối: Claude. 21/11. (Thay thế bản TQ5 sáng 21/11 vốn là vá riêng một kiểu câu; chủ kênh bác: không sửa theo từng trường hợp.)
 
-## Bằng chứng (đo bằng `computeTimelineSync`, Chén 22 `quote-022`)
-- "Nhà em…" hiện giây 8.87, "còn tuyển phò mã không?" hiện giây 10.82 → cách **1.95s**; chữ lật (pivot) 11.17s; tổng 18s.
-- Nguyên nhân trong `src/engine/timelineSync.ts`, hàm `computeElasticBeatScheduleSec`: `dt = tAnchorSec + cur.syllables*tauSylSec` rồi CỘNG `tPausePunctSec` (vì "…") rồi CỘNG `tPrePivotSec` (vì nhịp sau chứa pivot). Với `CONTEMPLATIVE_POEM`: 0.5 + 2×0.32 + 0.3 + 0.5 = 1.94s. Hai khoảng nghỉ (ngắt vì dấu + nín thở trước pivot) tính đôi cho cùng một chỗ, và phần đệm cố định 0.8s lớn hơn thời gian đọc 2 âm tiết.
-- Thử nghiệm: bỏ "…" (chỉ còn pivot-pause) → 1.65s. Chủ kênh muốn giữ "…" và nhanh hơn nữa.
+## Vì sao
+Chén 22 "Nhà em… / còn tuyển phò mã không?": khoảng từ "Nhà em…" đến mảnh sau là 1.95s, chủ kênh xem thật thấy người đọc bị chờ. Chủ kênh muốn nó chỉ là "ngập ngừng một chút rồi hiện" (thử 1.4s vẫn thấy dài). Nguyên tắc chủ kênh đặt ra: KHÔNG sửa từng trường hợp; nếu chạm vào cách tính chung thì phải nghĩ kỹ.
 
-## Việc làm
-Chỉ đổi cho trường hợp: nhịp kế tiếp là mảnh tách bằng " / " TRONG CÙNG MỘT DÒNG HIỂN THỊ (`plan` có nhiều mảnh nhịp cùng dòng, xem `parseSegmentBeatStructure` / `buildLineAndBeatPlan`). Các nhịp khác (xuống dòng thật, nhịp đầu dòng) giữ nguyên công thức cũ từng chữ số.
-Khi nhịp kế là mảnh tách cùng dòng:
-1. Không cộng dồn: khoảng nghỉ = `max(tPausePunctSec nếu cur kết bằng dấu ngắt, tPrePivotSec nếu next chứa pivot)`, không phải tổng.
-2. Giảm phần neo đầu nhịp cho nhịp ngay trước mảnh tách cùng dòng: dùng `tAnchorSec * 0.5` thay vì `tAnchorSec` (mắt đã ở đúng dòng, không cần thời gian đặt lại thị giác).
-3. Giữ sàn `tFadeSec + 0.15` như cũ.
-Mục tiêu số: Chén 22 → khoảng cách "Nhà em…" → "còn tuyển phò mã không?" ≈ **1.4s** (±0.1), "…" vẫn hiện nguyên.
+Nguyên nhân đã biết (`src/engine/timelineSync.ts`, `computeElasticBeatScheduleSec`): `dt = tAnchorSec + syllables*tauSylSec`, rồi CỘNG `tPausePunctSec` (nhịp kết bằng . ! ? … : ;), rồi CỘNG `tPrePivotSec` (nhịp sau chứa pivot), sàn `tFadeSec+0.15`, rồi co theo `spanScale` nếu vượt trần. Các khoảng nghỉ tính cộng dồn và phần đệm cố định lớn so với thời gian đọc của nhịp ngắn. Chưa biết chuyện này lan tới những Chén nào, đó là việc của vòng này.
 
-## Ràng buộc (AGENTS.md)
-- Đây là thay đổi hành vi nhịp có chủ đích của chủ kênh. Ghi vào BAN-DO-HE-THONG dòng timeline + mục "Thay đổi hành vi", nêu rõ phạm vi: chỉ nhịp tách cùng dòng.
-- Nhánh `legacyTiming` (quote-001..007) KHÔNG đổi một khung hình: chứng minh bằng so `computeTimelineSync` trước/sau cho 7 Chén cũ (bằng nhau từng frame).
-- Với MỌI Chén trong `data/cups/*.json` có dấu " / " trong `segments`: lập bảng trước/sau (thời điểm hiện hai mảnh, pivotFrame, durationInFrames, tổng giây). Báo nếu Chén nào bị đổi tổng thời lượng; KHÔNG tự dựng lại video nào, KHÔNG sửa `data/cups/*.json`.
-- Không thêm biến môi trường/tuỳ chọn mới; không đụng hồ sơ nhịp (`AUTO_PACING_PROFILES`) ngoài đúng logic trên.
-- Chạy `npm run typecheck`, `npm run qa:ci`.
+## Việc làm (KHÔNG sửa `src/`, KHÔNG sửa `data/cups/*.json`, KHÔNG dựng lại video)
+1. Viết script phân tích dùng một lần (đặt `scripts/tq5-nhip-audit.ts`, không import ngược vào engine, có thể xoá sau). Với MỖI Chén trong `data/cups/*.json` (kể cả 7 Chén cũ legacy, đánh dấu riêng), với MỖI ranh giới giữa hai nhịp liên tiếp, in: Chén, loại ranh giới (xuống dòng thật / mảnh tách " / " cùng dòng), nhịp trước kết bằng dấu ngắt mạnh hay không, nhịp sau chứa pivot hay không, số âm tiết nhịp trước, các thành phần của `dt` (anchor, âm tiết, punct, prePivot, sàn), `spanScale` đã áp, KHOẢNG CÁCH THỰC (hiện nhịp sau − hiện nhịp trước, giây) và "thời gian chết" = khoảng cách thực − thời gian gõ/hiện nhịp trước (`endTypingFrame` − `startFrame`).
+2. Tóm tắt theo loại ranh giới: số lượng, trung vị/độ phân tán của thời gian chết. Chỉ ra loại ranh giới nào có thời gian chết > 0.6s và ở bao nhiêu Chén.
+3. Thử 3 ứng viên quy tắc CHUNG (tính trong script, không đưa vào engine), và với mỗi ứng viên báo ảnh hưởng lên toàn bộ Chén (số Chén đổi, đổi bao nhiêu giây ở từng ranh giới, tổng thời lượng mới, pivotFrame mới, Chén nào chạm trần 24s hoặc bị co `spanScale`):
+   - A: một ranh giới chỉ chịu MỘT khoảng nghỉ: `max(punct, prePivot)` thay vì tổng, áp mọi nơi.
+   - B: chỉ tính `tAnchorSec` khi XUỐNG DÒNG thật; mảnh tách cùng dòng bỏ hoặc giảm mạnh phần neo.
+   - C: A + B.
+   Với mỗi ứng viên báo riêng Chén 22 (khoảng "Nhà em…" → mảnh sau) và 7 Chén legacy (phải không đổi — nhánh `legacyTiming` đứng ngoài).
+4. Nhận xét ngắn của Gemini: ứng viên nào đơn giản và đúng nguyên lý nhất ("người đọc dừng một lần tại một ranh giới"), rủi ro ở đâu. Chỉ là ý kiến; điều phối + chủ kênh quyết.
+
+## Không làm
+Không sửa engine, hồ sơ nhịp, data, không thêm biến môi trường, không render. Không gom `data/`, `.agents/`, `docs/TON-DONG.md`, `_to_delete/` vào commit.
 
 ## Báo cáo
-Ghi vào cuối `tasks/REPORT-TF.md` mục "TQ5" ngắn: diff chính, bảng trước/sau Chén 22 và các Chén có " / ", xác nhận 7 Chén cũ không đổi, typecheck/qa:ci. Commit chỉ file của task (không gom `data/`, `.agents/`, `docs/TON-DONG.md`, `_to_delete/`). Xong thì báo "done".
+`tasks/REPORT-TQ5-nhip.md`: bảng tóm tắt + bảng ảnh hưởng 3 ứng viên + (đính kèm CSV đầy đủ nếu dài, `tasks/TQ5-nhip-audit.csv`). Commit chỉ các file này và script. Xong thì báo "done".
