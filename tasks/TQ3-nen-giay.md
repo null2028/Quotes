@@ -36,3 +36,9 @@ typecheck + ui:build + qa:ci xanh; 4 file video + bảng số + ảnh so khung; 
 
 ## CẬP NHẬT 19:10 — tấm vòng 2 BỊ TRẢ LẠI (nhìn ra tường, không ra giấy)
 GPT đang làm lại tấm (vòng 3, đổi đặc tính: sợi/gợn/nếp thay vì hạt mịn). Gemini làm CƠ CHẾ (lớp tĩnh, blend, ánh sáng, bóng, env, zoom camera) và đừng tinh chỉnh độ đậm theo tấm A/B/C hiện tại; khi tấm mới về chỉ thay file cùng tên. Bản render so sánh chờ tấm mới.
+
+## CẬP NHẬT 21/11 — ĐỔI TẤM DÙNG (thay cho mọi ghi chú về tam-giay-A/B/C)
+- Tấm GPT vòng 3 (vệt mây tròn) bị loại. Dùng tấm nướng từ `paper()` của Remotion (TQ3b): `public/nen-giay/paper-remotion/p5.png` = tấm CHÍNH (sợi + loang, ra giấy rõ nhất ở ảnh cận); `p1.png` = tấm NHẸ (cho chữ dày); `p6.png` chỉ thử nếp gấp chéo. KHÔNG dùng p3 (nếp gấp dọc nhìn như vệt ghép/sọc, không giống nếp gấp).
+- Bằng chứng quan trọng: ở toàn khung thu nhỏ (cỡ điện thoại), p1–p6 đều trông gần như phẳng; ảnh đích `bang-mau-dich-2.png` ra giấy nhờ biến thiên ÁNH SÁNG quy mô lớn (sáng-tối chéo, góc tối ~8–12%, bóng mềm). Vì vậy phần quyết định ra giấy là ánh sáng/ bóng do engine vẽ trong TQ3, tấm chỉ là chất liệu bên dưới. Đừng tăng độ nổi tấm để bù.
+- Sơ đồ chạy: nền màu palette → tấm p5 (blend multiply/soft-light theo `paperStrength`) → ánh sáng chéo + vignette engine → bóng dưới Lữ khách/vật đỏ.
+- Render so sánh 4 bản Chén 21 như cũ, thêm 1 bản dùng p1 ở mức vừa.
