@@ -129,7 +129,7 @@ function hydrateFreshStageScriptForRender(props: VideoInputProps): VideoInputPro
   }
 }
 
-export type ExportProfileName = 'hq' | 'base';
+export type ExportProfileName = 'base' | 'hq';
 
 export interface ExportProfileConfig {
   profile: ExportProfileName;
@@ -140,9 +140,9 @@ export interface ExportProfileConfig {
 }
 
 /**
- * TQ2: Giải mã biến môi trường `TN_EXPORT_PROFILE`.
- * Mặc định (không đặt biến hoặc `hq`): hồ sơ `hq` (CRF 15, max 12M, buf 24M, preset slow).
- * Đặt `TN_EXPORT_PROFILE=base` để quay về cấu hình cũ (CRF 19/20, max 5M, buf 10M, preset medium).
+ * TQ4 (21/11): Giải mã biến môi trường `TN_EXPORT_PROFILE`.
+ * Mặc định (không đặt biến, `base`, hoặc giá trị lạ): hồ sơ `base` (CRF 19/20, max 5M, buf 10M, preset medium).
+ * Đặt `TN_EXPORT_PROFILE=hq` để thử chất lượng cao (CRF 15, max 12M, buf 24M, preset slow).
  * Hạt nền do engine vẽ bằng SVG `feTurbulence` trong `MinimalistBackground.tsx`.
  */
 export function resolveExportProfileConfig(
@@ -150,21 +150,21 @@ export function resolveExportProfileConfig(
   rawEnv: string | undefined = process.env.TN_EXPORT_PROFILE
 ): ExportProfileConfig {
   const normalized = (rawEnv ?? '').trim().toLowerCase();
-  if (normalized === 'base') {
+  if (normalized === 'hq') {
     return {
-      profile: 'base',
-      crf: isDarkTheme ? 20 : 19,
-      maxRateStr: '5M',
-      bufSizeStr: '10M',
-      x264Preset: 'medium',
+      profile: 'hq',
+      crf: 15,
+      maxRateStr: '12M',
+      bufSizeStr: '24M',
+      x264Preset: 'slow',
     };
   }
   return {
-    profile: 'hq',
-    crf: 15,
-    maxRateStr: '12M',
-    bufSizeStr: '24M',
-    x264Preset: 'slow',
+    profile: 'base',
+    crf: isDarkTheme ? 20 : 19,
+    maxRateStr: '5M',
+    bufSizeStr: '10M',
+    x264Preset: 'medium',
   };
 }
 
@@ -294,7 +294,7 @@ async function processRenderQueue(): Promise<void> {
 
         const h264Level = composition.fps > 30 ? '4.2' : '4.1';
         const isDarkTheme = isDarkThemePalette(normalizedProps.themeId);
-        // TQ2: Mặc định hồ sơ `hq` (CRF 15, 12M/24M, slow); đặt TN_EXPORT_PROFILE=base để quay về cũ
+        // TQ4: Mặc định hồ sơ `base` (CRF 19/20, 5M/10M, medium); đặt TN_EXPORT_PROFILE=hq để thử chất lượng cao
         const exportCfg = resolveExportProfileConfig(isDarkTheme);
         const targetCrf = exportCfg.crf;
         const maxRateStr = exportCfg.maxRateStr;
@@ -531,7 +531,7 @@ async function processRenderQueue(): Promise<void> {
 }
 
 /**
- * TQ1/TQ2: Xuất thử 1 Chén ra file MP4 riêng theo `TN_EXPORT_PROFILE` (mặc định `hq`, hoặc `base`)
+ * TQ1/TQ2/TQ4: Xuất thử 1 Chén ra file MP4 riêng theo `TN_EXPORT_PROFILE` (mặc định `base`, hoặc `hq`)
  * và `TN_GRAIN_BOOST` (mặc định `1`) qua đúng pipeline renderMedia + ffmpegOverride + remux của processRenderQueue,
  * KHÔNG ghi đè video xuất chính, KHÔNG đổi trạng thái Chén trong data/cups/, KHÔNG chạm Airtable.
  */
