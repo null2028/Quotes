@@ -44,11 +44,44 @@ export interface BundleTargetDecision {
   targetCupId?: string;
 }
 
+export const FRESH_CUP_WORD_OVERLAP_THRESHOLD = 0.6;
+
+/**
+ * Tính tỷ lệ từ (có tính bội số) của câu Chén đang mở xuất hiện trong câu JSON nạp vào.
+ * Dùng cho nhánh `fresh_kho_cau_cup` để chỉ cập nhật khi câu gần giống (>= 60%).
+ */
+export function computeWordOverlapRatio(
+  activeNorm: string,
+  incomingNorm: string
+): number {
+  const activeWords = activeNorm ? activeNorm.split(' ').filter(Boolean) : [];
+  if (activeWords.length === 0) return 0;
+  const incomingWords = incomingNorm
+    ? incomingNorm.split(' ').filter(Boolean)
+    : [];
+  if (incomingWords.length === 0) return 0;
+
+  const incomingCounts = new Map<string, number>();
+  for (const w of incomingWords) {
+    incomingCounts.set(w, (incomingCounts.get(w) ?? 0) + 1);
+  }
+  let matched = 0;
+  for (const w of activeWords) {
+    const rem = incomingCounts.get(w) ?? 0;
+    if (rem > 0) {
+      matched += 1;
+      incomingCounts.set(w, rem - 1);
+    }
+  }
+  return matched / activeWords.length;
+}
+
 /**
  * TK3 (21/11): Quy tắc chọn đích tường minh (không đoán ngầm):
  * 1. Cùng câu với Chén đang mở -> CẬP NHẬT vào Chén đang mở (giữ cauDaChot, số Chén, liên kết Airtable).
- * 2. Chén đang mở có cauDaChot mà chưa từng có kịch bản đạo diễn (mới dựng) -> CẬP NHẬT.
- * 3. Khác câu -> TẠO Chén mới (không bao giờ ghi đè Chén đã có kịch bản khác câu).
+ * 2. Chén đang mở có cauDaChot mà chưa từng có kịch bản đạo diễn (mới dựng) VÀ câu JSON gần giống
+ *    (>= 60% từ của câu Chén xuất hiện trong câu JSON) -> CẬP NHẬT.
+ * 3. Khác câu (< 60% trên Chén mới dựng, hoặc khác câu trên Chén đã có kịch bản) -> TẠO Chén mới.
  */
 export function resolveBundleImportTarget(
   incomingSegments: string[],
@@ -78,13 +111,16 @@ export function resolveBundleImportTarget(
   }
 
   if (Boolean(activeCup.cauDaChot?.recordId) && !hasScript) {
-    return {
-      mode: 'overwrite_cup',
-      reason: 'fresh_kho_cau_cup',
-      sameQuote: false,
-      canUndo: false,
-      targetCupId: activeCup.id,
-    };
+    const overlap = computeWordOverlapRatio(normActive, normIncoming);
+    if (overlap >= FRESH_CUP_WORD_OVERLAP_THRESHOLD) {
+      return {
+        mode: 'overwrite_cup',
+        reason: 'fresh_kho_cau_cup',
+        sameQuote: false,
+        canUndo: false,
+        targetCupId: activeCup.id,
+      };
+    }
   }
 
   return {

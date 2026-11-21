@@ -17,6 +17,7 @@ import { GeminiBundleImportModal } from './components/GeminiBundleImportModal';
 import { GeminiSkillInstallModal } from './components/GeminiSkillInstallModal';
 import { sanitizeAndNormalizeCupBundle } from '../../src/automation/geminiBundleBridge';
 import {
+  BundleTargetDecision,
   cupHasDirectorScript,
   resolveBundleImportTarget,
 } from './utils/bundleTargetMatcher';
@@ -514,11 +515,13 @@ export const App: React.FC = () => {
       mode,
       targetCupId,
       autoFixHeadroom,
+      reason,
     }: {
       rawText: string;
       mode: 'create_new' | 'overwrite_cup';
       targetCupId?: string;
       autoFixHeadroom: boolean;
+      reason?: BundleTargetDecision['reason'];
     }) => {
       const currentActiveCup =
         cups.find((c) => c.id === activeCupId) || cups[0];
@@ -569,7 +572,12 @@ export const App: React.FC = () => {
       setEditedArchivedCupIds((prev) => prev.filter((x) => x !== res.cup.id));
       setActiveCupId(res.cup.id);
 
-      const actionTag = mode === 'overwrite_cup' ? 'đã cập nhật' : 'tạo mới';
+      const actionTag =
+        mode === 'overwrite_cup'
+          ? 'đã cập nhật'
+          : reason === 'different_quote'
+            ? 'tạo mới vì khác câu Chén đang mở'
+            : 'tạo mới';
 
       const restorePrevCup = async () => {
         if (!prevCupForUndo || !prevPropsSnapshot) return;
@@ -721,6 +729,7 @@ export const App: React.FC = () => {
           mode: decision.mode,
           targetCupId: decision.targetCupId,
           autoFixHeadroom: true,
+          reason: decision.reason,
         });
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
