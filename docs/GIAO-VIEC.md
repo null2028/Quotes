@@ -39,6 +39,7 @@ Chỉ làm tài sản hình ảnh + ghi chú thiết kế, KHÔNG viết/sửa c
 | 13e | TD1 (GPT) vòng 2 bị trả: nhìn ra tường (19:10), làm vòng 3 → TQ3 (Agent A) nền giấy có chất liệu + ánh sáng (TQ2 đã xong) | `Đọc tasks/TD1-thiet-ke-nen-giay.md và làm.` (GPT) rồi `Đọc tasks/TQ3-nen-giay.md và làm.` (Gemini) |
 | 13f | TQ3b (Agent A) thử `paper()` của Remotion nướng tấm giấy bằng code, so với tấm GPT; THỬ NGHIỆM, không đổi mặc định |
 | 13g | TD2 (Agent D, GPT) thiết kế "trang vở viết thơ": kẻ ngang/lề đỏ chỉ ở vùng header + quote, không chạm sân khấu; chủ kênh chọn trước khi giao code |
+| 13h | TK3 (Agent A) luồng Kho câu → Gemini → Dán Gói Chén còn 2 chạm: dựng chép câu, nạp 1 chạm, quy tắc chọn đích, hộp thoại gọn, tách Cài Skill |
 | 14 | TK2 — Gắn câu chén cũ + kéo caption/mồi vào đường TC1 (sau khi TK1 được thử thật) | `Đọc tasks/TK2-gan-cau-keo-caption.md và làm.` |
 | — | Sau đó: làm 2–3 Chén thật qua làn tự do, rồi mới quyết thêm gì | |
 TẠM DỪNG: T8-DNA-b, các họ đạo cụ (T8-HO), mọi luật mới.
