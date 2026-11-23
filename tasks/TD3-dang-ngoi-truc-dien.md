@@ -12,6 +12,15 @@ Chủ kênh duyệt kết quả TB2 (`qa-artifacts-ci/TB2-danh-xung-sau.png`, k�
 - cuốn sách là ô xám phẳng đè lên thân;
 - tay là một đường thẳng cứng từ vai, không có độ cong của cẳng tay/bàn tay.
 
+## NGUYÊN TẮC CHỦ ĐẠO (chủ kênh nhấn mạnh 23/11): ĐƠN GIẢN NHƯNG ĐÚNG TƯ THẾ
+Cái làm TB2 thô là THÊM CHI TIẾT (mấu đầu gối, chấm đen, đường tay, lớp mờ). Bóng mực tối giản chỉ đọc được bằng HÌNH KHỐI + TƯ THẾ, không bằng chi tiết giải phẫu. Bắt buộc:
+- **Bài kiểm "tô đen hết":** tô đặc toàn bộ nhân vật thành một mảng đen, người xem vẫn phải đọc ra "người ngồi trên ghế" và "người đang cúi đọc / đang chồm tới". Nếu chỉ đọc được khi có chi tiết, bỏ phương án đó.
+- **Ngân sách nét:** mỗi nhân vật tối đa ~6 `<path>`/hình (áo, đầu, đuôi ngựa nếu có, hai chân, và cùng lắm 1–2 nét tay). Không đổ bóng, không chấm, không gạch chéo, không viền kép, không khe sáng.
+- **Tư thế do ĐƯỜNG BAO quyết định:** gấu áo nằm trên đường mặt ghế (đáy áo rộng ra như đang ngồi lên), hai chân ngắn thò dưới mép ghế hơi tách ra, đầu hạ/cúi/chồm để nói chồm hay đọc. Ưu tiên 1 đường cong dứt khoát hơn 3 nét nhỏ.
+- Tay: nếu cần thì MỘT nét cong mềm (cẳng tay) hoặc để vật (sách, hoa) che bàn tay; không vẽ bàn tay chi tiết.
+- Sách: một hình sáng, sạch, đọc được ngay ở cỡ thật, không phải ô xám đè lên thân.
+Ghi chú cuối `ghi-chu.md` nói thêm: nếu thấy mặt trực diện khó đẹp trong ngôn ngữ bóng mực, đề xuất phương án THAY (ví dụ ngồi 3/4 hoặc hai người ngồi cạnh nhau nhìn ngang) và vẽ thêm 1 bản đối chiếu.
+
 ## Vai trò & ranh giới (đọc kỹ)
 - Agent D chỉ làm TÀI SẢN HÌNH + ghi chú thiết kế. KHÔNG sửa code, KHÔNG chạm `src/`, `server/`, `studio-ui/`, `data/`, `.agents/`, `tasks/`, `docs/BAN-DO-HE-THONG.md`.
 - Chỉ được ghi vào `docs/thiet-ke/ngoi-truc-dien/` (tạo mới). Đọc được mọi thứ.
