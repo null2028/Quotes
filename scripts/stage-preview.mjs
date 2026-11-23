@@ -32,6 +32,7 @@ import {
 import { compareNormalAndRedSilhouette } from '../src/stage/stageGeometry.ts';
 import {
   computeTimelineSync,
+  formatDwellLogLine,
   resolveDwellOverrideSec,
   stripInlineMarkdown,
 } from '../src/engine/timelineSync.ts';
@@ -1440,10 +1441,9 @@ function renderSixFramePreview(
   };
 
   const dwellOverrideSec = resolveDwellOverrideSec(process.env.TN_DUOI);
-  if (dwellOverrideSec !== undefined) {
-    console.log(`TN_DUOI=${dwellOverrideSec} (đuôi thử nghiệm)`);
-    resolvedCupProps.dwellOverrideSec = dwellOverrideSec;
-  }
+  console.log(formatDwellLogLine(process.env.TN_DUOI));
+  resolvedCupProps.dwellOverrideSec =
+    dwellOverrideSec === undefined ? 'cu' : dwellOverrideSec;
 
   const timeline = computeTimelineSync(resolvedCupProps);
   const preVdna = resolveVisualDNA(resolvedCupProps, scriptInput);

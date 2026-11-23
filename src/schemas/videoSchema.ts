@@ -157,8 +157,8 @@ export const VideoInputSchema = z.object({
   paperTexture: z.enum(['p5', 'p1']).optional(),
   /** TQ7: Công tắc thử độ đậm chữ quote & sàn cỡ thơ (truyền từ TN_CHU=cu|500|500s40 khi render, mặc định undefined = 'cu') */
   quoteTextStyle: z.enum(['cu', '500', '500s40']).optional(),
-  /** TX1: Công tắc thử rút đuôi lắng sau chữ cuối (truyền từ TN_DUOI=<giây>, kẹp [1.5..5.0], mặc định undefined = hành vi cũ) */
-  dwellOverrideSec: z.number().min(1.5).max(5.0).optional(),
+  /** TX1/TX2: Ghi đè thời lượng hậu vị (giây). Không đặt = mặc định 2.5s; 'cu' = dùng tDwellSec theo hồ sơ nhịp cũ; số kẹp [1.5..5.0]. */
+  dwellOverrideSec: z.union([z.number().min(1.5).max(5.0), z.literal('cu')]).optional(),
   segments: z.array(z.string()).min(1).max(12),
   pivotWord: z.string(),
   highlightStyle: z

@@ -35,7 +35,7 @@ Trong đó:
 - `N_syl,b`: tổng số âm tiết tiếng Việt trong nhịp `b` (gồm cả dòng nối bằng `+`).
 - `t_pause,b`: cộng `tPausePunct` nếu nhịp `b` kết thúc bằng dấu kết ý (`. ! ? … : ;`) hoặc có dòng trống ngắt khổ sau nó; cộng thêm `tPrePivot` nếu nhịp `b + 1` chứa `pivotWord`.
 - Mốc kịch bản `line_N` = lúc dòng hiển thị `N` bắt đầu hiện (nhịp đầu của dòng).
-- Mốc `pivotFrame` tính bên trong đúng nhịp chứa `pivotWord` theo vị trí ký tự `charRatio` (`readDelay ∈ [0.35s, 1.35s]`) và luôn chừa ít nhất `3.0s` hậu vị trước hết video.
+- Mốc `pivotFrame` tính bên trong đúng nhịp chứa `pivotWord` theo vị trí ký tự `charRatio` (`readDelay ∈ [0.35s, 1.35s]`) và chừa ít nhất `min(3.0, effectiveDwellSec + 0.80)` giây trước hết video (`3.0s` khi dùng mặc định `2.5s` hoặc `TN_DUOI=cu`, hạ xuống tối thiểu `2.3s` khi đặt `TN_DUOI=1.5`).
 
 ### 2.3. Hiệu ứng thấm mực `Ease-Out Cubic`
 - Với mọi Chén mới (`!sync.isLegacyTiming`), `AdaptiveTypography.tsx` và `stage-preview.mjs` dùng **`Easing.out(Easing.cubic)`** trên đúng `[chunk.startFrame, chunk.startFrame + fadeDurationFrames]` (`0.65s / 0.85s / 0.95s`).
@@ -49,7 +49,7 @@ $$T_{\text{raw}} = 0.35 + \sum \Delta t_b + T_{\text{lastRead}} + T_{\text{autho
 - `T_lastRead = max(tFade, 0.6 × tAnchor + N_syl,last × tauSyl)`; `T_author = 0.45s` nếu có `props.author`.
 - Kẹp trong `[8.5s, 24.0s]`, làm tròn bội `0.5s` (`30f @ 60fps`). Nếu rơi đúng `15.0s` (`900f`), tự dịch `14.5s` hoặc `15.5s` theo `hashCupSeed` để né mốc cứng 900f.
 - Nếu `T_raw > 24.0s` (hoặc người dùng tự đặt `durationMode: 'FIXED'` ngắn hơn `T_raw`), engine co đều tỷ lệ các `Δt_b` sao cho vẫn giữ nguyên nhịp tương đối dài/ngắn giữa các dòng và bảo toàn tối thiểu `3.8s` hậu vị (`AUTO_SEED`) / `≥ 2.8s` (`FIXED`).
-- **Công tắc thử nghiệm hậu vị ngắn `TN_DUOI` (TX1 — mặc định TẮT)**: khi chạy với biến môi trường `TN_DUOI=<giây>` (kẹp trong `[1.5, 5.0]`, không đặt hoặc `TN_DUOI=cu` = hành vi cũ, giá trị lỗi = bỏ qua + cảnh báo), `server/renderQueueService.ts`, `scripts/stage-preview.mjs` và `scripts/check-goi.mjs` truyền `dwellOverrideSec` (không lưu vào `data/cups/*.json`) vào `computeTimelineSync()`. Khi có `dwellOverrideSec`, engine thay `profile.tDwellSec` ở `rawTotalSec` và `minDwellSec`, đồng thời hạ sàn `3.0s` của `maxPivotFrame`/`pivotFrame` dự phòng xuống `min(3.0, dwellOverrideSec + 0.80)`. Mờ ra cuối (`outroDissolve = 1.35s`) và vòng lặp (`loopWindow = 1.5s`, `seamlessLoopBlend`) giữ nguyên; 7 Chén legacy (`quote-001..007`) không bị ảnh hưởng.
+- **Hậu vị mặc định `2.5s` & công tắc `TN_DUOI` (TX2 — 23/11)**: từ TX2, khi không đặt `TN_DUOI` (hoặc rỗng), `resolveDwellOverrideSec()` trả **`2.5s`** làm hậu vị mặc định cho mọi đường dựng timeline (`computeTimelineSync`, Studio, `server/renderQueueService.ts`, `scripts/stage-preview.mjs`, `scripts/check-goi.mjs`, `scripts/qa-gates-ci.mjs`), thay `profile.tDwellSec` ở `rawTotalSec` và `minDwellSec`, và dùng sàn đuôi pivot `min(3.0, effectiveDwellSec + 0.80)`. Đặt **`TN_DUOI=cu`** để quay lại đúng `profile.tDwellSec` (thơ `4.5s` / văn xuôi `4.6s` / hài `3.6s`) và sàn `3.0s` như trước TX1 (bit-exact); đặt số giây hợp lệ để kẹp `[1.5, 5.0]`; giá trị lỗi sẽ in cảnh báo và dùng mặc định `2.5s`. Mờ ra cuối (`outroDissolve = 1.35s`), vòng lặp (`loopWindow = 1.5s`, `seamlessLoopBlend`) và 7 Chén legacy (`quote-001..007`) giữ nguyên 100%.
 
 | Dải (`durationBand`) | Biên độ thời lượng | Đặc trưng nội dung | Vùng `effectiveCps` mục tiêu |
 |---|---|---|---|

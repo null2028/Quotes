@@ -12,6 +12,7 @@ import {
 import {
   auditVietnameseSyllables,
   computeTimelineSync,
+  formatDwellLogLine,
   resolveDwellOverrideSec,
 } from '../src/engine/timelineSync';
 import {
@@ -310,13 +311,13 @@ async function processRenderQueue(): Promise<void> {
         );
         const normalizedProps = validateAndNormalizeVideoProps(hydratedProps);
         const dwellOverrideSec = resolveDwellOverrideEnv();
-        if (dwellOverrideSec !== undefined) {
-          console.log(`TN_DUOI=${dwellOverrideSec} (đuôi thử nghiệm)`);
-        }
-        const timelineProps: VideoInputProps =
-          dwellOverrideSec !== undefined
-            ? { ...normalizedProps, dwellOverrideSec }
-            : normalizedProps;
+        console.log(formatDwellLogLine(process.env.TN_DUOI));
+        const dwellProp: number | 'cu' =
+          dwellOverrideSec === undefined ? 'cu' : dwellOverrideSec;
+        const timelineProps: VideoInputProps = {
+          ...normalizedProps,
+          dwellOverrideSec: dwellProp,
+        };
         const syncInfo = computeTimelineSync(timelineProps);
         const syllableInfo = auditVietnameseSyllables(normalizedProps.segments);
 
@@ -366,7 +367,7 @@ async function processRenderQueue(): Promise<void> {
           ...(textStyleCfg.mode !== '500'
             ? { quoteTextStyle: textStyleCfg.mode }
             : {}),
-          ...(dwellOverrideSec !== undefined ? { dwellOverrideSec } : {}),
+          dwellOverrideSec: dwellProp,
         };
 
         const composition = await selectComposition({
@@ -667,13 +668,13 @@ export async function renderCupWithProfileToFile(params: {
   );
   const normalizedProps = validateAndNormalizeVideoProps(hydratedProps);
   const dwellOverrideSec = resolveDwellOverrideEnv();
-  if (dwellOverrideSec !== undefined) {
-    console.log(`TN_DUOI=${dwellOverrideSec} (đuôi thử nghiệm)`);
-  }
-  const timelineProps: VideoInputProps =
-    dwellOverrideSec !== undefined
-      ? { ...normalizedProps, dwellOverrideSec }
-      : normalizedProps;
+  console.log(formatDwellLogLine(process.env.TN_DUOI));
+  const dwellProp: number | 'cu' =
+    dwellOverrideSec === undefined ? 'cu' : dwellOverrideSec;
+  const timelineProps: VideoInputProps = {
+    ...normalizedProps,
+    dwellOverrideSec: dwellProp,
+  };
   const syncInfo = computeTimelineSync(timelineProps);
   const audioResult = synthesizeCupAudioByMode(timelineProps, syncInfo);
   const audioFileName = getAudioMasterFileName(
@@ -704,7 +705,7 @@ export async function renderCupWithProfileToFile(params: {
     ...(textStyleCfg.mode !== '500'
       ? { quoteTextStyle: textStyleCfg.mode }
       : {}),
-    ...(dwellOverrideSec !== undefined ? { dwellOverrideSec } : {}),
+    dwellOverrideSec: dwellProp,
   };
 
   const composition = await selectComposition({

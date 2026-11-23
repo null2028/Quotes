@@ -498,3 +498,60 @@
 
 ### 4. ĐỀ XUẤT (mặc định TẮT)
 - Giữ `TN_DUOI` **mặc định TẮT** cho đến khi chủ kênh đăng thử thực tế trên TikTok (ví dụ `TN_DUOI=2.5`) và có số liệu đối chiếu tỷ lệ xem hết (completion rate) giữa bản chuẩn và bản đuôi ngắn; không tự đổi mặc định khi chưa có kết quả thực nghiệm.
+
+---
+
+## TX2 — Đuôi ngắn `2.5s` thành MẶC ĐỊNH (`TN_DUOI=cu` để về như cũ) (23/11)
+
+### 1. Thay đổi hành vi
+- **Mặc định mới (không đặt `TN_DUOI` hoặc rỗng)**: hậu vị sau chữ cuối đổi từ `profile.tDwellSec` (thơ `4.5s` / văn xuôi `4.6s` / hài `3.6s`) sang **`2.5s`** (`DEFAULT_DWELL_OVERRIDE_SEC = 2.5`) nhất quán trên **mọi đường dựng timeline** (`computeTimelineSync`, Studio UI, `server/renderQueueService.ts` cả `processRenderQueue` và `renderCupWithProfileToFile`, `scripts/check-goi.mjs`, `scripts/stage-preview.mjs`, `scripts/qa-gates-ci.mjs`, `goiChenParser.ts`, `stageValidator.ts`, `geminiBundleBridge.ts`, `Root.tsx`, `QuoteVideoComposition.tsx`).
+- **Quay về như cũ (`TN_DUOI=cu`)**: `resolveDwellOverrideSec('cu')` trả `undefined`; các runner truyền `dwellOverrideSec: 'cu'` vào `computeTimelineSync` / Remotion để dùng đúng `profile.tDwellSec` + sàn đuôi pivot `3.0s` (**bit-exact 100% như trước TX1**).
+- **Giá trị khác / lỗi**: số dương kẹp `[1.5, 5.0]` như TX1; giá trị lỗi (`abc`, `-2`, `0`) → cảnh báo và dùng mặc định `2.5s`.
+- **Dòng log trạng thái đuôi** (qua `formatDwellLogLine()`):
+  - Mặc định (không đặt/rỗng): `Đuôi: 2.5s (mặc định) — TN_DUOI=cu để về như cũ`
+  - `TN_DUOI=cu`: `Đuôi: theo hồ sơ nhịp (TN_DUOI=cu)`
+  - Số khác: `TN_DUOI=<giây> (đuôi thử nghiệm)`
+- **Lưu ý phạm vi UI Studio (không tự thêm API mới)**: trên trình duyệt (`StoryDirectorDesk.tsx`, `LivePhonePreview.tsx`, Remotion `<Player>`), `computeTimelineSync(cup.props)` chạy trực tiếp trong browser nên tự nhận mặc định mới **`2.5s`** (khớp 100% với render mặc định); riêng khi bật `TN_DUOI=cu` ở biến môi trường Node, chỉ backend/CLI (`renderQueueService`, `check-goi`, `stage-preview`) đọc được `process.env.TN_DUOI`, còn browser UI không có biến môi trường đó (ghi nhận, không tự thêm endpoint).
+- **Không đổi**: `data/*`, kịch bản sân khấu, skill đạo diễn, `CloakedTraveler.tsx`, `outroDissolve` (`1.35s`), `loopWindow` (`1.5s`), `seamlessLoopBlend`, và 7 Chén legacy `quote-001..007` (vẫn `15.0s`/`900f`, rút `0.0s`).
+
+### 2. Bằng chứng đo đạc thật
+
+#### 2a. `TN_DUOI=cu` bit-exact 100% với HEAD `54ac304` (trước TX1)
+- **Bảng 27 Chén**: `CU_MISMATCHES=0` (`27/27` trùng 100% `durationInFrames`, `pivotFrame`, `fadeDurationFrames` qua cả `process.env.TN_DUOI="cu"` lẫn prop `dwellOverrideSec: "cu"`).
+- **SHA-256 3 khung mẫu (`180`, `640`, `cuối = 1019`)** trên Chén 22 & Chén 23 (`0 px` sai khác):
+  - `quote-022`: `f=180` (`55730e34a6522c6b`), `f=640` (`9c1111df6d9e6d13`), `f=1019` (`ba2b2eaa2da779d1`) — **3/3 match**.
+  - `quote-023`: `f=180` (`f45e36f4e6128945`), `f=640` (`965012230c744836`), `f=1019` (`315660dcab22f4a5`) — **3/3 match**.
+
+#### 2b. Không đặt biến (mặc định `2.5s`) trên cả 27 Chén
+- `DEFAULT_VS_25_MISMATCHES=0`: toàn bộ 27 dòng (`durationInFrames`, `pivotFrame`, `fadeDurationFrames`, mức rút giây) khớp **100% từng dòng** với bảng TX1 `TN_DUOI=2.5` (mục TX1 3a phía trên); 7 Chén legacy `quote-001..007` giữ nguyên `15.0s (900f)`.
+
+#### 2c. `check-goi` mặc định (không đặt biến) trên 3 hồ sơ nhịp
+- In log: `Đuôi: 2.5s (mặc định) — TN_DUOI=cu để về như cũ` (và khi `TN_DUOI=cu` in `Đuôi: theo hồ sơ nhịp (TN_DUOI=cu)`).
+- **Thơ (`data/cups/quote-023.json`, `CONTEMPLATIVE_POEM`)**: `15.5s · 930f` — **0 lỗi chặn cứng**, 0 cảnh báo vàng mới (1 `OVERLAP_COLLISION` có sẵn ở `t=8.88s`).
+- **Văn xuôi (`quote-004` + `AUTO_SEED`, `CONTEMPLATIVE_PROSE`)**: `16.0s · 960f` — **0 lỗi chặn cứng**, 0 cảnh báo vàng mới (1 `OVERLAP_COLLISION` có sẵn ở `t=10.43s`).
+- **Hài (`quote-010`, `WRY_BATHOS`)**: `10.5s · 630f` — **0 lỗi chặn cứng**, 0 cảnh báo vàng mới (1 `OVERLAP_COLLISION` có sẵn ở `t=8.32s`).
+
+#### 2d. Render thử MP4 bằng pipeline thật (`renderCupWithProfileToFile`, không biến môi trường)
+- Chén thơ `quote-023` xuất ra file MP4 thật (`6.2 MB`, in log `Đuôi: 2.5s (mặc định) — TN_DUOI=cu để về như cũ`).
+- Đo bằng `ffprobe`: `r_frame_rate = 60/1`, `nb_frames = 930`, `stream.duration = 15.500000s` (`format.duration = 15.509s`) — **khớp 100% bảng `15.5s (930f)`**.
+- Trích xuất khung đầu (`f=0`) và khung cuối (`f=929`) bằng `ffmpeg` và đối chiếu trực quan: hai khung khớp nhau (nền giấy ấm `p5` + header `CHÉN 23 — GÓC NGHIÊNG` + chấm đỏ), vòng lặp liền mạch.
+
+#### 2e. BONUS ĐO (KHÔNG SỬA): Nguyên nhân `pivotFrame` dịch sớm `0.38–0.72s` ở `quote-009`, `025`, `026`, `028`
+- **Số liệu đo thật**:
+  - `quote-009`: `17.0s → 14.5s` (`-2.5s`), `segStart` `[21, 166, 368, 543]` → `[21, 154, 339, 500]`, `pivotFrame` `607f → 564f` (`-43f = -0.72s`).
+  - `quote-025`: `17.0s → 14.5s` (`-2.5s`), `segStart` `[21, 166, 329, 494]` → `[21, 160, 317, 474]`, `pivotFrame` `602f → 579f` (`-23f = -0.38s`).
+  - `quote-026`: `17.0s → 14.5s` (`-2.5s`), `segStart` `[21, 185, 368, 562]` → `[21, 172, 341, 520]`, `pivotFrame` `614f → 572f` (`-42f = -0.70s`).
+  - `quote-028`: `17.0s → 14.5s` (`-2.5s`), `segStart` `[21, 185, 368, 562]` → `[21, 172, 341, 520]`, `pivotFrame` `611f → 569f` (`-42f = -0.70s`).
+  - Đối chứng `quote-023`: `17.0s → 15.5s` (`-1.5s`), `segStart` giữ nguyên `[21, 185, 350, 514]`, `pivotFrame` `623f → 623f` (`0f`).
+- **Nguyên nhân thật trong code (`src/engine/timelineSync.ts`) — tổ hợp 2 bước: né mốc `15.0s` + co nhịp `spanScale < 1`**:
+  1. Khi `tDwell` giảm từ `4.5s → 2.5s` (`-2.0s`), `rawTotalSec` của các bài thơ ~17s rơi đúng vùng **`~15.0s`** (`14.75–15.25s`).
+  2. Luật né mốc cứng `15.0s` (`900f`) trong `computeElasticBeatScheduleSec` (`hashCupSeed % 2 === 0 ? 14.5 : 15.5`) đẩy 4 Chén `009/025/026/028` **xuống `14.5s`** (rút thêm `-0.5s`, thành `-2.5s`), trong khi đẩy `quote-023` lên `15.5s`.
+  3. Vì `targetDurationSec = 14.5s` ngắn hơn `rawTotalSec` (`~15.0s`), trong `computeTimelineSync` giá trị `maxAllowedSpanSec = targetDurationSec - 0.35 - lastBeatReadSec - 0 - minDwellSec(2.5) - 0.80` bị nhỏ hơn `rawSpanSec` → **`spanScale = maxAllowedSpanSec / rawSpanSec < 1`** (~`0.92–0.96×`), co đều toàn bộ khoảng cách giữa các dòng trước dòng cuối, kéo theo `pivotFrame` dịch sớm `0.38–0.72s` (không chạm `maxPivotFrame = 690f`).
+
+#### 2f. Kiểm thử tự động
+- `npm run typecheck`: sạch `0` lỗi.
+- `npm run ui:build`: xanh (`dist-studio` built in `2.41s`).
+- `npm run qa:ci`: **PASS** (Gate 1 PASS, Gate 2 PASS **`40/40`** unit checks, gồm unit check TX2 cập nhật cho `resolveDwellOverrideSec`).
+
+### 3. ĐỀ XUẤT (mặc định TẮT)
+- Nếu sau khi đăng thử thực tế chủ kênh thấy các bài rơi vào nhánh né `15.0s → 14.5s` (`quote-009/025/026/028`) đọc hơi gấp nhẹ ở 3 dòng đầu do `spanScale < 1`: có thể cân nhắc (chỉ khi chủ kênh đồng ý) ưu tiên đẩy mốc `15.0s` lên `15.5s` khi `rawTotalSec >= 14.85s` thay vì chia chẵn/lẻ theo seed, để không kích hoạt co nhịp `spanScale < 1`. Hiện **KHÔNG sửa**, giữ nguyên cơ chế hiện hành.

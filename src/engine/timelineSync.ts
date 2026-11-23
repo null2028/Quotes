@@ -7,29 +7,84 @@ export const ELASTIC_DURATION_MIN_SEC = 8.5;
 export const ELASTIC_DURATION_MAX_SEC = 24.0;
 export const DWELL_OVERRIDE_MIN_SEC = 1.5;
 export const DWELL_OVERRIDE_MAX_SEC = 5.0;
+export const DEFAULT_DWELL_OVERRIDE_SEC = 2.5;
 
 /**
- * TX1 (23/11): Giải mã biến môi trường `TN_DUOI` (công tắc thử rút đuôi lắng sau chữ cuối, mặc định TẮT).
- * - Không đặt, rỗng, hoặc `cu` => `undefined` (giữ nguyên hành vi hiện tại).
+ * TX1/TX2 (23/11): Giải mã biến môi trường `TN_DUOI` (hậu vị sau chữ cuối).
+ * - Không đặt hoặc rỗng => `2.5` (mặc định mới từ TX2).
+ * - `cu` (không phân biệt hoa/thường) => `undefined` (dùng `profile.tDwellSec` như cũ, bit-exact trước TX1).
  * - Số giây hợp lệ (dương) => kẹp trong `[1.5, 5.0]`.
- * - Giá trị không hợp lệ => in 1 cảnh báo và trả `undefined` (coi như `cu`).
+ * - Giá trị không hợp lệ => in 1 cảnh báo và dùng mặc định mới `2.5`.
  */
 export function resolveDwellOverrideSec(
   rawEnv?: string
 ): number | undefined {
-  if (rawEnv === undefined) return undefined;
+  if (rawEnv === undefined) return DEFAULT_DWELL_OVERRIDE_SEC;
   const trimmed = rawEnv.trim();
-  if (trimmed === '' || trimmed.toLowerCase() === 'cu') {
+  if (trimmed === '') {
+    return DEFAULT_DWELL_OVERRIDE_SEC;
+  }
+  if (trimmed.toLowerCase() === 'cu') {
     return undefined;
   }
   const parsed = Number(trimmed);
   if (!Number.isFinite(parsed) || parsed <= 0) {
     console.warn(
-      `[TX1] TN_DUOI="${rawEnv}" không hợp lệ — bỏ qua (coi như "cu"). Dùng số giây trong [${DWELL_OVERRIDE_MIN_SEC}, ${DWELL_OVERRIDE_MAX_SEC}] hoặc "cu".`
+      `[TX2] TN_DUOI="${rawEnv}" không hợp lệ — dùng mặc định ${DEFAULT_DWELL_OVERRIDE_SEC}s. Dùng số giây trong [${DWELL_OVERRIDE_MIN_SEC}, ${DWELL_OVERRIDE_MAX_SEC}] hoặc "cu".`
     );
-    return undefined;
+    return DEFAULT_DWELL_OVERRIDE_SEC;
   }
   return Math.max(DWELL_OVERRIDE_MIN_SEC, Math.min(DWELL_OVERRIDE_MAX_SEC, parsed));
+}
+
+/**
+ * TX2 (23/11): Dòng log ngắn gọn đầu mỗi lần render / preview / check-goi.
+ */
+export function formatDwellLogLine(rawEnv?: string): string {
+  const trimmed = rawEnv?.trim() ?? '';
+  if (trimmed === '') {
+    return `Đuôi: ${DEFAULT_DWELL_OVERRIDE_SEC}s (mặc định) — TN_DUOI=cu để về như cũ`;
+  }
+  if (trimmed.toLowerCase() === 'cu') {
+    return 'Đuôi: theo hồ sơ nhịp (TN_DUOI=cu)';
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return `Đuôi: ${DEFAULT_DWELL_OVERRIDE_SEC}s (mặc định) — TN_DUOI=cu để về như cũ`;
+  }
+  const clamped = Math.max(
+    DWELL_OVERRIDE_MIN_SEC,
+    Math.min(DWELL_OVERRIDE_MAX_SEC, parsed)
+  );
+  return `TN_DUOI=${clamped} (đuôi thử nghiệm)`;
+}
+
+function resolveEffectiveDwellForProps(
+  dwellOverrideSec: number | 'cu' | undefined,
+  profile: AutoPacingProfile
+): { effectiveDwellSec: number; pivotTailFloorSec: number } {
+  if (dwellOverrideSec === 'cu') {
+    return { effectiveDwellSec: profile.tDwellSec, pivotTailFloorSec: 3.0 };
+  }
+  if (typeof dwellOverrideSec === 'number' && Number.isFinite(dwellOverrideSec)) {
+    const clamped = Math.max(
+      DWELL_OVERRIDE_MIN_SEC,
+      Math.min(DWELL_OVERRIDE_MAX_SEC, dwellOverrideSec)
+    );
+    return {
+      effectiveDwellSec: clamped,
+      pivotTailFloorSec: Math.min(3.0, clamped + TYPO_LOOP_FADE_SECONDS),
+    };
+  }
+  const envVal = typeof process !== 'undefined' ? process.env?.TN_DUOI : undefined;
+  const resolved = resolveDwellOverrideSec(envVal);
+  if (resolved === undefined) {
+    return { effectiveDwellSec: profile.tDwellSec, pivotTailFloorSec: 3.0 };
+  }
+  return {
+    effectiveDwellSec: resolved,
+    pivotTailFloorSec: Math.min(3.0, resolved + TYPO_LOOP_FADE_SECONDS),
+  };
 }
 
 export type ElasticDurationBand = 'BAND_S' | 'BAND_M' | 'BAND_L' | 'BAND_XL';
@@ -400,14 +455,10 @@ function computeElasticBeatScheduleSec(
   );
   const hasAuthorExtraSec = (props.author ?? '').trim().length > 0 ? 0.45 : 0;
 
-  const effectiveDwellSec =
-    typeof props.dwellOverrideSec === 'number' &&
-    Number.isFinite(props.dwellOverrideSec)
-      ? Math.max(
-          DWELL_OVERRIDE_MIN_SEC,
-          Math.min(DWELL_OVERRIDE_MAX_SEC, props.dwellOverrideSec)
-        )
-      : profile.tDwellSec;
+  const { effectiveDwellSec } = resolveEffectiveDwellForProps(
+    props.dwellOverrideSec,
+    profile
+  );
 
   const rawSpanSec = rawStepsSec.reduce((sum, v) => sum + v, 0);
   const rawTotalSec =
@@ -677,15 +728,10 @@ export function computeTimelineSync(
 
     fadeDurationFrames = Math.round(profile.tFadeSec * fps);
 
-    const hasDwellOverride =
-      typeof props.dwellOverrideSec === 'number' &&
-      Number.isFinite(props.dwellOverrideSec);
-    const effectiveDwellSec = hasDwellOverride
-      ? Math.max(
-          DWELL_OVERRIDE_MIN_SEC,
-          Math.min(DWELL_OVERRIDE_MAX_SEC, props.dwellOverrideSec!)
-        )
-      : profile.tDwellSec;
+    const { effectiveDwellSec } = resolveEffectiveDwellForProps(
+      props.dwellOverrideSec,
+      profile
+    );
 
     // Đảm bảo vẫn giữ đủ khoảng lắng hậu vị (Hồi 2–3) nếu bị kẹp ở trần 24s hoặc khi người dùng chọn FIXED ngắn
     const minDwellSec =
@@ -813,18 +859,10 @@ export function computeTimelineSync(
           0.32 +
           charRatio * Math.max(0.45, pivotChunkSyl * profile.tauSylSec * 0.55);
         const readDelaySec = Math.max(0.35, Math.min(1.35, rawReadDelay));
-        const hasDwellOverrideForPivot =
-          typeof props.dwellOverrideSec === 'number' &&
-          Number.isFinite(props.dwellOverrideSec);
-        const pivotTailFloorSec = hasDwellOverrideForPivot
-          ? Math.min(
-              3.0,
-              Math.max(
-                DWELL_OVERRIDE_MIN_SEC,
-                Math.min(DWELL_OVERRIDE_MAX_SEC, props.dwellOverrideSec!)
-              ) + TYPO_LOOP_FADE_SECONDS
-            )
-          : 3.0;
+        const { pivotTailFloorSec } = resolveEffectiveDwellForProps(
+          props.dwellOverrideSec,
+          profile
+        );
         const maxPivotFrame = Math.max(
           introBufferFrames + Math.round(0.8 * fps),
           durationInFrames - Math.round(pivotTailFloorSec * fps)
@@ -860,17 +898,8 @@ export function computeTimelineSync(
     minAllFinishedFloorFrames
   );
 
-  const fallbackPivotTailFloorSec =
-    typeof props.dwellOverrideSec === 'number' &&
-    Number.isFinite(props.dwellOverrideSec)
-      ? Math.min(
-          3.0,
-          Math.max(
-            DWELL_OVERRIDE_MIN_SEC,
-            Math.min(DWELL_OVERRIDE_MAX_SEC, props.dwellOverrideSec)
-          ) + TYPO_LOOP_FADE_SECONDS
-        )
-      : 3.0;
+  const { pivotTailFloorSec: fallbackPivotTailFloorSec } =
+    resolveEffectiveDwellForProps(props.dwellOverrideSec, profile);
   const pivotFrame =
     detectedPivotFrame ??
     Math.min(

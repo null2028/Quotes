@@ -1606,35 +1606,35 @@ async function runGate2() {
     })
   );
 
-  // TX1: Kiểm thử hàm phân giải & kẹp TN_DUOI (resolveDwellOverrideSec)
+  // TX2: Kiểm thử hàm phân giải & kẹp TN_DUOI (resolveDwellOverrideSec) theo mặc định mới 2.5s
   const origWarn = console.warn;
-  let tx1WarnCount = 0;
+  let tx2WarnCount = 0;
   console.warn = () => {
-    tx1WarnCount += 1;
+    tx2WarnCount += 1;
   };
-  let tx1ResolveOk = false;
+  let tx2ResolveOk = false;
   try {
-    tx1ResolveOk =
-      resolveDwellOverrideSec(undefined) === undefined &&
-      resolveDwellOverrideSec('') === undefined &&
-      resolveDwellOverrideSec('  ') === undefined &&
+    tx2ResolveOk =
+      resolveDwellOverrideSec(undefined) === 2.5 &&
+      resolveDwellOverrideSec('') === 2.5 &&
+      resolveDwellOverrideSec('  ') === 2.5 &&
       resolveDwellOverrideSec('cu') === undefined &&
       resolveDwellOverrideSec('CU') === undefined &&
       resolveDwellOverrideSec('2.5') === 2.5 &&
       resolveDwellOverrideSec('0.5') === 1.5 &&
       resolveDwellOverrideSec('9.0') === 5.0 &&
-      resolveDwellOverrideSec('abc') === undefined &&
-      resolveDwellOverrideSec('-2') === undefined &&
-      resolveDwellOverrideSec('0') === undefined &&
-      tx1WarnCount === 3;
+      resolveDwellOverrideSec('abc') === 2.5 &&
+      resolveDwellOverrideSec('-2') === 2.5 &&
+      resolveDwellOverrideSec('0') === 2.5 &&
+      tx2WarnCount === 3;
   } finally {
     console.warn = origWarn;
   }
   assertCheck(
     unitChecks,
-    'TX1 resolveDwellOverrideSec: mặc định/cu -> undefined, kẹp [1.5, 5.0], giá trị lỗi -> undefined + cảnh báo',
-    tx1ResolveOk,
-    JSON.stringify({ tx1ResolveOk, tx1WarnCount })
+    'TX2 resolveDwellOverrideSec: mặc định/rỗng -> 2.5, cu -> undefined, kẹp [1.5, 5.0], giá trị lỗi -> 2.5 + cảnh báo',
+    tx2ResolveOk,
+    JSON.stringify({ tx2ResolveOk, tx2WarnCount })
   );
 
   const allUnitsPass = unitChecks.every((u) => u.pass);

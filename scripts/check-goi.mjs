@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   computeTimelineSync,
+  formatDwellLogLine,
   resolveDwellOverrideSec,
 } from '../src/engine/timelineSync.ts';
 import { resolveVisualDNA } from '../src/engine/visualDnaResolver.ts';
@@ -92,6 +93,7 @@ function extractFreeModeInput(obj) {
 }
 
 if (isGoiChen(target)) {
+  console.log(formatDwellLogLine(process.env.TN_DUOI));
   const result = parseGoiChen(target);
   const durNote =
     result.durationSeconds !== undefined
@@ -159,10 +161,8 @@ if (freeExtracted) {
     brandText: 'TRÀ NGUỘI',
   };
   const dwellOverrideSec = resolveDwellOverrideSec(process.env.TN_DUOI);
-  if (dwellOverrideSec !== undefined) {
-    console.log(`TN_DUOI=${dwellOverrideSec} (đuôi thử nghiệm)`);
-    tlProps.dwellOverrideSec = dwellOverrideSec;
-  }
+  console.log(formatDwellLogLine(process.env.TN_DUOI));
+  tlProps.dwellOverrideSec = dwellOverrideSec === undefined ? 'cu' : dwellOverrideSec;
   const timeline = computeTimelineSync(tlProps);
   const vdna = resolveVisualDNA(tlProps, script);
   const res = validateStageScriptHard(script, timeline, vdna);
