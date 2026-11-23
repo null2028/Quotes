@@ -391,3 +391,19 @@
   - Chén 23 (`quote-023`, 3 khung `180/640/960`) & Chén 22 (`quote-022`, `f=930`): `SHA-256` trùng khít, **`0 px` sai khác**.
 - **Đồng bộ `gen:skill`**: `npm run gen:skill` giữ nguyên mục trỏ 5 dòng TB1 trong `SKILL.md` (`55` dòng), cập nhật đúng 1 dòng `facing: front` trong `references/lan-tu-do.md`.
 - Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run ui:build` xanh; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`39/39`** unit checks gồm unit test TB3).
+
+---
+- **TB3b (Sửa "đầu rụt cổ" của dáng ngồi trực diện + vật cầm bám sát thân + sách sáng rõ — 23/11)** — Sửa `src/kit/CloakedTraveler.tsx`, `scripts/gen-stage-skill.mjs` (+ chạy `npm run gen:skill`), `scripts/qa-gates-ci.mjs`, `docs/BAN-DO-HE-THONG.md` (dòng `#15`), `docs/NHAT-KY-QUYET-DINH.md` (dòng 23/11). Không sửa `data/cups/*.json`, không thêm nét tay hay bộ phận mới nào.
+- **Thay đổi hành vi (23/11)**:
+  - Trong `src/kit/CloakedTraveler.tsx` (nhánh `isFront`): bỏ `frontHeadDrop` và bỏ `+ effectiveSit * 1.2` khỏi `frontHeadY` (vì toàn bộ `<g>` thân+đầu đã hạ cùng nhau theo `sitDrop`). Nhờ đó đầu không bao giờ bị rụt vào áo ở mọi giá trị `leanDeg`/`gazeY`.
+  - **Giá trị khoảng cổ trước → sau** (tính từ đỉnh áo chuông `y = -35.2` tới đáy đầu `frontHeadCenterY + headR`, với `headR = 4.65`):
+    - **Trước TB3b** (ở `effectiveSit = 1`, `leanDeg = 14`, `gazeY = 24`): đầu tụt xuống `cy = -37.7`, khoảng cổ = **`-2.15` đơn vị** (đầu ăn sâu vào áo).
+    - **Sau TB3b** (ở mọi `leanDeg`/`gazeY`): đầu giữ `cy = -42.8`, khoảng cổ = **`+2.95` đơn vị** (khớp 100% khoảng cổ dáng front ĐỨNG gốc `+2.95` đơn vị).
+- **Cảnh thử `qa-artifacts-ci/TB3-danh-xung.json` → `qa-artifacts-ci/TB3b-danh-xung-sau.png`** & 2 ảnh phóng 6× kiểm cổ (`qa-artifacts-ci/TB3b-zoom-anh.png`, `qa-artifacts-ci/TB3b-zoom-em.png`):
+  - **Hoa hồng không lơ lửng** (KHÔNG cần thêm nét tay): đặt cuống hoa bắt đầu sát mép ngoài áo anh (`x=265 → 270`, cuống vươn từ mép áo ra búp hoa 3 cánh), nhìn tự nhiên như đang cầm.
+  - **Sách mở sáng rõ** (không sửa `propCatalog.tsx`): dùng cơ chế `isNegativeCarve` có sẵn (`fill: "bg", fillOpacity: 0`) để vẽ nền giấy kem sáng dưới khung chữ V mực nét mảnh, mở rộng hai mép (`38u`) thoát khỏi thân đen — đọc rõ ngay ở khung nhỏ.
+  - `check-goi` & `preview`: **QUA (`0` lỗi chặn cứng, `0` cảnh báo vàng)**; `bong_hoa_do` đạt ≥ `MIN_RED_AREA_PX2`.
+- **Bảng kiểm chứng bit-exact**:
+  - `facing: "front"` + ĐỨNG (`pose: "stand"`, `sitProgress: 0`): `front_stand_exact_match = true` (`1,329 B` trùng từng byte).
+  - Ngồi nghiêng (`qa-artifacts-ci/TB1b-trong-nha-mua.json`, 14 khung `y >= 120`): **`0 px` sai khác**.
+- Kiểm tra: `npm run gen:skill` giữ nguyên mục trỏ TB1 (`SKILL.md` `55` dòng); `npm run typecheck` sạch (`0` lỗi); `npm run ui:build` xanh; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`39/39`** unit checks gồm unit test khoảng cổ TB3b).

@@ -1353,57 +1353,46 @@ async function runGate2() {
     JSON.stringify({ tq8Def, tq8Cu, tq8500, tq8500s40 })
   );
 
-  // 4j. TB3 Unit Tests: CloakedTraveler facing="front" giữ nguyên hình gốc (không thêm gối/tay), khi ngồi chỉ hạ đầu theo leanDeg / lookAtTarget
-  const ReactForTb3 = (await import('react')).default;
+  // 4j. TB3b Unit Tests: CloakedTraveler facing="front" + ngồi KHÔNG hạ đầu vào áo (khoảng cổ >= khoảng cổ đứng - 0.5 ở mọi leanDeg/gazeY)
+  const ReactForTb3b = (await import('react')).default;
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { CloakedTraveler } = await import('../src/kit/CloakedTraveler.tsx');
-  const tb3FrontStandSvg = renderToStaticMarkup(
-    ReactForTb3.createElement(CloakedTraveler, {
+  const tb3bFrontStandSvg = renderToStaticMarkup(
+    ReactForTb3b.createElement(CloakedTraveler, {
       x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'stand', sitProgress: 0, leanDeg: 0,
       color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
     })
   );
-  const tb3FrontSitRestSvg = renderToStaticMarkup(
-    ReactForTb3.createElement(CloakedTraveler, {
-      x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'sit_lean', sitProgress: 1, leanDeg: 0,
-      color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
-    })
-  );
-  const tb3FrontSitLeanSvg = renderToStaticMarkup(
-    ReactForTb3.createElement(CloakedTraveler, {
+  const tb3bFrontSitLeanGazeSvg = renderToStaticMarkup(
+    ReactForTb3b.createElement(CloakedTraveler, {
       x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'sit_lean', sitProgress: 1, leanDeg: 14,
+      hasLookTarget: true, gazeX: 0, gazeY: 24,
       color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
     })
   );
-  const tb3FrontSitLookDownSvg = renderToStaticMarkup(
-    ReactForTb3.createElement(CloakedTraveler, {
-      x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'sit_lean', sitProgress: 1, leanDeg: 0,
-      hasLookTarget: true, gazeX: 0, gazeY: 20,
-      color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
-    })
-  );
-  const extractCircleCy = (svg) => {
-    const matches = Array.from(svg.matchAll(/<circle[^>]*cy="([^"]+)"/g));
-    return matches.length ? Number(matches[matches.length - 1][1]) : NaN;
+  const extractHeadCircle = (svg) => {
+    const matches = Array.from(svg.matchAll(/<circle[^>]*cy="([^"]+)"[^>]*r="([^"]+)"/g));
+    if (!matches.length) return { cy: NaN, r: NaN };
+    const last = matches[matches.length - 1];
+    return { cy: Number(last[1]), r: Number(last[2]) };
   };
-  const cyRest = extractCircleCy(tb3FrontSitRestSvg);
-  const cyLean = extractCircleCy(tb3FrontSitLeanSvg);
-  const cyLookDown = extractCircleCy(tb3FrontSitLookDownSvg);
+  const headStand = extractHeadCircle(tb3bFrontStandSvg);
+  const headSit = extractHeadCircle(tb3bFrontSitLeanGazeSvg);
+  // Đỉnh áo chuông tại y = -35.2 (vai -34.6, đỉnh cong -35.8 -> trung điểm -35.2)
+  const CLOAK_TOP_Y = -35.2;
+  const neckGapStand = CLOAK_TOP_Y - (headStand.cy + headStand.r);
+  const neckGapSit = CLOAK_TOP_Y - (headSit.cy + headSit.r);
   assertCheck(
     unitChecks,
-    'TB3 CloakedTraveler front+sit giữ hình gốc áo chuông (không vẽ thêm gối/tay); leanDeg dương & lookAtTarget hướng xuống hạ đầu đúng ngưỡng',
-    tb3FrontStandSvg.includes('M -5.4 -34.6') &&
-      tb3FrontSitRestSvg.includes('M -5.4 -34.6') &&
-      !tb3FrontSitRestSvg.includes('data-front-knees') &&
-      !tb3FrontSitRestSvg.includes('data-front-arms') &&
-      Number.isFinite(cyRest) &&
-      Number.isFinite(cyLean) &&
-      Number.isFinite(cyLookDown) &&
-      cyLean > cyRest + 2.0 &&
-      cyLean <= cyRest + 2.6 &&
-      cyLookDown > cyRest + 0.5 &&
-      cyLookDown <= cyRest + 1.5,
-    JSON.stringify({ cyRest, cyLean, cyLookDown })
+    'TB3b CloakedTraveler front+sit không hạ đầu vào áo: khoảng cổ ngồi >= khoảng cổ đứng - 0.5 ở leanDeg=14 & gazeY=24',
+    tb3bFrontStandSvg.includes('M -5.4 -34.6') &&
+      tb3bFrontSitLeanGazeSvg.includes('M -5.4 -34.6') &&
+      !tb3bFrontSitLeanGazeSvg.includes('data-front-knees') &&
+      !tb3bFrontSitLeanGazeSvg.includes('data-front-arms') &&
+      Number.isFinite(neckGapStand) &&
+      Number.isFinite(neckGapSit) &&
+      neckGapSit >= neckGapStand - 0.5,
+    JSON.stringify({ neckGapStand: Number(neckGapStand.toFixed(2)), neckGapSit: Number(neckGapSit.toFixed(2)) })
   );
   const airtablePath = path.join(ROOT, 'data/airtable-cache.json');
   const airtable = fs.existsSync(airtablePath) ? JSON.parse(fs.readFileSync(airtablePath, 'utf8')) : null;

@@ -394,33 +394,17 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
     : {};
 
   if (isFront) {
-    // TB3 (23/11): Khôi phục hoàn toàn hình gốc bóng mực tối giản (áo chuông, đầu tròn, 2 chân, đuôi ngựa).
-    // Khi ngồi (effectiveSit >= 0.5) CHỈ chỉnh tư thế qua tham số có sẵn (leanDeg chồm/ngả, lookAtTarget cúi đọc),
-    // KHÔNG vẽ thêm đầu gối, khe sáng, nếp áo mới, cẳng tay hay bàn chân.
+    // TB3b (23/11): Khôi phục hoàn toàn hình gốc bóng mực tối giản (áo chuông, đầu tròn, 2 chân, đuôi ngựa).
+    // KHÔNG hạ đầu vào áo (giữ nguyên khoảng cổ gốc ở mọi tư thế ngồi/leanDeg/gazeY); cả đầu và áo cùng hạ theo sitDrop.
     const frontSeated = effectiveSit >= 0.5;
     const frontTiltDeg = Math.max(-10, Math.min(10, leanDeg)) * 0.45;
-    const frontForward = frontSeated
-      ? Math.max(0, Math.min(1, leanDeg / 14))
-      : 0;
-    const frontBack = frontSeated
-      ? Math.max(0, Math.min(1, -leanDeg / 12))
-      : 0;
-    const frontLookDown =
-      frontSeated && hasLookTarget && gazeY > 4
-        ? Math.min(1, (gazeY - 4) / 24)
-        : 0;
-    const frontHeadDrop =
-      frontForward * 2.5 + frontLookDown * 1.4 - frontBack * 0.9;
     const frontHeadX =
       frontSeated && hasLookTarget && Math.abs(gazeX) > 10
-        ? Math.max(-1.2, Math.min(1.2, gazeX * 0.025))
+        ? Math.max(-1.0, Math.min(1.0, gazeX * 0.02))
         : 0;
-    const frontHeadY =
-      -42.3 + effectiveSit * 1.2 + frontHeadDrop - breathLiftY * 0.18;
+    const frontHeadY = -42.3 - breathLiftY * 0.18;
     const frontHeadCenterY = frontHeadY - (solidFill ? 0.5 : 0);
-    const frontTorsoScaleY = frontSeated
-      ? (1 - frontForward * 0.055 + frontBack * 0.02) * breathScaleY
-      : breathScaleY;
+    const frontTorsoScaleY = breathScaleY;
     const frontCloakD = `M -5.4 -34.6 C -8.6 -27.2 -10.2 -17.5 -9.4 -10.4 Q 0 -9.0 9.4 -10.4 C 10.2 -17.5 8.6 -27.2 5.4 -34.6 Q 0 -35.8 -5.4 -34.6 Z`;
     const frontPonytailNode = (() => {
       if (!ponytail || washMult <= 0.005) return null;
