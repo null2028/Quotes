@@ -1,3 +1,5 @@
+> **ĐÃ HUỶ 23/11** — chủ kênh: làm vậy là quá rối, chỉ cần GIỮ HÌNH GỐC và chỉnh cho đúng tư thế. Thay bằng `tasks/TB3-tra-hinh-goc-ngoi-truc-dien.md` (Gemini, không cần GPT). TD3 v1 giữ làm tham khảo.
+
 # TD3b — Gọn lại dáng ngồi trực diện: CHỐT B1 (em) + A1 (anh) + tay chìa hoa của A2 (Agent D — GPT, chỉ làm hình)
 
 Câu lệnh giao: `Đọc tasks/TD3b-gon-dang-ngoi-truc-dien.md và làm.`
