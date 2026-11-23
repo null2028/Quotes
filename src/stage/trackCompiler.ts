@@ -450,7 +450,7 @@ export interface EvaluatedActorState {
   groundY: number;
   terrainAngleDeg: number;
   scale: number;
-  facing: 'left' | 'right';
+  facing: 'left' | 'right' | 'front';
   pose: StageTravelerPose;
   poseWeights: TravelerPoseWeights;
   leanDeg: number;
@@ -487,7 +487,7 @@ export interface EvaluatedPropState {
   isAccentActive: boolean;
   isDropping?: boolean;
   activeFollow?: string | null;
-  attachedActorFacing?: 'left' | 'right';
+  attachedActorFacing?: 'left' | 'right' | 'front';
   loopProgress: number;
   motionActivity: number;
   travelDist: number;
@@ -550,7 +550,8 @@ export function resolveActorSocketWorldPos(
   terrain: NormalizedTerrainConfig,
   phase: number
 ): { x: number; y: number } {
-  const dir = actor.facing === 'right' ? 1 : -1;
+  const isFront = actor.facing === 'front';
+  const dir = actor.facing === 'right' ? 1 : actor.facing === 'left' ? -1 : 0;
   const s = actor.scale;
   const sitDrop = actor.sitProgress * 1.6 * s;
   const leanRad = (actor.leanDeg * Math.PI) / 180;
@@ -570,7 +571,7 @@ export function resolveActorSocketWorldPos(
       };
 
     case 'ground_front': {
-      const gx = actor.x + dir * 24 * s;
+      const gx = actor.x + (isFront ? 0 : dir * 24 * s);
       const pt = getTerrainPoint(terrain, gx, phase);
       return {
         x: gx,
@@ -580,6 +581,13 @@ export function resolveActorSocketWorldPos(
 
     case 'hand':
     default: {
+      if (isFront) {
+        const handBaseY = actor.pose === 'hold_up' ? -39 : -24;
+        return {
+          x: actor.x,
+          y: actor.y + handBaseY * s + sitDrop * 0.8,
+        };
+      }
       const reachExtra =
         actor.pose === 'give' || actor.pose === 'reach_out'
           ? 18
@@ -933,7 +941,7 @@ export function evaluateStageScriptAtFrame(
       const sitSegs: NumericSegment[] = [];
       const teaSegs: NumericSegment[] = [];
       const dissolveSegs: NumericSegment[] = [];
-      const facingEvents: Array<{ frame: number; value: 'left' | 'right' }> = [];
+      const facingEvents: Array<{ frame: number; value: 'left' | 'right' | 'front' }> = [];
       const poseEvents: Array<{ frame: number; value: StageTravelerPose }> = [];
       const lookAtEvents: Array<{
         startFrame: number;
@@ -1466,7 +1474,7 @@ export function evaluateStageScriptAtFrame(
       break;
     }
 
-    let attachedActorFacing: 'left' | 'right' | undefined;
+    let attachedActorFacing: 'left' | 'right' | 'front' | undefined;
     if (activeFollow) {
       const [actorId] = activeFollow.split(':');
       const targetActor = actorMap[actorId];
