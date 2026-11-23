@@ -72,8 +72,6 @@ export interface CloakedTravelerProps {
   strokeWidth?: number;
   opacity?: number;
   drawProgress?: number;
-  /** TB2: Tọa độ cục bộ (trước scale) của vật neo anchorType="hand" khi ngồi trực diện */
-  frontHandTarget?: { x: number; y: number; halfWidth?: number };
 }
 
 /**
@@ -143,7 +141,6 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
   strokeWidth = INK_BASE_STROKE_WIDTH,
   opacity = 1,
   drawProgress = 1,
-  frontHandTarget,
 }) => {
   const safeDraw = Math.max(0, Math.min(1, drawProgress));
   if (safeDraw <= 0.002 || opacity <= 0.005) {
@@ -397,299 +394,39 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
     : {};
 
   if (isFront) {
+    // TB3 (23/11): Khôi phục hoàn toàn hình gốc bóng mực tối giản (áo chuông, đầu tròn, 2 chân, đuôi ngựa).
+    // Khi ngồi (effectiveSit >= 0.5) CHỈ chỉnh tư thế qua tham số có sẵn (leanDeg chồm/ngả, lookAtTarget cúi đọc),
+    // KHÔNG vẽ thêm đầu gối, khe sáng, nếp áo mới, cẳng tay hay bàn chân.
     const frontSeated = effectiveSit >= 0.5;
-    if (frontSeated) {
-      // TB2 (23/11): Dáng NGỒI TRỰC DIỆN — hai đầu gối nhô ra trước, cẳng chân + bàn chân chạm đất,
-      // leanDeg dương = chồm ra trước (đầu hạ tối đa 2.5u, thân nén nhẹ), có tay cầm vật anchorType="hand" hoặc đặt lên gối.
-      const frontLeanClamped = Math.max(-12, Math.min(18, leanDeg));
-      const frontForward = Math.max(0, Math.min(1.15, frontLeanClamped / 14));
-      const frontBack = Math.max(0, Math.min(1, -frontLeanClamped / 12));
-      const frontLookDown =
-        hasLookTarget && gazeY > 4 ? Math.min(1, (gazeY - 4) / 24) : 0;
-      const headGazeX =
-        hasLookTarget && Math.abs(gazeX) > 10
-          ? Math.max(-1.4, Math.min(1.4, gazeX * 0.03))
-          : 0;
-
-      const shoulderY = -32.2 + frontForward * 1.6 - frontBack * 0.6;
-      const shW = 6.2 + frontForward * 0.6;
-      const lapW = 11.4 + frontForward * 0.8;
-      const kneeX = 6.8 + frontForward * 0.45;
-      const kneeY = -10.8;
-      const frontHeadDrop =
-        Math.min(2.5, frontForward * 2.5) +
-        frontLookDown * 1.4 -
-        frontBack * 1.1;
-      const frontHeadY = -39.6 + frontHeadDrop - breathLiftY * 0.16;
-      const frontHeadCenterY = frontHeadY - (solidFill ? 0.5 : 0);
-      const frontTorsoScaleY =
-        (1 - frontForward * 0.055 + frontBack * 0.025) * breathScaleY;
-
-      const seatedCloakD = `M ${(-shW).toFixed(2)} ${shoulderY.toFixed(2)} C ${(-shW - 3.0).toFixed(2)} ${(shoulderY + 7.2).toFixed(2)} ${(-lapW - 0.6).toFixed(2)} -16.8 ${(-lapW).toFixed(2)} -11.4 Q ${(-lapW * 0.5).toFixed(2)} -9.2 0 -10.2 Q ${(lapW * 0.5).toFixed(2)} -9.2 ${lapW.toFixed(2)} -11.4 C ${(lapW + 0.6).toFixed(2)} -16.8 ${(shW + 3.0).toFixed(2)} ${(shoulderY + 7.2).toFixed(2)} ${shW.toFixed(2)} ${shoulderY.toFixed(2)} Q 0 ${(shoulderY - 1.4).toFixed(2)} ${(-shW).toFixed(2)} ${shoulderY.toFixed(2)} Z`;
-
-      const leftKneeMoundD = `M ${(-kneeX - 2.9).toFixed(2)} ${(kneeY - 2.0).toFixed(2)} Q ${(-kneeX).toFixed(2)} ${(kneeY - 3.8).toFixed(2)} ${(-kneeX + 2.7).toFixed(2)} ${(kneeY - 1.6).toFixed(2)} L ${(-kneeX + 2.4).toFixed(2)} ${(kneeY + 2.2).toFixed(2)} Q ${(-kneeX).toFixed(2)} ${(kneeY + 3.3).toFixed(2)} ${(-kneeX - 2.6).toFixed(2)} ${(kneeY + 2.2).toFixed(2)} Z`;
-      const rightKneeMoundD = `M ${(kneeX - 2.7).toFixed(2)} ${(kneeY - 1.6).toFixed(2)} Q ${kneeX.toFixed(2)} ${(kneeY - 3.8).toFixed(2)} ${(kneeX + 2.9).toFixed(2)} ${(kneeY - 2.0).toFixed(2)} L ${(kneeX + 2.6).toFixed(2)} ${(kneeY + 2.2).toFixed(2)} Q ${kneeX.toFixed(2)} ${(kneeY + 3.3).toFixed(2)} ${(kneeX - 2.4).toFixed(2)} ${(kneeY + 2.2).toFixed(2)} Z`;
-
-      // Hai cẳng tay: nếu có vật anchorType="hand" → vươn tới mép vật; không có → đặt hờ trên đầu gối
-      const armPaths = (() => {
-        const shY = shoulderY + 2.4;
-        if (frontHandTarget) {
-          const tx = Math.max(-24, Math.min(24, frontHandTarget.x));
-          const ty = Math.max(-34, Math.min(-8, frontHandTarget.y));
-          if (Math.abs(tx) <= 9) {
-            const hw = Math.max(3, Math.min(11, frontHandTarget.halfWidth ?? 6.5));
-            return {
-              left: `M ${(-shW).toFixed(2)} ${shY.toFixed(2)} Q ${(-shW - 3.8).toFixed(2)} ${(shY + 7.2).toFixed(2)} ${(tx - hw).toFixed(2)} ${ty.toFixed(2)}`,
-              right: `M ${shW.toFixed(2)} ${shY.toFixed(2)} Q ${(shW + 3.8).toFixed(2)} ${(shY + 7.2).toFixed(2)} ${(tx + hw).toFixed(2)} ${ty.toFixed(2)}`,
-            };
-          }
-          const dir = tx >= 0 ? 1 : -1;
-          const reachPath = `M ${(dir * shW).toFixed(2)} ${shY.toFixed(2)} Q ${(dir * (shW + 4.2)).toFixed(2)} ${(shY + 6.4).toFixed(2)} ${tx.toFixed(2)} ${ty.toFixed(2)}`;
-          const restPath = `M ${(-dir * shW).toFixed(2)} ${shY.toFixed(2)} Q ${(-dir * (shW + 3.6)).toFixed(2)} ${(shY + 7.4).toFixed(2)} ${(-dir * kneeX).toFixed(2)} ${(kneeY - 0.8).toFixed(2)}`;
-          return dir > 0
-            ? { left: restPath, right: reachPath }
-            : { left: reachPath, right: restPath };
-        }
-        return {
-          left: `M ${(-shW).toFixed(2)} ${shY.toFixed(2)} Q ${(-shW - 4.0).toFixed(2)} ${(shY + 7.6).toFixed(2)} ${(-kneeX).toFixed(2)} ${(kneeY - 0.8).toFixed(2)}`,
-          right: `M ${shW.toFixed(2)} ${shY.toFixed(2)} Q ${(shW + 4.0).toFixed(2)} ${(shY + 7.6).toFixed(2)} ${kneeX.toFixed(2)} ${(kneeY - 0.8).toFixed(2)}`,
-        };
-      })();
-
-      const seatedPonytailNode = (() => {
-        if (!ponytail || washMult <= 0.005) return null;
-        const swayTail = breezeCos * 0.55;
-        const px = 5.6 + headGazeX;
-        const tailD = `M ${px.toFixed(2)} ${(frontHeadCenterY + 1.2).toFixed(2)} C ${(px + 3.3 + swayTail * 0.4).toFixed(2)} ${(frontHeadCenterY + 2.2).toFixed(2)} ${(px + 4.4 + swayTail).toFixed(2)} ${(frontHeadCenterY + 7.2).toFixed(2)} ${(px + 2.5 + swayTail * 1.1).toFixed(2)} ${(frontHeadCenterY + 12.2).toFixed(2)} C ${(px + 1.4 + swayTail * 0.7).toFixed(2)} ${(frontHeadCenterY + 8.6).toFixed(2)} ${(px + 0.7 + swayTail * 0.35).toFixed(2)} ${(frontHeadCenterY + 5.0).toFixed(2)} ${(px - 0.4).toFixed(2)} ${(frontHeadCenterY + 2.6).toFixed(2)} Z`;
-        return (
-          <g>
-            <path d={tailD} fill={bgColor} stroke="none" opacity={washMult} />
-            <path
-              d={tailD}
-              fill={color}
-              fillOpacity={
-                solidFill
-                  ? washMult * inkFillMult
-                  : INK_HEAD_FILL_OPACITY_OUTLINE * washMult * inkFillMult
-              }
-              stroke={solidFill ? 'none' : color}
-              strokeWidth={solidFill ? 0 : effStroke * 0.72}
-              strokeLinejoin="round"
-            />
-          </g>
-        );
-      })();
-
-      return (
-        <g
-          transform={`translate(${x}, ${y}) scale(${scale}, ${scale})`}
-          style={{ opacity }}
-          data-front-seated="true"
-        >
-          {/* Hai cẳng chân thẳng từ đầu gối xuống chạm đất + bàn chân nhỏ */}
-          {limbStrokeP > 0.002 && (
-            <g data-front-legs="true">
-              <path
-                d={`M ${(-kneeX).toFixed(2)} ${(kneeY + 1.6).toFixed(2)} L ${(-kneeX).toFixed(2)} 0 M ${(-kneeX).toFixed(2)} 0 L ${(-kneeX - 2.4).toFixed(2)} 0`}
-                fill="none"
-                stroke={color}
-                strokeWidth={effStroke * limbMult}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity={limbOpacity * limbInkGate}
-                {...limbDrawProps}
-              />
-              <path
-                d={`M ${kneeX.toFixed(2)} ${(kneeY + 1.6).toFixed(2)} L ${kneeX.toFixed(2)} 0 M ${kneeX.toFixed(2)} 0 L ${(kneeX + 2.4).toFixed(2)} 0`}
-                fill="none"
-                stroke={color}
-                strokeWidth={effStroke * limbMult}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                opacity={limbOpacity * limbInkGate}
-                {...limbDrawProps}
-              />
-            </g>
-          )}
-
-          {/* Thân ngồi + hai mấu đầu gối nhô ra trước + tay + đầu */}
-          <g
-            transform={`translate(0, ${(sitDrop - breathLiftY * 0.3).toFixed(2)}) scale(1, ${frontTorsoScaleY.toFixed(4)})`}
-          >
-            {solidFill ? (
-              <>
-                {washMult > 0.005 && (
-                  <path d={seatedCloakD} fill={bgColor} stroke="none" opacity={washMult} />
-                )}
-                <path
-                  d={seatedCloakD}
-                  fill={color}
-                  fillOpacity={washMult * inkFillMult}
-                  stroke={isDrawing ? color : 'none'}
-                  strokeWidth={isDrawing ? effStroke * INK_CLOAK_STROKE_MULT_SOLID : 0}
-                  strokeOpacity={isDrawing ? INK_STROKE_OPACITY * cloakInkGate : 0}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  {...cloakDrawProps}
-                />
-                {/* Hai đầu gối nhô ra trước thân + khe tách đùi/gối */}
-                <g data-front-knees="true">
-                  <path
-                    d={leftKneeMoundD}
-                    fill={color}
-                    fillOpacity={washMult * inkFillMult}
-                    stroke={bgColor}
-                    strokeWidth={effStroke * 0.72}
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d={rightKneeMoundD}
-                    fill={color}
-                    fillOpacity={washMult * inkFillMult}
-                    stroke={bgColor}
-                    strokeWidth={effStroke * 0.72}
-                    strokeLinejoin="round"
-                  />
-                  {washMult > 0.05 && (
-                    <path
-                      d={`M 0 -15.8 L 0 -9.6 M ${(-lapW + 1.2).toFixed(2)} -13.6 Q ${(-kneeX).toFixed(2)} -11.8 -2.0 -13.2 M ${(lapW - 1.2).toFixed(2)} -13.6 Q ${kneeX.toFixed(2)} -11.8 2.0 -13.2`}
-                      fill="none"
-                      stroke={bgColor}
-                      strokeWidth={effStroke * (INK_FOLD_STROKE_MULT_SOLID * 1.25)}
-                      strokeLinecap="round"
-                      opacity={0.86 * washMult}
-                    />
-                  )}
-                </g>
-              </>
-            ) : (
-              <>
-                {washMult > 0.005 && (
-                  <path d={seatedCloakD} fill={bgColor} stroke="none" opacity={washMult} />
-                )}
-                <path
-                  d={seatedCloakD}
-                  fill={color}
-                  fillOpacity={INK_CLOAK_FILL_OPACITY_OUTLINE * washMult}
-                  stroke={color}
-                  strokeWidth={effStroke}
-                  strokeOpacity={INK_STROKE_OPACITY * cloakInkGate}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  {...cloakDrawProps}
-                />
-                <g data-front-knees="true">
-                  <path
-                    d={leftKneeMoundD}
-                    fill={bgColor}
-                    stroke={color}
-                    strokeWidth={effStroke * 0.9}
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d={rightKneeMoundD}
-                    fill={bgColor}
-                    stroke={color}
-                    strokeWidth={effStroke * 0.9}
-                    strokeLinejoin="round"
-                  />
-                </g>
-              </>
-            )}
-
-            {/* Hai cánh tay (cùng độ dày/màu chân limbMult) */}
-            {limbStrokeP > 0.002 && (
-              <g data-front-arms={frontHandTarget ? 'hand' : 'rest'}>
-                <path
-                  d={armPaths.left}
-                  fill="none"
-                  stroke={bgColor}
-                  strokeWidth={effStroke * limbMult + 1.2}
-                  strokeLinecap="round"
-                  opacity={0.78 * washMult}
-                />
-                <path
-                  d={armPaths.right}
-                  fill="none"
-                  stroke={bgColor}
-                  strokeWidth={effStroke * limbMult + 1.2}
-                  strokeLinecap="round"
-                  opacity={0.78 * washMult}
-                />
-                <path
-                  d={armPaths.left}
-                  fill="none"
-                  stroke={color}
-                  strokeWidth={effStroke * limbMult}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  opacity={limbOpacity * limbInkGate}
-                  {...limbDrawProps}
-                />
-                <path
-                  d={armPaths.right}
-                  fill="none"
-                  stroke={color}
-                  strokeWidth={effStroke * limbMult}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  opacity={limbOpacity * limbInkGate}
-                  {...limbDrawProps}
-                />
-              </g>
-            )}
-
-            {seatedPonytailNode}
-            {washMult > 0.005 && (
-              <circle
-                cx={headGazeX}
-                cy={frontHeadCenterY}
-                r={headR}
-                fill={bgColor}
-                stroke="none"
-                opacity={washMult}
-              />
-            )}
-            <circle
-              cx={headGazeX}
-              cy={frontHeadCenterY}
-              r={headR}
-              fill={color}
-              fillOpacity={
-                solidFill
-                  ? washMult * inkFillMult
-                  : INK_HEAD_FILL_OPACITY_OUTLINE * washMult
-              }
-              stroke={solidFill ? (isDrawing ? color : 'none') : color}
-              strokeWidth={
-                solidFill
-                  ? isDrawing
-                    ? effStroke * INK_CLOAK_STROKE_MULT_SOLID
-                    : 0
-                  : effStroke
-              }
-              strokeOpacity={
-                solidFill
-                  ? isDrawing
-                    ? INK_STROKE_OPACITY * headInkGate
-                    : 0
-                  : INK_STROKE_OPACITY * headInkGate
-              }
-              {...headDrawProps}
-            />
-          </g>
-        </g>
-      );
-    }
-
     const frontTiltDeg = Math.max(-10, Math.min(10, leanDeg)) * 0.45;
-    const frontHeadY = -42.3 + effectiveSit * 1.2 - breathLiftY * 0.18;
+    const frontForward = frontSeated
+      ? Math.max(0, Math.min(1, leanDeg / 14))
+      : 0;
+    const frontBack = frontSeated
+      ? Math.max(0, Math.min(1, -leanDeg / 12))
+      : 0;
+    const frontLookDown =
+      frontSeated && hasLookTarget && gazeY > 4
+        ? Math.min(1, (gazeY - 4) / 24)
+        : 0;
+    const frontHeadDrop =
+      frontForward * 2.5 + frontLookDown * 1.4 - frontBack * 0.9;
+    const frontHeadX =
+      frontSeated && hasLookTarget && Math.abs(gazeX) > 10
+        ? Math.max(-1.2, Math.min(1.2, gazeX * 0.025))
+        : 0;
+    const frontHeadY =
+      -42.3 + effectiveSit * 1.2 + frontHeadDrop - breathLiftY * 0.18;
     const frontHeadCenterY = frontHeadY - (solidFill ? 0.5 : 0);
+    const frontTorsoScaleY = frontSeated
+      ? (1 - frontForward * 0.055 + frontBack * 0.02) * breathScaleY
+      : breathScaleY;
     const frontCloakD = `M -5.4 -34.6 C -8.6 -27.2 -10.2 -17.5 -9.4 -10.4 Q 0 -9.0 9.4 -10.4 C 10.2 -17.5 8.6 -27.2 5.4 -34.6 Q 0 -35.8 -5.4 -34.6 Z`;
     const frontPonytailNode = (() => {
       if (!ponytail || washMult <= 0.005) return null;
       const swayTail = breezeCos * 0.55;
-      const tailD = `M 5.6 ${(frontHeadCenterY + 1.2).toFixed(2)} C ${(8.9 + swayTail * 0.4).toFixed(2)} ${(frontHeadCenterY + 2.2).toFixed(2)} ${(10.0 + swayTail).toFixed(2)} ${(frontHeadCenterY + 7.4).toFixed(2)} ${(8.1 + swayTail * 1.1).toFixed(2)} ${(frontHeadCenterY + 12.8).toFixed(2)} C ${(7.0 + swayTail * 0.7).toFixed(2)} ${(frontHeadCenterY + 9.0).toFixed(2)} ${(6.3 + swayTail * 0.35).toFixed(2)} ${(frontHeadCenterY + 5.2).toFixed(2)} 5.2 ${(frontHeadCenterY + 2.6).toFixed(2)} Z`;
+      const px = 5.6 + frontHeadX;
+      const tailD = `M ${px.toFixed(2)} ${(frontHeadCenterY + 1.2).toFixed(2)} C ${(px + 3.3 + swayTail * 0.4).toFixed(2)} ${(frontHeadCenterY + 2.2).toFixed(2)} ${(px + 4.4 + swayTail).toFixed(2)} ${(frontHeadCenterY + 7.4).toFixed(2)} ${(px + 2.5 + swayTail * 1.1).toFixed(2)} ${(frontHeadCenterY + 12.8).toFixed(2)} C ${(px + 1.4 + swayTail * 0.7).toFixed(2)} ${(frontHeadCenterY + 9.0).toFixed(2)} ${(px + 0.7 + swayTail * 0.35).toFixed(2)} ${(frontHeadCenterY + 5.2).toFixed(2)} ${(px - 0.4).toFixed(2)} ${(frontHeadCenterY + 2.6).toFixed(2)} Z`;
       return (
         <g>
           <path d={tailD} fill={bgColor} stroke="none" opacity={washMult} />
@@ -736,7 +473,7 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
         )}
 
         <g
-          transform={`translate(0, ${(sitDrop - breathLiftY * 0.35).toFixed(2)}) rotate(${frontTiltDeg.toFixed(2)} 0 -11) scale(1, ${breathScaleY.toFixed(4)})`}
+          transform={`translate(0, ${(sitDrop - breathLiftY * 0.35).toFixed(2)}) rotate(${frontTiltDeg.toFixed(2)} 0 -11) scale(1, ${frontTorsoScaleY.toFixed(4)})`}
         >
           {solidFill ? (
             <>
@@ -766,10 +503,10 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
               )}
               {frontPonytailNode}
               {washMult > 0.005 && (
-                <circle cx={0} cy={frontHeadCenterY} r={headR} fill={bgColor} stroke="none" opacity={washMult} />
+                <circle cx={frontHeadX} cy={frontHeadCenterY} r={headR} fill={bgColor} stroke="none" opacity={washMult} />
               )}
               <circle
-                cx={0}
+                cx={frontHeadX}
                 cy={frontHeadCenterY}
                 r={headR}
                 fill={color}
@@ -798,10 +535,10 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
               />
               {frontPonytailNode}
               {washMult > 0.005 && (
-                <circle cx={0} cy={frontHeadCenterY} r={headR} fill={bgColor} opacity={washMult} />
+                <circle cx={frontHeadX} cy={frontHeadCenterY} r={headR} fill={bgColor} opacity={washMult} />
               )}
               <circle
-                cx={0}
+                cx={frontHeadX}
                 cy={frontHeadCenterY}
                 r={headR}
                 fill={color}

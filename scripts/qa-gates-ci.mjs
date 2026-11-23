@@ -1353,55 +1353,57 @@ async function runGate2() {
     JSON.stringify({ tq8Def, tq8Cu, tq8500, tq8500s40 })
   );
 
-  // 4j. TB2 Unit Tests: CloakedTraveler facing="front" + sit_lean vs stand
-  const ReactForTb2 = (await import('react')).default;
+  // 4j. TB3 Unit Tests: CloakedTraveler facing="front" giữ nguyên hình gốc (không thêm gối/tay), khi ngồi chỉ hạ đầu theo leanDeg / lookAtTarget
+  const ReactForTb3 = (await import('react')).default;
   const { renderToStaticMarkup } = await import('react-dom/server');
   const { CloakedTraveler } = await import('../src/kit/CloakedTraveler.tsx');
-  const tb2FrontStandSvg = renderToStaticMarkup(
-    ReactForTb2.createElement(CloakedTraveler, {
+  const tb3FrontStandSvg = renderToStaticMarkup(
+    ReactForTb3.createElement(CloakedTraveler, {
       x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'stand', sitProgress: 0, leanDeg: 0,
       color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
     })
   );
-  const tb2FrontSitRestSvg = renderToStaticMarkup(
-    ReactForTb2.createElement(CloakedTraveler, {
+  const tb3FrontSitRestSvg = renderToStaticMarkup(
+    ReactForTb3.createElement(CloakedTraveler, {
       x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'sit_lean', sitProgress: 1, leanDeg: 0,
       color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
     })
   );
-  const tb2FrontSitLeanSvg = renderToStaticMarkup(
-    ReactForTb2.createElement(CloakedTraveler, {
+  const tb3FrontSitLeanSvg = renderToStaticMarkup(
+    ReactForTb3.createElement(CloakedTraveler, {
       x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'sit_lean', sitProgress: 1, leanDeg: 14,
       color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
     })
   );
-  const tb2FrontSitHandSvg = renderToStaticMarkup(
-    ReactForTb2.createElement(CloakedTraveler, {
-      x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'sit_lean', sitProgress: 1, leanDeg: 6,
+  const tb3FrontSitLookDownSvg = renderToStaticMarkup(
+    ReactForTb3.createElement(CloakedTraveler, {
+      x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'sit_lean', sitProgress: 1, leanDeg: 0,
+      hasLookTarget: true, gazeX: 0, gazeY: 20,
       color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
-      frontHandTarget: { x: 0, y: -22, halfWidth: 8 },
     })
   );
   const extractCircleCy = (svg) => {
     const matches = Array.from(svg.matchAll(/<circle[^>]*cy="([^"]+)"/g));
     return matches.length ? Number(matches[matches.length - 1][1]) : NaN;
   };
-  const cyRest = extractCircleCy(tb2FrontSitRestSvg);
-  const cyLean = extractCircleCy(tb2FrontSitLeanSvg);
+  const cyRest = extractCircleCy(tb3FrontSitRestSvg);
+  const cyLean = extractCircleCy(tb3FrontSitLeanSvg);
+  const cyLookDown = extractCircleCy(tb3FrontSitLookDownSvg);
   assertCheck(
     unitChecks,
-    'TB2 CloakedTraveler front+sit vẽ đầu gối/tay/chồm ra trước (leanDeg dương hạ đầu); front+stand giữ nguyên không bật nhánh ngồi',
-    !tb2FrontStandSvg.includes('data-front-seated="true"') &&
-      !tb2FrontStandSvg.includes('data-front-knees="true"') &&
-      tb2FrontSitRestSvg.includes('data-front-seated="true"') &&
-      tb2FrontSitRestSvg.includes('data-front-knees="true"') &&
-      tb2FrontSitRestSvg.includes('data-front-arms="rest"') &&
-      tb2FrontSitHandSvg.includes('data-front-arms="hand"') &&
+    'TB3 CloakedTraveler front+sit giữ hình gốc áo chuông (không vẽ thêm gối/tay); leanDeg dương & lookAtTarget hướng xuống hạ đầu đúng ngưỡng',
+    tb3FrontStandSvg.includes('M -5.4 -34.6') &&
+      tb3FrontSitRestSvg.includes('M -5.4 -34.6') &&
+      !tb3FrontSitRestSvg.includes('data-front-knees') &&
+      !tb3FrontSitRestSvg.includes('data-front-arms') &&
       Number.isFinite(cyRest) &&
       Number.isFinite(cyLean) &&
-      cyLean > cyRest + 1.5 &&
-      cyLean <= cyRest + 2.8,
-    JSON.stringify({ cyRest, cyLean })
+      Number.isFinite(cyLookDown) &&
+      cyLean > cyRest + 2.0 &&
+      cyLean <= cyRest + 2.6 &&
+      cyLookDown > cyRest + 0.5 &&
+      cyLookDown <= cyRest + 1.5,
+    JSON.stringify({ cyRest, cyLean, cyLookDown })
   );
   const airtablePath = path.join(ROOT, 'data/airtable-cache.json');
   const airtable = fs.existsSync(airtablePath) ? JSON.parse(fs.readFileSync(airtablePath, 'utf8')) : null;

@@ -750,42 +750,6 @@ export const DeclarativeStagePlayer: React.FC<{
               strokeWidth={effStroke}
               opacity={effOpacity}
               drawProgress={actor.drawProgress}
-              frontHandTarget={(() => {
-                if (actor.facing !== 'front') return undefined;
-                const isSeatedFront =
-                  actor.pose === 'sit_lean' || actor.sitProgress >= 0.5;
-                if (!isSeatedFront) return undefined;
-                const safeScale = Math.max(0.5, actor.scale);
-                let bestProp: (typeof compiledNow.props)[number] | null = null;
-                let bestDist = Infinity;
-                for (const p of compiledNow.props) {
-                  if (p.opacity <= 0.05) continue;
-                  const spec = script.props?.find((sp) => sp.id === p.id);
-                  if (spec?.anchorType !== 'hand') continue;
-                  const explicitFollow =
-                    typeof spec.follow === 'string' &&
-                    spec.follow.startsWith(`${actor.id}:`);
-                  const dx = p.x - actor.x;
-                  const dy = p.y - actor.y;
-                  if (!explicitFollow) {
-                    if (Math.abs(dx) > 32 * safeScale) continue;
-                    if (dy > -6 * safeScale || dy < -46 * safeScale) continue;
-                  }
-                  const d = explicitFollow ? -1000 : Math.hypot(dx, dy);
-                  if (d < bestDist) {
-                    bestDist = d;
-                    bestProp = p;
-                  }
-                }
-                if (!bestProp) return undefined;
-                const localX = (bestProp.x - actor.x) / safeScale;
-                const localY = (bestProp.y - actor.y) / safeScale;
-                const spec = script.props?.find((sp) => sp.id === bestProp!.id);
-                const approxHalfW = spec?.shapes?.length
-                  ? Math.min(12, Math.max(5.5, 9 * (bestProp.scale / safeScale)))
-                  : 6.5;
-                return { x: localX, y: localY, halfWidth: approxHalfW };
-              })()}
             />
           ))}
 

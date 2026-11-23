@@ -377,3 +377,17 @@
   - Chén 23 (`quote-023`, 3 khung `180/640/960`): `SHA-256` trùng khít (`74c9caca1530c864`, `ad24150c23a2e720`, `25daf0de971623c6`, **`0 px` sai khác**).
 - **Đồng bộ `gen:skill`**: `npm run gen:skill` giữ nguyên mục trỏ 5 dòng TB1 trong `SKILL.md` (`55` dòng), chỉ cập nhật đúng dòng `facing: front` trong `references/lan-tu-do.md`.
 - Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run ui:build` xanh; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`39/39`** unit checks gồm unit test mới của TB2).
+
+---
+- **TB3 (Trả dáng ngồi trực diện về HÌNH GỐC bóng mực tối giản, chỉ chỉnh tư thế — 23/11)** — Sửa `src/kit/CloakedTraveler.tsx`, `src/stage/DeclarativeStagePlayer.tsx`, `scripts/gen-stage-skill.mjs` (+ chạy `npm run gen:skill` cập nhật `references/lan-tu-do.md` và `dao-dien-tra-nguoi.zip`), `scripts/qa-gates-ci.mjs`, `docs/BAN-DO-HE-THONG.md` (dòng `#15`), `docs/NHAT-KY-QUYET-DINH.md` (dòng 23/11). Không sửa `data/cups/*.json` (kể cả `quote-027`), không thêm bộ phận/pose enum/tham số mới.
+- **Thay đổi hành vi (23/11)**: **Chỉ áp khi `facing: "front"` + ngồi (`effectiveSit >= 0.5`)** — gỡ toàn bộ phần vẽ giải phẫu của TB2 (mấu đầu gối `leftKneeMoundD`/`rightKneeMoundD`, khe sáng `bgColor`, nếp áo mới, cẳng tay `armPaths`, bàn chân gạch ngang, áo choàng nở ngang `lapW`, và prop `frontHandTarget` ở `DeclarativeStagePlayer.tsx`); khôi phục **100% hình gốc** (áo chuông `M -5.4 -34.6`, đầu tròn, 2 nét chân `M ±3.6 hipY L ±3.9 -4.8 L ±4.1 0`, đuôi ngựa) và chỉ giữ phần chỉnh tư thế nhẹ bằng tham số sẵn có (`leanDeg` dương hạ đầu tối đa `2.5u` + nén nhẹ thân để chồm tới; `lookAtTarget` hướng xuống hạ đầu thêm `≤ 1.4u` để cúi đọc; vật cầm đặt thẳng vào vị trí như chén trà).
+- **Đối chiếu 3 ảnh preview "Danh xưng"**:
+  - Trước TB2 (hình gốc, sách mờ + hoa che đầu + 4 cảnh báo): `qa-artifacts-ci/TB2-danh-xung-truoc.png`
+  - Sau TB2 (có mấu gối & tay bị thô): `qa-artifacts-ci/TB2-danh-xung-sau.png`
+  - **Sau TB3 (hình gốc sạch + chỉnh tư thế + sách sáng rõ + hoa 3 cánh thanh)**: `qa-artifacts-ci/TB3-danh-xung.json` → `qa-artifacts-ci/TB3-danh-xung-sau.png` — `check-goi` & `preview` **QUA (`0` lỗi chặn cứng, `0` cảnh báo vàng)**; `bong_hoa_do` khung cuối (`f=930`, `zoom=1.12`): **`3,126 px²`** (đạt ≥ `2,000 px²`).
+- **Bảng kiểm chứng bit-exact (KHÔNG đổi Chén nào đang có)**:
+  - `facing: "front"` + ĐỨNG (`pose: "stand"`, `sitProgress: 0`): trùng từng byte với bản trước TB2 (`1,329 B`, `front_stand_exact_match = true`).
+  - Ngồi nghiêng (`qa-artifacts-ci/TB1b-trong-nha-mua.json`, 14 khung `y >= 120`): **`0 px` sai khác**.
+  - Chén 23 (`quote-023`, 3 khung `180/640/960`) & Chén 22 (`quote-022`, `f=930`): `SHA-256` trùng khít, **`0 px` sai khác**.
+- **Đồng bộ `gen:skill`**: `npm run gen:skill` giữ nguyên mục trỏ 5 dòng TB1 trong `SKILL.md` (`55` dòng), cập nhật đúng 1 dòng `facing: front` trong `references/lan-tu-do.md`.
+- Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run ui:build` xanh; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`39/39`** unit checks gồm unit test TB3).
