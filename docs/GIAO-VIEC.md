@@ -42,6 +42,8 @@ Chỉ làm tài sản hình ảnh + ghi chú thiết kế, KHÔNG viết/sửa c
 | 13h | TK3 (Agent A) luồng Kho câu → Gemini → Dán Gói Chén còn 2 chạm: dựng chép câu, nạp 1 chạm, quy tắc chọn đích, hộp thoại gọn, tách Cài Skill |
 | 14 | TK2 — Gắn câu chén cũ + kéo caption/mồi vào đường TC1 (sau khi TK1 được thử thật) | `Đọc tasks/TK2-gan-cau-keo-caption.md và làm.` |
 | — | Sau đó: làm 2–3 Chén thật qua làn tự do, rồi mới quyết thêm gì | |
+GHI NHẬN (23/11, CHƯA XỬ LÝ — chủ kênh bảo để đó): **Kho kịch bản** (`data/stage-scripts.json` 113 kịch bản + `data/vault-meta.json` 129 mục) phình lên mỗi lần tạo/thử Chén. Số liệu: 24 Chén chỉ dùng 22 kịch bản trong kho, 92/113 mồ côi; xuất video đọc kịch bản từ kho theo `sceneId` (`hydrateFreshStageScriptForRender`), Chén không tự mang `motion.stageScript` → KHÔNG xoá thẳng được. Hai hướng: **A** chuyển kịch bản mồ côi sang `data/archive/` (giữ mẫu tham chiếu C19/q001 và thứ `gen-stage-skill`/`check-goi`/`qa-matrix-v85`/`stage-audit` đọc; không đổi hành vi); **B** Chén tự mang kịch bản, thử/preview không ghi vào kho (đổi hành vi xuất, cần bit-exact, làm sau A). Chờ chủ kênh chọn A hay A+B rồi mới viết task.
+
 TẠM DỪNG: T8-DNA-b, các họ đạo cụ (T8-HO), mọi luật mới.
 
 ## Sau mỗi task
