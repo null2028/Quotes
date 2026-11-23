@@ -413,7 +413,7 @@ function buildLanTuDoMd() {
     `- **Cấp gốc \`stageScript\`**: ${fmt(rootKeys)}. Bắt buộc có \`"che_do": "tu_do"\`.`,
     `- **\`terrain\`**: \`type\` trong ${fmt(TerrainTypeEnum.options)}; kèm \`y\` (mặc định ${DEFAULT_GROUND_Y}), \`startX\`, \`endX\`, \`angleDeg\`, \`hillCenterX\`, \`hillHeight\`, \`hillWidth\`, \`forkAtX\`, \`forkAngleDeg\`, \`shoreX\`, \`waterSide\` (\`left\`|\`right\`), \`gapCenterX\`, \`gapHalfWidth\`, \`bridgeProgress\`, \`stepCount\`, \`stepRise\`, \`points\` (\`[[x,y],...]\`), \`customSvgD\`, \`segments[]\` (\`{ id, startX, endX, colorRole, strokeWidth, opacity }\`).`,
     `- **\`actors[]\`**: ${fmt(actorKeys)}.`,
-    `  - \`pose\`: ${fmt(TravelerPoseSchema.options)} · \`facing\`: \`left\`, \`right\` · \`layer\`: ${fmt(LayerSchema.options)} · \`role\`: \`lu_khach\`, \`nguoi_b\`.`,
+    `  - \`pose\`: ${fmt(TravelerPoseSchema.options)} · \`facing\`: \`left\`, \`right\`, \`front\` (khi ngồi \`sit_lean\`/\`sitProgress >= 0.5\` + \`facing: "front"\`: vẽ dáng ngồi trực diện có đầu gối nhô ra trước + cẳng chân chạm đất, \`leanDeg\` dương = chồm ra trước, tự nối 2 tay cầm vật \`anchorType: "hand"\` hoặc đặt hờ lên gối) · \`layer\`: ${fmt(LayerSchema.options)} · \`role\`: \`lu_khach\`, \`nguoi_b\`.`,
     `  - \`x\`: số trong \`[${STAGE_VB_X0}..${STAGE_VB_X1}]\` hoặc từ khoá ${fmt(XKeywordEnum.options)}.`,
     `  - \`colorRole\`: ${fmt(ColorRoleSchema.options)} · \`focusRole\`: ${fmt(FocusRoleSchema.options)} · \`teaCupRed: true\` làm chén cầm tay đổi đỏ (tính là 1 nguồn đỏ!).`,
     `- **\`props[]\`**: ${fmt(propKeys)}.`,

@@ -357,3 +357,23 @@
     | `quote-026` | Chủ ngữ | `42px` · `h0` | `41px` · `h0` | Không |
 - **Ảnh kiểm tay Chén 22 trước/sau**: `qa-artifacts-ci/TQ8-chen22-truoc-sau.png` (khung cuối `f=930`, kèm vạch trần đáy `y = 1538`) — kiểm bằng mắt sạch hoàn toàn: cả 4 dòng nằm gọn, không rớt từ, không đè chữ, cách trần `y = 1538` rất thoáng.
 - Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run ui:build` xanh; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`38/38`** unit checks gồm unit test TQ8).
+
+---
+- **TB2 (Tư thế ngồi trực diện cho 2 nhân vật trên rig `CloakedTraveler` + cảnh mẫu "Danh xưng" v2 — 23/11)** — Sửa `src/kit/CloakedTraveler.tsx`, `src/stage/DeclarativeStagePlayer.tsx`, `scripts/gen-stage-skill.mjs` (+ chạy `npm run gen:skill` sinh lại `references/lan-tu-do.md` và `dao-dien-tra-nguoi.zip`), `scripts/qa-gates-ci.mjs`, `docs/BAN-DO-HE-THONG.md` (dòng `#15`), `docs/NHAT-KY-QUYET-DINH.md` (dòng 23/11). Không sửa `data/cups/*.json` (kể cả `quote-027`), không thêm pose enum mới (dùng `leanDeg` + `lookAtTarget` sẵn có), không đổi nhánh ngồi nghiêng `left`/`right`, không đổi nền/chữ.
+- **Luật 1 (`docs/BAN-DO-HE-THONG.md`)**: xác nhận rig nhân vật duy nhất là `CloakedTraveler` (`src/kit/CloakedTraveler.tsx`, dòng `#15`); TB2 mở rộng trực tiếp nhánh `isFront && effectiveSit >= 0.5`, KHÔNG dựng rig thứ hai.
+- **Thay đổi hành vi (23/11)**: **Chỉ áp khi `facing: "front"` + ngồi (`effectiveSit >= 0.5`, tức `pose: "sit_lean"` hoặc `sitProgress >= 0.5`)**:
+  - **Đầu gối & cẳng chân ngồi**: áo choàng thân ngồi mở rộng ngang đùi, hai mấu đầu gối nhô ra trước thân có khe tách `bgColor`, hai cẳng chân thẳng xuống chạm đất kèm bàn chân nhỏ (`data-front-knees="true"`, `data-front-legs="true"`).
+  - **`leanDeg` & cúi nhìn**: `leanDeg` dương = chồm ra trước (đầu hạ tối đa `2.5` đơn vị, thân trên nén nhẹ); `leanDeg` âm = ngả sau nhẹ; `lookAtTarget` có `gazeY > 4` hạ đầu thêm `≤ 1.4` đơn vị (em cúi đọc sách) mà không cần thêm enum pose mới.
+  - **Tay (`limbMult`)**: `DeclarativeStagePlayer.tsx` truyền `frontHandTarget` khi có vật `anchorType: "hand"` gần nhân vật ngồi trực diện → vẽ 2 cẳng tay từ vai tới hai mép sách (khi vật trước ngực) hoặc vươn 1 tay chìa hoa (khi vật lệch sang bên, giúp anh giữ `facing: "front"` mượt không giật hình ở P1→P4); không có vật cầm → 2 tay đặt hờ trên đầu gối (`data-front-arms="hand"|"rest"`).
+- **Cuốn sách mở trực diện & cảnh `TB2-danh-xung-v2.json` → `qa-artifacts-ci/TB2-danh-xung-sau.png`** (đối chiếu `qa-artifacts-ci/TB2-danh-xung-truoc.png`):
+  - Cuốn sách (`cuon_sach_em`, `34×19u`, ~`1.6×` bản cũ) tô trang giấy `fill: "bg"` + viền mực rõ, nằm ngay trước ngực em có 2 tay em chạm hai mép sách.
+  - Hoa hồng (`bong_hoa_do`) thu gọn vừa tầm tay (nhỏ hơn đầu em), đặt ở khoảng trống giữa hai người (`x: 282, y: -34`), diện tích khung cuối (`f=930`, `zoom=1.12`): **`2,299 px²`** (đạt ≥ `2,000 px²`). Anh giữ `facing: "front"` chìa tay phải nên khung P1→P4 mượt, không nhảy hình.
+  - **4 cảnh báo `OVERLAP_COLLISION` cũ → đã xử lý sạch (`0` lỗi cứng, `0` cảnh báo vàng)**:
+    - `t=2.50s` (`em` đè `cuon_sach_em`): gắn `semanticLayer: "truoc"` cho `cuon_sach_em` (lớp trước) và `semanticLayer: "nen"` cho `ghe_bang_cong_vien` (lớp nền), tách khỏi lớp `giua` của nhân vật.
+    - `t=9.50s`, `9.68s × 2` (`bong_hoa_do` quá lớn phủ lên đầu em & đè sách): thu gọn hoa hồng vừa tay, sửa `role: "bg"` sai schema thành `role: "ink"`, đặt vào khoảng giữa `x=282` tách khỏi `cuon_sach_em` (`x=318`) và đầu em.
+- **Bảng kiểm chứng bit-exact (KHÔNG ảnh hưởng Chén cũ)**:
+  - `facing: "front"` + ĐỨNG (`pose: "stand"`, `sitProgress: 0`): `front_stand_exact_match = true` (`1,329 B` trùng từng byte).
+  - Ngồi nghiêng (`qa-artifacts-ci/TB1b-trong-nha-mua.json`, 14 khung `y >= 120`): **`0 px` sai khác**.
+  - Chén 23 (`quote-023`, 3 khung `180/640/960`): `SHA-256` trùng khít (`74c9caca1530c864`, `ad24150c23a2e720`, `25daf0de971623c6`, **`0 px` sai khác**).
+- **Đồng bộ `gen:skill`**: `npm run gen:skill` giữ nguyên mục trỏ 5 dòng TB1 trong `SKILL.md` (`55` dòng), chỉ cập nhật đúng dòng `facing: front` trong `references/lan-tu-do.md`.
+- Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run ui:build` xanh; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`39/39`** unit checks gồm unit test mới của TB2).

@@ -1352,6 +1352,57 @@ async function runGate2() {
       tq8500s40.poemMinFontSize === 40,
     JSON.stringify({ tq8Def, tq8Cu, tq8500, tq8500s40 })
   );
+
+  // 4j. TB2 Unit Tests: CloakedTraveler facing="front" + sit_lean vs stand
+  const ReactForTb2 = (await import('react')).default;
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { CloakedTraveler } = await import('../src/kit/CloakedTraveler.tsx');
+  const tb2FrontStandSvg = renderToStaticMarkup(
+    ReactForTb2.createElement(CloakedTraveler, {
+      x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'stand', sitProgress: 0, leanDeg: 0,
+      color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
+    })
+  );
+  const tb2FrontSitRestSvg = renderToStaticMarkup(
+    ReactForTb2.createElement(CloakedTraveler, {
+      x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'sit_lean', sitProgress: 1, leanDeg: 0,
+      color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
+    })
+  );
+  const tb2FrontSitLeanSvg = renderToStaticMarkup(
+    ReactForTb2.createElement(CloakedTraveler, {
+      x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'sit_lean', sitProgress: 1, leanDeg: 14,
+      color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
+    })
+  );
+  const tb2FrontSitHandSvg = renderToStaticMarkup(
+    ReactForTb2.createElement(CloakedTraveler, {
+      x: 270, y: 352, scale: 1.34, facing: 'front', pose: 'sit_lean', sitProgress: 1, leanDeg: 6,
+      color: '#1E1B18', bgColor: '#F1EAE0', solidFill: true,
+      frontHandTarget: { x: 0, y: -22, halfWidth: 8 },
+    })
+  );
+  const extractCircleCy = (svg) => {
+    const matches = Array.from(svg.matchAll(/<circle[^>]*cy="([^"]+)"/g));
+    return matches.length ? Number(matches[matches.length - 1][1]) : NaN;
+  };
+  const cyRest = extractCircleCy(tb2FrontSitRestSvg);
+  const cyLean = extractCircleCy(tb2FrontSitLeanSvg);
+  assertCheck(
+    unitChecks,
+    'TB2 CloakedTraveler front+sit vẽ đầu gối/tay/chồm ra trước (leanDeg dương hạ đầu); front+stand giữ nguyên không bật nhánh ngồi',
+    !tb2FrontStandSvg.includes('data-front-seated="true"') &&
+      !tb2FrontStandSvg.includes('data-front-knees="true"') &&
+      tb2FrontSitRestSvg.includes('data-front-seated="true"') &&
+      tb2FrontSitRestSvg.includes('data-front-knees="true"') &&
+      tb2FrontSitRestSvg.includes('data-front-arms="rest"') &&
+      tb2FrontSitHandSvg.includes('data-front-arms="hand"') &&
+      Number.isFinite(cyRest) &&
+      Number.isFinite(cyLean) &&
+      cyLean > cyRest + 1.5 &&
+      cyLean <= cyRest + 2.8,
+    JSON.stringify({ cyRest, cyLean })
+  );
   const airtablePath = path.join(ROOT, 'data/airtable-cache.json');
   const airtable = fs.existsSync(airtablePath) ? JSON.parse(fs.readFileSync(airtablePath, 'utf8')) : null;
 
