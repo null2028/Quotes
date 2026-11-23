@@ -26,6 +26,13 @@ import { ensureValidPivotSubstring } from '../src/automation/validator';
 import {
   GEMINI_SKILL_NAME,
 } from '../src/automation/geminiBundleBridge';
+import {
+  deleteTikTokIntelRecord,
+  fetchTikTokMetadata,
+  loadTikTokIntelStore,
+  resolveYtDlpBinary,
+  upsertTikTokIntelRecord,
+} from './tiktokIntelService';
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const SKILL_DIR = path.resolve(PROJECT_ROOT, '.agents/skills/dao-dien-tra-nguoi');
@@ -490,6 +497,53 @@ export function createStudioApiApp() {
         error: err instanceof Error ? err.message : String(err),
       });
     }
+  });
+
+  // 6c. Thu thập & Phân tích Video TikTok (TikTok Intel — yt-dlp + fallback oEmbed)
+  app.get('/api/tiktok/intel', (_req, res) => {
+    const store = loadTikTokIntelStore();
+    res.json({
+      records: store.records,
+      updatedAt: store.updatedAt,
+      ytDlpAvailable: Boolean(resolveYtDlpBinary()),
+    });
+  });
+
+  app.post('/api/tiktok/fetch', async (req, res) => {
+    try {
+      const url = String(req.body?.url || '').trim();
+      if (!url) {
+        res.status(400).json({ error: 'Vui lòng dán link video TikTok.' });
+        return;
+      }
+      const preview = await fetchTikTokMetadata(url);
+      res.json({ preview, ytDlpAvailable: Boolean(resolveYtDlpBinary()) });
+    } catch (err: unknown) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
+
+  app.post('/api/tiktok/intel', (req, res) => {
+    try {
+      const payload = req.body?.record ?? req.body;
+      if (!payload || typeof payload !== 'object' || !String(payload.url || '').trim()) {
+        res.status(400).json({ error: 'Thiếu link video TikTok để lưu.' });
+        return;
+      }
+      const result = upsertTikTokIntelRecord(payload);
+      res.json(result);
+    } catch (err: unknown) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
+
+  app.delete('/api/tiktok/intel/:id', (req, res) => {
+    const result = deleteTikTokIntelRecord(req.params.id);
+    res.json(result);
   });
 
   // 7. Hộp thư Tự động Nạp & Xuất Video

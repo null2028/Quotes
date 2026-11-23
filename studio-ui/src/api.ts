@@ -9,6 +9,10 @@ import {
 } from './types';
 import { VideoInputProps } from '../../src/schemas/videoSchema';
 import { StageScript } from '../../src/stage/stageScriptSchema';
+import {
+  TikTokFetchPreview,
+  TikTokIntelRecord,
+} from '../../src/automation/tiktokIntel';
 
 async function parseApiResponse<T>(res: Response, url: string): Promise<T> {
   const rawText = await res.text();
@@ -193,6 +197,41 @@ export const studioApi = {
       {
         method: 'POST',
         body: JSON.stringify({ cache }),
+      }
+    ),
+
+  getTikTokIntel: () =>
+    requestJson<{
+      records: TikTokIntelRecord[];
+      updatedAt: string;
+      ytDlpAvailable: boolean;
+    }>('/api/tiktok/intel'),
+
+  fetchTikTokUrl: (url: string) =>
+    requestJson<{
+      preview: TikTokFetchPreview;
+      ytDlpAvailable: boolean;
+    }>('/api/tiktok/fetch', {
+      method: 'POST',
+      body: JSON.stringify({ url }),
+    }),
+
+  upsertTikTokIntel: (
+    record: Partial<TikTokIntelRecord> & { url: string }
+  ) =>
+    requestJson<{
+      record: TikTokIntelRecord;
+      records: TikTokIntelRecord[];
+    }>('/api/tiktok/intel', {
+      method: 'POST',
+      body: JSON.stringify({ record }),
+    }),
+
+  deleteTikTokIntel: (id: string) =>
+    requestJson<{ deleted: boolean; records: TikTokIntelRecord[] }>(
+      `/api/tiktok/intel/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE',
       }
     ),
 

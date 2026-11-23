@@ -91,6 +91,7 @@ interface Props {
   onAttachCauToCup?: (cup: CupRecord, item: CauDaChotRecord) => Promise<void>;
   onLoadAllKhoCauForPicker?: () => Promise<CauDaChotRecord[]>;
   onCupTrackUpdated?: (cupId: string, meta: CupAirtableTrackMeta) => void;
+  onOpenTikTokIntel?: (cupId: string) => void;
 }
 
 export const LivePhonePreview: React.FC<Props> = ({
@@ -106,6 +107,7 @@ export const LivePhonePreview: React.FC<Props> = ({
   onAttachCauToCup,
   onLoadAllKhoCauForPicker,
   onCupTrackUpdated,
+  onOpenTikTokIntel,
 }) => {
   // Mặc định TẮT lớp phủ Safe-Zone để xem video phẳng chuẩn 9:16 (1080×1920);
   // cho phép bật nhanh 3 chế độ: Đa Kênh, 3:4 Tường Profile, hoặc Shop/Ads
@@ -1388,6 +1390,20 @@ export const LivePhonePreview: React.FC<Props> = ({
 
           {showTnDrawer && (
             <div className="pt-1 space-y-2 border-t border-tea-border/60">
+              {onOpenTikTokIntel && (
+                <div className="flex items-center justify-between gap-2 text-[10px]">
+                  <span className="text-tea-muted">
+                    Tự tính % &amp; Watch× từ link video:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenTikTokIntel(cup.id)}
+                    className="px-2 py-0.5 rounded-md border border-tea-accent/40 bg-tea-accent/10 text-tea-accent font-semibold hover:bg-tea-accent/15 transition"
+                  >
+                    Lấy từ link TikTok
+                  </button>
+                </div>
+              )}
               <div className="grid grid-cols-5 gap-1 text-[10px]">
                 <label className="space-y-0.5">
                   <span

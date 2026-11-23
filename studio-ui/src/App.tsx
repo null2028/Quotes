@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { BookOpen, Database, Power } from 'lucide-react';
+import { BarChart3, BookOpen, Database, Power } from 'lucide-react';
 import { studioApi } from './api';
 import {
   CauDaChotRecord,
   CupAirtableTrackMeta,
   CupRecord,
   RenderJobStatus,
+  TnMetrics,
   VaultSceneMeta,
 } from './types';
 import { VideoInputProps } from '../../src/schemas/videoSchema';
@@ -15,6 +16,7 @@ import { LivePhonePreview } from './components/LivePhonePreview';
 import { VaultExplorerModal } from './components/VaultExplorerModal';
 import { GeminiBundleImportModal } from './components/GeminiBundleImportModal';
 import { GeminiSkillInstallModal } from './components/GeminiSkillInstallModal';
+import { TikTokIntelModal } from './components/TikTokIntelModal';
 import { sanitizeAndNormalizeCupBundle } from '../../src/automation/geminiBundleBridge';
 import {
   BundleTargetDecision,
@@ -90,6 +92,10 @@ export const App: React.FC = () => {
     string | null
   >(null);
   const [isSkillInstallOpen, setIsSkillInstallOpen] = useState(false);
+  const [isTikTokIntelOpen, setIsTikTokIntelOpen] = useState(false);
+  const [tikTokInitialCupId, setTikTokInitialCupId] = useState<string | null>(
+    null
+  );
   const [quickPastingGemini, setQuickPastingGemini] = useState(false);
   const [pullingFromAirtable, setPullingFromAirtable] = useState(false);
   const [isAirtableOpen, setIsAirtableOpen] = useState(false);
@@ -1115,6 +1121,21 @@ export const App: React.FC = () => {
             )}
           </button>
 
+          {/* Nút Thu thập & Phân tích Video TikTok */}
+          <button
+            type="button"
+            data-testid="topbar-tiktok-intel-btn"
+            onClick={() => {
+              setTikTokInitialCupId(null);
+              setIsTikTokIntelOpen(true);
+            }}
+            className="px-3.5 py-1.5 rounded-xl border border-tea-border bg-white/80 text-xs font-semibold text-tea-ink hover:border-tea-accent flex items-center gap-1.5 transition"
+            title="Thu thập số liệu video TikTok (Trà Nguội & tham khảo) để phân tích định hướng nội dung"
+          >
+            <BarChart3 className="w-3.5 h-3.5 text-tea-accent" />
+            <span>Phân tích TikTok</span>
+          </button>
+
           {/* Nút Duyệt Kho Cảnh */}
           <button
             type="button"
@@ -1364,6 +1385,10 @@ export const App: React.FC = () => {
               onAttachCauToCup={handleAttachCauToCup}
               onLoadAllKhoCauForPicker={handleLoadAllKhoCauForPicker}
               onCupTrackUpdated={applyCupTrackMeta}
+              onOpenTikTokIntel={(cupId) => {
+                setTikTokInitialCupId(cupId);
+                setIsTikTokIntelOpen(true);
+              }}
             />
           </>
         ) : (
@@ -1462,6 +1487,43 @@ export const App: React.FC = () => {
       <GeminiSkillInstallModal
         isOpen={isSkillInstallOpen}
         onClose={() => setIsSkillInstallOpen(false)}
+      />
+
+      {/* HỘP THOẠI THU THẬP & PHÂN TÍCH VIDEO TIKTOK (TikTok Intel) */}
+      <TikTokIntelModal
+        isOpen={isTikTokIntelOpen}
+        onClose={() => {
+          setIsTikTokIntelOpen(false);
+          setTikTokInitialCupId(null);
+        }}
+        cups={cups}
+        initialLinkedCupId={tikTokInitialCupId}
+        onApplyTnScoreToCup={async (
+          cupId: string,
+          tnMetrics: TnMetrics,
+          tnScore: number
+        ) => {
+          const targetCup = cups.find((c) => c.id === cupId);
+          if (!targetCup) return;
+          const baseMeta = resolveEffectiveCupTrackMeta(targetCup);
+          const nextMeta: CupAirtableTrackMeta = {
+            ...baseMeta,
+            tnMetrics,
+            tnScore,
+          };
+          const trackMap = getStoredCupTrackMap();
+          trackMap[cupId] = nextMeta;
+          saveStoredCupTrackMap(trackMap);
+          applyCupTrackMeta(cupId, nextMeta);
+
+          if (hasSavedAirtableToken()) {
+            const synced = await upsertSingleCupOnAirtableTracker(
+              { ...targetCup, publishTrack: nextMeta },
+              nextMeta
+            );
+            applyCupTrackMeta(cupId, synced);
+          }
+        }}
       />
     </div>
   );

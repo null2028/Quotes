@@ -285,6 +285,13 @@ async function runGate2() {
   const {
     mergePublishingFieldsWithPriority,
   } = await import('../server/sceneManagerService.ts');
+  const {
+    buildTikTokIntelMarkdownReport,
+    deriveTikTokRates,
+    detectTikTokSource,
+    extractHashtagsFromCaption,
+    isValidTikTokUrl,
+  } = await import('../src/automation/tiktokIntel.ts');
 
   const unitChecks = [];
 
@@ -1635,6 +1642,72 @@ async function runGate2() {
     'TX2 resolveDwellOverrideSec: mặc định/rỗng -> 2.5, cu -> undefined, kẹp [1.5, 5.0], giá trị lỗi -> 2.5 + cảnh báo',
     tx2ResolveOk,
     JSON.stringify({ tx2ResolveOk, tx2WarnCount })
+  );
+
+  // TikTok Intel: kiểm tra URL validator, hashtag, phân loại nguồn, tính tỷ lệ + TN-Score & báo cáo Markdown
+  const ttRates = deriveTikTokRates(
+    {
+      capturedAt: '2026-11-23T00:00:00.000Z',
+      views: 10000,
+      likes: 800,
+      comments: 50,
+      shares: 120,
+      saves: 250,
+      completionRate: 80,
+      avgWatchSec: 16.5,
+    },
+    15
+  );
+  const ttReport = buildTikTokIntelMarkdownReport([
+    {
+      id: 'tiktok-123456789',
+      url: 'https://www.tiktok.com/@tranguoi.15s/video/123456789',
+      videoId: '123456789',
+      source: 'tra_nguoi',
+      linkedCupId: 'quote-023',
+      authorHandle: '@tranguoi.15s',
+      caption: 'Góc nghiêng #tranguoi #tho',
+      hashtags: ['#tranguoi', '#tho'],
+      durationSec: 15.5,
+      latest: {
+        capturedAt: '2026-11-23T00:00:00.000Z',
+        views: 10000,
+        shares: 120,
+        saves: 250,
+        comments: 50,
+        completionRate: 80,
+        avgWatchSec: 17.05,
+      },
+      history: [],
+      createdAt: '2026-11-23T00:00:00.000Z',
+      updatedAt: '2026-11-23T00:00:00.000Z',
+    },
+  ]);
+  const tikTokIntelOk =
+    isValidTikTokUrl('https://www.tiktok.com/@tranguoi.15s/video/7400000000000') &&
+    isValidTikTokUrl('https://vt.tiktok.com/ZS123456/') &&
+    !isValidTikTokUrl('https://example.com/video/1') &&
+    detectTikTokSource('@tranguoi.15s') === 'tra_nguoi' &&
+    detectTikTokSource('@other.channel') === 'reference' &&
+    extractHashtagsFromCaption('Một tách trà #tranguoi #Tho #tranguoi').length === 2 &&
+    ttRates.watchRatio === 1.1 &&
+    ttRates.shareRate === 1.2 &&
+    ttRates.saveRate === 2.5 &&
+    ttRates.commentRate === 0.5 &&
+    ttRates.tnResult.totalScore === 100 &&
+    ttReport.includes('1. Video Trà Nguội') &&
+    ttReport.includes('100.0đ');
+  assertCheck(
+    unitChecks,
+    'TikTok Intel: kiểm tra URL, nhận diện @tranguoi.15s, tự tính tỷ lệ & TN-Score=100đ, xuất báo cáo Markdown',
+    tikTokIntelOk,
+    JSON.stringify({
+      watchRatio: ttRates.watchRatio,
+      shareRate: ttRates.shareRate,
+      saveRate: ttRates.saveRate,
+      commentRate: ttRates.commentRate,
+      tnScore: ttRates.tnResult.totalScore,
+    })
   );
 
   const allUnitsPass = unitChecks.every((u) => u.pass);
