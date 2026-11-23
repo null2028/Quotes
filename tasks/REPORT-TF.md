@@ -753,3 +753,15 @@ _Chưa có dữ liệu._
 - **(b) Trong báo cáo Markdown cho video Trà Nguội**: in thêm 3 cột/ghi chú đối chiếu trực tiếp từ engine: thời lượng engine theo đuôi mặc định `2.5s`, thời lượng theo `TN_DUOI=cu`, và giây câu lật (`pivotFrame / 60`).
 - **(c) Cột `"tuổi video lúc đo"`**: tự tính khoảng thời gian từ `publishedAt` đến `latest.capturedAt` (ví dụ `0d`, `8d`) để so sánh công bằng giữa video mới đăng vài giờ và video đã chạy đủ 7 ngày.
 - *(Ghi chú nhỏ về giao diện chụp được từ ảnh thật `tiktok-intel-modal.png`)*: lớp `bg-tea-surface` / `text-tea-surface` chưa có trong Tailwind palette nên nền modal đang hơi trong suốt và chữ trên nút `"Lấy thông tin"` tối màu — nếu chủ kênh muốn sẽ đổi sang `bg-white` / `text-white` trong 1 patch nhỏ riêng.
+
+### 7. Sửa màu modal (`tea-surface` → `tea-paper`) & Liệt kê trường nhập thử trong `data/tiktok-intel.json` (23/11)
+- **Thay đổi duy nhất**: trong `studio-ui/src/components/TikTokIntelModal.tsx`, đổi toàn bộ `bg-tea-surface` (17 chỗ) → `bg-tea-paper` (`#FBF8F3`, token có sẵn trong `studio-ui/tailwind.config.cjs`) và `text-tea-surface` (2 chỗ: nút `"Lấy thông tin"` & nút lọc đang chọn `"Tất cả"`) → `text-tea-paper`. Không cần sửa `tailwind.config.cjs`, không đụng `data/tiktok-intel.json`.
+- **Ảnh đối chiếu trước / sau**:
+  - Trước: `qa-artifacts-ci/tiktok-intel-modal.png` (nền trong suốt, nút `"Lấy thông tin"` chữ đen trên nền đen).
+  - Sau: `qa-artifacts-ci/tiktok-intel-modal-after.png` (nền giấy trà đục `#FBF8F3`, nút `"Lấy thông tin"` và `"Tất cả (2)"` chữ sáng `#FBF8F3` trên nền mực `#1E1B18` rõ nét).
+- **Kiểm tra**: `npm run typecheck` ✅ sạch `0` lỗi · `npm run ui:build` ✅ xanh (`2.96s`).
+- **Liệt kê các trường nhập thử trong `data/tiktok-intel.json` (chưa đụng file, để chủ kênh tự quyết định giữ hay xóa)**:
+  - Trên bản ghi **Chén 25 (`tiktok-7711221045201505544`)**:
+    - Các trường **thật kéo từ `yt-dlp`**: `url`, `videoId`, `authorHandle`, `authorName`, `caption`, `durationSec` (`14`), `publishedAt` (`2026-11-23`), `thumbnailUrl`, `latest.views` (`295`), `latest.likes` (`17`), `latest.comments` (`3`), `latest.shares` (`1`).
+    - Các trường **do agent nhập thử để kiểm thử giao diện (KHÔNG phải số liệu TikTok Studio thật)**: `latest.saves` (`12`), `latest.completionRate` (`64.5`), `latest.avgWatchSec` (`13.8`), `pillar` (`"duyen_tinh"`), `hookType` (`"chơi chữ hóa học"`), `notes` (`"Chén 25 đo thử nghiệm thực tế"`), và ghép `linkedCupId: "quote-025"`.
+  - Trên bản ghi **Chén 12 (`tiktok-7708260590535462151`)**: giữ nguyên dữ liệu chủ kênh đã kéo/lưu trước đó, agent không nhập thêm trường thử nào.

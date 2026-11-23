@@ -521,7 +521,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-4">
-      <div className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl border border-tea-border bg-tea-surface shadow-2xl overflow-hidden text-tea-ink">
+      <div className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl border border-tea-border bg-tea-paper shadow-2xl overflow-hidden text-tea-ink">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-tea-border bg-tea-bg/60">
           <div className="flex items-center gap-2.5">
@@ -620,13 +620,13 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                   setDraft((prev) => ({ ...prev, url: e.target.value }))
                 }
                 placeholder="Dán link TikTok (https://www.tiktok.com/@.../video/... hoặc https://vt.tiktok.com/...)"
-                className="flex-1 min-w-[260px] rounded-lg border border-tea-border bg-tea-surface px-3 py-2 text-xs font-mono focus:outline-none focus:border-tea-accent"
+                className="flex-1 min-w-[260px] rounded-lg border border-tea-border bg-tea-paper px-3 py-2 text-xs font-mono focus:outline-none focus:border-tea-accent"
               />
               <button
                 type="button"
                 onClick={handleFetchUrl}
                 disabled={fetchingUrl || !draft.url.trim()}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-tea-ink text-tea-surface text-xs font-semibold hover:opacity-90 transition disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-tea-ink text-tea-paper text-xs font-semibold hover:opacity-90 transition disabled:opacity-50"
               >
                 {fetchingUrl ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -664,7 +664,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                         source: e.target.value as TikTokVideoSource,
                       }))
                     }
-                    className="w-full rounded-lg border border-tea-border bg-tea-surface px-2 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
+                    className="w-full rounded-lg border border-tea-border bg-tea-paper px-2 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
                   >
                     <option value="tra_nguoi">Trà Nguội (@tranguoi.15s)</option>
                     <option value="reference">Kênh tham khảo / Đối thủ</option>
@@ -685,7 +685,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                       }))
                     }
                     placeholder="@tranguoi.15s"
-                    className="w-full rounded-lg border border-tea-border bg-tea-surface px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-tea-accent"
+                    className="w-full rounded-lg border border-tea-border bg-tea-paper px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-tea-accent"
                   />
                 </label>
 
@@ -703,7 +703,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                         source: cid ? 'tra_nguoi' : prev.source,
                       }));
                     }}
-                    className="w-full rounded-lg border border-tea-border bg-tea-surface px-2 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
+                    className="w-full rounded-lg border border-tea-border bg-tea-paper px-2 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
                   >
                     <option value="">— Không ghép Chén —</option>
                     {sortedCups.map((c) => (
@@ -730,7 +730,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                       }))
                     }
                     placeholder="15.5"
-                    className="w-full rounded-lg border border-tea-border bg-tea-surface px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-tea-accent"
+                    className="w-full rounded-lg border border-tea-border bg-tea-paper px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-tea-accent"
                   />
                 </label>
 
@@ -748,7 +748,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                       }))
                     }
                     placeholder="2026-11-23"
-                    className="w-full rounded-lg border border-tea-border bg-tea-surface px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-tea-accent"
+                    className="w-full rounded-lg border border-tea-border bg-tea-paper px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-tea-accent"
                   />
                 </label>
 
@@ -763,7 +763,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                       setDraft((prev) => ({ ...prev, caption: e.target.value }))
                     }
                     placeholder="Caption tự kéo từ TikTok..."
-                    className="w-full rounded-lg border border-tea-border bg-tea-surface px-2.5 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
+                    className="w-full rounded-lg border border-tea-border bg-tea-paper px-2.5 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
                   />
                 </label>
               </div>
@@ -797,14 +797,14 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                       setDraft((prev) => ({ ...prev, [field]: e.target.value }))
                     }
                     placeholder={placeholder}
-                    className="w-full rounded-lg border border-tea-border bg-tea-surface px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-tea-accent"
+                    className="w-full rounded-lg border border-tea-border bg-tea-paper px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-tea-accent"
                   />
                 </label>
               ))}
             </div>
 
             {/* Live computed rates + TN-Score strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-tea-border/70 bg-tea-surface text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-tea-border/70 bg-tea-paper text-[11px]">
               <div className="flex flex-wrap items-center gap-3 font-mono text-tea-muted">
                 <span>
                   Watch×:{' '}
@@ -887,7 +887,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                       pillar: e.target.value as TikTokPillar | '',
                     }))
                   }
-                  className="w-full rounded-lg border border-tea-border bg-tea-surface px-2 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
+                  className="w-full rounded-lg border border-tea-border bg-tea-paper px-2 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
                 >
                   <option value="">— Chọn mảng —</option>
                   {Object.entries(TIKTOK_PILLAR_LABELS).map(([k, label]) => (
@@ -909,7 +909,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                     setDraft((prev) => ({ ...prev, hookType: e.target.value }))
                   }
                   placeholder="VD: chơi chữ, câu hỏi mở, đối thoại..."
-                  className="w-full rounded-lg border border-tea-border bg-tea-surface px-2.5 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
+                  className="w-full rounded-lg border border-tea-border bg-tea-paper px-2.5 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
                 />
               </label>
 
@@ -924,7 +924,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                     setDraft((prev) => ({ ...prev, notes: e.target.value }))
                   }
                   placeholder="VD: Đuôi ngắn 2.5s giúp Compl tăng mạnh; người xem bình luận tranh luận câu kết..."
-                  className="w-full rounded-lg border border-tea-border bg-tea-surface px-2.5 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
+                  className="w-full rounded-lg border border-tea-border bg-tea-paper px-2.5 py-1.5 text-xs focus:outline-none focus:border-tea-accent"
                 />
               </label>
             </div>
@@ -934,7 +934,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                 type="button"
                 onClick={() => void handleSave(false)}
                 disabled={saving || !draft.url.trim()}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-tea-border bg-tea-surface text-xs font-semibold hover:border-tea-accent transition disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-tea-border bg-tea-paper text-xs font-semibold hover:border-tea-accent transition disabled:opacity-50"
               >
                 {saving ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -991,7 +991,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                     onClick={() => setSourceFilter(val)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
                       sourceFilter === val
-                        ? 'bg-tea-ink text-tea-surface border-tea-ink'
+                        ? 'bg-tea-ink text-tea-paper border-tea-ink'
                         : 'bg-tea-bg/40 text-tea-muted border-tea-border hover:text-tea-ink'
                     }`}
                   >
@@ -1004,7 +1004,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                   onChange={(e) =>
                     setPillarFilter(e.target.value as 'all' | TikTokPillar)
                   }
-                  className="rounded-lg border border-tea-border bg-tea-surface px-2 py-1 text-xs text-tea-ink"
+                  className="rounded-lg border border-tea-border bg-tea-paper px-2 py-1 text-xs text-tea-ink"
                 >
                   <option value="all">Mọi mảng</option>
                   {Object.entries(TIKTOK_PILLAR_LABELS).map(([k, label]) => (
@@ -1028,7 +1028,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                         | 'completion'
                     )
                   }
-                  className="rounded-lg border border-tea-border bg-tea-surface px-2 py-1 text-xs text-tea-ink"
+                  className="rounded-lg border border-tea-border bg-tea-paper px-2 py-1 text-xs text-tea-ink"
                 >
                   <option value="updated">Mới cập nhật</option>
                   <option value="views">Views cao nhất</option>
@@ -1062,7 +1062,7 @@ export const TikTokIntelModal: React.FC<TikTokIntelModalProps> = ({
                       <th className="py-2 px-3 text-right">Thao tác</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-tea-border/60 bg-tea-surface">
+                  <tbody className="divide-y divide-tea-border/60 bg-tea-paper">
                     {filteredRecords.map((rec) => {
                       const rates = deriveTikTokRates(
                         rec.latest,
