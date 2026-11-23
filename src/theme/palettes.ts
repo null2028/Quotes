@@ -116,3 +116,46 @@ export const LAYOUT_TOKENS = {
     railOffsetPx: 22,           // Khoảng cách từ nét cọ Đỏ Chu Sa tới mép chữ
   },
 } as const;
+
+export type QuoteTextStyleMode = 'cu' | '500' | '500s40';
+
+export interface QuoteTextStyleConfig {
+  mode: QuoteTextStyleMode;
+  bodyWeight: number;
+  boldWeight: number;
+  poemMinFontSize: number;
+}
+
+/**
+ * TQ7 (23/11): Nguồn chân lý duy nhất cho độ đậm chữ quote & sàn cỡ chữ thơ theo biến `TN_CHU`.
+ * - `cu` (mặc định khi không đặt): thân 400, pivot/bold 600, sàn thơ 38px (giữ nguyên 100%).
+ * - `500`: thân 500, pivot/bold 700, sàn thơ 38px.
+ * - `500s40`: thân 500, pivot/bold 700, sàn thơ 40px.
+ */
+export function resolveQuoteTextStyleConfig(
+  rawMode?: string
+): QuoteTextStyleConfig {
+  const norm = (rawMode ?? '').trim().toLowerCase();
+  if (norm === '500') {
+    return {
+      mode: '500',
+      bodyWeight: 500,
+      boldWeight: 700,
+      poemMinFontSize: LAYOUT_TOKENS.typography.minFontSize,
+    };
+  }
+  if (norm === '500s40') {
+    return {
+      mode: '500s40',
+      bodyWeight: 500,
+      boldWeight: 700,
+      poemMinFontSize: 40,
+    };
+  }
+  return {
+    mode: 'cu',
+    bodyWeight: 400,
+    boldWeight: 600,
+    poemMinFontSize: LAYOUT_TOKENS.typography.minFontSize,
+  };
+}

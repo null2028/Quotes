@@ -4,7 +4,11 @@ import { spawnSync } from 'child_process';
 import { bundle } from '@remotion/bundler';
 import { selectComposition, renderMedia } from '@remotion/renderer';
 import { VideoInputProps, VideoInputSchema } from '../src/schemas/videoSchema';
-import { isDarkThemePalette } from '../src/theme/palettes';
+import {
+  isDarkThemePalette,
+  QuoteTextStyleConfig,
+  resolveQuoteTextStyleConfig,
+} from '../src/theme/palettes';
 import {
   auditVietnameseSyllables,
   computeTimelineSync,
@@ -233,6 +237,16 @@ export function resolvePaperBgConfig(
   return { paperMode: 'giay', paperStrength, paperTexture };
 }
 
+/**
+ * TQ7 (23/11): Đọc biến môi trường `TN_CHU` (`cu` | `500` | `500s40`).
+ * Không đặt hoặc `cu` => hành vi hiện tại (thân 400, pivot/bold 600, sàn thơ 38px).
+ */
+export function resolveQuoteTextStyleEnv(
+  rawChu: string | undefined = process.env.TN_CHU
+): QuoteTextStyleConfig {
+  return resolveQuoteTextStyleConfig(rawChu);
+}
+
 export function invalidateRemotionBundleCache(): void {
   cachedBundleLocation = null;
 }
@@ -320,6 +334,7 @@ async function processRenderQueue(): Promise<void> {
 
         const grainBoost = resolveGrainBoost();
         const paperCfg = resolvePaperBgConfig(normalizedProps.themeId);
+        const textStyleCfg = resolveQuoteTextStyleEnv();
         const renderInputProps: VideoInputProps = {
           ...normalizedProps,
           ...(grainBoost !== 1 ? { grainBoost } : {}),
@@ -329,6 +344,9 @@ async function processRenderQueue(): Promise<void> {
                 paperStrength: paperCfg.paperStrength,
                 paperTexture: paperCfg.paperTexture,
               }
+            : {}),
+          ...(textStyleCfg.mode !== 'cu'
+            ? { quoteTextStyle: textStyleCfg.mode }
             : {}),
         };
 
@@ -645,6 +663,7 @@ export async function renderCupWithProfileToFile(params: {
 
   const grainBoost = resolveGrainBoost();
   const paperCfg = resolvePaperBgConfig(normalizedProps.themeId);
+  const textStyleCfg = resolveQuoteTextStyleEnv();
   const renderInputProps: VideoInputProps = {
     ...normalizedProps,
     ...(grainBoost !== 1 ? { grainBoost } : {}),
@@ -654,6 +673,9 @@ export async function renderCupWithProfileToFile(params: {
           paperStrength: paperCfg.paperStrength,
           paperTexture: paperCfg.paperTexture,
         }
+      : {}),
+    ...(textStyleCfg.mode !== 'cu'
+      ? { quoteTextStyle: textStyleCfg.mode }
       : {}),
   };
 
@@ -773,6 +795,7 @@ export async function renderCupWithProfileToFile(params: {
       ? 'static-paper-png'
       : 'engine-feTurbulence',
     grainBoost: paperCfg.paperMode ? 0 : grainBoost,
+    quoteTextStyle: textStyleCfg.mode,
     metadataSanitized: remuxRes.status === 0,
     faststart: true,
     seamlessLoop: true,

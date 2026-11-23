@@ -155,6 +155,8 @@ export const VideoInputSchema = z.object({
   paperMode: z.enum(['giay']).optional(),
   paperStrength: z.number().min(0).max(2).optional(),
   paperTexture: z.enum(['p5', 'p1']).optional(),
+  /** TQ7: Công tắc thử độ đậm chữ quote & sàn cỡ thơ (truyền từ TN_CHU=cu|500|500s40 khi render, mặc định undefined = 'cu') */
+  quoteTextStyle: z.enum(['cu', '500', '500s40']).optional(),
   segments: z.array(z.string()).min(1).max(12),
   pivotWord: z.string(),
   highlightStyle: z

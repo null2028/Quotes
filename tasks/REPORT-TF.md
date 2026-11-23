@@ -297,3 +297,37 @@
   *(Đối chiếu thêm cảnh 3 của TB1 `TB1-doi-dem-trang.json`: `la_ban_do` đạt `13,821 px²`, `0` lỗi, `0` cảnh báo vàng.)*
 - **Cập nhật `references/boi-canh-goi-mo.md`**: cập nhật mô tả mục 1 & 2 khớp ảnh `TB1b` đã kiểm chứng, bổ sung 3 ghi chú gu thực tế vào *"Nhắc nhanh"* (nước cần mảng tô + nét gợn; mưa qua cửa sổ nên vẽ gọn trong khung kính; vật đỏ nên có mảng `fill: "accent"` rõ thay vì nét đơn).
 - Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`37/37`** unit checks).
+
+---
+- **TQ7 (Cơ chế thử độ dày chữ quote qua `TN_CHU` + 3 bản video Chén 23 để chủ kênh chọn trên TikTok — 23/11)** — Sửa `src/theme/palettes.ts`, `src/schemas/videoSchema.ts`, `src/components/AdaptiveTypography.tsx`, `server/renderQueueService.ts`, `scripts/qa-gates-ci.mjs`, `docs/BAN-DO-HE-THONG.md` (dòng `#19`). Không đổi mặc định, không đổi font/màu/layout, không sửa `data/cups/*.json`, không thêm UI.
+- **Thay đổi hành vi (23/11)**: **Không đổi mặc định** — khi không đặt `TN_CHU` (hoặc `TN_CHU=cu`) giữ y hệt hành vi cũ (`bodyWeight: 400`, `boldWeight: 600`, sàn thơ `38px`). Thêm biến môi trường thử nghiệm `TN_CHU`:
+  - `cu` (mặc định): thân `400`, pivot/bold `600`, sàn thơ `38px`.
+  - `500`: thân `500`, pivot/bold `700`, sàn thơ `38px`.
+  - `500s40`: thân `500`, pivot/bold `700`, sàn thơ `40px`.
+  - Nạp thêm weight `700` cho Noto Serif (normal), gom toàn bộ cấu hình weight/sàn về `resolveQuoteTextStyleConfig()` trong `src/theme/palettes.ts`, và truyền đúng `bodyWeight`/`boldWeight` vào `measureStyledLineWidthPx`, `countWrappedVisualLines`, `estimateFallbackTextWidthPx` (`weightMul`: `400→1.0`, `500→1.025`, `600→1.05`, `700→1.08`).
+- **Kiểm chứng bit-exact khi KHÔNG đặt `TN_CHU` (so 3 khung Chén 23 trước/sau sửa)**:
+  - `frame_180`: `SHA-256` trùng khít (`68c9186ec22a598e`), **`0 px` sai khác**.
+  - `frame_640`: `SHA-256` trùng khít (`5485a9924033cb4a`), **`0 px` sai khác**.
+  - `frame_960`: vùng khối chữ (`y >= 862`) **`0 px` sai khác** (`max_channel_diff = 0`).
+- **Bảng kiểm toàn bộ 24 Chén trong `data/cups/*.json` × 3 chế độ (đo bằng Chromium thật nạp đủ Noto Serif `400/500/600/700`, `0/24` Chén chạm trần đáy `y = 1538`)**:
+  - **Không đổi cả 3 chế độ (`13` Chén)**: `quote-001..003` (`42px/h0`), `quote-004` (`PROSE 44px/h0`), `quote-005..006` (`44px/h0`), `quote-010` (`42px/h0`), `quote-012` (`41px/h0`), `quote-014` (`40px/h0`), `quote-017` (`43px/h0`), `quote-018..020` (`42px/h0`).
+  - **11 Chén có đổi cỡ chữ hoặc dòng nối (`h` = số dòng vượt `poemFitWidthPx = 704px` bật cờ hanging indent)**:
+    | Chén | Tiêu đề | `cu` (`400/600`, sàn 38) | `500` (`500/700`, sàn 38) | `500s40` (`500/700`, sàn 40) | Ghi chú / Cảnh báo |
+    | :--- | :--- | :--- | :--- | :--- | :--- |
+    | `quote-007` | Chấm công | `38px` · `h2` | `38px` · `h2` | `40px` · `h2` | Tăng cỡ `38→40px` |
+    | `quote-008` | Chiếc ô | `38px` · `h2` | `38px` · `h2` | `40px` · `h2` | Tăng cỡ `38→40px` |
+    | `quote-009` | Ký ức | `38px` · `h1` | `38px` · `h1` | `40px` · `h1` | Tăng cỡ `38→40px` |
+    | `quote-011` | Gấp đôi | `39px` · `h0` | `39px` · `h0` | `40px` · `h0` | Tăng cỡ `39→40px`, vẫn `h0` |
+    | `quote-015` | Khỏe tưng | `40px` · `h0` | `39px` · `h0` | `40px` · `h1` | **⚠️ CẢNH BÁO `500s40`**: thêm dòng nối (`h0→h1`) |
+    | `quote-021` | Câu dặn | `40px` · `h0` | `39px` · `h0` | `40px` · `h1` | **⚠️ CẢNH BÁO `500s40`**: thêm dòng nối (`h0→h1`) |
+    | `quote-022` | Phò mã | `38px` · `h1` | `38px` · `h2` | `40px` · `h2` | **⚠️ CẢNH BÁO**: tăng dòng nối (`h1→h2`) ở cả `500` & `500s40` |
+    | `quote-023` | Góc nghiêng | `38px` · `h1` *(render thực 0 rớt chữ)* | `38px` · `h1` *(render thực 0 rớt chữ)* | `40px` · `h1` *(rớt từ `"quay!"` sang dòng nối)* | **⚠️ Ảnh `TQ7-so-chu.png`**: `500s40` rớt `"quay!"` xuống dòng nối, còn `cu` & `500` giữ gọn 4 dòng |
+    | `quote-024` | Nốt ruồi | `39px` · `h0` | `39px` · `h0` | `40px` · `h1` | **⚠️ CẢNH BÁO `500s40`**: thêm dòng nối (`h0→h1`) |
+    | `quote-025` | Trung hoà | `38px` · `h0` | `38px` · `h0` | `40px` · `h1` | **⚠️ CẢNH BÁO `500s40`**: thêm dòng nối (`h0→h1`) |
+    | `quote-026` | Chủ ngữ | `42px` · `h0` | `41px` · `h0` | `41px` · `h0` | Co nhẹ `42→41px` do nét đậm hơn, giữ `h0` |
+- **3 video thử Chén 23 (`quote-023`, hồ sơ `base`, nền mặc định giấy nhẹ `p5 0.6`) + đo rung dọc TF4c (30 khung `12.5s..13.0s`)**:
+  - `videos/thu-chat-luong/chen23-chu-cu.mp4`: `6.71 MB` (`3,171.1 kbps`), rung dọc `maxStep = 0.0006 px`, `p2p = 0.0009 px` → **ĐẠT** (`< 0.15 px`).
+  - `videos/thu-chat-luong/chen23-chu-500.mp4`: `6.66 MB` (`3,148.2 kbps`), rung dọc `maxStep = 0.0016 px`, `p2p = 0.0022 px` → **ĐẠT** (`< 0.15 px`).
+  - `videos/thu-chat-luong/chen23-chu-500s40.mp4`: `6.59 MB` (`3,113.7 kbps`), rung dọc `maxStep = 0.0001 px`, `p2p = 0.0002 px` → **ĐẠT** (`< 0.15 px`).
+  - Ảnh so chữ 3 cột phóng `1.22×`: `qa-artifacts-ci/TQ7-so-chu.png`.
+- Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run ui:build` xanh; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`38/38`** unit checks gồm unit test mới của TQ7).
