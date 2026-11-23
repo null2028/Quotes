@@ -555,3 +555,201 @@
 
 ### 3. ĐỀ XUẤT (mặc định TẮT)
 - Nếu sau khi đăng thử thực tế chủ kênh thấy các bài rơi vào nhánh né `15.0s → 14.5s` (`quote-009/025/026/028`) đọc hơi gấp nhẹ ở 3 dòng đầu do `spanScale < 1`: có thể cân nhắc (chỉ khi chủ kênh đồng ý) ưu tiên đẩy mốc `15.0s` lên `15.5s` khi `rawTotalSec >= 14.85s` thay vì chia chẵn/lẻ theo seed, để không kích hoạt co nhịp `spanScale < 1`. Hiện **KHÔNG sửa**, giữ nguyên cơ chế hiện hành.
+
+---
+
+## TikTok Intel — Bằng chứng chạy thật (`557b6dd` + sửa nhỏ `YT_DLP_BIN` & `@handle` trong `tiktokIntelService.ts`) (23/11)
+
+### 1. Kết quả CI trên máy cục bộ
+- `npm run typecheck`: ✅ sạch `0` lỗi TypeScript (`tsc --noEmit`).
+- `npm run ui:build`: ✅ build Vite thành công (`dist-studio/assets/index-A_EMWcje.js`, `2.76s`).
+- `npm run qa:ci`: ✅ **PASS** — Gate 1: **PASS** (`0` file `.mp3`, `0` lỗi `tsc`) · **Gate 2: PASS (`41/41` unit checks, `0` lỗi cứng)** — gồm unit check mới cho `tiktokIntel.ts` (`deriveTikTokRates`, `TN-Score=100đ`, `buildTikTokIntelMarkdownReport`).
+
+### 2. Kiểm thử `yt-dlp` (`2026.10.26` cài qua `brew install yt-dlp`) với `POST /api/tiktok/fetch`
+
+> Ghi chú sửa nhỏ cần thiết trong `server/tiktokIntelService.ts`: (1) ưu tiên lấy `@handle` từ URL / `parsed.uploader` thay vì `parsed.uploader_id` dạng số (`@7706000972502270984` → `@tranguoi.15s`); (2) khi đặt tường minh `YT_DLP_BIN` sai thì không tự nhảy sang `/opt/homebrew/bin/yt-dlp` để giả lập thiếu `yt-dlp` chính xác.
+
+#### 2a. Video `@tranguoi.15s` (`https://www.tiktok.com/@tranguoi.15s/video/7711221045201505544`)
+- `fetchMethod`: **`"yt-dlp"`** (`ytDlpAvailable: true`)
+- **Trường CÓ**: `views` (`295`), `likes` (`17`), `comments` (`3`), `shares` (`1`), `durationSec` (`14`), `publishedAt` / `upload_date` (`"2026-11-23"`), `authorHandle` (`"@tranguoi.15s"`), `authorName`, `caption`, `thumbnailUrl`.
+- **Trường THIẾU (đúng bản chất công khai)**: `saves`, `completionRate`, `avgWatchSec` (chỉ có trong TikTok Studio); `hashtags: []` (do caption video này không có `#`).
+
+```json
+{
+  "preview": {
+    "url": "https://www.tiktok.com/@tranguoi.15s/video/7711221045201505544",
+    "videoId": "7711221045201505544",
+    "source": "tra_nguoi",
+    "authorHandle": "@tranguoi.15s",
+    "authorName": "tranguoi.15s",
+    "caption": "Hồi đi học chỉ biết axit với bazơ, lớn lên mới gặp thêm một chất. 🍵",
+    "hashtags": [],
+    "durationSec": 14,
+    "publishedAt": "2026-11-23",
+    "thumbnailUrl": "https://p16-common-sign.tiktokcdn.com/tos-alisg-p-0037/ooIEDir... (rút gọn)",
+    "latest": {
+      "capturedAt": "2026-11-23T07:52:55.113Z",
+      "views": 295,
+      "likes": 17,
+      "comments": 3,
+      "shares": 1
+    },
+    "fetchMethod": "yt-dlp"
+  },
+  "ytDlpAvailable": true
+}
+```
+
+#### 2b. Video kênh khác (`@tiktok`, `https://www.tiktok.com/@tiktok/video/7710348513128828191`)
+- `fetchMethod`: **`"yt-dlp"`** (`ytDlpAvailable: true`)
+- **Trường CÓ**: `views` (`322900`), `likes` (`4765`), `comments` (`2387`), `shares` (`470`), `durationSec` (`95`), `publishedAt` / `upload_date` (`"2026-11-20"`), `authorHandle` (`"@tiktok"`), `authorName`, `caption`, `thumbnailUrl`.
+- **Trường THIẾU**: `saves`, `completionRate`, `avgWatchSec`.
+
+```json
+{
+  "preview": {
+    "url": "https://www.tiktok.com/@tiktok/video/7710348513128828191",
+    "videoId": "7710348513128828191",
+    "source": "reference",
+    "authorHandle": "@tiktok",
+    "authorName": "tiktok",
+    "caption": "one TikTok DM sent @Chef Moe to the grocery store with $5 and gave his cooking a whole new purpose. 🍽️❤️",
+    "hashtags": [],
+    "durationSec": 95,
+    "publishedAt": "2026-11-20",
+    "thumbnailUrl": "https://p16-common-sign.tiktokcdn.com/tos-useast8-p-0068-tx2/o8pSAAr... (rút gọn)",
+    "latest": {
+      "capturedAt": "2026-11-23T07:52:56.361Z",
+      "views": 322900,
+      "likes": 4765,
+      "comments": 2387,
+      "shares": 470
+    },
+    "fetchMethod": "yt-dlp"
+  },
+  "ytDlpAvailable": true
+}
+```
+
+### 3. Giả lập thiếu `yt-dlp` (`YT_DLP_BIN=/nonexistent/yt-dlp`, `PATH=/usr/bin:/bin`) → Fallback `oEmbed`
+- `fetchMethod`: **`"oembed"`**, `ytDlpAvailable: false`, trả đúng cảnh báo + metadata cơ bản (`videoId`, `source: "tra_nguoi"`, `authorHandle: "@tranguoi.15s"`). *(Lưu ý: endpoint oEmbed hiện tại của TikTok chỉ trả `embed_product_id` + `html` iframe, không còn trả `title`/`thumbnail_url`.)*
+
+```json
+{
+  "preview": {
+    "url": "https://www.tiktok.com/@tranguoi.15s/video/7711221045201505544",
+    "videoId": "7711221045201505544",
+    "source": "tra_nguoi",
+    "authorHandle": "@tranguoi.15s",
+    "caption": "",
+    "hashtags": [],
+    "latest": {
+      "capturedAt": "2026-11-23T07:52:56.614Z"
+    },
+    "fetchMethod": "oembed",
+    "warning": "Chưa tìm thấy yt-dlp trên máy (chạy `brew install yt-dlp` để kéo tự động views/likes/shares/thời lượng). Đã tự chuyển sang TikTok oEmbed."
+  },
+  "ytDlpAvailable": false
+}
+```
+
+### 4. Lưu bản ghi từ giao diện Studio UI & Ảnh chụp modal
+- Ảnh chụp modal thật sau khi kéo link `@tranguoi.15s/video/7711221045201505544`, ghép `Chén 25 — Trung hoà`, điền `Saves=12 / Compl%=64.5 / AvgWatch=13.8`, bấm **Lưu vào kho** và bấm **Copy báo cáo AI**: `qa-artifacts-ci/tiktok-intel-modal.png`.
+- Nội dung `data/tiktok-intel.json` sau khi lưu (rút gọn `thumbnailUrl`):
+
+```json
+{
+  "version": 1,
+  "updatedAt": "2026-11-23T07:54:39.163Z",
+  "records": [
+    {
+      "id": "tiktok-7711221045201505544",
+      "url": "https://www.tiktok.com/@tranguoi.15s/video/7711221045201505544",
+      "videoId": "7711221045201505544",
+      "source": "tra_nguoi",
+      "linkedCupId": "quote-025",
+      "authorHandle": "@tranguoi.15s",
+      "authorName": "tranguoi.15s",
+      "caption": "Hồi đi học chỉ biết axit với bazơ, lớn lên mới gặp thêm một chất. 🍵",
+      "hashtags": [],
+      "durationSec": 14,
+      "publishedAt": "2026-11-23",
+      "thumbnailUrl": "https://p16-common-sign.tiktokcdn.com/tos-alisg-p-0037/ooIEDir... (rút gọn)",
+      "pillar": "duyen_tinh",
+      "hookType": "chơi chữ hóa học",
+      "notes": "Chén 25 đo thử nghiệm thực tế",
+      "latest": {
+        "capturedAt": "2026-11-23T07:54:39.014Z",
+        "views": 295,
+        "likes": 17,
+        "comments": 3,
+        "shares": 1,
+        "saves": 12,
+        "completionRate": 64.5,
+        "avgWatchSec": 13.8
+      },
+      "history": [],
+      "fetchMethod": "yt-dlp",
+      "createdAt": "2026-11-23T07:54:39.163Z",
+      "updatedAt": "2026-11-23T07:54:39.163Z"
+    },
+    {
+      "id": "tiktok-7708260590535462151",
+      "url": "https://www.tiktok.com/@tranguoi.15s/video/7708260590535462151",
+      "videoId": "7708260590535462151",
+      "source": "tra_nguoi",
+      "linkedCupId": "quote-012",
+      "authorHandle": "@7706000972502270984",
+      "authorName": "tranguoi.15s",
+      "caption": "Loại cuối nhà thuốc không có bán.  #tranguoi #thathinh #tinhyeu #haiuoc",
+      "hashtags": ["#tranguoi", "#thathinh", "#tinhyeu", "#haiuoc"],
+      "durationSec": 14,
+      "publishedAt": "2026-11-15",
+      "thumbnailUrl": "https://p16-common-sign.tiktokcdn.com/tos-alisg-p-0037/oc4aBEf... (rút gọn)",
+      "latest": {
+        "capturedAt": "2026-11-23T07:54:04.600Z",
+        "views": 1963,
+        "likes": 105,
+        "comments": 8,
+        "shares": 37
+      },
+      "history": [],
+      "fetchMethod": "yt-dlp",
+      "createdAt": "2026-11-23T07:53:46.728Z",
+      "updatedAt": "2026-11-23T07:54:06.301Z"
+    }
+  ]
+}
+```
+
+### 5. Kết quả nút "Copy báo cáo phân tích (Markdown)"
+
+```markdown
+# Báo Cáo Dữ Liệu Video TikTok — Trà Nguội Studio
+
+- **Ngày xuất**: 2026-11-23 · **Tổng video**: 2 (Trà Nguội: 2 · Kênh tham khảo: 0)
+
+## 1. Video Trà Nguội (@tranguoi.15s) (2 video)
+
+| Video / Chén | Mảng | Thời lượng | Views | Like% | Share% | Save% | Cmt% | Compl% | Watch× | TN-Score | Hook / Ghi chú |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| **Chén 25** (Trung hoà · 27 âm) | Duyên tình · Thả thính | 14.0s | 295 | 5.76% | 0.34% | 4.07% | 1.02% | 64.5% | 0.99× | **89.8đ** | [Hook: chơi chữ hóa học] Chén 25 đo thử nghiệm thực tế |
+| **Chén 12** (Vitamin Em · 24 âm) | — | 14.0s | 1,963 | 5.35% | 1.88% | — | 0.41% | — | — | **38.2đ** | — |
+
+> **Trung bình nhóm**: Views `1,129` · Share `1.11%` · Save `4.07%` · Compl `64.5%` · Watch `0.99×` · TN-Score `64.0đ`
+
+## 2. Video Kênh Tham Khảo / Đối Thủ (0 video)
+
+_Chưa có dữ liệu._
+
+## 3. Câu hỏi gợi ý để AI phân tích định hướng
+1. Dựa trên số liệu thật ở bảng trên, **mảng nội dung** và **độ dài video (giây)** nào đang có `Completion%`, `Share%`, `Save%` cao nhất?
+2. So với các video tham khảo có tỷ lệ chia sẻ/lưu cao, video Trà Nguội đang mạnh ở điểm nào và hụt ở điểm nào (hook 2 giây đầu, nhịp đọc, cú lật, hay phần lắng cuối)?
+3. Đề xuất 3 thử nghiệm cụ thể (có thể đo được sau 7 ngày) cho 5 Chén tiếp theo.
+```
+
+### 6. ĐỀ XUẤT (mặc định TẮT, không làm)
+- **(a) Trường `"giây rơi dốc nhất"`** (`steepestDropSec`): thêm 1 ô nhập số giây trên đồ thị giữ chân (TikTok Studio retention curve) nơi người xem rời nhiều nhất để đối chiếu trực tiếp với mốc dòng chữ / cú lật.
+- **(b) Trong báo cáo Markdown cho video Trà Nguội**: in thêm 3 cột/ghi chú đối chiếu trực tiếp từ engine: thời lượng engine theo đuôi mặc định `2.5s`, thời lượng theo `TN_DUOI=cu`, và giây câu lật (`pivotFrame / 60`).
+- **(c) Cột `"tuổi video lúc đo"`**: tự tính khoảng thời gian từ `publishedAt` đến `latest.capturedAt` (ví dụ `0d`, `8d`) để so sánh công bằng giữa video mới đăng vài giờ và video đã chạy đủ 7 ngày.
+- *(Ghi chú nhỏ về giao diện chụp được từ ảnh thật `tiktok-intel-modal.png`)*: lớp `bg-tea-surface` / `text-tea-surface` chưa có trong Tailwind palette nên nền modal đang hơi trong suốt và chữ trên nút `"Lấy thông tin"` tối màu — nếu chủ kênh muốn sẽ đổi sang `bg-white` / `text-white` trong 1 patch nhỏ riêng.

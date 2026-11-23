@@ -24,16 +24,14 @@ export const TIKTOK_INTEL_DATA_PATH = path.resolve(
   'data/tiktok-intel.json'
 );
 
-const YT_DLP_CANDIDATES = [
-  process.env.YT_DLP_BIN,
-  '/opt/homebrew/bin/yt-dlp',
-  '/usr/local/bin/yt-dlp',
-  'yt-dlp',
-].filter((v): v is string => Boolean(v && v.trim()));
-
 export function resolveYtDlpBinary(): string | null {
-  for (const cand of YT_DLP_CANDIDATES) {
-    if (cand.includes('/') && fs.existsSync(cand)) {
+  if (process.env.YT_DLP_BIN !== undefined) {
+    const explicit = process.env.YT_DLP_BIN.trim();
+    if (!explicit) return null;
+    return fs.existsSync(explicit) ? explicit : null;
+  }
+  for (const cand of ['/opt/homebrew/bin/yt-dlp', '/usr/local/bin/yt-dlp']) {
+    if (fs.existsSync(cand)) {
       return cand;
     }
   }
@@ -136,7 +134,8 @@ async function fetchViaOembed(
     const caption = String(data.title || '').trim();
     const authorHandle = normalizeTikTokHandle(
       String(data.author_unique_id || '') ||
-        String(data.author_url || '').split('/@')[1]?.split(/[/?#]/)[0]
+        String(data.author_url || '').split('/@')[1]?.split(/[/?#]/)[0] ||
+        url.split('/@')[1]?.split(/[/?#]/)[0]
     );
     const authorName = String(data.author_name || '').trim() || undefined;
     const thumbnailUrl = String(data.thumbnail_url || '').trim() || undefined;
@@ -213,11 +212,15 @@ export async function fetchTikTokMetadata(
       String(parsed.id || '').trim() || extractTikTokVideoIdFromUrl(url);
     const canonicalUrl =
       String(parsed.webpage_url || '').trim() || url;
+    const urlHandle = canonicalUrl.split('/@')[1]?.split(/[/?#]/)[0] || '';
+    const rawUploader = String(parsed.uploader || '').trim();
     const authorHandle = normalizeTikTokHandle(
-      String(parsed.uploader_id || parsed.creator || parsed.uploader || '')
+      urlHandle ||
+        (rawUploader && !/^\d+$/.test(rawUploader) ? rawUploader : '') ||
+        String(parsed.creator || parsed.uploader_id || '')
     );
     const authorName =
-      String(parsed.uploader || parsed.creator || '').trim() || undefined;
+      String(parsed.creator || parsed.uploader || '').trim() || undefined;
     const caption = String(parsed.description || parsed.title || '').trim();
     const durationSec = toFiniteNonNeg(parsed.duration);
     const publishedAt = formatYtDlpUploadDate(parsed.upload_date);
