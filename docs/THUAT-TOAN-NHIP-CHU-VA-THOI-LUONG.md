@@ -49,6 +49,7 @@ $$T_{\text{raw}} = 0.35 + \sum \Delta t_b + T_{\text{lastRead}} + T_{\text{autho
 - `T_lastRead = max(tFade, 0.6 × tAnchor + N_syl,last × tauSyl)`; `T_author = 0.45s` nếu có `props.author`.
 - Kẹp trong `[8.5s, 24.0s]`, làm tròn bội `0.5s` (`30f @ 60fps`). Nếu rơi đúng `15.0s` (`900f`), tự dịch `14.5s` hoặc `15.5s` theo `hashCupSeed` để né mốc cứng 900f.
 - Nếu `T_raw > 24.0s` (hoặc người dùng tự đặt `durationMode: 'FIXED'` ngắn hơn `T_raw`), engine co đều tỷ lệ các `Δt_b` sao cho vẫn giữ nguyên nhịp tương đối dài/ngắn giữa các dòng và bảo toàn tối thiểu `3.8s` hậu vị (`AUTO_SEED`) / `≥ 2.8s` (`FIXED`).
+- **Công tắc thử nghiệm hậu vị ngắn `TN_DUOI` (TX1 — mặc định TẮT)**: khi chạy với biến môi trường `TN_DUOI=<giây>` (kẹp trong `[1.5, 5.0]`, không đặt hoặc `TN_DUOI=cu` = hành vi cũ, giá trị lỗi = bỏ qua + cảnh báo), `server/renderQueueService.ts`, `scripts/stage-preview.mjs` và `scripts/check-goi.mjs` truyền `dwellOverrideSec` (không lưu vào `data/cups/*.json`) vào `computeTimelineSync()`. Khi có `dwellOverrideSec`, engine thay `profile.tDwellSec` ở `rawTotalSec` và `minDwellSec`, đồng thời hạ sàn `3.0s` của `maxPivotFrame`/`pivotFrame` dự phòng xuống `min(3.0, dwellOverrideSec + 0.80)`. Mờ ra cuối (`outroDissolve = 1.35s`) và vòng lặp (`loopWindow = 1.5s`, `seamlessLoopBlend`) giữ nguyên; 7 Chén legacy (`quote-001..007`) không bị ảnh hưởng.
 
 | Dải (`durationBand`) | Biên độ thời lượng | Đặc trưng nội dung | Vùng `effectiveCps` mục tiêu |
 |---|---|---|---|

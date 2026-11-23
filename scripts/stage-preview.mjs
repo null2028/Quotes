@@ -30,7 +30,11 @@ import {
   WALL_MOUNT_Y_OFFSET,
 } from '../src/stage/stageConstants.ts';
 import { compareNormalAndRedSilhouette } from '../src/stage/stageGeometry.ts';
-import { computeTimelineSync, stripInlineMarkdown } from '../src/engine/timelineSync.ts';
+import {
+  computeTimelineSync,
+  resolveDwellOverrideSec,
+  stripInlineMarkdown,
+} from '../src/engine/timelineSync.ts';
 import { evaluateMotionState } from '../src/engine/motionPhysics.ts';
 import { LAYOUT_TOKENS, THEME_PALETTES, resolveQuoteTextStyleConfig } from '../src/theme/palettes.ts';
 import {
@@ -1434,6 +1438,12 @@ function renderSixFramePreview(
     bgm: { audioMode: 'NONE', foleyPivotStyle: 'AUTO' },
     brandText: cupProps?.brandText || 'TRÀ NGUỘI',
   };
+
+  const dwellOverrideSec = resolveDwellOverrideSec(process.env.TN_DUOI);
+  if (dwellOverrideSec !== undefined) {
+    console.log(`TN_DUOI=${dwellOverrideSec} (đuôi thử nghiệm)`);
+    resolvedCupProps.dwellOverrideSec = dwellOverrideSec;
+  }
 
   const timeline = computeTimelineSync(resolvedCupProps);
   const preVdna = resolveVisualDNA(resolvedCupProps, scriptInput);

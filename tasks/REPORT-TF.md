@@ -407,3 +407,94 @@
   - `facing: "front"` + ĐỨNG (`pose: "stand"`, `sitProgress: 0`): `front_stand_exact_match = true` (`1,329 B` trùng từng byte).
   - Ngồi nghiêng (`qa-artifacts-ci/TB1b-trong-nha-mua.json`, 14 khung `y >= 120`): **`0 px` sai khác**.
 - Kiểm tra: `npm run gen:skill` giữ nguyên mục trỏ TB1 (`SKILL.md` `55` dòng); `npm run typecheck` sạch (`0` lỗi); `npm run ui:build` xanh; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`39/39`** unit checks gồm unit test khoảng cổ TB3b).
+
+---
+
+## TX1 — Nút thử "đuôi ngắn" (`TN_DUOI`), mặc định TẮT (23/11)
+
+### 1. Thay đổi hành vi
+- **Mặc định (không đặt `TN_DUOI` hoặc `TN_DUOI=cu`)**: **KHÔNG thay đổi bất kỳ hành vi nào** — bit-exact 100% trên cả 27 Chén (`durationInFrames`, `pivotFrame`, `fadeDurationFrames`) và `0 px` sai khác trên 6 khung Remotion kiểm chứng (Chén 22 & Chén 23).
+- **Khi bật thử (`TN_DUOI=<giây>`, kẹp trong `[1.5, 5.0]`)**:
+  - Truyền qua prop tùy chọn `dwellOverrideSec` trong `src/schemas/videoSchema.ts`, gắn tại `server/renderQueueService.ts` (cả `processRenderQueue` và `renderCupWithProfileToFile`, **không** lưu vào `data/cups/*.json`, **không** đổi tên file), `scripts/stage-preview.mjs` và `scripts/check-goi.mjs`.
+  - Trong `src/engine/timelineSync.ts`: thay `profile.tDwellSec` ở `rawTotalSec` và `minDwellSec`; hạ sàn `3.0s` ở `maxPivotFrame` và `pivotFrame` dự phòng xuống `Math.min(3.0, effectiveDwellSec + TYPO_LOOP_FADE_SECONDS)`.
+  - In 1 dòng log đầu mỗi lần render/preview/check: `TN_DUOI=<giây> (đuôi thử nghiệm)`. Giá trị không hợp lệ (`abc`, `0`, `-2`) → in cảnh báo và coi như `cu`.
+  - Giữ nguyên hoàn toàn `outroDissolve` (`1.35s`), `loopWindow` (`1.5s`), `seamlessLoopBlend`, `data/*`, kịch bản sân khấu, skill đạo diễn và `CloakedTraveler.tsx`.
+
+### 2. Câu lệnh bật thử cho chủ kênh
+- Khởi động Studio + render với đuôi thử `2.5s`:
+  ```bash
+  TN_DUOI=2.5 npm run app
+  ```
+- Chạy Director Preview với đuôi thử `2.5s`:
+  ```bash
+  TN_DUOI=2.5 npm run preview -- <file.json> --out=<anh.png>
+  ```
+- Kiểm tra kịch bản bằng `check-goi` với đuôi thử `2.5s`:
+  ```bash
+  TN_DUOI=2.5 npx tsx scripts/check-goi.mjs <file.json>
+  ```
+- Quay về mặc định (tắt hẳn): bỏ `TN_DUOI` hoặc đặt `TN_DUOI=cu`.
+
+### 3. Bằng chứng đo đạc thật
+
+#### 3a. Bit-exact khi KHÔNG đặt `TN_DUOI` & Bảng so sánh `TN_DUOI=2.5` trên toàn bộ 27 Chén hiện có
+- **Bit-exact `TN_DUOI` unset**: `0/27` sai lệch (`durationInFrames`, `pivotFrame`, `fadeDurationFrames` trùng 100% trước/sau TX1).
+- **Nhóm không rút**: 7 Chén legacy/FIXED (`quote-001..007`, giữ `15.0s` / `900f`, rút `0.0s`).
+- **Nhóm rút được**: 6 Chén `WRY_BATHOS` rút `-1.0s`; 14 Chén `CONTEMPLATIVE_POEM` rút `-1.5s` đến `-2.5s`.
+
+| Chén | Hồ sơ / Mode | Cũ (`dur` / `pivot` / `fade`) | Unset khớp? | `TN_DUOI=2.5` (`dur` / `pivot`) | Rút (s) | Ghi chú |
+| :--- | :--- | :--- | :---: | :--- | ---: | :--- |
+| `quote-001` | `LEGACY/FIXED` | 15.0s (900f) / 409f / 63f | ✅ | 15.0s (900f) / 409f | -0.0s | Không rút (legacy 01-07 / FIXED) |
+| `quote-002` | `LEGACY/FIXED` | 15.0s (900f) / 298f / 63f | ✅ | 15.0s (900f) / 298f | -0.0s | Không rút (legacy 01-07 / FIXED) |
+| `quote-003` | `LEGACY/FIXED` | 15.0s (900f) / 409f / 63f | ✅ | 15.0s (900f) / 409f | -0.0s | Không rút (legacy 01-07 / FIXED) |
+| `quote-004` | `LEGACY/FIXED` | 15.0s (900f) / 334f / 63f | ✅ | 15.0s (900f) / 334f | -0.0s | Không rút (legacy 01-07 / FIXED) |
+| `quote-005` | `LEGACY/FIXED` | 15.0s (900f) / 416f / 63f | ✅ | 15.0s (900f) / 416f | -0.0s | Không rút (legacy 01-07 / FIXED) |
+| `quote-006` | `LEGACY/FIXED` | 15.0s (900f) / 406f / 63f | ✅ | 15.0s (900f) / 406f | -0.0s | Không rút (legacy 01-07 / FIXED) |
+| `quote-007` | `LEGACY/FIXED` | 15.0s (900f) / 418f / 63f | ✅ | 15.0s (900f) / 418f | -0.0s | Không rút (legacy 01-07 / FIXED) |
+| `quote-008` | `CONTEMPLATIVE_POEM` | 16.0s (960f) / 475f / 57f | ✅ | 14.0s (840f) / 475f | -2.0s | Rút hậu vị |
+| `quote-009` | `CONTEMPLATIVE_POEM` | 17.0s (1020f) / 607f / 57f | ✅ | 14.5s (870f) / 564f | -2.5s | Rút hậu vị |
+| `quote-010` | `WRY_BATHOS` | 11.5s (690f) / 376f / 39f | ✅ | 10.5s (630f) / 380f | -1.0s | Rút hậu vị |
+| `quote-011` | `WRY_BATHOS` | 13.5s (810f) / 468f / 39f | ✅ | 12.5s (750f) / 474f | -1.0s | Rút hậu vị |
+| `quote-012` | `WRY_BATHOS` | 12.5s (750f) / 407f / 39f | ✅ | 11.5s (690f) / 409f | -1.0s | Rút hậu vị |
+| `quote-014` | `WRY_BATHOS` | 13.5s (810f) / 496f / 39f | ✅ | 12.5s (750f) / 502f | -1.0s | Rút hậu vị |
+| `quote-015` | `WRY_BATHOS` | 13.0s (780f) / 452f / 39f | ✅ | 12.0s (720f) / 458f | -1.0s | Rút hậu vị |
+| `quote-017` | `CONTEMPLATIVE_POEM` | 14.0s (840f) / 438f / 57f | ✅ | 12.0s (720f) / 436f | -2.0s | Rút hậu vị |
+| `quote-018` | `WRY_BATHOS` | 11.5s (690f) / 384f / 39f | ✅ | 10.5s (630f) / 388f | -1.0s | Rút hậu vị |
+| `quote-019` | `CONTEMPLATIVE_POEM` | 17.5s (1050f) / 667f / 57f | ✅ | 15.5s (930f) / 656f | -2.0s | Rút hậu vị |
+| `quote-020` | `CONTEMPLATIVE_POEM` | 17.5s (1050f) / 659f / 57f | ✅ | 15.5s (930f) / 658f | -2.0s | Rút hậu vị |
+| `quote-021` | `CONTEMPLATIVE_POEM` | 17.0s (1020f) / 602f / 57f | ✅ | 15.5s (930f) / 602f | -1.5s | Rút hậu vị |
+| `quote-022` | `CONTEMPLATIVE_POEM` | 17.0s (1020f) / 622f / 57f | ✅ | 15.5s (930f) / 622f | -1.5s | Rút hậu vị |
+| `quote-023` | `CONTEMPLATIVE_POEM` | 17.0s (1020f) / 623f / 57f | ✅ | 15.5s (930f) / 623f | -1.5s | Rút hậu vị |
+| `quote-024` | `CONTEMPLATIVE_POEM` | 17.5s (1050f) / 641f / 57f | ✅ | 15.5s (930f) / 639f | -2.0s | Rút hậu vị |
+| `quote-025` | `CONTEMPLATIVE_POEM` | 17.0s (1020f) / 602f / 57f | ✅ | 14.5s (870f) / 579f | -2.5s | Rút hậu vị |
+| `quote-026` | `CONTEMPLATIVE_POEM` | 17.0s (1020f) / 614f / 57f | ✅ | 14.5s (870f) / 572f | -2.5s | Rút hậu vị |
+| `quote-027` | `CONTEMPLATIVE_POEM` | 16.5s (990f) / 567f / 57f | ✅ | 14.5s (870f) / 563f | -2.0s | Rút hậu vị |
+| `quote-028` | `CONTEMPLATIVE_POEM` | 17.0s (1020f) / 611f / 57f | ✅ | 14.5s (870f) / 569f | -2.5s | Rút hậu vị |
+| `quote-029` | `CONTEMPLATIVE_POEM` | 17.0s (1020f) / 614f / 57f | ✅ | 15.5s (930f) / 614f | -1.5s | Rút hậu vị |
+
+#### 3b. SHA-256 3 khung mẫu (`180`, `640`, `cuối = 1019`) khi `TN_DUOI` tắt (so trực tiếp HEAD `ac3b98b` vs TX1 `unset` & `cu`)
+- **Chén 22 (`quote-022`)**:
+  - `f=180`: `55730e34a6522c6b` === `55730e34a6522c6b` (**0 px diff**)
+  - `f=640`: `9c1111df6d9e6d13` === `9c1111df6d9e6d13` (**0 px diff**)
+  - `f=1019` (cuối): `ba2b2eaa2da779d1` === `ba2b2eaa2da779d1` (**0 px diff**)
+- **Chén 23 (`quote-023`)**:
+  - `f=180`: `f45e36f4e6128945` === `f45e36f4e6128945` (**0 px diff**)
+  - `f=640`: `965012230c744836` === `965012230c744836` (**0 px diff**)
+  - `f=1019` (cuối): `315660dcab22f4a5` === `315660dcab22f4a5` (**0 px diff**)
+
+#### 3c. `check-goi` với `TN_DUOI=2.5` trên 3 hồ sơ nhịp (thơ / văn xuôi / hài)
+- **Thơ (`data/cups/quote-023.json`, `CONTEMPLATIVE_POEM`)**: `17.0s (1020f)` → `15.5s (930f)` — **0 lỗi chặn cứng**, 0 cảnh báo vàng mới (giữ nguyên 1 cảnh báo `OVERLAP_COLLISION` có sẵn ở `t=8.88s`, không phát sinh TEMPO/`PIVOT_DELAY`).
+- **Văn xuôi (`quote-004` + `AUTO_SEED`, `CONTEMPLATIVE_PROSE`)**: `18.0s (1080f)` → `16.0s (960f)` — **0 lỗi chặn cứng**, 0 cảnh báo vàng mới (giữ nguyên 1 `OVERLAP_COLLISION` có sẵn ở `t=10.43s`, không phát sinh TEMPO/`PIVOT_DELAY`).
+- **Hài (`quote-010`, `WRY_BATHOS`)**: `11.5s (690f)` → `10.5s (630f)` — **0 lỗi chặn cứng**, 0 cảnh báo vàng mới (giữ nguyên 1 `OVERLAP_COLLISION` có sẵn, không phát sinh TEMPO/`PIVOT_DELAY`).
+
+#### 3d. Preview & kiểm tra mờ ra cuối / vòng lặp với `TN_DUOI=2.5`
+- Director Preview: `qa-artifacts-ci/TX1-preview-duoi-25.png` (in log `TN_DUOI=2.5 (đuôi thử nghiệm)`, thời lượng `14.5s · 870f`, `pivot: t=9.38s`, `0 lỗi chặn cứng · 0 cảnh báo vàng`).
+- Remotion `MinimalQuoteVideo` trên Chén 23 với `dwellOverrideSec=2.5` (`930f = 15.5s`): kiểm tra trực quan 3 khung `f=0` (đầu), `f=885/930` (giữa `outroDissolve`), `f=929/930` (cuối) — cảnh mờ ra cuối êm vào nền giấy trong khi giữ chữ rõ, và khung cuối khớp khung đầu (giấy ấm + header `CHÉN 23 — GÓC NGHIÊNG` + chấm đỏ) đảm bảo vòng lặp mượt như cũ.
+
+#### 3e. Kiểm thử tự động
+- `npm run typecheck`: sạch `0` lỗi.
+- `npm run ui:build`: xanh (`dist-studio` built in `2.71s`).
+- `npm run qa:ci`: **PASS** (Gate 1 PASS, Gate 2 PASS **`40/40`** unit checks, gồm unit check mới cho `resolveDwellOverrideSec`: mặc định/`cu` → `undefined`, kẹp `[1.5, 5.0]`, giá trị lỗi → `undefined` + cảnh báo).
+
+### 4. ĐỀ XUẤT (mặc định TẮT)
+- Giữ `TN_DUOI` **mặc định TẮT** cho đến khi chủ kênh đăng thử thực tế trên TikTok (ví dụ `TN_DUOI=2.5`) và có số liệu đối chiếu tỷ lệ xem hết (completion rate) giữa bản chuẩn và bản đuôi ngắn; không tự đổi mặc định khi chưa có kết quả thực nghiệm.

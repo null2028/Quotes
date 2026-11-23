@@ -5,6 +5,32 @@ export const STAGE_LEAD_IN_SECONDS = 0.35;
 export const TYPO_LOOP_FADE_SECONDS = 0.8;
 export const ELASTIC_DURATION_MIN_SEC = 8.5;
 export const ELASTIC_DURATION_MAX_SEC = 24.0;
+export const DWELL_OVERRIDE_MIN_SEC = 1.5;
+export const DWELL_OVERRIDE_MAX_SEC = 5.0;
+
+/**
+ * TX1 (23/11): Giải mã biến môi trường `TN_DUOI` (công tắc thử rút đuôi lắng sau chữ cuối, mặc định TẮT).
+ * - Không đặt, rỗng, hoặc `cu` => `undefined` (giữ nguyên hành vi hiện tại).
+ * - Số giây hợp lệ (dương) => kẹp trong `[1.5, 5.0]`.
+ * - Giá trị không hợp lệ => in 1 cảnh báo và trả `undefined` (coi như `cu`).
+ */
+export function resolveDwellOverrideSec(
+  rawEnv?: string
+): number | undefined {
+  if (rawEnv === undefined) return undefined;
+  const trimmed = rawEnv.trim();
+  if (trimmed === '' || trimmed.toLowerCase() === 'cu') {
+    return undefined;
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    console.warn(
+      `[TX1] TN_DUOI="${rawEnv}" không hợp lệ — bỏ qua (coi như "cu"). Dùng số giây trong [${DWELL_OVERRIDE_MIN_SEC}, ${DWELL_OVERRIDE_MAX_SEC}] hoặc "cu".`
+    );
+    return undefined;
+  }
+  return Math.max(DWELL_OVERRIDE_MIN_SEC, Math.min(DWELL_OVERRIDE_MAX_SEC, parsed));
+}
 
 export type ElasticDurationBand = 'BAND_S' | 'BAND_M' | 'BAND_L' | 'BAND_XL';
 
@@ -334,7 +360,9 @@ function buildLineAndBeatPlan(
  */
 function computeElasticBeatScheduleSec(
   props: Pick<VideoInputProps, 'id' | 'segments' | 'pivotWord'> &
-    Partial<Pick<VideoInputProps, 'textFormat' | 'motion' | 'author'>>,
+    Partial<
+      Pick<VideoInputProps, 'textFormat' | 'motion' | 'author' | 'dwellOverrideSec'>
+    >,
   beats: BeatMetrics[],
   profile: AutoPacingProfile
 ): {
@@ -372,13 +400,22 @@ function computeElasticBeatScheduleSec(
   );
   const hasAuthorExtraSec = (props.author ?? '').trim().length > 0 ? 0.45 : 0;
 
+  const effectiveDwellSec =
+    typeof props.dwellOverrideSec === 'number' &&
+    Number.isFinite(props.dwellOverrideSec)
+      ? Math.max(
+          DWELL_OVERRIDE_MIN_SEC,
+          Math.min(DWELL_OVERRIDE_MAX_SEC, props.dwellOverrideSec)
+        )
+      : profile.tDwellSec;
+
   const rawSpanSec = rawStepsSec.reduce((sum, v) => sum + v, 0);
   const rawTotalSec =
     STAGE_LEAD_IN_SECONDS +
     rawSpanSec +
     lastBeatReadSec +
     hasAuthorExtraSec +
-    profile.tDwellSec +
+    effectiveDwellSec +
     TYPO_LOOP_FADE_SECONDS;
 
   let roundedSec = Math.round(rawTotalSec * 2) / 2;
@@ -406,7 +443,7 @@ function computeElasticBeatScheduleSec(
  */
 export function computeDynamicDurationFrames(
   props: Pick<VideoInputProps, 'id' | 'segments' | 'pivotWord'> &
-    Partial<Pick<VideoInputProps, 'textFormat' | 'motion' | 'author'>>,
+    Partial<Pick<VideoInputProps, 'textFormat' | 'motion' | 'author' | 'dwellOverrideSec'>>,
   fps: number = LAYOUT_TOKENS.fps
 ): number {
   const profile = resolveAutoPacingProfile(props);
@@ -640,11 +677,21 @@ export function computeTimelineSync(
 
     fadeDurationFrames = Math.round(profile.tFadeSec * fps);
 
+    const hasDwellOverride =
+      typeof props.dwellOverrideSec === 'number' &&
+      Number.isFinite(props.dwellOverrideSec);
+    const effectiveDwellSec = hasDwellOverride
+      ? Math.max(
+          DWELL_OVERRIDE_MIN_SEC,
+          Math.min(DWELL_OVERRIDE_MAX_SEC, props.dwellOverrideSec!)
+        )
+      : profile.tDwellSec;
+
     // Đảm bảo vẫn giữ đủ khoảng lắng hậu vị (Hồi 2–3) nếu bị kẹp ở trần 24s hoặc khi người dùng chọn FIXED ngắn
     const minDwellSec =
       props.durationMode === 'AUTO_SEED'
-        ? Math.min(profile.tDwellSec, 3.8)
-        : Math.min(profile.tDwellSec, Math.max(2.8, targetDurationSec * 0.28));
+        ? Math.min(effectiveDwellSec, 3.8)
+        : Math.min(effectiveDwellSec, Math.max(2.8, targetDurationSec * 0.28));
     const maxAllowedSpanSec = Math.max(
       1.2,
       targetDurationSec -
@@ -766,9 +813,21 @@ export function computeTimelineSync(
           0.32 +
           charRatio * Math.max(0.45, pivotChunkSyl * profile.tauSylSec * 0.55);
         const readDelaySec = Math.max(0.35, Math.min(1.35, rawReadDelay));
+        const hasDwellOverrideForPivot =
+          typeof props.dwellOverrideSec === 'number' &&
+          Number.isFinite(props.dwellOverrideSec);
+        const pivotTailFloorSec = hasDwellOverrideForPivot
+          ? Math.min(
+              3.0,
+              Math.max(
+                DWELL_OVERRIDE_MIN_SEC,
+                Math.min(DWELL_OVERRIDE_MAX_SEC, props.dwellOverrideSec!)
+              ) + TYPO_LOOP_FADE_SECONDS
+            )
+          : 3.0;
         const maxPivotFrame = Math.max(
           introBufferFrames + Math.round(0.8 * fps),
-          durationInFrames - Math.round(3.0 * fps)
+          durationInFrames - Math.round(pivotTailFloorSec * fps)
         );
         const computedPivot = isPivotFirstBeat
           ? Math.round(targetDurationSec * 0.42 * fps)
@@ -801,12 +860,23 @@ export function computeTimelineSync(
     minAllFinishedFloorFrames
   );
 
+  const fallbackPivotTailFloorSec =
+    typeof props.dwellOverrideSec === 'number' &&
+    Number.isFinite(props.dwellOverrideSec)
+      ? Math.min(
+          3.0,
+          Math.max(
+            DWELL_OVERRIDE_MIN_SEC,
+            Math.min(DWELL_OVERRIDE_MAX_SEC, props.dwellOverrideSec)
+          ) + TYPO_LOOP_FADE_SECONDS
+        )
+      : 3.0;
   const pivotFrame =
     detectedPivotFrame ??
     Math.min(
       Math.max(
         introBufferFrames + Math.round(0.8 * fps),
-        durationInFrames - Math.round(3.0 * fps)
+        durationInFrames - Math.round(fallbackPivotTailFloorSec * fps)
       ),
       Math.max(
         Math.round(Math.min(5.6, targetDurationSec * 0.42) * fps),

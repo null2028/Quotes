@@ -12,6 +12,7 @@ import {
 import {
   auditVietnameseSyllables,
   computeTimelineSync,
+  resolveDwellOverrideSec,
 } from '../src/engine/timelineSync';
 import {
   getAudioMasterFileName,
@@ -247,6 +248,15 @@ export function resolveQuoteTextStyleEnv(
   return resolveQuoteTextStyleConfig(rawChu);
 }
 
+/**
+ * TX1 (23/11): Đọc biến môi trường `TN_DUOI` (không đặt/`cu` = mặc định, số giây kẹp [1.5..5.0]).
+ */
+export function resolveDwellOverrideEnv(
+  rawDuoi: string | undefined = process.env.TN_DUOI
+): number | undefined {
+  return resolveDwellOverrideSec(rawDuoi);
+}
+
 export function invalidateRemotionBundleCache(): void {
   cachedBundleLocation = null;
 }
@@ -299,11 +309,19 @@ async function processRenderQueue(): Promise<void> {
           VideoInputSchema.parse(target.props)
         );
         const normalizedProps = validateAndNormalizeVideoProps(hydratedProps);
-        const syncInfo = computeTimelineSync(normalizedProps);
+        const dwellOverrideSec = resolveDwellOverrideEnv();
+        if (dwellOverrideSec !== undefined) {
+          console.log(`TN_DUOI=${dwellOverrideSec} (đuôi thử nghiệm)`);
+        }
+        const timelineProps: VideoInputProps =
+          dwellOverrideSec !== undefined
+            ? { ...normalizedProps, dwellOverrideSec }
+            : normalizedProps;
+        const syncInfo = computeTimelineSync(timelineProps);
         const syllableInfo = auditVietnameseSyllables(normalizedProps.segments);
 
         // Tổng hợp Audio theo 1 trong 3 chế độ (mặc định Mode 2 PIVOT_ACCENT với dither -55 dBFS siêu nhẹ)
-        const audioResult = synthesizeCupAudioByMode(normalizedProps, syncInfo);
+        const audioResult = synthesizeCupAudioByMode(timelineProps, syncInfo);
         const audioFileName = getAudioMasterFileName(
           normalizedProps.id,
           audioResult.audioMode
@@ -348,6 +366,7 @@ async function processRenderQueue(): Promise<void> {
           ...(textStyleCfg.mode !== '500'
             ? { quoteTextStyle: textStyleCfg.mode }
             : {}),
+          ...(dwellOverrideSec !== undefined ? { dwellOverrideSec } : {}),
         };
 
         const composition = await selectComposition({
@@ -647,8 +666,16 @@ export async function renderCupWithProfileToFile(params: {
     VideoInputSchema.parse(target.props)
   );
   const normalizedProps = validateAndNormalizeVideoProps(hydratedProps);
-  const syncInfo = computeTimelineSync(normalizedProps);
-  const audioResult = synthesizeCupAudioByMode(normalizedProps, syncInfo);
+  const dwellOverrideSec = resolveDwellOverrideEnv();
+  if (dwellOverrideSec !== undefined) {
+    console.log(`TN_DUOI=${dwellOverrideSec} (đuôi thử nghiệm)`);
+  }
+  const timelineProps: VideoInputProps =
+    dwellOverrideSec !== undefined
+      ? { ...normalizedProps, dwellOverrideSec }
+      : normalizedProps;
+  const syncInfo = computeTimelineSync(timelineProps);
+  const audioResult = synthesizeCupAudioByMode(timelineProps, syncInfo);
   const audioFileName = getAudioMasterFileName(
     normalizedProps.id,
     audioResult.audioMode
@@ -677,6 +704,7 @@ export async function renderCupWithProfileToFile(params: {
     ...(textStyleCfg.mode !== '500'
       ? { quoteTextStyle: textStyleCfg.mode }
       : {}),
+    ...(dwellOverrideSec !== undefined ? { dwellOverrideSec } : {}),
   };
 
   const composition = await selectComposition({
@@ -796,6 +824,7 @@ export async function renderCupWithProfileToFile(params: {
       : 'engine-feTurbulence',
     grainBoost: paperCfg.paperMode ? 0 : grainBoost,
     quoteTextStyle: textStyleCfg.mode,
+    ...(dwellOverrideSec !== undefined ? { dwellOverrideSec } : {}),
     metadataSanitized: remuxRes.status === 0,
     faststart: true,
     seamlessLoop: true,

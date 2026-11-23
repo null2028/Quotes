@@ -11,7 +11,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { computeTimelineSync } from '../src/engine/timelineSync.ts';
+import {
+  computeTimelineSync,
+  resolveDwellOverrideSec,
+} from '../src/engine/timelineSync.ts';
 import { resolveVisualDNA } from '../src/engine/visualDnaResolver.ts';
 import { isGoiChen, parseGoiChen } from '../src/stage/goiChenParser.ts';
 import { StageScriptSchema } from '../src/stage/stageScriptSchema.ts';
@@ -76,6 +79,15 @@ function extractFreeModeInput(obj) {
   ) {
     return { scriptRaw: obj.props.motion.stageScript, cupMeta: obj.props };
   }
+  if (
+    obj.scriptGoc &&
+    typeof obj.scriptGoc === 'object' &&
+    obj.scriptGoc.stageScript &&
+    typeof obj.scriptGoc.stageScript === 'object' &&
+    obj.scriptGoc.stageScript.che_do === 'tu_do'
+  ) {
+    return { scriptRaw: obj.scriptGoc.stageScript, cupMeta: obj.props || obj };
+  }
   return null;
 }
 
@@ -138,14 +150,19 @@ if (freeExtracted) {
     holdAfterFinishSeconds: 5.5,
     themeId: cupMeta?.themeId || 'MINIMAL_LIGHT',
     motion: {
-      archetype: 'BOULDER_TO_BENCH',
-      pacingMode: 'CONTEMPLATIVE',
+      archetype: cupMeta?.motion?.archetype || 'BOULDER_TO_BENCH',
+      pacingMode: cupMeta?.motion?.pacingMode || cupMeta?.pacingMode || 'CONTEMPLATIVE',
       stateA: { intensity: 0.8, spread: 0.2, tiltDeg: -16 },
       stateB: { intensity: 0.1, spread: 0.75, tiltDeg: 0 },
     },
     bgm: { audioMode: 'NONE', foleyPivotStyle: 'AUTO' },
     brandText: 'TRÀ NGUỘI',
   };
+  const dwellOverrideSec = resolveDwellOverrideSec(process.env.TN_DUOI);
+  if (dwellOverrideSec !== undefined) {
+    console.log(`TN_DUOI=${dwellOverrideSec} (đuôi thử nghiệm)`);
+    tlProps.dwellOverrideSec = dwellOverrideSec;
+  }
   const timeline = computeTimelineSync(tlProps);
   const vdna = resolveVisualDNA(tlProps, script);
   const res = validateStageScriptHard(script, timeline, vdna);

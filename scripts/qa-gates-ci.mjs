@@ -241,6 +241,7 @@ async function runGate2() {
     TYPO_LOOP_FADE_SECONDS,
     auditVietnameseSyllables,
     computeTimelineSync,
+    resolveDwellOverrideSec,
   } = await import('../src/engine/timelineSync.ts');
   const { LAYOUT_TOKENS, THEME_PALETTES, isDarkThemePalette } = await import(
     '../src/theme/palettes.ts'
@@ -1603,6 +1604,37 @@ async function runGate2() {
       layouts: Array.from(distinctLayouts),
       gobos: Array.from(distinctGobos),
     })
+  );
+
+  // TX1: Kiểm thử hàm phân giải & kẹp TN_DUOI (resolveDwellOverrideSec)
+  const origWarn = console.warn;
+  let tx1WarnCount = 0;
+  console.warn = () => {
+    tx1WarnCount += 1;
+  };
+  let tx1ResolveOk = false;
+  try {
+    tx1ResolveOk =
+      resolveDwellOverrideSec(undefined) === undefined &&
+      resolveDwellOverrideSec('') === undefined &&
+      resolveDwellOverrideSec('  ') === undefined &&
+      resolveDwellOverrideSec('cu') === undefined &&
+      resolveDwellOverrideSec('CU') === undefined &&
+      resolveDwellOverrideSec('2.5') === 2.5 &&
+      resolveDwellOverrideSec('0.5') === 1.5 &&
+      resolveDwellOverrideSec('9.0') === 5.0 &&
+      resolveDwellOverrideSec('abc') === undefined &&
+      resolveDwellOverrideSec('-2') === undefined &&
+      resolveDwellOverrideSec('0') === undefined &&
+      tx1WarnCount === 3;
+  } finally {
+    console.warn = origWarn;
+  }
+  assertCheck(
+    unitChecks,
+    'TX1 resolveDwellOverrideSec: mặc định/cu -> undefined, kẹp [1.5, 5.0], giá trị lỗi -> undefined + cảnh báo',
+    tx1ResolveOk,
+    JSON.stringify({ tx1ResolveOk, tx1WarnCount })
   );
 
   const allUnitsPass = unitChecks.every((u) => u.pass);
