@@ -1325,29 +1325,32 @@ async function runGate2() {
     })
   );
 
-  // 4i. TQ7 Unit Tests: resolveQuoteTextStyleEnv (TN_CHU=cu|500|500s40, mặc định giữ nguyên 400/600/38px)
+  // 4i. TQ7/TQ8 Unit Tests: resolveQuoteTextStyleEnv (không đặt -> 500/700 sàn 38px; TN_CHU=cu -> 400/600 sàn 38px; 500s40 giữ nguyên)
   const { resolveQuoteTextStyleEnv } = await import('../server/renderQueueService.ts');
-  const tq7Def = resolveQuoteTextStyleEnv(undefined);
-  const tq7Cu = resolveQuoteTextStyleEnv('cu');
-  const tq7500 = resolveQuoteTextStyleEnv('500');
-  const tq7500s40 = resolveQuoteTextStyleEnv('500s40');
+  const tq8Def = resolveQuoteTextStyleEnv(undefined);
+  const tq8Cu = resolveQuoteTextStyleEnv('cu');
+  const tq8500 = resolveQuoteTextStyleEnv('500');
+  const tq8500s40 = resolveQuoteTextStyleEnv('500s40');
   assertCheck(
     unitChecks,
-    'TQ7 resolveQuoteTextStyleEnv: không đặt/cu = 400/600 sàn 38px; 500 = 500/700 sàn 38px; 500s40 = 500/700 sàn 40px',
-    tq7Def.mode === 'cu' &&
-      tq7Def.bodyWeight === 400 &&
-      tq7Def.boldWeight === 600 &&
-      tq7Def.poemMinFontSize === 38 &&
-      tq7Cu.mode === 'cu' &&
-      tq7500.mode === '500' &&
-      tq7500.bodyWeight === 500 &&
-      tq7500.boldWeight === 700 &&
-      tq7500.poemMinFontSize === 38 &&
-      tq7500s40.mode === '500s40' &&
-      tq7500s40.bodyWeight === 500 &&
-      tq7500s40.boldWeight === 700 &&
-      tq7500s40.poemMinFontSize === 40,
-    JSON.stringify({ tq7Def, tq7Cu, tq7500, tq7500s40 })
+    'TQ8 resolveQuoteTextStyleEnv: không đặt/500 = 500/700 sàn 38px; cu = 400/600 sàn 38px; 500s40 = 500/700 sàn 40px',
+    tq8Def.mode === '500' &&
+      tq8Def.bodyWeight === 500 &&
+      tq8Def.boldWeight === 700 &&
+      tq8Def.poemMinFontSize === 38 &&
+      tq8500.mode === '500' &&
+      tq8500.bodyWeight === 500 &&
+      tq8500.boldWeight === 700 &&
+      tq8500.poemMinFontSize === 38 &&
+      tq8Cu.mode === 'cu' &&
+      tq8Cu.bodyWeight === 400 &&
+      tq8Cu.boldWeight === 600 &&
+      tq8Cu.poemMinFontSize === 38 &&
+      tq8500s40.mode === '500s40' &&
+      tq8500s40.bodyWeight === 500 &&
+      tq8500s40.boldWeight === 700 &&
+      tq8500s40.poemMinFontSize === 40,
+    JSON.stringify({ tq8Def, tq8Cu, tq8500, tq8500s40 })
   );
   const airtablePath = path.join(ROOT, 'data/airtable-cache.json');
   const airtable = fs.existsSync(airtablePath) ? JSON.parse(fs.readFileSync(airtablePath, 'utf8')) : null;

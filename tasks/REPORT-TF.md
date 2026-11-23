@@ -331,3 +331,29 @@
   - `videos/thu-chat-luong/chen23-chu-500s40.mp4`: `6.59 MB` (`3,113.7 kbps`), rung dọc `maxStep = 0.0001 px`, `p2p = 0.0002 px` → **ĐẠT** (`< 0.15 px`).
   - Ảnh so chữ 3 cột phóng `1.22×`: `qa-artifacts-ci/TQ7-so-chu.png`.
 - Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run ui:build` xanh; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`38/38`** unit checks gồm unit test mới của TQ7).
+
+---
+- **TQ8 (Chữ quote độ đậm `500` thành MẶC ĐỊNH — 23/11)** — Sửa `src/theme/palettes.ts` (đổi mặc định duy nhất trong `resolveQuoteTextStyleConfig()`), `server/renderQueueService.ts` (truyền `quoteTextStyle` khi `mode !== '500'`, giữ `TN_CHU=cu` và `TN_CHU=500s40`), `scripts/stage-preview.mjs` (đọc cùng `resolveQuoteTextStyleConfig()`), `scripts/qa-gates-ci.mjs`, `AGENTS.md`, `docs/BAN-DO-HE-THONG.md` (dòng `#19`), `docs/NHAT-KY-QUYET-DINH.md` (dòng 23/11). Không đổi font/màu/layout/vùng quote, không sửa `data/cups/*.json`, không thêm UI.
+- **Thay đổi hành vi (23/11)**:
+  - Mặc định chữ quote khi **không đặt `TN_CHU`** đổi từ `cu` (`400/600`, sàn thơ `38px`) sang **`500`** (**thân `500`, pivot/bold `700`, sàn thơ `38px`**) theo quyết định chủ kênh sau khi xem 3 bản Chén 23 trên TikTok thật (`500s40` bị loại).
+  - Đặt **`TN_CHU=cu`** để quay lại chữ cũ (`400/600`, sàn `38px`); **`TN_CHU=500s40`** vẫn giữ để thử. Chỉ áp cho các lần xuất sau, video đã đăng không bị ảnh hưởng.
+- **Đồng bộ Preview ↔ Xuất (1 nguồn chân lý `resolveQuoteTextStyleConfig()` tại `src/theme/palettes.ts`)**:
+  - **Studio UI preview** (`LivePhonePreview.tsx` `<Player>` → `QuoteVideoComposition.tsx` → `AdaptiveTypography.tsx` gọi `resolveQuoteTextStyleConfig(props.quoteTextStyle)`): `quoteTextStyle === undefined` → tự dùng `500/700/38px`.
+  - **Remotion Studio** (`src/Root.tsx` → `QuoteVideoComposition.tsx` → `AdaptiveTypography.tsx`): cùng mặc định `500/700/38px`.
+  - **Director Preview SVG** (`scripts/stage-preview.mjs`): đã nối đọc `resolveQuoteTextStyleConfig(process.env.TN_CHU)` → cùng mặc định `500/700`.
+  - **Xuất MP4** (`server/renderQueueService.ts` `resolveQuoteTextStyleEnv()` → `AdaptiveTypography.tsx`): cùng mặc định `500/700/38px`.
+- **Kiểm chứng khớp từng bit (SHA-256 & `0 px`)**:
+  - Chén 23 **không đặt `TN_CHU`** vs **`TN_CHU=500`** trên 3 khung (`180`, `640`, `960`): `frame_180` (`74c9caca1530c864`), `frame_640` (`ad24150c23a2e720`), `frame_960` (`25daf0de971623c6`) — cả 3 khung **`sha_match = True`, `0 px` sai khác**.
+  - Chén 23 **`TN_CHU=cu`** vs **mặc định cũ trước TQ7** trên `frame_640`: `5485a9924033cb4a` — **`sha_match = True`, `0 px` sai khác**.
+- **Bảng đối chiếu toàn bộ 24 Chén (`data/cups/*.json`) — Mặc định mới `500` so với `cu` (Chromium thật + Noto Serif `400/500/600/700`)**:
+  - **`0/24` Chén** chạm trần đáy `y = 1538`.
+  - **`20/24` Chén** giữ nguyên hoàn toàn cỡ chữ & số dòng nối (`quote-001..014`, `017..020`, `023`, `024`, `025`).
+  - **Đúng 4 Chén đổi như TQ7 dự kiến** (không có Chén nào khác lệch):
+    | Chén | Tiêu đề | Trước (`cu`: `400/600`) | Mặc định mới (`500`: `500/700`) | Chạm đáy `y=1538`? |
+    | :--- | :--- | :--- | :--- | :--- |
+    | `quote-015` | Khỏe tưng | `40px` · `h0` | `39px` · `h0` | Không |
+    | `quote-021` | Câu dặn | `40px` · `h0` | `39px` · `h0` | Không |
+    | `quote-022` | Phò mã | `38px` · `h1` | `38px` · `h2` *(cờ `>704px`; render thực vẫn gọn 4 dòng)* | Không |
+    | `quote-026` | Chủ ngữ | `42px` · `h0` | `41px` · `h0` | Không |
+- **Ảnh kiểm tay Chén 22 trước/sau**: `qa-artifacts-ci/TQ8-chen22-truoc-sau.png` (khung cuối `f=930`, kèm vạch trần đáy `y = 1538`) — kiểm bằng mắt sạch hoàn toàn: cả 4 dòng nằm gọn, không rớt từ, không đè chữ, cách trần `y = 1538` rất thoáng.
+- Kiểm tra: `npm run typecheck` sạch (`0` lỗi); `npm run ui:build` xanh; `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`38/38`** unit checks gồm unit test TQ8).

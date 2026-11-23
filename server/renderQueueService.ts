@@ -238,8 +238,8 @@ export function resolvePaperBgConfig(
 }
 
 /**
- * TQ7 (23/11): Đọc biến môi trường `TN_CHU` (`cu` | `500` | `500s40`).
- * Không đặt hoặc `cu` => hành vi hiện tại (thân 400, pivot/bold 600, sàn thơ 38px).
+ * TQ7/TQ8 (23/11): Đọc biến môi trường `TN_CHU` (`500` mặc định | `cu` | `500s40`).
+ * Không đặt hoặc `500` => thân 500, pivot/bold 700, sàn thơ 38px; đặt `TN_CHU=cu` để quay lại 400/600.
  */
 export function resolveQuoteTextStyleEnv(
   rawChu: string | undefined = process.env.TN_CHU
@@ -345,7 +345,7 @@ async function processRenderQueue(): Promise<void> {
                 paperTexture: paperCfg.paperTexture,
               }
             : {}),
-          ...(textStyleCfg.mode !== 'cu'
+          ...(textStyleCfg.mode !== '500'
             ? { quoteTextStyle: textStyleCfg.mode }
             : {}),
         };
@@ -674,7 +674,7 @@ export async function renderCupWithProfileToFile(params: {
           paperTexture: paperCfg.paperTexture,
         }
       : {}),
-    ...(textStyleCfg.mode !== 'cu'
+    ...(textStyleCfg.mode !== '500'
       ? { quoteTextStyle: textStyleCfg.mode }
       : {}),
   };

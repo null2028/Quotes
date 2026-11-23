@@ -32,7 +32,7 @@ import {
 import { compareNormalAndRedSilhouette } from '../src/stage/stageGeometry.ts';
 import { computeTimelineSync, stripInlineMarkdown } from '../src/engine/timelineSync.ts';
 import { evaluateMotionState } from '../src/engine/motionPhysics.ts';
-import { LAYOUT_TOKENS, THEME_PALETTES } from '../src/theme/palettes.ts';
+import { LAYOUT_TOKENS, THEME_PALETTES, resolveQuoteTextStyleConfig } from '../src/theme/palettes.ts';
 import {
   resolveLayoutGeometry,
   resolveVisualDNA,
@@ -1071,7 +1071,7 @@ function renderWrappedQuoteLineSvg(
             tspans.push(`<tspan fill="${palette.inkPrimary}" fill-opacity="${opStr}">${escXml(pre)}</tspan>`);
           }
           if (piv) {
-            tspans.push(`<tspan font-weight="600" fill="${palette.accentText}" fill-opacity="${opStr}">${escXml(piv)}</tspan>`);
+            tspans.push(`<tspan font-weight="${resolveQuoteTextStyleConfig(process.env.TN_CHU).boldWeight}" fill="${palette.accentText}" fill-opacity="${opStr}">${escXml(piv)}</tspan>`);
           }
           if (post) {
             tspans.push(`<tspan fill="${palette.inkPrimary}" fill-opacity="${opStr}">${escXml(post)}</tspan>`);
@@ -1082,17 +1082,18 @@ function renderWrappedQuoteLineSvg(
       tspans.push(`<tspan fill="${palette.inkPrimary}" fill-opacity="${opStr}">${escXml(localText)}</tspan>`);
     }
     if (tspans.length === 0) return '';
-    return `<text x="${x}" y="${y}" font-family="${CROSS_PLATFORM_SERIF_FONT}" font-size="${fontSize}" fill="${palette.inkPrimary}">${tspans.join('')}</text>`;
+    return `<text x="${x}" y="${y}" font-family="${CROSS_PLATFORM_SERIF_FONT}" font-weight="${resolveQuoteTextStyleConfig(process.env.TN_CHU).bodyWeight}" font-size="${fontSize}" fill="${palette.inkPrimary}">${tspans.join('')}</text>`;
   }
 
   const opStr = opacity.toFixed(3);
+  const previewTextStyle = resolveQuoteTextStyleConfig(process.env.TN_CHU);
   if (isPivotRedActive && wLine.pivStart >= 0 && wLine.pivEnd > wLine.pivStart) {
     const pre = wLine.text.slice(0, wLine.pivStart);
     const piv = wLine.text.slice(wLine.pivStart, wLine.pivEnd);
     const post = wLine.text.slice(wLine.pivEnd);
-    return `<text x="${x}" y="${y}" font-family="${CROSS_PLATFORM_SERIF_FONT}" font-size="${fontSize}" fill="${palette.inkPrimary}" opacity="${opStr}">${escXml(pre)}<tspan font-weight="600" fill="${palette.accentText}">${escXml(piv)}</tspan>${escXml(post)}</text>`;
+    return `<text x="${x}" y="${y}" font-family="${CROSS_PLATFORM_SERIF_FONT}" font-weight="${previewTextStyle.bodyWeight}" font-size="${fontSize}" fill="${palette.inkPrimary}" opacity="${opStr}">${escXml(pre)}<tspan font-weight="${previewTextStyle.boldWeight}" fill="${palette.accentText}">${escXml(piv)}</tspan>${escXml(post)}</text>`;
   }
-  return `<text x="${x}" y="${y}" font-family="${CROSS_PLATFORM_SERIF_FONT}" font-size="${fontSize}" fill="${palette.inkPrimary}" opacity="${opStr}">${escXml(wLine.text)}</text>`;
+  return `<text x="${x}" y="${y}" font-family="${CROSS_PLATFORM_SERIF_FONT}" font-weight="${previewTextStyle.bodyWeight}" font-size="${fontSize}" fill="${palette.inkPrimary}" opacity="${opStr}">${escXml(wLine.text)}</text>`;
 }
 
 /**
