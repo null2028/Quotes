@@ -127,20 +127,20 @@ export interface QuoteTextStyleConfig {
 }
 
 /**
- * TQ7/TQ8 (23/11): Nguồn chân lý duy nhất cho độ đậm chữ quote & sàn cỡ chữ thơ theo biến `TN_CHU`.
- * - Mặc định khi không đặt (`undefined`, `""`, `"500"`): thân 500, pivot/bold 700, sàn thơ 38px (TQ8: chủ kênh chọn sau thử TikTok thật).
- * - `cu`: thân 400, pivot/bold 600, sàn thơ 38px (quay lại chữ cũ).
+ * TQ7/TQ8/TQ9 (25/11): Nguồn chân lý duy nhất cho độ đậm chữ quote & sàn cỡ chữ thơ theo biến `TN_CHU`.
+ * - Mặc định khi không đặt (`undefined`, `""`, `"cu"`, hoặc giá trị lạ): thân 400, pivot/bold 600, sàn thơ 38px (TQ9: chủ kênh thấy bản 500 hơi nặng khi xem video thật).
+ * - `500`: thân 500, pivot/bold 700, sàn thơ 38px (giữ để thử nghiệm).
  * - `500s40`: thân 500, pivot/bold 700, sàn thơ 40px (giữ để thử nghiệm).
  */
 export function resolveQuoteTextStyleConfig(
   rawMode?: string
 ): QuoteTextStyleConfig {
   const norm = (rawMode ?? '').trim().toLowerCase();
-  if (norm === 'cu') {
+  if (norm === '500') {
     return {
-      mode: 'cu',
-      bodyWeight: 400,
-      boldWeight: 600,
+      mode: '500',
+      bodyWeight: 500,
+      boldWeight: 700,
       poemMinFontSize: LAYOUT_TOKENS.typography.minFontSize,
     };
   }
@@ -153,9 +153,20 @@ export function resolveQuoteTextStyleConfig(
     };
   }
   return {
-    mode: '500',
-    bodyWeight: 500,
-    boldWeight: 700,
+    mode: 'cu',
+    bodyWeight: 400,
+    boldWeight: 600,
     poemMinFontSize: LAYOUT_TOKENS.typography.minFontSize,
   };
+}
+
+/**
+ * TQ9 (25/11): Dòng log ngắn gọn chế độ chữ đầu mỗi lần render / preview.
+ */
+export function formatQuoteTextStyleLogLine(rawMode?: string): string {
+  const cfg = resolveQuoteTextStyleConfig(rawMode);
+  if (cfg.mode === 'cu') {
+    return `Chữ: cu ${cfg.bodyWeight}/${cfg.boldWeight} sàn ${cfg.poemMinFontSize}px (mặc định) — TN_CHU=500 để dùng bản đậm`;
+  }
+  return `Chữ: TN_CHU=${cfg.mode} (${cfg.bodyWeight}/${cfg.boldWeight} sàn ${cfg.poemMinFontSize}px)`;
 }

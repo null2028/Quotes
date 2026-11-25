@@ -1333,32 +1333,37 @@ async function runGate2() {
     })
   );
 
-  // 4i. TQ7/TQ8 Unit Tests: resolveQuoteTextStyleEnv (không đặt -> 500/700 sàn 38px; TN_CHU=cu -> 400/600 sàn 38px; 500s40 giữ nguyên)
+  // 4i. TQ9 Unit Tests: resolveQuoteTextStyleEnv (không đặt/cu/giá trị lạ -> 400/600 sàn 38px; TN_CHU=500 -> 500/700 sàn 38px; 500s40 -> 500/700 sàn 40px)
   const { resolveQuoteTextStyleEnv } = await import('../server/renderQueueService.ts');
-  const tq8Def = resolveQuoteTextStyleEnv(undefined);
-  const tq8Cu = resolveQuoteTextStyleEnv('cu');
-  const tq8500 = resolveQuoteTextStyleEnv('500');
-  const tq8500s40 = resolveQuoteTextStyleEnv('500s40');
+  const tq9Def = resolveQuoteTextStyleEnv(undefined);
+  const tq9Cu = resolveQuoteTextStyleEnv('cu');
+  const tq9500 = resolveQuoteTextStyleEnv('500');
+  const tq9500s40 = resolveQuoteTextStyleEnv('500s40');
+  const tq9Invalid = resolveQuoteTextStyleEnv('la_khong_hop_le');
   assertCheck(
     unitChecks,
-    'TQ8 resolveQuoteTextStyleEnv: không đặt/500 = 500/700 sàn 38px; cu = 400/600 sàn 38px; 500s40 = 500/700 sàn 40px',
-    tq8Def.mode === '500' &&
-      tq8Def.bodyWeight === 500 &&
-      tq8Def.boldWeight === 700 &&
-      tq8Def.poemMinFontSize === 38 &&
-      tq8500.mode === '500' &&
-      tq8500.bodyWeight === 500 &&
-      tq8500.boldWeight === 700 &&
-      tq8500.poemMinFontSize === 38 &&
-      tq8Cu.mode === 'cu' &&
-      tq8Cu.bodyWeight === 400 &&
-      tq8Cu.boldWeight === 600 &&
-      tq8Cu.poemMinFontSize === 38 &&
-      tq8500s40.mode === '500s40' &&
-      tq8500s40.bodyWeight === 500 &&
-      tq8500s40.boldWeight === 700 &&
-      tq8500s40.poemMinFontSize === 40,
-    JSON.stringify({ tq8Def, tq8Cu, tq8500, tq8500s40 })
+    'TQ9 resolveQuoteTextStyleEnv: không đặt/cu/giá trị lạ = 400/600 sàn 38px; 500 = 500/700 sàn 38px; 500s40 = 500/700 sàn 40px',
+    tq9Def.mode === 'cu' &&
+      tq9Def.bodyWeight === 400 &&
+      tq9Def.boldWeight === 600 &&
+      tq9Def.poemMinFontSize === 38 &&
+      tq9Cu.mode === 'cu' &&
+      tq9Cu.bodyWeight === 400 &&
+      tq9Cu.boldWeight === 600 &&
+      tq9Cu.poemMinFontSize === 38 &&
+      tq9Invalid.mode === 'cu' &&
+      tq9Invalid.bodyWeight === 400 &&
+      tq9Invalid.boldWeight === 600 &&
+      tq9Invalid.poemMinFontSize === 38 &&
+      tq9500.mode === '500' &&
+      tq9500.bodyWeight === 500 &&
+      tq9500.boldWeight === 700 &&
+      tq9500.poemMinFontSize === 38 &&
+      tq9500s40.mode === '500s40' &&
+      tq9500s40.bodyWeight === 500 &&
+      tq9500s40.boldWeight === 700 &&
+      tq9500s40.poemMinFontSize === 40,
+    JSON.stringify({ tq9Def, tq9Cu, tq9Invalid, tq9500, tq9500s40 })
   );
 
   // 4j. TB3b Unit Tests: CloakedTraveler facing="front" + ngồi KHÔNG hạ đầu vào áo (khoảng cổ >= khoảng cổ đứng - 0.5 ở mọi leanDeg/gazeY)

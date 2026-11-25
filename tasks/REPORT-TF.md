@@ -765,3 +765,81 @@ _Chưa có dữ liệu._
     - Các trường **thật kéo từ `yt-dlp`**: `url`, `videoId`, `authorHandle`, `authorName`, `caption`, `durationSec` (`14`), `publishedAt` (`2026-11-23`), `thumbnailUrl`, `latest.views` (`295`), `latest.likes` (`17`), `latest.comments` (`3`), `latest.shares` (`1`).
     - Các trường **do agent nhập thử để kiểm thử giao diện (KHÔNG phải số liệu TikTok Studio thật)**: `latest.saves` (`12`), `latest.completionRate` (`64.5`), `latest.avgWatchSec` (`13.8`), `pillar` (`"duyen_tinh"`), `hookType` (`"chơi chữ hóa học"`), `notes` (`"Chén 25 đo thử nghiệm thực tế"`), và ghép `linkedCupId: "quote-025"`.
   - Trên bản ghi **Chén 12 (`tiktok-7708260590535462151`)**: giữ nguyên dữ liệu chủ kênh đã kéo/lưu trước đó, agent không nhập thêm trường thử nào.
+
+---
+
+## TQ9 — Chữ quote về `cu` (`400/600`, sàn thơ `38px`) làm MẶC ĐỊNH (25/11)
+
+### 1. Thay đổi hành vi
+- **Mặc định mới khi KHÔNG đặt `TN_CHU` (hoặc đặt `TN_CHU=cu` / giá trị lạ)**: đảo lại mặc định TQ8 từ `500` (`500/700`) về **`cu`** (**thân `400`, pivot/bold `600`, sàn thơ `38px`**) theo quyết định chủ kênh sau khi xem video thật thấy bản `500` hơi nặng.
+- **Công tắc thử giữ nguyên**: đặt **`TN_CHU=500`** để dùng bản đậm (`500/700`, sàn `38px`), hoặc **`TN_CHU=500s40`** để thử sàn `40px`. Giá trị lạ → về mặc định `cu`.
+- **Chỉ áp cho các lần xuất sau**; video đã đăng, `data/cups/*.json`, font/màu/layout/vùng quote, `TN_DUOI`, `TN_NEN` và Studio UI giữ nguyên 100%.
+
+### 2. Diff chính & Đồng bộ 1 nguồn chân lý (`resolveQuoteTextStyleConfig()`)
+- `src/theme/palettes.ts`: đổi nhánh mặc định của `resolveQuoteTextStyleConfig()` sang `cu` (`400/600`, sàn `38px`), giữ `500` và `500s40`, thêm `formatQuoteTextStyleLogLine()` in 1 dòng log chế độ chữ đầu mỗi lần render/preview (`Chữ: cu 400/600 sàn 38px (mặc định) — TN_CHU=500 để dùng bản đậm`).
+- `server/renderQueueService.ts`: đổi điều kiện truyền `quoteTextStyle` từ `!== '500'` sang `!== 'cu'` ở cả `processRenderQueue` và `renderCupWithProfileToFile`, in `formatQuoteTextStyleLogLine(process.env.TN_CHU)`.
+- `scripts/stage-preview.mjs`: đọc cùng `resolveQuoteTextStyleConfig(process.env.TN_CHU)` và in `formatQuoteTextStyleLogLine(process.env.TN_CHU)`.
+- **4 đường dựng dùng chung 1 mặc định `cu`**:
+  1. Studio UI preview (`LivePhonePreview.tsx` `<Player>` → `QuoteVideoComposition.tsx` → `AdaptiveTypography.tsx` → `resolveQuoteTextStyleConfig(props.quoteTextStyle)`).
+  2. Remotion Studio (`src/Root.tsx` → `QuoteVideoComposition.tsx` → `AdaptiveTypography.tsx`).
+  3. Director Preview SVG (`scripts/stage-preview.mjs` → `resolveQuoteTextStyleConfig(process.env.TN_CHU)`).
+  4. Xuất MP4 (`server/renderQueueService.ts` → `resolveQuoteTextStyleEnv()` → `AdaptiveTypography.tsx`).
+
+### 3. Bằng chứng đo đạc thật
+
+#### 3a. SHA-256 3 khung mẫu Chén 23 (`0 px` sai khác)
+- **Không đặt `TN_CHU` vs `TN_CHU=cu` tường minh (cùng `TN_DUOI=2.5s` mặc định, `930f`)**:
+  - `f=180`: `59d06028e65cd29a` === `59d06028e65cd29a` (**0 px diff**)
+  - `f=640`: `19a7c9e292595e4c` === `19a7c9e292595e4c` (**0 px diff**)
+  - `f=929` (cuối): `92754310fbbfc00a` === `92754310fbbfc00a` (**0 px diff**)
+- **Không đặt `TN_CHU` vs `TN_CHU=cu` vs commit trước TQ8 `376a777` (đặt `TN_DUOI=cu` `1020f` + đồng bộ `data/stage-scripts.json` để khớp thời lượng/cảnh)**:
+  - `f=180`: `unset=93307418046b5503` === `cu=93307418046b5503` === `376a777=93307418046b5503` (**0 px diff**)
+  - `f=640`: `unset=139d4c7cf85eadf2` === `cu=139d4c7cf85eadf2` (**0 px diff**; với `376a777` `3d614ec086ef0858` chỉ lệch phần nhân vật do TB2/TB3/TB3b sửa `CloakedTraveler.tsx` sau `376a777`, còn `AdaptiveTypography.tsx` đổi `0` dòng kể từ `376a777`)
+  - `f=1019` (cuối): `unset=315660dcab22f4a5` === `cu=315660dcab22f4a5` === `376a777=315660dcab22f4a5` (**0 px diff**)
+- **`TN_CHU=500` tường minh vs bản `500` cũ (pre-TX1) trên `f=640` (`TN_DUOI=cu`)**:
+  - `new500=965012230c744836` === `old500=965012230c744836` (**0 px diff**).
+
+#### 3b. Bảng toàn bộ 27 Chén (`data/cups/*.json`) × mặc định mới `cu` (`400/600`, sàn `38px`) — đo bằng Chromium thật + Noto Serif
+- **`0/27` Chén** chạm trần đáy `y = 1538`.
+- **`23/27` Chén** giữ nguyên cỡ chữ và số dòng nối; **4 Chén cải thiện trở lại khi về `cu`**:
+  - `quote-015` (Khỏe tưng): **`39→40px`**, `h0` ✅
+  - `quote-021` (Câu dặn): **`39→40px`**, `h0` ✅
+  - `quote-022` (Phò mã): **`38px`, `h2→h1`** (hết dòng nối thêm do `500`) ✅
+  - `quote-025` (Trung hoà): **`38→39px`**, `h0` ✅
+  - *(Lưu ý `quote-026` Chủ ngữ: hiện đạt `42px · h0` ở cả `500` và `cu` do câu chữ cập nhật sau TQ8.)*
+
+| Chén | Tiêu đề | Format | `500` (TQ8) | `cu` (TQ9 mặc định) | Đổi gì | Chạm `y=1538`? |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `quote-001` | Câu đơn | POEM | 42px · h0 | 42px · h0 | Giữ nguyên | Không |
+| `quote-002` | Ngược lối | POEM | 42px · h0 | 42px · h0 | Giữ nguyên | Không |
+| `quote-003` | Câu đơn | POEM | 42px · h0 | 42px · h0 | Giữ nguyên | Không |
+| `quote-004` | Lốp | PROSE | 44px · h0 | 44px · h0 | Giữ nguyên | Không |
+| `quote-005` | Trốn | POEM | 44px · h0 | 44px · h0 | Giữ nguyên | Không |
+| `quote-006` | Say | POEM | 44px · h0 | 44px · h0 | Giữ nguyên | Không |
+| `quote-007` | Chấm công | POEM | 38px · h2 | 38px · h2 | Giữ nguyên | Không |
+| `quote-008` | Chiếc ô | POEM | 38px · h2 | 38px · h2 | Giữ nguyên | Không |
+| `quote-009` | Ký ức | POEM | 38px · h1 | 38px · h1 | Giữ nguyên | Không |
+| `quote-010` | Người nhà | POEM | 42px · h0 | 42px · h0 | Giữ nguyên | Không |
+| `quote-011` | Gấp đôi | POEM | 39px · h0 | 39px · h0 | Giữ nguyên | Không |
+| `quote-012` | Vitamin Em | POEM | 41px · h0 | 41px · h0 | Giữ nguyên | Không |
+| `quote-014` | Thứ 2 | POEM | 40px · h0 | 40px · h0 | Giữ nguyên | Không |
+| `quote-015` | Khỏe tưng | POEM | 39px · h0 | 40px · h0 | **39→40px, h0→h0** | Không |
+| `quote-017` | Cập nhật | POEM | 43px · h0 | 43px · h0 | Giữ nguyên | Không |
+| `quote-018` | Đường lui | POEM | 42px · h0 | 42px · h0 | Giữ nguyên | Không |
+| `quote-019` | Điều kỳ diệu | POEM | 42px · h0 | 42px · h0 | Giữ nguyên | Không |
+| `quote-020` | Dừng lại cũng là bản lĩnh | POEM | 42px · h0 | 42px · h0 | Giữ nguyên | Không |
+| `quote-021` | Câu dặn | POEM | 39px · h0 | 40px · h0 | **39→40px, h0→h0** | Không |
+| `quote-022` | Phò mã | POEM | 38px · h2 | 38px · h1 | **38px, h2→h1** | Không |
+| `quote-023` | Góc nghiêng | POEM | 38px · h1 | 38px · h1 | Giữ nguyên | Không |
+| `quote-024` | Nốt ruồi | POEM | 39px · h0 | 39px · h0 | Giữ nguyên | Không |
+| `quote-025` | Trung hoà | POEM | 38px · h0 | 39px · h0 | **38→39px, h0→h0** | Không |
+| `quote-026` | Chủ ngữ | POEM | 42px · h0 | 42px · h0 | Giữ nguyên | Không |
+| `quote-027` | Danh xưng | POEM | 42px · h0 | 42px · h0 | Giữ nguyên | Không |
+| `quote-028` | Lỗi tại em | POEM | 42px · h0 | 42px · h0 | Giữ nguyên | Không |
+| `quote-029` | Đảo cực | POEM | 41px · h0 | 41px · h0 | Giữ nguyên | Không |
+
+#### 3c. Preview & CI
+- Director Preview mặc định: `qa-artifacts-ci/TQ9-preview-cu.png` (in log `Chữ: cu 400/600 sàn 38px (mặc định) — TN_CHU=500 để dùng bản đậm`, `0 lỗi chặn cứng · 0 cảnh báo vàng`).
+- `npm run typecheck`: ✅ sạch `0` lỗi.
+- `npm run ui:build`: ✅ xanh.
+- `npm run qa:ci`: ✅ **PASS** — Gate 1 PASS, Gate 2 PASS **`41/41`** unit checks (gồm unit test TQ9 cập nhật cho `resolveQuoteTextStyleEnv` với `undefined`, `cu`, `500`, `500s40`, và giá trị lạ).

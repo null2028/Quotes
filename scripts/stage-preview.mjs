@@ -37,7 +37,12 @@ import {
   stripInlineMarkdown,
 } from '../src/engine/timelineSync.ts';
 import { evaluateMotionState } from '../src/engine/motionPhysics.ts';
-import { LAYOUT_TOKENS, THEME_PALETTES, resolveQuoteTextStyleConfig } from '../src/theme/palettes.ts';
+import {
+  LAYOUT_TOKENS,
+  THEME_PALETTES,
+  formatQuoteTextStyleLogLine,
+  resolveQuoteTextStyleConfig,
+} from '../src/theme/palettes.ts';
 import {
   resolveLayoutGeometry,
   resolveVisualDNA,
@@ -1442,6 +1447,7 @@ function renderSixFramePreview(
 
   const dwellOverrideSec = resolveDwellOverrideSec(process.env.TN_DUOI);
   console.log(formatDwellLogLine(process.env.TN_DUOI));
+  console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
   resolvedCupProps.dwellOverrideSec =
     dwellOverrideSec === undefined ? 'cu' : dwellOverrideSec;
 

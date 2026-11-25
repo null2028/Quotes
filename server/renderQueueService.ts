@@ -5,6 +5,7 @@ import { bundle } from '@remotion/bundler';
 import { selectComposition, renderMedia } from '@remotion/renderer';
 import { VideoInputProps, VideoInputSchema } from '../src/schemas/videoSchema';
 import {
+  formatQuoteTextStyleLogLine,
   isDarkThemePalette,
   QuoteTextStyleConfig,
   resolveQuoteTextStyleConfig,
@@ -240,8 +241,8 @@ export function resolvePaperBgConfig(
 }
 
 /**
- * TQ7/TQ8 (23/11): Đọc biến môi trường `TN_CHU` (`500` mặc định | `cu` | `500s40`).
- * Không đặt hoặc `500` => thân 500, pivot/bold 700, sàn thơ 38px; đặt `TN_CHU=cu` để quay lại 400/600.
+ * TQ7/TQ8/TQ9 (25/11): Đọc biến môi trường `TN_CHU` (`cu` mặc định | `500` | `500s40`).
+ * Không đặt, `cu` hoặc giá trị lạ => thân 400, pivot/bold 600, sàn thơ 38px; đặt `TN_CHU=500` để dùng bản đậm 500/700.
  */
 export function resolveQuoteTextStyleEnv(
   rawChu: string | undefined = process.env.TN_CHU
@@ -354,6 +355,7 @@ async function processRenderQueue(): Promise<void> {
         const grainBoost = resolveGrainBoost();
         const paperCfg = resolvePaperBgConfig(normalizedProps.themeId);
         const textStyleCfg = resolveQuoteTextStyleEnv();
+        console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
         const renderInputProps: VideoInputProps = {
           ...normalizedProps,
           ...(grainBoost !== 1 ? { grainBoost } : {}),
@@ -364,7 +366,7 @@ async function processRenderQueue(): Promise<void> {
                 paperTexture: paperCfg.paperTexture,
               }
             : {}),
-          ...(textStyleCfg.mode !== '500'
+          ...(textStyleCfg.mode !== 'cu'
             ? { quoteTextStyle: textStyleCfg.mode }
             : {}),
           dwellOverrideSec: dwellProp,
@@ -692,6 +694,7 @@ export async function renderCupWithProfileToFile(params: {
   const grainBoost = resolveGrainBoost();
   const paperCfg = resolvePaperBgConfig(normalizedProps.themeId);
   const textStyleCfg = resolveQuoteTextStyleEnv();
+  console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
   const renderInputProps: VideoInputProps = {
     ...normalizedProps,
     ...(grainBoost !== 1 ? { grainBoost } : {}),
@@ -702,7 +705,7 @@ export async function renderCupWithProfileToFile(params: {
           paperTexture: paperCfg.paperTexture,
         }
       : {}),
-    ...(textStyleCfg.mode !== '500'
+    ...(textStyleCfg.mode !== 'cu'
       ? { quoteTextStyle: textStyleCfg.mode }
       : {}),
     dwellOverrideSec: dwellProp,
