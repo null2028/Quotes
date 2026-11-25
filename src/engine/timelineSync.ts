@@ -636,16 +636,16 @@ export function auditVietnameseSyllables(
       band: 'optimal',
       skimSeconds,
       contemplateSeconds,
-      label: 'Chuẩn vàng (14–28 âm)',
+      label: 'M (14–28 âm)',
     };
   }
-  if (count <= 40) {
+  if (count <= 48) {
     return {
       count,
       band: 'long',
       skimSeconds,
       contemplateSeconds,
-      label: 'Sát trần (29–40 âm)',
+      label: 'L/XL (29–48 âm)',
     };
   }
   return {
@@ -653,7 +653,7 @@ export function auditVietnameseSyllables(
     band: 'overflow',
     skimSeconds,
     contemplateSeconds,
-    label: 'Vượt trần (>40 âm)',
+    label: 'Vượt trần (>48 âm)',
   };
 }
 

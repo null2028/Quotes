@@ -10,9 +10,10 @@ Cách dùng:
   { "id": "b1", "cau": ["dòng 1", "dòng 2"], "cu_lat": "cụm lật",
     "giong": "thả thính | hài | suy ngẫm | trầm ... (tuỳ chọn)",
     "tac_gia": "tên tác giả nếu là trích dẫn nguyên tác (tuỳ chọn, nâng trần lên 58 âm tiết)",
-    "goc": "câu gốc (chế độ A, tuỳ chọn)" }
+    "goc": "câu gốc (chế độ A, tuỳ chọn)",
+    "quen_co_chu_dich": "chữ quen — vì sao dùng (tuỳ chọn)" }
 
-ĐỎ = loại; VÀNG = được nhưng phải có lý do; kèm danh sách vật đời thường nhận ra trong câu (gợi ý, không giới hạn — bước đạo diễn tự vẽ vật).
+ĐỎ = vượt trần 48/58 âm tiết hoặc trích dẫn có tác giả sai nguyên văn; VÀNG = cảnh báo cấu trúc/gợi ý (số dòng, cụm lật, giải thích sau lật, xoá vật của gốc, từ mòn...), không chặn; kèm danh sách vật đời thường nhận ra trong câu (gợi ý, không giới hạn — bước đạo diễn tự vẽ vật).
 Exit code 1 nếu có ít nhất 1 ứng viên dính ĐỎ.
 """
 import json, re, sys, unicodedata, argparse
@@ -62,7 +63,9 @@ VAT = [
     ('tảng đá','boulder',''),('cốc','tall_cup',''),('nhà','warm_house',''),
     ('điện thoại','dien_thoai',''),('đồng hồ','dong_ho_treo',''),('sách','cuon_sach',''),('hoa','bong_hoa',''),
     ('vali','vali',''),('gương','guong_soi',''),('trăng','mat_trang',''),('mặt trời','mat_troi',''),
-    ('xe đạp','xe_dap',''),('tàu','toa_tau',''),('khăn','khan_choang',''),('quạt','quat_tay',''),
+    ('xe đạp','xe_dap',''),
+    ('bút','but',''),('bút đỏ','but_do',''),('bảng','bang',''),('phấn','phan','nho'),('sổ','so',''),('vở','vo',''),('cặp','cap_sach',''),
+    ('bục','buc_giang',''),('thước','thuoc',''),('bảng lương','bang_luong',''),('phiếu lương','bang_luong',''),('đồng phục','dong_phuc',''),('tàu','toa_tau',''),('khăn','khan_choang',''),('quạt','quat_tay',''),
 ]
 def tim_vat(text):
     t = ' ' + norm(text) + ' '
@@ -81,7 +84,7 @@ def kiem(u):
     L = norm(' / '.join(cau))
     do, vang, info = [], [], []
     if not 2 <= len(cau) <= 4:
-        do.append(f'Số dòng {len(cau)} (cần 2–4)')
+        vang.append(f'Số dòng {len(cau)} (thường 2–4; 1 dòng hay nhiều hơn vẫn được nếu cú lật đứng vững)')
     n = am_tiet(' '.join(cau))
     tac_gia = bool(u.get('tac_gia'))
     giong = norm(u.get('giong', ''))
@@ -90,30 +93,32 @@ def kiem(u):
     info.append(f'{n} âm tiết · dải {dai} · ~{dong_ht} dòng hiển thị')
     tran, tran_dong = (58, 8) if tac_gia else (48, 7)
     if n > tran: do.append(f'Vượt trần khung chữ: {n} > {tran} âm tiết' + ('' if tac_gia else ' (tự sáng tác; trích dẫn có tác giả được 58 — thêm "tac_gia")'))
-    elif dong_ht > tran_dong: do.append(f'Ước ~{dong_ht} dòng hiển thị > {tran_dong} — khối chữ dính đáy khung; gộp/nén dòng')
+    elif dong_ht > tran_dong: vang.append(f'Ước ~{dong_ht} dòng hiển thị > {tran_dong} — khối chữ dễ sát đáy khung; cân nhắc gộp/nén dòng')
     if dai == 'XL' and not tac_gia: vang.append(f'Dải XL ({n} âm tiết) dành cho trích dẫn văn học có tác giả — câu tự sáng tác nên ≤ 42')
     if dai in ('L', 'XL') and re.search(r'thả thính|hài|chơi chữ|công sở|tự trào', giong):
         vang.append(f'V8 Giọng "{u.get("giong")}" mà dài {n} âm tiết (dải {dai}) — kho vàng thả thính/hài đều ở dải M')
     if n < 6: vang.append(f'Ngắn {n} âm tiết (< 6)')
     if not lat:
-        do.append('Thiếu cu_lat')
+        vang.append('Thiếu cu_lat')
     elif cau and norm(lat) not in norm(cau[-1]):
-        do.append(f'Cụm lật "{lat}" không nằm trong dòng cuối')
+        vang.append(f'Cụm lật "{lat}" không nằm trong dòng cuối')
     else:
         if am_tiet(lat) > 5: vang.append(f'Cụm lật dài {am_tiet(lat)} âm tiết (nên ≤ 5)')
         tail = norm(cau[-1]).split(norm(lat), 1)[-1]
         nt = am_tiet(tail)
         if re.search(r'(?<!\w)(vì|bởi|nên|để|tức là)(?!\w)', tail) or nt > 6:
-            do.append(f'Đ7 Giải thích sau cụm lật: "{tail.strip()}"')
+            vang.append(f'Đ7 Giải thích sau cụm lật: "{tail.strip()}"')
         elif nt > 1:
             vang.append(f'Có đuôi {nt} âm tiết sau cụm lật ("{tail.strip()}") — chỉ ổn nếu đuôi làm cú lật sắc hơn (như "Vitamin Em… gây nhớ, gây thương")')
         if '…' not in cau[-1] and '...' not in cau[-1]:
             info.append('không có "…" trước cụm lật')
         for w in TRUU_TUONG:
             if norm(w) in norm(lat):
-                vang.append(f'V6 Cụm lật trừu tượng "{w}" — ghi sẵn vật đời thường gánh nó, kiểm vật đủ lớn')
+                vang.append(f'V6 Cụm lật trừu tượng "{w}" — ổn nếu các dòng trên đủ cụ thể và đây là chỗ nâng tầm; hỏng nếu cả câu trừu tượng')
+    qcd = u.get('quen_co_chu_dich')
     for ma, ten, f in DO:
-        if cau and f(cau, L): do.append(f'{ma} {ten}')
+        if cau and f(cau, L):
+            vang.append(f'{ma} {ten} — khuôn dễ hỏng, xét 3 phép thử (nguyen-ly §3)' + (f' · người viết ghi: {qcd}' if qcd else ''))
     for i, l in enumerate(cau):
         m = re.match(r'^\s*(nhưng|chỉ là|đôi khi)(?!\w)', norm(l))
         if m: vang.append(f'V1 Dòng {i+1} mở bằng "{m.group(1)}"')
@@ -125,10 +130,10 @@ def kiem(u):
         if has(w, L): vang.append(f'V4 "{w}"')
     if len(re.findall(r'(?<!\w)(tim|lòng|thương|nhớ)(?!\w)', L)) >= 2: vang.append('V5 tim/lòng/thương/nhớ ≥ 2 lần')
     if re.search(r'một [^,/]{1,20},\s*(/\s*)?một [^,/]{1,20},\s*(/\s*)?(và )?một ', L): vang.append('V7 bộ ba "một X, một Y, một Z"')
-    if has('bạn', L): vang.append('V9 ngôi "bạn"')
+    if re.search(r'(?<!\w)bạn(?!\w)(?! bè)', L): vang.append('V9 ngôi "bạn"')
     vat = tim_vat(' '.join(cau))
     vat_lat = tim_vat(lat) if lat else []
-    if not vat: info.append('không nhận ra vật quen trong câu — biên tập kiểm tiêu chí Cụ thể')
+    if not vat: info.append('không nhận ra vật quen trong câu — biên tập soát tầng Chất liệu')
     for kw, ma, tang in vat:
         if tang == 'nho' and lat and norm(kw) in norm(lat):
             vang.append(f'Cụm lật gắn với "{kw}" — vật nhỏ trên màn hình, làm vật đỏ dễ yếu')
@@ -136,13 +141,63 @@ def kiem(u):
     if goc:
         ng = am_tiet(goc)
         info.append(f'gốc {ng} âm tiết')
-        if n > ng: do.append(f'Tinh chỉnh dài hơn gốc ({n} > {ng})')
+        if tac_gia and re.sub(r'\s+', ' ', norm(' '.join(cau))).strip() != re.sub(r'\s+', ' ', norm(goc)).strip():
+            do.append('Trích dẫn có tác giả sai nguyên văn so với gốc')
+        if n > ng: vang.append(f'Tinh chỉnh dài hơn gốc ({n} > {ng}) — ưu tiên không dài hơn gốc; dài hơn được nếu cú lật cần')
         co = {m for _, m, _ in vat}
         mat = [kw for kw, ma, t in tim_vat(goc) if ma not in co]
-        if mat: do.append(f'Đ8 Xoá vật cụ thể có trong gốc: {", ".join(mat)}')
+        if mat: vang.append(f'Đ8 Xoá vật cụ thể có trong gốc: {", ".join(mat)}')
     return dict(id=u.get('id', '?'), do=do, vang=vang, info=info,
                 vat=[kw for kw, ma, t in vat],
                 vat_lat=[kw for kw, ma, t in vat_lat])
+
+
+# ---- Bước 4: kiểm phần đăng (references/dang-bai.md) ----
+HASHTAG_CAM = {'#fyp','#foryou','#foryoupage','#xuhuong','#viral','#trending'}
+CAPTION_MAU = ['đôi dòng ngẫm về', 'câu chữ nào hôm nay chạm', 'cho những ngày muốn sống chậm']
+MOI_KHO = ['nói lái', 'đảo vế', 'đối lại', 'đối chữ']
+def _slug(t):
+    t = unicodedata.normalize('NFD', norm(t))
+    t = ''.join(c for c in t if unicodedata.category(c) != 'Mn').replace('đ', 'd')
+    return re.sub(r'[^a-z0-9]', '', t)
+
+def kiem_dang(u):
+    do, vang = [], []
+    cap = u.get('caption') or []
+    if isinstance(cap, str): cap = [l for l in cap.split('\n') if l.strip()]
+    tags = [t.strip() for t in (u.get('hashtag') or []) if t.strip()]
+    moi = u.get('binh_luan', '') or ''
+    lat = u.get('cu_lat', '') or ''
+    C = norm(' / '.join(cap))
+    if not 1 <= len(cap) <= 2: vang.append(f'Caption {len(cap)} dòng (nên 2: tình huống · câu hỏi)')
+    if cap and am_tiet(cap[0]) > 25: vang.append(f'Caption dòng 1 dài {am_tiet(cap[0])} chữ (nên ≤ 25)')
+    if len(cap) >= 2 and '?' not in cap[-1]: vang.append('Caption dòng 2 không phải câu hỏi')
+    if lat and norm(lat) in C: do.append(f'Caption lộ cụm lật "{lat}"')
+    if lat and norm(lat) in norm(moi): do.append(f'Bình luận mồi lộ cụm lật "{lat}"')
+    fake = {'cau': cap or ['-'], 'cu_lat': ''}
+    for ma, ten, f in DO:
+        if ma in ('Đ1','Đ2','Đ3','Đ4') and cap and f(cap, C): vang.append(f'Caption dính {ma} {ten}')
+    for w in TRANG_TU_RU + TINH_TU_EM:
+        if has(w, C): vang.append(f'Caption có từ mòn "{w}"')
+    for m in CAPTION_MAU:
+        if m in C: do.append(f'Caption dùng mẫu chung "{m}…"')
+    if not 3 <= len(tags) <= 5: do.append(f'{len(tags)} hashtag (cần 3–5)')
+    if '#tranguoi' not in [norm(t) for t in tags]: do.append('Thiếu #tranguoi')
+    for t in tags:
+        tl = norm(t)
+        if tl in HASHTAG_CAM: do.append(f'Hashtag cấm {t}')
+        if _slug(t) != tl.lstrip('#'): do.append(f'Hashtag có dấu/ký tự lạ {t}')
+        if lat and _slug(lat) and _slug(lat) in _slug(t) and len(_slug(lat)) >= 5:
+            do.append(f'Hashtag tự chế từ cụm lật {t} (không ai tìm)')
+    nm = am_tiet(moi)
+    if not moi: do.append('Thiếu bình luận mồi')
+    elif nm > 25: vang.append(f'Bình luận mồi dài {nm} chữ (nên ≤ 25)')
+    for k in MOI_KHO:
+        if k in norm(moi): vang.append(f'Mồi đòi việc khó ("{k}") — ít người làm')
+    gio = norm(u.get('gio_dang', ''))
+    if gio and gio != 'sang' and re.search(r'sáng (nay|giờ)', norm(moi + ' ' + C)): do.append('Nhắc "sáng" nhưng không đăng buổi sáng')
+    if gio and gio != 'toi' and re.search(r'khuya|đêm nay', norm(moi + ' ' + C)): do.append('Nhắc "khuya/đêm nay" nhưng không đăng buổi tối')
+    return do, vang
 
 def main():
     ap = argparse.ArgumentParser()
@@ -159,6 +214,9 @@ def main():
     bad = False
     for u in items:
         r = kiem(u)
+        if u.get('caption') is not None:
+            d2, v2 = kiem_dang(u)
+            r['do'] += ['[đăng] ' + x for x in d2]; r['vang'] += ['[đăng] ' + x for x in v2]
         trang = '❌ LOẠI' if r['do'] else ('⚠️  ĐƯỢC (có vàng)' if r['vang'] else '✅ SẠCH')
         print(f"[{r['id']}] {trang} · {' · '.join(r['info'])}")
         for x in r['do']: print(f'   ĐỎ   {x}')

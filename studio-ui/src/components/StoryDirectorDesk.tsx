@@ -65,7 +65,6 @@ import {
   stripInlineMarkdown,
 } from '../../../src/engine/timelineSync';
 import {
-  ASYMMETRIC_THIRD_MAX_SYLLABLES,
   canUseAsymmetricThird,
   isLegacyPublishedCupId,
   resolveVisualDNA,
@@ -945,7 +944,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                         ? 'bg-red-500/15 text-red-700 border-red-500/40'
                         : 'bg-tea-bg text-tea-muted border-tea-border'
               }`}
-              title="Chuẩn nhịp đọc 15s: 14–28 âm tiết (trần tối đa 40 âm tiết)"
+              title="4 dải ước nhịp: S 6–13 · M 14–28 · L 29–42 · XL 43–58 âm (trần khung chữ: 48 tự sáng tác / 58 có tác giả)"
             >
               {syllableAudit.count} âm tiết · {syllableAudit.label}
             </span>
@@ -1115,7 +1114,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
           <div className="px-3.5 py-2 rounded-xl border border-red-500/35 bg-red-500/10 text-xs text-red-800 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
             <span>
-              Đang ở mức <strong>{syllableAudit.count} âm tiết</strong> (vượt trần 40 âm tiết của video 15s). Nên cô đọng về vùng vàng <strong>14–28 âm tiết</strong> để khán giả kịp đọc hết và xem lặp hoạt cảnh.
+              Đang ở mức <strong>{syllableAudit.count} âm tiết</strong> (vượt trần khung chữ 48 tự sáng tác / 58 có tác giả). Cân nhắc nén gọn để khối chữ không chạm đáy khung.
             </span>
           </div>
         )}
@@ -2441,22 +2440,11 @@ export const StoryDirectorDesk: React.FC<Props> = ({
             <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-300 text-[11px] text-amber-900 flex items-start gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
               <span>
-                {asymmetricGuard.blockedBySyllables ? (
-                  <>
-                    Ràng buộc B.3: Quote dài {asymmetricGuard.syllableCount} âm tiết (&gt;{' '}
-                    {ASYMMETRIC_THIRD_MAX_SYLLABLES} âm) nên bố cục{' '}
-                    <code>ASYMMETRIC_THIRD</code> đã tự chuyển sang{' '}
-                    <code>WINDOW_FRAME</code> để tránh ép cột chữ hẹp <code>614px</code>.
-                  </>
-                ) : (
-                  <>
-                    Ràng buộc B.3: Cảnh có {asymmetricGuard.actorCount} nhân vật cách xa (
-                    {asymmetricGuard.actorSpanX}px) nên bố cục{' '}
-                    <code>ASYMMETRIC_THIRD</code> đã tự chuyển về{' '}
-                    <code>WINDOW_FRAME</code> để tránh nhân vật bị thu nhỏ li ti. Bấm{' '}
-                    <strong>1/3 Độc bản</strong> hoặc bật <strong>Cận đạo cụ (MACRO_PROP)</strong> nếu muốn ép khung 1/3.
-                  </>
-                )}
+                Ràng buộc B.3: Cảnh có {asymmetricGuard.actorCount} nhân vật cách xa (
+                {asymmetricGuard.actorSpanX}px) nên bố cục{' '}
+                <code>ASYMMETRIC_THIRD</code> đã tự chuyển về{' '}
+                <code>WINDOW_FRAME</code> để tránh nhân vật bị thu nhỏ li ti. Bấm{' '}
+                <strong>1/3 Độc bản</strong> hoặc bật <strong>Cận đạo cụ (MACRO_PROP)</strong> nếu muốn ép khung 1/3.
               </span>
             </div>
           )}
@@ -2497,27 +2485,19 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                     {
                       id: 'ASYMMETRIC_THIRD' as LayoutVariant,
                       title: '1/3 Độc bản',
-                      sub: asymmetricGuard.blockedBySyllables
-                        ? `Khóa >28 âm (${syllableAudit.count} âm)`
-                        : asymmetricGuard.allowed
-                          ? 'Khung lệch 1/3 gọn'
-                          : 'Kèm Cận MACRO_PROP',
+                      sub: asymmetricGuard.allowed
+                        ? 'Khung lệch 1/3 gọn'
+                        : 'Kèm Cận MACRO_PROP',
                     },
                   ]
                 ).map((item) => {
                   const active = resolvedDna.layout === item.id;
-                  const disabledBySyllables =
-                    item.id === 'ASYMMETRIC_THIRD' &&
-                    asymmetricGuard.blockedBySyllables;
                   const needsMacroForB3 =
-                    item.id === 'ASYMMETRIC_THIRD' &&
-                    !asymmetricGuard.allowed &&
-                    !asymmetricGuard.blockedBySyllables;
+                    item.id === 'ASYMMETRIC_THIRD' && !asymmetricGuard.allowed;
                   return (
                     <button
                       key={item.id}
                       type="button"
-                      disabled={disabledBySyllables}
                       onClick={() =>
                         applyCustomDnaPatch(
                           needsMacroForB3
@@ -2529,18 +2509,14 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                         )
                       }
                       title={
-                        disabledBySyllables
-                          ? `Quote dài ${asymmetricGuard.syllableCount} âm (> ${ASYMMETRIC_THIRD_MAX_SYLLABLES} âm) nên bị khóa khỏi 1/3 Độc bản để giữ cột chữ >= 650px`
-                          : needsMacroForB3
-                            ? `Cảnh có ${asymmetricGuard.actorCount} nhân vật cách ${asymmetricGuard.actorSpanX}px — bấm sẽ tự bật kèm MACRO_PROP theo Ràng buộc B.3`
-                            : item.sub
+                        needsMacroForB3
+                          ? `Cảnh có ${asymmetricGuard.actorCount} nhân vật cách ${asymmetricGuard.actorSpanX}px — bấm sẽ tự bật kèm MACRO_PROP theo Ràng buộc B.3`
+                          : item.sub
                       }
                       className={`p-2 rounded-xl border text-left transition ${
-                        disabledBySyllables
-                          ? 'border-tea-border bg-tea-paper/60 opacity-55 cursor-not-allowed'
-                          : active
-                            ? 'border-tea-accent bg-tea-accent/10 ring-1 ring-tea-accent/25'
-                            : 'border-tea-border bg-white hover:border-tea-accent/40'
+                        active
+                          ? 'border-tea-accent bg-tea-accent/10 ring-1 ring-tea-accent/25'
+                          : 'border-tea-border bg-white hover:border-tea-accent/40'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">

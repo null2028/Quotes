@@ -131,11 +131,9 @@ export function analyzeScriptSubjectSpread(script?: StageScript | null): {
   };
 }
 
-export const ASYMMETRIC_THIRD_MAX_SYLLABLES = 28;
-
 /**
- * Ràng buộc B.3: Chỉ cho phép layout ASYMMETRIC_THIRD khi câu đạt <= 28 âm tiết
- * VÀ (shotMode === 'MACRO_PROP' hoặc cảnh chỉ có tối đa 1 nhân vật / cụm nhân vật đứng gọn actorSpanX <= 56).
+ * NS1 (25/11): Ràng buộc B.3 chỉ giữ điều kiện nhân vật (shotMode === 'MACRO_PROP' hoặc tối đa 1 nhân vật / cụm đứng gọn actorSpanX <= 56).
+ * Đã bỏ khoá 28 âm tiết — tràn chữ đã có validator chặn.
  */
 export function canUseAsymmetricThird(
   script: StageScript | null | undefined,
@@ -150,11 +148,11 @@ export function canUseAsymmetricThird(
   blockedByActorSpread: boolean;
 } {
   const { actorCount, actorSpanX } = analyzeScriptSubjectSpread(script);
-  const blockedBySyllables = syllableCount > ASYMMETRIC_THIRD_MAX_SYLLABLES;
+  const blockedBySyllables = false;
   const blockedByActorSpread =
     shotMode !== 'MACRO_PROP' && actorCount > 1 && actorSpanX > 56;
   return {
-    allowed: !blockedBySyllables && !blockedByActorSpread,
+    allowed: !blockedByActorSpread,
     actorCount,
     actorSpanX,
     syllableCount,

@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'qa-artifacts-ci');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-const SYLLABLE_CEILING = 40;
+const SYLLABLE_CEILING = 48;
 
 const IGNORE_DIRS = new Set([
   '.git',
@@ -260,7 +260,6 @@ async function runGate2() {
     stripBannedHashtags,
   } = await import('../src/automation/captionBuilder.ts');
   const {
-    ASYMMETRIC_THIRD_MAX_SYLLABLES,
     isLegacyPublishedCupId,
     canUseAsymmetricThird,
     resolveVisualDNA,
@@ -333,10 +332,10 @@ async function runGate2() {
   assertCheck(unitChecks, 'Syllable optimal (Chén 09 Bản Thơ 3 = 28 âm)', sOptimal.count === 28 && sOptimal.band === 'optimal', JSON.stringify(sOptimal));
 
   const sCeiling = auditVietnameseSyllables([Array(SYLLABLE_CEILING).fill('trà').join(' ')]);
-  assertCheck(unitChecks, 'Syllable ceiling = 40 (long)', sCeiling.count === 40 && sCeiling.band === 'long', JSON.stringify(sCeiling));
+  assertCheck(unitChecks, 'Syllable ceiling = 48 (long)', sCeiling.count === 48 && sCeiling.band === 'long', JSON.stringify(sCeiling));
 
   const sOverflow = auditVietnameseSyllables([Array(SYLLABLE_CEILING + 1).fill('trà').join(' ')]);
-  assertCheck(unitChecks, 'Syllable >40 = overflow', sOverflow.count === 41 && sOverflow.band === 'overflow', JSON.stringify(sOverflow));
+  assertCheck(unitChecks, 'Syllable >48 = overflow', sOverflow.count === 49 && sOverflow.band === 'overflow', JSON.stringify(sOverflow));
 
   // 2. Unit tests cho thuật toán SEO Filename & Caption
   const sampleSeoSlug = formatCupSeoFileName('09', {
@@ -702,8 +701,7 @@ async function runGate2() {
   };
   const b3Reject = canUseAsymmetricThird(spreadScript, 'SOLID_SCENE');
   const b3MacroAllow = canUseAsymmetricThird(spreadScript, 'MACRO_PROP');
-  const b3SylAllow = canUseAsymmetricThird(spreadScript, 'MACRO_PROP', 28);
-  const b3SylReject = canUseAsymmetricThird(spreadScript, 'MACRO_PROP', 29);
+  const b3SylAllow29 = canUseAsymmetricThird(spreadScript, 'MACRO_PROP', 29);
   const longSegments29 = [Array(29).fill('trà').join(' ')];
   const vdnaDowngraded = resolveVisualDNA(
     {
@@ -718,7 +716,7 @@ async function runGate2() {
     },
     spreadScript
   );
-  const vdnaSylDowngraded = resolveVisualDNA(
+  const vdnaLong29Allowed = resolveVisualDNA(
     {
       id: 'quote-011',
       pivotWord: 'trà',
@@ -732,44 +730,23 @@ async function runGate2() {
     },
     spreadScript
   );
-  const suggestedLong29 = suggestDistinctVisualDNA(
-    {
-      id: 'quote-011',
-      pivotWord: 'trà',
-      themeId: 'MINIMAL_LIGHT',
-      segments: longSegments29,
-      visualDNA: {
-        mode: 'CUSTOM',
-        layout: 'CLASSIC_TOP_STAGE',
-        shotMode: 'MACRO_PROP',
-      },
-    },
-    spreadScript,
-    ['CLASSIC_TOP_STAGE', 'SKY_QUOTE_BOTTOM_STAGE'],
-    [],
-    1
-  );
   assertCheck(
     unitChecks,
-    'P1 B.3 Chống thu nhỏ >=2 nhân vật cách xa vào ASYMMETRIC_THIRD & khóa trần <= 28 âm tiết',
-    ASYMMETRIC_THIRD_MAX_SYLLABLES === 28 &&
-      b3Reject.allowed === false &&
+    'P1 B.3 Chống thu nhỏ >=2 nhân vật cách xa vào ASYMMETRIC_THIRD (NS1: bỏ khoá 28 âm, chỉ giữ điều kiện nhân vật/MACRO_PROP)',
+    b3Reject.allowed === false &&
       b3MacroAllow.allowed === true &&
-      b3SylAllow.allowed === true &&
-      b3SylReject.allowed === false &&
-      b3SylReject.blockedBySyllables === true &&
+      b3SylAllow29.allowed === true &&
+      b3SylAllow29.blockedBySyllables === false &&
       vdnaDowngraded.downgradedAsymmetricThird === true &&
       vdnaDowngraded.layout === 'WINDOW_FRAME' &&
-      vdnaSylDowngraded.downgradedAsymmetricThird === true &&
-      vdnaSylDowngraded.layout === 'WINDOW_FRAME' &&
-      suggestedLong29.layout !== 'ASYMMETRIC_THIRD',
+      vdnaLong29Allowed.downgradedAsymmetricThird === false &&
+      vdnaLong29Allowed.layout === 'ASYMMETRIC_THIRD',
     JSON.stringify({
       b3Reject,
       b3MacroAllow,
-      b3SylReject,
+      b3SylAllow29,
       downgraded: vdnaDowngraded.layout,
-      downgradedSyl29: vdnaSylDowngraded.layout,
-      suggestedLong29Layout: suggestedLong29.layout,
+      long29Layout: vdnaLong29Allowed.layout,
     })
   );
 

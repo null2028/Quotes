@@ -1,98 +1,78 @@
 ---
 name: sang-tac-tra-nguoi
-description: Sáng tác hoặc tinh chỉnh câu quote/thơ tiếng Việt cho kênh Trà Nguội (@tranguoi.15s) — từ một câu có sẵn, một ý tưởng, hoặc viết mới theo cùng motif với câu mẫu. Dùng TRƯỚC skill dao-dien-tra-nguoi.
+description: Sáng tác hoặc tinh chỉnh câu quote/thơ tiếng Việt cho kênh Trà Nguội (@tranguoi.15s) theo mô hình bốn tầng (Ý → Bản lề → Chất liệu → Lời), rồi đóng gói caption/hashtag/bình luận mồi. Dùng TRƯỚC skill dao-dien-tra-nguoi.
 ---
 
-# Sáng Tác Câu Chữ Trà Nguội
+# Sáng Tác Câu Chữ Trà Nguội — Mô hình bốn tầng
 
-Câu chữ là chính, hình là phụ. Một câu Trà Nguội: 2–4 dòng (phần tử `cau`), **dòng cuối lật nghĩa cả câu**, cụm lật gắn được với **một vật đời thường vẽ được** (để bước đạo diễn có vật đỏ). **Thời lượng video không cố định** — engine tự tính theo số âm tiết; giới hạn thật là **khung chữ trên màn hình** (xem mục Độ dài).
+Một câu Trà Nguội là **một chuyện nhỏ có cú lật**: thường 2–4 dòng (1 dòng hay nhiều hơn vẫn được nếu cú lật đứng vững), phần cuối làm cả câu đổi nghĩa, người xem đọc xong thấy "đúng là mình". Câu chữ là chính, hình là phụ.
 
-## Đọc trước mỗi lần làm
-- `references/giong-tra-nguoi.md` — DNA giọng kênh, **kho vàng** (câu đã chứng minh hiệu quả) và **các cặp đối chứng** (bản tinh chỉnh bị chê và vì sao).
-- `references/loi-mon.md` — khuôn câu / từ / ý đã mòn trong chính kho của kênh, kèm đường thay. **Đây là file quan trọng nhất.**
-- `references/motif.md` — 8 motif (M1–M8) và 5 kiểu chơi chữ, viết dưới dạng bản lề.
+Skill này không dạy né chữ. Nó dạy **làm theo tầng, từ trên xuống**: chốt tầng trên rồi mới làm tầng dưới; khi hỏng, tìm **tầng nào hỏng** và sửa đúng tầng đó.
 
-## Ba vai — không ai tự chấm bài mình
+## Đọc trước mỗi lượt
+- `references/nguyen-ly.md` — **bốn tầng**: mỗi tầng là gì, làm tốt trông thế nào, hỏng điển hình, phép thử. File gốc của skill.
+- `references/giong-tra-nguoi.md` — DNA giọng kênh, **kho vàng phân tích theo tầng**, các cặp đối chứng.
+- `references/motif.md` — thư viện bản lề: 8 motif, 5 kiểu chơi chữ.
+- `references/loi-mon.md` — ví dụ thất bại ở tầng Chất liệu & Lời, đo từ kho kênh. **Để hiểu vì sao hỏng, không để tra danh sách.**
+- `references/do-dai.md` — dải S/M/L/XL, trần khung chữ (tầng Lời).
+- `references/dang-bai.md` — caption, hashtag, bình luận mồi (nhịp đăng).
+- `references/nhat-ky.md` — bài học các lượt trước, ghi theo tầng hỏng.
+
+## Bốn tầng
+| Tầng | Là gì | Ai chốt | Phép thử |
+|---|---|---|---|
+| **1. Ý** | Điều có thật về đời, viết bằng **một câu văn xuôi** | **Chủ kênh** | Chủ kênh đọc câu đó có gật đầu không? |
+| **2. Bản lề** | "Tưởng A → hoá ra B": A là một hệ quen, B là chỗ đời lật hệ đó | Chủ kênh chọn trong đề xuất | Người xem có đoán sai trước dòng cuối không? |
+| **3. Chất liệu** | Vật, việc, câu nói đời thường chở ý | Chủ kênh chọn trong đề xuất | Tắt tiếng, có thấy hình không? |
+| **4. Lời** | Vần, nhịp, thể thơ, số chữ — làm **sau cùng** | Chủ kênh chốt câu | Đọc to có trôi không? Có ghép chữ không? |
+
+## Ba vai
 | Vai | Ai | Việc |
 |---|---|---|
-| Người sinh | Gemini (hoặc mô hình đang viết) | Bước 0–1: bóc hạt nhân, viết thô nhiều bản |
-| Người lọc | `scripts/kiem_cau.py` + một lượt biên tập RIÊNG (mô hình khác, hoặc lượt sau với vai "biên tập khó tính") | Bước 2: loại lỗi cơ học, chấm rubric |
-| Người chốt | Chủ kênh | Bước 3: chọn 1 bản |
+| Người chốt | Chủ kênh | Giữ tầng **Ý**; quyết định cuối ở mọi tầng |
+| Người sinh | Gemini | Mở nhiều phương án **chỉ ở tầng đang mở**; tầng trên đã chốt thì không đụng |
+| Người chẩn đoán | Thread biên tập (Claude) + `scripts/kiem_cau.py` | Chỉ ra bản nào hỏng ở **tầng nào**, gửi trả đúng tầng đó; script chỉ lo việc cơ học của tầng Lời |
 Không viết và chấm trong cùng một câu trả lời: mô hình luôn khen bản vừa viết.
 
-## Hai chế độ
-- **A. Tinh chỉnh** — chủ kênh đưa câu gốc (của mình, sưu tầm, văn học).
-- **B. Sáng tác theo motif** — chủ kênh đưa câu mẫu ("viết câu khác cùng kiểu này") hoặc một ý tưởng / chủ đề.
+## Quy trình: bốn nhịp chốt + nhịp tuốt (mặc định dừng chờ; chủ kênh bảo "đi tiếp" hoặc "tuốt" thì gộp nhịp)
+**Nhịp 1 — Ý.**
+- Chủ kênh đã nói ý → viết lại thành 1 câu văn xuôi, xin xác nhận.
+- Chủ kênh đưa câu gốc / câu mẫu → bóc ý của nó thành 1 câu văn xuôi, xin xác nhận (có thể đề xuất 2–3 ý khác nếu thấy).
+- Chủ kênh chỉ đưa chủ đề/dịp → đề xuất khoảng 3–5 ý (có thể ít hơn khi ý đã rõ), mỗi ý 1 câu văn xuôi.
+- **Không bao giờ tự quyết ý.** Ý lệch thì mọi tầng dưới đều phí.
 
-## Bước 0 — Bóc hạt nhân (ghi ra 6 dòng, chưa viết câu)
-1. **Motif**: M1–M8 (xem `motif.md`).
-2. **Kiểu chơi chữ** (nếu có): nói lái · đảo vế · bẻ lái · slang công sở · đồng âm.
-3. **Bản lề**: "Người nghe tưởng A → dòng cuối lật thành B."
-4. **Cặp khóa**: hai chữ/hai vế va nhau (vd `người lạ ↔ người nhà`, `Vitamin C ↔ Vitamin Em`).
-5. **Vật gánh cú lật**: một vật/việc đời thường thấy được. **Không cần có sẵn trong kho đạo cụ** — bước đạo diễn tự vẽ. Chỉ cần: nhận ra được qua một bóng mực đơn giản, đủ to để nhìn rõ trên khung hình (hoá đơn, ví, ô, ghế trống: được; một hạt bụi, một ý nghĩ: không). Không tìm được vật → hạt nhân quá trừu tượng, đổi bản lề trước khi viết.
-6. **Giọng**: thả thính duyên · hài đời thường/công sở · tự trào · suy ngẫm nhẹ · trầm.
-7. **Dải độ dài** (chọn trước khi viết, xem bảng dưới).
+**Nhịp 2 — Bản lề.** Khoảng 3–5 khung "tưởng A → hoá ra B" (có thể ít hơn khi ý đã rõ), mỗi khung ghi: hệ quen A là gì (lấy từ `motif.md` hoặc đời thường), cú lật B, giọng (thả thính · hài · tự trào · suy ngẫm · trầm), dải độ dài dự kiến.
 
-## Độ dài — chọn dải theo ý, không theo đồng hồ
-Nguồn: `docs/nghien-cuu/Nghiên Cứu Tốc Độ Hiện Chữ Thị Giác & Thời Lượng Động…` và `visualDnaResolver.ts`.
-| Dải | Âm tiết | Video ≈ | Hợp với | Ghi chú cho bước đạo diễn |
-|---|---|---|---|---|
-| **S — Chớp vị** | 6–13 | 8.5–11.5s | châm ngôn 2 vế, chơi chữ một nhát | 1 cử chỉ duy nhất |
-| **M — Chuẩn thơ** | 14–28 | 12–16s | thơ 4 câu, **thả thính (toàn bộ kho vàng)**, hài công sở | 3 hồi chuẩn |
-| **L — Tự sự** | 29–42 | 16–19.5s | chiêm nghiệm mở rộng, đối thoại, thơ dài | cần thêm 1 biến chuyển sân khấu phụ giữa bài |
-| **XL — Văn học** | 43–58 | 19.5–24s | **chỉ** trích dẫn nguyên tác có tên tác giả | sân khấu tĩnh, 2 nhịp vi mô |
-Trần cứng:
-- Tự sáng tác **≤ 48 âm tiết** (≈ 7 dòng hiển thị); trích dẫn có tác giả **≤ 58** (≈ 8 dòng hiển thị). Vượt trần → khối chữ dính đáy khung, thành "bức tường chữ".
-- Mỗi dòng hiển thị chứa ~7–8 âm tiết ở cỡ chữ 42 px; một phần tử `cau` dài 20 âm tiết sẽ tự xuống thành 3 dòng hiển thị.
-- Trên 28 âm tiết, engine tự loại layout hẹp `ASYMMETRIC_THIRD` (không ảnh hưởng 3 bố cục chọn được trong Gói Chén).
-- Gói Chén vẫn giới hạn **2–4 phần tử `cau`**: câu dài thì mỗi phần tử dài hơn, không thêm phần tử.
-Luật chọn dải:
-- **Dài hơn phải đáng.** Lên dải L chỉ khi ý cần không gian (đối thoại, hai vế cần dựng kỹ), không phải vì chưa cắt. "Kiệm lời" = không có chữ thừa, không có nghĩa là ngắn.
-- Thả thính / hài / chơi chữ: mặc định dải **M** (hoặc S). Cú lật hài chết khi phải chờ.
-- Trích dẫn văn học: giữ nguyên văn, dải nào cũng được miễn ≤ 58.
+**Nhịp 3 — Chất liệu.** Với khung đã chốt: khoảng 6–10 vật/việc/câu nói đời thường (có thể ít hơn khi ý đã rõ) có thể chở A và B, và **vật gánh cú lật** (nhận ra được qua một bóng mực, đủ to; không cần có trong kho đạo cụ). Chọn chất liệu **quen ở lời, lạ ở ý** (`nguyen-ly.md` §3).
 
-Chế độ B: chỉ được mang sang từ câu mẫu **dòng 2 (kiểu chơi chữ) và dòng 3 (bản lề)**. Mọi chất liệu (bối cảnh, vật, nghề, chữ) phải mới.
+**Nhịp 4 — Lời.** Vần hoá theo **nghĩa trước, vần sau** (`nguyen-ly.md` §4): viết ý dòng cuối bằng văn xuôi, chọn ý, rồi mới chọn thể thơ và vần. Khoảng 6–10 bản, khoảng ≥ 2 dạng (lục bát · thất/ngũ ngôn · văn xuôi khẩu ngữ · khuôn chơi chữ; có thể ít hơn khi ý đã rõ). Mỗi bản kèm 1 dòng tự soát luật vần.
+Xuất JSON: `[{"id":"l1","the":"luc_bat","cau":["..."],"cu_lat":"...","soat_luat":"...","quen_co_chu_dich":"(tuỳ chọn)"}]`
 
-## Bước 1 — Viết thô 12 bản (4 khuôn × 3)
-Viết theo dải đã chọn ở Bước 0 (được viết 1–2 bản thử ở dải liền kề nếu bản lề hợp). Ép mỗi bản vào một khuôn khác nhau để không quy về cùng một giọng:
-1. **Thơ 5 hoặc 7 chữ, 4 dòng, có vần** (khuôn mạnh nhất của kho vàng).
-2. **Lục bát 2–4 dòng.**
-3. **Văn xuôi khẩu ngữ 2–3 dòng**, như một câu nói thật ngoài đời.
-4. **Khuôn chơi chữ**: liệt kê 3 mục rồi mục thứ 4 lạc loài · lặp vế rồi lệch nghĩa · nói lái · đồng âm.
-Luật cho từng bản:
-- Có ít nhất 1 vật hoặc 1 hành động cụ thể (thấy được bằng mắt).
-- Cụm lật ≤ 5 âm tiết, nằm trong dòng cuối, thường ở cuối; nên có "…" ngay trước để tạo khoảng nín. Được có đuôi ngắn sau cụm lật chỉ khi đuôi làm cú lật sắc hơn ("Vitamin Em… gây nhớ, gây thương").
-- Cú lật tốt nhất **dùng lại chính chữ/khuôn của dòng đầu** rồi bẻ nó (xem kho vàng).
-- Không dính khuôn ĐỎ trong `loi-mon.md`.
-- Không giải thích, không kết luận đạo lý sau cú lật ("vì…", "bởi…", thêm một câu bài học).
+**Nhịp 5 — Tuốt lời** (sau khi chủ kênh chọn bản ưng ý, trước khi chốt). Giữ nguyên ý, bản lề, chữ khoá và cụm lật; chỉ mài **âm thanh** của câu theo checklist `nguyen-ly.md` §5. Đưa bản đang chọn + khoảng 2–3 bản tuốt, mỗi bản ghi đã đổi chữ nào và vì sao (vần, nhịp, thanh, chữ độn, hình ảnh). Chủ kênh chốt.
 
-## Bước 2 — Lọc (vai biên tập, lượt riêng)
-1. Chạy `python3 scripts/kiem_cau.py <file.json>` (định dạng ở đầu script). Bản dính lỗi ĐỎ → loại thẳng.
-2. Chấm 5 tiêu chí, mỗi tiêu chí 0–2 (tối đa 10). **Dưới 8 → loại.**
-   - **Lật**: đọc dòng cuối xong, ba dòng trên đổi nghĩa (không chỉ "thêm ý").
-   - **Cụ thể**: có vật/việc thấy được; cụm lật gắn được với một vật vẽ được bằng bóng mực, đủ to để nhìn rõ.
-   - **Kiệm**: không chữ thừa, không chữ giải thích; đúng dải đã chọn, không vượt trần (48 / 58).
-   - **Tươi**: không khuôn mòn; thử hỏi "câu này có thể nằm trên bất kỳ trang quote nào không?" — có → 0 điểm.
-   - **Đọc to**: đọc thành tiếng trôi, có vần/nhịp, chỗ nín trước cụm lật.
-3. Chế độ A thêm phép thử **"hơn gốc ở đâu"**: nói được bằng 1 câu cụ thể (vd "dời cú lật về cuối", "đổi 'hạnh phúc' thành 'bát cơm'"). Không nói được → bản đó thua gốc.
+Chủ kênh bảo "đi tiếp", "tuốt" hoặc cho phép làm nhanh → gộp nhịp tương ứng, nhưng **nhịp 1 luôn chốt ý trước**.
 
-## Bước 3 — Trình bày, DỪNG chờ chốt
-- Chế độ A: **Bản 0 = câu gốc nguyên văn** (luôn có, và được phép thắng).
-- Đưa **3 bản** điểm cao nhất, khác khuôn nhau. Mỗi bản:
-  - Câu chia dòng · cụm lật · dải (S/M/L/XL, số âm tiết) · bản lề "tưởng A → lật B" · vật đỏ gợi ý (vật đời thường, tả ngắn) · điểm /10 · (A) hơn gốc ở đâu.
-- Không đưa 12 bản thô, trừ khi chủ kênh hỏi.
-- Sau khi chốt: chuyển sang `dao-dien-tra-nguoi` Bước 2 (câu đã chốt giữ nguyên văn 100%).
+## Chẩn đoán (vai biên tập, sau mỗi nhịp)
+1. Nhịp 4: chạy `python3 scripts/kiem_cau.py <file.json>`. ĐỎ = vượt trần 48/58 âm tiết hoặc trích sai nguyên văn (có tác giả) → loại. VÀNG = cảnh báo cấu trúc/gợi ý (cụm lật, giải thích sau lật, số dòng, xoá vật của gốc, từ mòn…) cho người tự xét, không chặn tự động.
+2. Chấm theo **phép thử của từng tầng** (bảng trên). Mỗi bản ghi: tầng nào đạt, tầng nào hỏng, hỏng thế nào.
+3. Trả về **đúng tầng hỏng**: "ý đúng, lời sai" → chỉ viết lại lời; "chất liệu không chở được ý" → quay lại nhịp 3, giữ ý và bản lề.
+4. Đưa chủ kênh tối đa 3 bản + bản gốc (nếu có), mỗi bản: câu · cụm lật · dải · bản lề · vật đỏ gợi ý · chẩn đoán theo tầng.
+5. Cuối lượt: thêm 1 dòng vào `nhat-ky.md` (cột **tầng hỏng**).
+Sau khi chốt câu: nhịp đăng (dưới) và chuyển `dao-dien-tra-nguoi` Bước 2 (câu giữ nguyên văn).
+**Lưu câu đã chốt**: mỗi câu chốt ghi một dòng vào bảng Airtable **"Câu đã chốt"** (base Trà Nguội, `tblnaZW59xuEqI1Ph`), đủ cột bốn tầng + phần đăng; xem dạng thẻ ở interface "Trà Nguội — Kho câu". Ba bảng Poetry / Wordplay / Production chỉ là kho nguyên liệu.
 
-## Luật riêng cho chế độ A — Tinh chỉnh là BỚT, không THÊM
-Chỉ được dùng 5 thao tác:
-1. **Cắt** — bỏ chữ giải thích, kết luận, hư từ.
-2. **Cụ thể hoá** — đổi một chữ trừu tượng thành một vật/việc thấy được.
-3. **Dời lật** — đưa cụm bất ngờ về cuối dòng cuối.
-4. **Nén** — gộp dòng, bỏ chữ thừa cho vừa dải hợp với ý (không bắt buộc phải về dải M).
-5. **Gieo vần / chỉnh nhịp** — chỉ khi gốc đã là thơ.
-Cấm:
-- Thêm ý, thêm vế, thêm "bài học" không có trong gốc.
-- **Xoá vật cụ thể có sẵn trong gốc** (bàn trà, hoá đơn, bát cơm…) — đó là tài sản của câu.
-- Giải nghĩa chỗ mơ hồ có giá trị.
-- Bản tinh chỉnh dài hơn gốc.
-- Quote văn học/tác giả thật: giữ nguyên văn, ghi nguồn, nhắc chủ kênh kiểm tra quyền trích dẫn trước khi đăng.
+## Khi có câu gốc (tinh chỉnh)
+Câu gốc đã có đủ bốn tầng. Việc đầu tiên: chẩn đoán **tầng nào yếu**, rồi chỉ sửa tầng đó — thường là tầng Lời. Gốc là **bản 0**, luôn được đưa ra và được phép thắng.
+- Tinh chỉnh tầng Lời = **bớt, không thêm**: cắt chữ giải thích, nén, dời cụm lật về cuối, gieo vần (khi gốc là thơ).
+- Không thêm ý, không giải nghĩa chỗ mơ hồ có giá trị, không **xoá vật cụ thể có sẵn trong gốc**, ưu tiên không dài hơn gốc (dài hơn được nếu cú lật cần).
+- Quote văn học/tác giả thật: giữ nguyên văn, ghi nguồn, nhắc kiểm tra quyền trích dẫn.
+
+## Nhịp đăng — caption, hashtag, bình luận mồi (sau khi chốt câu)
+Đọc `references/dang-bai.md`. Người sinh viết 3 bộ, khác kiểu mồi; xuất JSON:
+`[{"id":"p1","cau":[...],"cu_lat":"...","caption":["dòng 1","dòng 2"],"hashtag":["#tranguoi","..."],"binh_luan":"...","kieu_moi":"chon_phe|tag|viet_tiep|ke_mot_cau","gio_dang":"sang|trua|chieu|toi"}]`
+Người chẩn đoán chạy `kiem_cau.py` (tự kiểm phần đăng khi có `caption`), đưa 1 bộ đề xuất + 1 dự phòng.
+
+## Skill học thế nào
+- Luật là **nguyên lý của tầng**, không phải danh sách chữ. Thất bại mới → ghi `nhat-ky.md` theo tầng.
+- Một tầng hỏng **lặp lại 2 lần** → sửa cách làm của tầng đó trong `nguyen-ly.md`. Luật nào làm hỏng một câu hay → nới ngay.
+- Khoảng 10 chén có TN-Score → đối chiếu số với nhật ký, cập nhật kho vàng và `dang-bai.md` theo số thật.
