@@ -843,3 +843,68 @@ _Chưa có dữ liệu._
 - `npm run typecheck`: ✅ sạch `0` lỗi.
 - `npm run ui:build`: ✅ xanh.
 - `npm run qa:ci`: ✅ **PASS** — Gate 1 PASS, Gate 2 PASS **`41/41`** unit checks (gồm unit test TQ9 cập nhật cho `resolveQuoteTextStyleEnv` với `undefined`, `cu`, `500`, `500s40`, và giá trị lạ).
+
+---
+
+## TQ10 — Phòng thử CHẤT LIỆU & ÁNH SÁNG nền giấy theo ảnh tham chiếu (CHỈ trong phòng thử, KHÔNG đổi luồng xuất) (26/11)
+
+### 1. Báo cáo trạng thái hiện tại (đo, không sửa)
+- **Mặc định nền giấy hiện tại (`server/renderQueueService.ts` `resolvePaperBgConfig`)**:
+  - `MINIMAL_LIGHT`: `{ paperMode: 'giay', paperStrength: 0.6, paperTexture: 'p5' }` (tấm `public/nen-giay/paper-remotion/p5.png`, `mixBlendMode: 'multiply'`, `opacity = 0.58 × 0.6 = 0.348`, nền dưới `#FAF5ED`, kèm lớp ánh sáng chéo tĩnh + vignette góc).
+  - `MINIMAL_DARK` và `WARM_NOIR`: `paperMode: undefined` (dùng nền cũ: radial gradient + hạt động `feTurbulence`, `TN_GRAIN_BOOST = 1`).
+- **Gobo các Chén hiện có (`29` Chén trong `data/cups/*.json`, đo qua `resolveVisualDNA`)**:
+  - `NONE` (`23` Chén): `quote-001..007`, `014`, `015`, `017`, `019..031`.
+  - `WARM_LANTERN` (`3` Chén): `quote-008` (`WARM_NOIR`), `quote-011` (`MINIMAL_DARK`), `quote-012` (`MINIMAL_LIGHT`).
+  - `WINDOW_SLATS` (`1` Chén): `quote-009` (`WARM_NOIR`).
+  - `FOLIAGE_DAPPLE` (`1` Chén): `quote-010` (`MINIMAL_LIGHT`).
+  - `PORCH_MIST` (`1` Chén): `quote-018` (`MINIMAL_LIGHT`).
+- **Trả lời hai câu Đúng / Sai**:
+  - **(a) `FOLIAGE_DAPPLE` có phải chỉ gradient tròn?** → **ĐÚNG** (`src/components/MinimalistBackground.tsx:61–85`): chỉ gồm 2 `radial-gradient(circle 420px / 360px ...)` + 1 `linear-gradient(128deg, ...)`, **không có hình lá thật**.
+  - **(b) Lớp ánh sáng chéo tĩnh của chế độ giấy có trôi theo thời gian không?** → **SAI** (`src/components/MinimalistBackground.tsx:277–278, 315–328`): hoàn toàn **tĩnh** (`paperLightAngleDeg = lightFromLeft ? 132 : 228` cố định theo `hashPaperSeed(jobId)`, không phụ thuộc `frame`/`loopProgress`).
+
+### 2. Phòng thử & Bảng 8 biến thể (`scripts/tq10-paper-lab.tsx`, `scripts/tq10-variants.ts`, `scripts/tq10-run-lab.mjs`)
+Dựng trên Chén 23 (`quote-023`, `MINIMAL_LIGHT`, `1080×1920`, khung cuối đủ chữ + vật đỏ `f = 810/930`, `t = 13.5s`, chữ mặc định `cu` 400/600). Mọi biến thể tạo bằng code Remotion (`@remotion/effects/paper`) và SVG, không dùng ảnh AI sinh, không sửa `src/`, `server/`, `data/`.
+
+| Mã | Nhóm | Chất liệu giấy | Ánh sáng / Gobo |
+| :--- | :--- | :--- | :--- |
+| **A** | Đối chứng | `p5.png` × `0.6` (`opacity 0.348`, mặc định TQ6) | Ánh sáng chéo tĩnh + vignette mặc định, `NONE` |
+| **M1** | Chất liệu | `paper()` hạt nhám nổi (`roughness 0.22`, `contrast 0.36`, `amount 0.38`, `folds 0.04`, `fiber 0.42`, `multiply 0.50`, kem trung tính `#FBF6EE`) | Ánh sáng chéo tĩnh mặc định |
+| **M2** | Chất liệu | `paper()` sợi thủ công & loang nhẹ (`fiber 0.78`, `fiberSize 0.16`, `drops 0.34`, `roughness 0.14`, `folds 0.05`, `multiply 0.48`) | Ánh sáng chéo tĩnh mặc định |
+| **M3** | Chất liệu | Như **M1** | Sáng chéo & vignette góc mạnh hơn (trung tính, không hổ phách) |
+| **L1** | Ánh sáng | Như **A** | Gobo sẵn có `WINDOW_SLATS` |
+| **L2** | Ánh sáng | Như **A** | Gobo sẵn có `FOLIAGE_DAPPLE` |
+| **L3** | Ánh sáng (nguyên mẫu) | Như **A** | **Bóng lá thật SVG** (`feGaussianBlur stdDeviation=18`, `opacity 0.145`), đổ chéo, mờ dần lên vùng sân khấu trên (`mask 0.16→1.0`), trôi chậm khép vòng lặp chu kỳ nguyên `K` |
+| **C1** | Kết hợp đề xuất | **M1** (hạt nhám nổi, không nếp gấp) | **L3** (bóng lá thật SVG khép vòng lặp + dải sáng kem-trắng) |
+
+### 3. Bảng số đo thật (Chén 23 · khung `f = 810/930`)
+- Công thức: **Tương phản chữ/giấy** = WCAG 2.1 `(L_paper + 0.05) / (L_ink + 0.05)` với mực `#1E1B18` lấy phân vị 1% tối nhất và 99% sáng nhất của pixel giấy trong vùng chữ (`x ∈ [116..848]`, `y ∈ [980..1440]`). **Vật đỏ** = CIELAB **ΔE76** giữa đỏ Chu Sa (`accentProp`) và nền giấy trung bình quanh biển báo đỏ (`x ∈ [460..660]`, `y ∈ [480..680]`). **Nén TikTok** = mã hóa 2 giây H.264 hồ sơ `base` (`CRF 19`, `5M/10M`, `medium`, `gop 60`, `aq-mode 3`, `aq-strength 1.08`, `bt709`), đếm số mức sáng Y khác nhau dọc đường gradient sạch `x = 920`, `y = 180..1740`.
+
+| Biến thể | Tương phản chữ (min – max) | ΔE76 vật đỏ (so với A) | Số mức sáng dọc gradient (Gốc → H.264 `base`) | Lệch sáng TB sau H.264 |
+| :--- | :---: | :---: | :---: | :---: |
+| **A** *(đối chứng)* | `12.42 – 15.41 : 1` | `76.48` (`+0.00`) | `28 → 26` | `2.08` |
+| **M1** | `12.11 – 15.13 : 1` | `75.49` (`-0.99`) | `36 → 34` | `2.10` |
+| **M2** | `12.14 – 15.49 : 1` | `75.83` (`-0.65`) | `38 → 35` | `2.08` |
+| **M3** | `11.85 – 15.17 : 1` | `75.95` (`-0.53`) | `48 → 46` | `2.11` |
+| **L1** | `12.00 – 15.51 : 1` | `74.36` (`-2.12`) | `37 → 35` | `1.92` |
+| **L2** | `11.51 – 15.14 : 1` | `76.35` (`-0.13`) | `28 → 26` | `2.03` |
+| **L3** | `11.25 – 15.41 : 1` | `77.12` (`+0.64`) | `55 → 53` | `2.11` |
+| **C1** | `10.69 – 15.15 : 1` | `76.21` (`-0.27`) | `61 → 58` | `2.13` |
+
+### 4. Kiểm chứng khép vòng lặp `L3` & Không đổi luồng xuất
+- **Khép vòng lặp `L3`** (đo `f = 0` vs `f = 929`, `1080×1920 = 2,073,600 px`):
+  - **L3**: `f0Sha = 0ab70de5a8dddaf2` === `fEndSha = 0ab70de5a8dddaf2` (**`shaMatch = true`, `0 px` sai khác**).
+  - *(Đối chiếu A: `diffPx = 161 / 2,073,600` ở viền chữ Header đang hồi lại ở frame `929`, còn lớp bóng lá `L3` khép chu kỳ `0 px`.)*
+- **Luồng xuất thật không đổi (`MinimalQuoteVideo` Chén 23, mặc định hiện tại)**:
+  - `f = 180`: `59d06028e65cd29a` === `59d06028e65cd29a` (**match**)
+  - `f = 640`: `19a7c9e292595e4c` === `19a7c9e292595e4c` (**match**)
+  - `f = 929`: `92754310fbbfc00a` === `92754310fbbfc00a` (**match**)
+- **Kiểm tra**: `npm run typecheck` ✅ `0` lỗi · `npm run qa:ci` ✅ **PASS** (`41/41` unit checks) · không sửa file nào trong `src/`, `server/`, `data/`.
+
+### 5. Đường dẫn ảnh & JSON thông số
+- Tấm so sánh 8 biến thể: `qa-artifacts-ci/TQ10-tam-so-sanh.png`
+- 8 ảnh gốc + 8 JSON thông số + `summary.json`: `qa-artifacts-ci/TQ10-variants/{A,M1,M2,M3,L1,L2,L3,C1}.{png,json}`
+- 16 ảnh cắt phóng `3×` (vùng chữ & vùng sáng-tối/gradient, gốc PNG cạnh H.264 `base` CRF 19): `qa-artifacts-ci/TQ10-cat-phong/{A,M1,M2,M3,L1,L2,L3,C1}-{chu,gradient}-3x.png`
+
+### 6. ĐỀ XUẤT (mặc định TẮT, chờ chủ kênh chọn bằng mắt)
+- **Đề xuất chọn thử TikTok ở TQ11**: **C1** (`M1` chất liệu giấy bông hạt nhám nổi không nếp gấp + `L3` bóng lá thật SVG mờ viền mềm khép vòng lặp chu kỳ nguyên `K`, mờ dần lên vùng sân khấu trên). Số đo giữ tương phản chữ `10.69–15.15:1` (vượt xa chuẩn AAA `7:1`), ΔE76 vật đỏ `76.21` (gần như bằng đối chứng `76.48`), và sau nén H.264 `base` CRF 19 giữ `58/61` mức sáng mịn không sọc bậc.
+- Nếu chủ kênh chọn **C1** (hoặc **M1** / **L3** riêng lẻ), ở TQ11 sẽ nướng sẵn tấm `M1` vào `public/nen-giay/paper-remotion/` và nâng cấp `FOLIAGE_DAPPLE` (hoặc công tắc `TN_NEN`) ngay trên cơ chế sẵn có trong `MinimalistBackground.tsx` (không dựng cơ chế thứ hai), mặc định vẫn chờ chủ kênh chốt sau khi đăng thử TikTok riêng tư.
