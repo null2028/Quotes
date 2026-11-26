@@ -205,6 +205,142 @@ export const TQ10B_VARIANTS: Record<TQ10bVariantId, TQ10bVariantConfig> = {
   },
 };
 
+export type TQ10cVariantId = 'A' | 'S1' | 'S2' | 'S3' | 'S4' | 'S5';
+
+export interface TQ10cVariantConfig {
+  id: TQ10cVariantId;
+  shortTitle: string;
+  description: string;
+  isBaseline: boolean;
+  /** Sunlit base paper RGB fill hex (target ~222, 208, 189) */
+  paperBaseHex: string;
+  /** Grain overlay opacity for relief tooth + fine micro-grit (target std ~9-11) */
+  reliefOverlayOpacity: number;
+  microGritOpacity: number;
+  /** Edge vignette strength (0.06-0.10) */
+  vignetteStrength: number;
+  /** Directional branch & leaf shadows enabled */
+  shadowsEnabled: boolean;
+  /** Shadow tint at full depth in multiply blend mode */
+  b1Depth: number;
+  b0Depth: number;
+  b2Depth: number;
+  /** Gentle sway synced with integer K (f=0 === f=929) */
+  animatedShadows: boolean;
+  /** Mirror horizontally (x -> 1080 - x) like paperFlipX */
+  flipX: boolean;
+  ink: TQ10bInkParams;
+}
+
+const TQ10C_INK_I2: TQ10bInkParams = {
+  mode: 'I2',
+  blendMode: 'multiply',
+  bodyColor: '#2E2A26',
+  secondaryColor: '#5B524A',
+  // Ràng buộc TQ10c: giữ nguyên chữ đỏ nhấn #C8432B (không hạ nâu sẫm như TQ10b)
+  redColor: '#C8432B',
+  grainOpacity: 0.06,
+  bleedPx: 0.24,
+  displacePx: 0.42,
+  deboss: false,
+  poolingStrength: 0,
+};
+
+const BASE_S_VARIANT: Omit<
+  TQ10cVariantConfig,
+  'id' | 'shortTitle' | 'description' | 'shadowsEnabled' | 'b1Depth' | 'b0Depth' | 'b2Depth' | 'animatedShadows' | 'flipX'
+> = {
+  isBaseline: false,
+  paperBaseHex: '#D5C6B2',
+  reliefOverlayOpacity: 0.50,
+  microGritOpacity: 0.32,
+  vignetteStrength: 0.16,
+  ink: TQ10C_INK_I2,
+};
+
+export const TQ10C_VARIANTS: Record<TQ10cVariantId, TQ10cVariantConfig> = {
+  A: {
+    id: 'A',
+    shortTitle: 'A · Đối chứng',
+    description: 'Production gốc (p5.png 35%, nền sáng phẳng, chữ DOM gốc)',
+    isBaseline: true,
+    paperBaseHex: '#F1EAE0',
+    reliefOverlayOpacity: 0,
+    microGritOpacity: 0,
+    vignetteStrength: 0,
+    shadowsEnabled: false,
+    b0Depth: 0,
+    b1Depth: 0,
+    b2Depth: 0,
+    animatedShadows: false,
+    flipX: false,
+    ink: {
+      ...DEFAULT_NORMAL_INK,
+      redColor: '#C8432B',
+    },
+  },
+  S1: {
+    ...BASE_S_VARIANT,
+    id: 'S1',
+    shortTitle: 'S1 · Nền hạ + Hạt mạnh',
+    description: 'Hạ nền ~192 + hạt lạnh std~10 + vignette 8.5%, KHÔNG bóng lá',
+    shadowsEnabled: false,
+    b0Depth: 0,
+    b1Depth: 0,
+    b2Depth: 0,
+    animatedShadows: false,
+    flipX: false,
+  },
+  S2: {
+    ...BASE_S_VARIANT,
+    id: 'S2',
+    shortTitle: 'S2 · Bóng cành lá tĩnh',
+    description: 'S1 + 3 vệt cành lá B0/B1/B2 hướng 55°, tỷ lệ bóng/sáng ~0.80',
+    shadowsEnabled: true,
+    b0Depth: 0.085,
+    b1Depth: 0.215,
+    b2Depth: 0.13,
+    animatedShadows: false,
+    flipX: false,
+  },
+  S3: {
+    ...BASE_S_VARIANT,
+    id: 'S3',
+    shortTitle: 'S3 · Cành lá đung đưa K',
+    description: 'S2 + đung đưa nhẹ <=18px theo chu kỳ nguyên K (f0==f929)',
+    shadowsEnabled: true,
+    b0Depth: 0.085,
+    b1Depth: 0.215,
+    b2Depth: 0.13,
+    animatedShadows: true,
+    flipX: false,
+  },
+  S4: {
+    ...BASE_S_VARIANT,
+    id: 'S4',
+    shortTitle: 'S4 · Vệt đậm (0.70×)',
+    description: 'S2 nhưng vệt B1 đậm hơn: tỷ lệ bóng/sáng ~0.70',
+    shadowsEnabled: true,
+    b0Depth: 0.105,
+    b1Depth: 0.31,
+    b2Depth: 0.175,
+    animatedShadows: false,
+    flipX: false,
+  },
+  S5: {
+    ...BASE_S_VARIANT,
+    id: 'S5',
+    shortTitle: 'S5 · Hướng đối xứng (flipX)',
+    description: 'S3 lật ngang (x -> 1080-x), ánh sáng từ trên-trái xuống dưới-phải',
+    shadowsEnabled: true,
+    b0Depth: 0.085,
+    b1Depth: 0.215,
+    b2Depth: 0.13,
+    animatedShadows: true,
+    flipX: true,
+  },
+};
+
 export interface TQ10PaperParams {
   amount?: number;
   colorFront?: string;

@@ -12,12 +12,16 @@ import {
 import { paper, type PaperParams } from '@remotion/effects/paper';
 import {
   TQ10B_VARIANTS,
+  TQ10C_VARIANTS,
   TQ10_VARIANTS,
   type TQ10VariantId,
   type TQ10bInkParams,
   type TQ10bReliefParams,
   type TQ10bVariantId,
+  type TQ10cVariantConfig,
+  type TQ10cVariantId,
 } from './tq10-variants';
+import { loadFont as loadBeVietnamProFont } from '@remotion/google-fonts/BeVietnamPro';
 import { MinimalistBackground } from '../src/components/MinimalistBackground';
 import { VideoInputProps } from '../src/schemas/videoSchema';
 import { QuoteVideoComposition } from '../src/compositions/QuoteVideoComposition';
@@ -747,6 +751,619 @@ export const TQ10bLabScene: React.FC<TQ10bLabProps> = ({
   );
 };
 
+const { fontFamily: tq10cBeVietnamProFont } = loadBeVietnamProFont('normal', {
+  weights: ['500', '600'],
+  subsets: ['vietnamese', 'latin'],
+});
+
+export interface TQ10cLabProps {
+  variantId: TQ10cVariantId;
+  cupProps: VideoInputProps;
+}
+
+const TQ10cPaperBase: React.FC<{ cfg: TQ10cVariantConfig }> = ({ cfg }) => {
+  const reliefId = `tq10c-relief-${cfg.id}`;
+  const gritId = `tq10c-grit-${cfg.id}`;
+  const azimuth = cfg.flipX ? 215 : 325;
+  const vEdge = cfg.vignetteStrength;
+  const gradAngle = cfg.flipX ? '125deg' : '235deg';
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: cfg.paperBaseHex }}>
+      {/* Directional sunlit corridor highlight (~8%) + outer horizontal edge vignette 6-10% */}
+      <AbsoluteFill
+        style={{
+          background: `linear-gradient(${gradAngle}, rgba(255,252,246,0.08) 0%, rgba(255,252,246,0.02) 48%, rgba(44,36,28,0.05) 100%)`,
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background: `linear-gradient(90deg, rgba(42,34,26,${(vEdge * 0.55).toFixed(
+            3
+          )}) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 84%, rgba(42,34,26,${(
+            vEdge * 0.68
+          ).toFixed(3)}) 100%)`,
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background: `radial-gradient(ellipse 84% 78% at 50% 44%, rgba(0,0,0,0) 58%, rgba(42,34,26,${(
+            vEdge * 0.65
+          ).toFixed(3)}) 100%)`,
+        }}
+      />
+
+      {/* Fine cold-press cotton paper tooth centered at neutral 0.50 in overlay blend mode */}
+      <svg
+        width="1080"
+        height="1920"
+        viewBox="0 0 1080 1920"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          mixBlendMode: 'overlay',
+          opacity: cfg.reliefOverlayOpacity,
+        }}
+      >
+        <defs>
+          <filter
+            id={reliefId}
+            x="0%"
+            y="0%"
+            width="100%"
+            height="100%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.22"
+              numOctaves="3"
+              seed="19"
+              result="tooth"
+            />
+            <feDiffuseLighting
+              in="tooth"
+              surfaceScale="2.9"
+              diffuseConstant="1.0"
+              lightingColor="#FFFFFF"
+              result="lit"
+            >
+              <feDistantLight azimuth={azimuth} elevation="44" />
+            </feDiffuseLighting>
+            <feComponentTransfer in="lit">
+              <feFuncR type="linear" slope="0.96" intercept="-0.17" />
+              <feFuncG type="linear" slope="0.96" intercept="-0.17" />
+              <feFuncB type="linear" slope="0.96" intercept="-0.17" />
+            </feComponentTransfer>
+          </filter>
+        </defs>
+        <rect
+          x="0"
+          y="0"
+          width="1080"
+          height="1920"
+          fill="#808080"
+          filter={`url(#${reliefId})`}
+        />
+      </svg>
+
+      {/* Fine high-frequency cotton fiber grit centered at 0.50 */}
+      <svg
+        width="1080"
+        height="1920"
+        viewBox="0 0 1080 1920"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          mixBlendMode: 'overlay',
+          opacity: cfg.microGritOpacity,
+        }}
+      >
+        <defs>
+          <filter
+            id={gritId}
+            x="0%"
+            y="0%"
+            width="100%"
+            height="100%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.46"
+              numOctaves="1"
+              seed="73"
+              result="grit"
+            />
+            <feColorMatrix
+              in="grit"
+              type="saturate"
+              values="0"
+              result="monoGrit"
+            />
+            <feComponentTransfer in="monoGrit">
+              <feFuncR type="linear" slope="0.82" intercept="0.09" />
+              <feFuncG type="linear" slope="0.82" intercept="0.09" />
+              <feFuncB type="linear" slope="0.82" intercept="0.09" />
+            </feComponentTransfer>
+          </filter>
+        </defs>
+        <rect
+          x="0"
+          y="0"
+          width="1080"
+          height="1920"
+          fill="#808080"
+          filter={`url(#${gritId})`}
+        />
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * Coordinates in rotated 55-deg shadow frame:
+ *   t = 0.81915*x + 0.57358*y   (constant along light direction from top-right to bottom-left)
+ *   s = -0.57358*x + 0.81915*y  (distance along stripe from top-right source toward bottom-left)
+ */
+const COS35 = 0.819152;
+const SIN35 = 0.573576;
+
+function shadowPt(t: number, s: number): [number, number] {
+  return [COS35 * t - SIN35 * s, SIN35 * t + COS35 * s];
+}
+
+function buildLeafPath(
+  tCenter: number,
+  sCenter: number,
+  length: number,
+  width: number,
+  angleFromBranchDeg: number
+): string {
+  // Base shadow direction is +125 deg from +x in canvas coordinates (+s vector)
+  const rad = ((125 + angleFromBranchDeg) * Math.PI) / 180;
+  const ux = Math.cos(rad);
+  const uy = Math.sin(rad);
+  const nx = -uy;
+  const ny = ux;
+  const [cx, cy] = shadowPt(tCenter, sCenter);
+  const p0x = cx - ux * length * 0.42;
+  const p0y = cy - uy * length * 0.42;
+  const p2x = cx + ux * length * 0.58;
+  const p2y = cy + uy * length * 0.58;
+  const c1x = cx - ux * length * 0.06 + nx * width * 0.62;
+  const c1y = cy - uy * length * 0.06 + ny * width * 0.62;
+  const c2x = cx - ux * length * 0.06 - nx * width * 0.62;
+  const c2y = cy - uy * length * 0.06 - ny * width * 0.62;
+  return `M ${p0x.toFixed(1)} ${p0y.toFixed(1)} Q ${c1x.toFixed(1)} ${c1y.toFixed(
+    1
+  )} ${p2x.toFixed(1)} ${p2y.toFixed(1)} Q ${c2x.toFixed(1)} ${c2y.toFixed(
+    1
+  )} ${p0x.toFixed(1)} ${p0y.toFixed(1)} Z`;
+}
+
+function buildStemRibbonPath(
+  tCenter: number,
+  sStart: number,
+  sEnd: number,
+  halfWStart: number,
+  halfWEnd: number,
+  steps = 16
+): string {
+  const leftPts: [number, number][] = [];
+  const rightPts: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const s = sStart + (sEnd - sStart) * u;
+    const meander = Math.sin(u * Math.PI * 2.6 + 0.4) * 14 + Math.cos(u * Math.PI * 1.3) * 8;
+    const widthPulse = 1 + 0.18 * Math.sin(u * Math.PI * 3.4);
+    const hw = (halfWStart + (halfWEnd - halfWStart) * u) * widthPulse;
+    leftPts.push(shadowPt(tCenter + meander - hw, s));
+    rightPts.push(shadowPt(tCenter + meander + hw, s));
+  }
+  const cmds = [`M ${leftPts[0][0].toFixed(1)} ${leftPts[0][1].toFixed(1)}`];
+  for (let i = 1; i < leftPts.length; i++) {
+    cmds.push(`L ${leftPts[i][0].toFixed(1)} ${leftPts[i][1].toFixed(1)}`);
+  }
+  for (let i = rightPts.length - 1; i >= 0; i--) {
+    cmds.push(`L ${rightPts[i][0].toFixed(1)} ${rightPts[i][1].toFixed(1)}`);
+  }
+  cmds.push('Z');
+  return cmds.join(' ');
+}
+
+interface BranchLeafSpec {
+  dt: number;
+  s: number;
+  len: number;
+  wid: number;
+  ang: number;
+}
+
+const B0_LEAVES: BranchLeafSpec[] = [
+  { dt: -32, s: -175, len: 112, wid: 44, ang: -34 },
+  { dt: 26, s: -105, len: 102, wid: 38, ang: 28 },
+  { dt: -28, s: -15, len: 118, wid: 46, ang: -26 },
+  { dt: 22, s: 95, len: 92, wid: 34, ang: 24 },
+];
+
+const B1_LEAVES: BranchLeafSpec[] = [
+  // Organic forked botanical cluster near top-right source (s = -240..380)
+  { dt: -52, s: -215, len: 138, wid: 54, ang: -38 },
+  { dt: 44, s: -170, len: 128, wid: 48, ang: 34 },
+  { dt: -64, s: -85, len: 142, wid: 56, ang: -32 },
+  { dt: 56, s: -15, len: 122, wid: 46, ang: 36 },
+  { dt: -54, s: 75, len: 132, wid: 50, ang: -28 },
+  { dt: 58, s: 155, len: 124, wid: 46, ang: 28 },
+  { dt: -48, s: 255, len: 116, wid: 44, ang: -26 },
+  { dt: 46, s: 345, len: 110, wid: 42, ang: 24 },
+  // Forked side sprig peaking into margin of sunlit corridor without touching center prop
+  { dt: -78, s: 110, len: 114, wid: 42, ang: -42 },
+  { dt: -70, s: 215, len: 104, wid: 38, ang: -34 },
+  // Tapered organic leaves along middle quote crossing
+  { dt: -38, s: 475, len: 106, wid: 40, ang: -22 },
+  { dt: 34, s: 590, len: 98, wid: 38, ang: 20 },
+  { dt: -32, s: 730, len: 94, wid: 36, ang: -18 },
+  { dt: 28, s: 880, len: 86, wid: 32, ang: 16 },
+];
+
+const B2_LEAVES: BranchLeafSpec[] = [
+  { dt: -42, s: 205, len: 124, wid: 48, ang: -32 },
+  { dt: 34, s: 295, len: 114, wid: 44, ang: 26 },
+  { dt: -38, s: 410, len: 108, wid: 42, ang: -24 },
+  { dt: 28, s: 530, len: 98, wid: 36, ang: 20 },
+];
+
+const TQ10cBranchShadowOverlay: React.FC<{
+  cfg: TQ10cVariantConfig;
+  frame: number;
+  durationInFrames: number;
+}> = ({ cfg, frame, durationInFrames }) => {
+  if (!cfg.shadowsEnabled) {
+    return null;
+  }
+
+  // Exact harmonic loop (f=0 === f=durationInFrames-1, <=18px sway)
+  const loopProgress =
+    durationInFrames > 1 && frame > 0 && frame < durationInFrames - 1
+      ? frame / (durationInFrames - 1)
+      : 0;
+  const tau = Math.PI * 2;
+  const snapZero = (v: number) => (Math.abs(v) < 1e-6 ? 0 : v);
+  const kMain = 2;
+  const kSub = 1;
+
+  const swayB0 = cfg.animatedShadows ? snapZero(Math.sin(loopProgress * tau * kSub) * 11) : 0;
+  const swayB1 = cfg.animatedShadows ? snapZero(Math.sin(loopProgress * tau * kMain) * 16) : 0;
+  const swayB1s = cfg.animatedShadows ? snapZero((1 - Math.cos(loopProgress * tau * kMain)) * 6) : 0;
+  const swayB2 = cfg.animatedShadows ? snapZero(Math.sin(loopProgress * tau * kMain + 0.7) * -13) : 0;
+
+  const idPrefix = `tq10c-sh-${cfg.id}`;
+
+  const bands = [
+    {
+      id: 'B0',
+      t0: 330,
+      sStart: -260,
+      sEnd: 490,
+      hwStart: 28,
+      hwEnd: 36,
+      depth: cfg.b0Depth,
+      leaves: B0_LEAVES,
+      swayT: swayB0,
+      swayS: 0,
+    },
+    {
+      id: 'B1',
+      t0: 1130,
+      sStart: -280,
+      sEnd: 1480,
+      hwStart: 34,
+      hwEnd: 44,
+      depth: cfg.b1Depth,
+      leaves: B1_LEAVES,
+      swayT: swayB1,
+      swayS: swayB1s,
+    },
+    {
+      id: 'B2',
+      t0: 1450,
+      sStart: 140,
+      sEnd: 1360,
+      hwStart: 30,
+      hwEnd: 38,
+      depth: cfg.b2Depth,
+      leaves: B2_LEAVES,
+      swayT: swayB2,
+      swayS: 0,
+    },
+  ].map((b) => {
+    const sMid = b.sStart + (b.sEnd - b.sStart) * 0.44;
+    const sOverlap = b.sStart + (b.sEnd - b.sStart) * 0.62;
+    const [txS, tyS] = shadowPt(b.swayT, b.swayS);
+    const [txO, tyO] = shadowPt(0, 0);
+    const dx = txS - txO;
+    const dy = tyS - tyO;
+    return {
+      ...b,
+      sMid,
+      sOverlap,
+      xform: dx !== 0 || dy !== 0 ? `translate(${dx.toFixed(2)}, ${dy.toFixed(2)})` : undefined,
+      opScale: Math.min(0.95, b.depth * 1.12),
+      gNearStart: shadowPt(b.t0, b.sStart),
+      gNearEnd: shadowPt(b.t0, sOverlap),
+      gFarStart: shadowPt(b.t0, sMid),
+      gFarEnd: shadowPt(b.t0, b.sEnd),
+    };
+  });
+
+  return (
+    <svg
+      width="1080"
+      height="1920"
+      viewBox="0 0 1080 1920"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        mixBlendMode: 'multiply',
+        pointerEvents: 'none',
+      }}
+    >
+      <defs>
+        <filter
+          id={`${idPrefix}-blur-near`}
+          filterUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width="1080"
+          height="1920"
+        >
+          <feGaussianBlur stdDeviation="11" />
+        </filter>
+        <filter
+          id={`${idPrefix}-blur-far`}
+          filterUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width="1080"
+          height="1920"
+        >
+          <feGaussianBlur stdDeviation="23" />
+        </filter>
+        {bands.map((b) => (
+          <React.Fragment key={b.id}>
+            <linearGradient
+              id={`${idPrefix}-gn-${b.id}`}
+              gradientUnits="userSpaceOnUse"
+              x1={b.gNearStart[0]}
+              y1={b.gNearStart[1]}
+              x2={b.gNearEnd[0]}
+              y2={b.gNearEnd[1]}
+            >
+              <stop offset="0%" stopColor="#2B2219" stopOpacity={b.opScale.toFixed(3)} />
+              <stop offset="65%" stopColor="#2B2219" stopOpacity={(b.opScale * 0.85).toFixed(3)} />
+              <stop offset="100%" stopColor="#2B2219" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient
+              id={`${idPrefix}-gf-${b.id}`}
+              gradientUnits="userSpaceOnUse"
+              x1={b.gFarStart[0]}
+              y1={b.gFarStart[1]}
+              x2={b.gFarEnd[0]}
+              y2={b.gFarEnd[1]}
+            >
+              <stop offset="0%" stopColor="#2B2219" stopOpacity={(b.opScale * 0.25).toFixed(3)} />
+              <stop offset="30%" stopColor="#2B2219" stopOpacity={(b.opScale * 0.90).toFixed(3)} />
+              <stop offset="100%" stopColor="#2B2219" stopOpacity={(b.opScale * 0.68).toFixed(3)} />
+            </linearGradient>
+          </React.Fragment>
+        ))}
+      </defs>
+
+      {/* Pure white preserves sunlit corridor t in [480, 1000] at 1.0 */}
+      <rect x="0" y="0" width="1080" height="1920" fill="#FFFFFF" />
+
+      <g transform={cfg.flipX ? 'translate(1080, 0) scale(-1, 1)' : undefined}>
+        {/* Single near blur pass across all 3 branches (no mask overhead) */}
+        <g filter={`url(#${idPrefix}-blur-near)`}>
+          {bands.map((b) => (
+            <g key={`n-${b.id}`} fill={`url(#${idPrefix}-gn-${b.id})`} transform={b.xform}>
+              <path d={buildStemRibbonPath(b.t0, b.sStart - 40, b.sOverlap + 80, b.hwStart, b.hwEnd * 0.9)} />
+              {b.leaves.map((lf, idx) => (
+                <path key={idx} d={buildLeafPath(b.t0 + lf.dt, lf.s, lf.len, lf.wid, lf.ang)} />
+              ))}
+            </g>
+          ))}
+        </g>
+
+        {/* Single far blur pass across all 3 branches (soft 65-70px penumbra) */}
+        <g filter={`url(#${idPrefix}-blur-far)`}>
+          {bands.map((b) => (
+            <g key={`f-${b.id}`} fill={`url(#${idPrefix}-gf-${b.id})`} transform={b.xform}>
+              <path d={buildStemRibbonPath(b.t0, b.sMid - 120, b.sEnd + 80, b.hwStart * 0.92, b.hwEnd)} />
+              {b.leaves.map((lf, idx) => (
+                <path key={idx} d={buildLeafPath(b.t0 + lf.dt, lf.s, lf.len * 1.06, lf.wid * 1.1, lf.ang)} />
+              ))}
+            </g>
+          ))}
+        </g>
+      </g>
+    </svg>
+  );
+};
+
+const TQ10cHeader: React.FC<{
+  cupProps: VideoInputProps;
+  frame: number;
+  durationInFrames: number;
+  fps: number;
+  sync: ReturnType<typeof computeTimelineSync>;
+  palette: typeof THEME_PALETTES.MINIMAL_LIGHT;
+}> = ({ cupProps, frame, durationInFrames, fps, sync, palette }) => {
+  const { swissGrid } = LAYOUT_TOKENS;
+  const safeTotalFrames = Math.max(2, durationInFrames);
+  const durationSec = safeTotalFrames / Math.max(1, fps || LAYOUT_TOKENS.fps);
+  const loopProgress = (frame % safeTotalFrames) / safeTotalFrames;
+  const kBreath = Math.max(2, Math.round(durationSec / 3.9));
+  const breathWave = 0.5 + 0.5 * Math.cos(loopProgress * Math.PI * 2 * kBreath);
+  const dotOpacity = 0.74 + breathWave * 0.26;
+  const dotScale = 0.93 + breathWave * 0.13;
+
+  let headerOpacity = 1;
+  let headerLiftY = 0;
+  if (frame <= sync.headerDissolveStartFrame) {
+    headerOpacity = 1;
+    headerLiftY = 0;
+  } else if (frame < sync.headerDissolveEndFrame) {
+    const span = Math.max(1, sync.headerDissolveEndFrame - sync.headerDissolveStartFrame);
+    const u = Math.max(0, Math.min(1, (frame - sync.headerDissolveStartFrame) / span));
+    const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+    headerOpacity = 1 - ease;
+    headerLiftY = -3.2 * ease;
+  } else if (frame < sync.loopRestoreStartFrame) {
+    headerOpacity = 0;
+    headerLiftY = -3.2;
+  } else {
+    const span = Math.max(1, safeTotalFrames - 1 - sync.loopRestoreStartFrame);
+    const u = Math.max(0, Math.min(1, (frame - sync.loopRestoreStartFrame) / span));
+    const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+    headerOpacity = ease;
+    headerLiftY = 2.4 * (1 - ease);
+  }
+
+  const numMatch = (cupProps.id || '').match(/\d+/);
+  const issueNumber = numMatch ? numMatch[0].slice(-2).padStart(2, '0') : '23';
+  const headerLabel = cupProps.title
+    ? `CHÉN ${issueNumber}  —  ${cupProps.title.toUpperCase()}`
+    : `CHÉN ${issueNumber}  —  TRÀ NGUỘI`;
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: swissGrid.headerTop,
+        left: swissGrid.headerLeft,
+        width: swissGrid.headerWidth,
+        height: swissGrid.headerHeight,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        borderBottom: `1.5px solid ${palette.surfaceSubtle}`,
+        opacity: headerOpacity,
+        transform: `translateY(${headerLiftY.toFixed(2)}px)`,
+      }}
+    >
+      <span
+        style={{
+          fontFamily: `${tq10cBeVietnamProFont}, 'Be Vietnam Pro', sans-serif`,
+          fontSize: 21,
+          fontWeight: 500,
+          letterSpacing: '0.20em',
+          color: palette.inkSecondary,
+          textTransform: 'uppercase',
+        }}
+      >
+        {headerLabel}
+      </span>
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        <span
+          style={{
+            width: 9,
+            height: 9,
+            borderRadius: '50%',
+            backgroundColor: palette.accentText || palette.accent,
+            display: 'inline-block',
+            opacity: dotOpacity,
+            transform: `scale(${dotScale.toFixed(3)})`,
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+
+export const TQ10cLabScene: React.FC<TQ10cLabProps> = ({
+  variantId,
+  cupProps,
+}) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames, fps } = useVideoConfig();
+  const cfg = TQ10C_VARIANTS[variantId] || TQ10C_VARIANTS.A;
+
+  if (cfg.isBaseline) {
+    return <QuoteVideoComposition {...cupProps} />;
+  }
+
+  const sync = computeTimelineSync(cupProps, LAYOUT_TOKENS.fps);
+  const basePalette =
+    THEME_PALETTES[cupProps.themeId || 'MINIMAL_LIGHT'] ||
+    THEME_PALETTES.MINIMAL_LIGHT;
+  const visualDNA = resolveVisualDNA(cupProps);
+  const layoutGeo = resolveLayoutGeometry(visualDNA);
+
+  const inkFilterId = `tq10c-ink-filter-${cfg.id}`;
+  const typographyPalette = {
+    ...basePalette,
+    inkPrimary: cfg.ink.bodyColor,
+    inkSecondary: cfg.ink.secondaryColor,
+    accentText: cfg.ink.redColor,
+  };
+
+  return (
+    <AbsoluteFill>
+      {/* Layer 1: Directional sunlit cotton paper + strong relief grain + vignette */}
+      <TQ10cPaperBase cfg={cfg} />
+
+      {/* Layer 2: Printed ink typography + header (multiplied onto paper BEFORE shadows) */}
+      <InkFilterDefs filterId={inkFilterId} ink={cfg.ink} />
+      <AbsoluteFill
+        style={{
+          mixBlendMode: cfg.ink.blendMode,
+          filter: cfg.ink.mode !== 'NORMAL' ? `url(#${inkFilterId})` : undefined,
+        }}
+      >
+        <TQ10cHeader
+          cupProps={cupProps}
+          frame={frame}
+          durationInFrames={durationInFrames}
+          fps={fps}
+          sync={sync}
+          palette={typographyPalette}
+        />
+        <AdaptiveTypography
+          props={cupProps}
+          sync={sync}
+          palette={typographyPalette}
+          visualDNA={visualDNA}
+          layoutGeo={layoutGeo}
+        />
+      </AbsoluteFill>
+
+      {/* Layer 3: Branch/leaf shadows multiply BOTH paper and typography (NOT stage props) */}
+      <TQ10cBranchShadowOverlay
+        cfg={cfg}
+        frame={frame}
+        durationInFrames={durationInFrames}
+      />
+
+      {/* Layer 4: Stage characters & red prop sit ABOVE shadow mask (unchanged brightness/color) */}
+      <MotionStageRouter
+        props={cupProps}
+        sync={sync}
+        palette={basePalette}
+        visualDNA={visualDNA}
+        layoutGeo={layoutGeo}
+      />
+    </AbsoluteFill>
+  );
+};
+
 const TQ10LabRoot: React.FC = () => {
   return (
     <>
@@ -779,6 +1396,26 @@ const TQ10LabRoot: React.FC = () => {
         height={1920}
         calculateMetadata={({ props }) => {
           const p = props as unknown as TQ10bLabProps;
+          if (!p?.cupProps) {
+            return { durationInFrames: 930, fps: 60 };
+          }
+          const sync = computeTimelineSync(p.cupProps, LAYOUT_TOKENS.fps);
+          return { durationInFrames: sync.durationInFrames, fps: sync.fps };
+        }}
+        defaultProps={{
+          variantId: 'A',
+          cupProps: {} as VideoInputProps,
+        }}
+      />
+      <Composition
+        id="TQ10cPaperLab"
+        component={TQ10cLabScene as React.FC<Record<string, unknown>>}
+        durationInFrames={930}
+        fps={60}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const p = props as unknown as TQ10cLabProps;
           if (!p?.cupProps) {
             return { durationInFrames: 930, fps: 60 };
           }

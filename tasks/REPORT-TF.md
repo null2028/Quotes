@@ -977,3 +977,65 @@ Thử nghiệm trực tiếp bằng `new Resvg(svg).render()` trong `probeResvgF
 - **Top khuyến nghị #1 (cân bằng chất lượng & tốc độ render)**: **`R1_I2`** (hoặc **`R2_I2`** nếu muốn bóng lá đung đưa nhẹ theo chu kỳ nguyên `K`, đã chứng minh lặp khít `0 px` diff). Giấy có relief hạt nổi + ánh nắng chéo tự nhiên khử sạch macroblock H.264 CRF 19 (`32` mức sáng vs `8` mức ở `A`), chữ mực `#2E2A26` & đỏ chu sa `#7D170F` thấm `multiply` rõ nét (`body 9.86–11.26:1`, `đỏ 7.51–8.31:1`), giữ nguyên màu biển báo sân khấu (`ΔE76 = 0.61`), mà chi phí render chỉ ~`2.0s/frame` trong lab (có thể nướng tĩnh tấm nền relief `R1` thành `.png` để tốc độ export ngang production).
 - **Top khuyến nghị #2 (chất in chữ nổi bật nhất khi soi gần)**: **`R1_I3`** nếu ưu tiên tối đa cảm giác chữ lún letterpress & tụ mực viền ở các clip thơ ngắn (đánh đổi thời gian render bộ lọc `feMorphology` chậm hơn ~`2.3×`).
 - Mặc định giữ nguyên tắt (`TQ10b` chỉ nằm trong `scripts/` thử nghiệm), chờ chủ kênh xem [TQ10b-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10b-tam-so-sanh.png) và ảnh soi `3×` rồi chốt cho TQ11.
+
+---
+
+## TQ10c — Ánh sáng định hướng + Bóng cành lá quy đổi đúng khung 9:16 (Lab — Chén 23)
+
+- **Ảnh tham chiếu thật**: [IMG_7028.png](file:///Volumes/Data/Quotes/docs/tham-chieu/nen-giay/IMG_7028.png) (TikTok `#06`) & sơ đồ quy đổi vùng 9:16 [TQ10c-so-do-bo-cuc-anh-sang.png](file:///Volumes/Data/Quotes/docs/tham-chieu/nen-giay/TQ10c-so-do-bo-cuc-anh-sang.png).
+- **Chén thử nghiệm**: Chén 23 (`data/cups/quote-023.json`, *Góc nghiêng*, `MINIMAL_LIGHT`, `930` khung @ `60fps`, `1080×1920`). Khung chính: `f = 810/930`; khung ảnh bìa kiểm tra Header `CHÉN 23 — GÓC NGHIÊNG`: `f = 425` (`recommendedCoverFrame = 407 + 18f`); đoạn nén H.264 `base` CRF 19: `36` khung (`f = 792..827`, `-c:v libx264 -profile:v high -level 4.1 -pix_fmt yuv420p -crf 19 -maxrate 5000k -bufsize 10000k -preset medium -g 60 -bf 2 -x264-params aq-mode=3:aq-strength=1.08 -colorspace bt709`).
+- **Tệp lab**: [tq10-variants.ts](file:///Volumes/Data/Quotes/scripts/tq10-variants.ts), [tq10-paper-lab.tsx](file:///Volumes/Data/Quotes/scripts/tq10-paper-lab.tsx), [tq10b-run-lab.mjs](file:///Volumes/Data/Quotes/scripts/tq10b-run-lab.mjs) (`--suite=tq10c`).
+
+### 1. Bảng đo thống nhất: Tham chiếu (`IMG_7028.png`) vs `A` vs `R1_I2 (TQ10b)` vs `S1..S5`
+
+Tất cả đều đo bằng cùng một hàm `analyzePaperAndLight()` (khử lớp chữ/nhân vật, lọc thông thấp `49×49` tính `L_smooth`, tách hạt `std(L - L_smooth)`):
+
+| Mẫu | Trung vị sáng (`L 0–255`) | `p5 → p95` (`p95/p5`) | Low-pass `p98/p5` | Hạt `std` | Vùng sáng RGB | Vùng bóng RGB | Tỷ lệ bóng/sáng | Vignette mép |
+| :--- | ---: | :--- | ---: | ---: | :--- | :--- | ---: | ---: |
+| **IMG_7028 (Tham chiếu)** | **`191.9`** | `158.0 → 219.1` (`1.39`) | **`1.30`** | **`10.27`** | `(224,210,192)` | `(175,160,144)` | **`0.765`** | `9.0%` |
+| **A (Đối chứng gốc)** | `223.0` | `217.9 → 229.4` (`1.05`) | `1.06` | `1.68` | `(236,229,218)` | `(226,217,203)` | `0.949` | `2.4%` |
+| **R1_I2 (TQ10b cũ)** | `216.1` | `197.7 → 230.0` (`1.16`) | `1.16` | `2.90` | `(237,228,215)` | `(210,196,178)` | `0.863` | `4.7%` |
+| **S1 (Hạ nền + Hạt, 0 bóng)** | `194.9` | `173.3 → 211.5` (`1.22`) | `1.08` | `10.90` | `(213,198,177)` | `(196,181,161)` | `0.915` | `3.0%` |
+| **S2 (Bóng cành lá B0/B1/B2 tĩnh)** | **`189.4`** | `156.6 → 210.3` (`1.34`) | `1.23` | **`10.89`** | `(213,198,177)` | `(171,158,138)` | **`0.798`** | `3.5%` |
+| **S3 (`S2` + đung đưa `K`)** | **`189.4`** | `156.1 → 210.3` (`1.35`) | `1.23` | **`10.89`** | `(213,197,177)` | `(171,157,137)` | **`0.797`** | `3.5%` |
+| **S4 (`S2` vệt đậm ~0.70×)** | `188.7` | `146.0 → 210.3` (`1.44`) | `1.32` | `10.90` | `(213,198,177)` | `(160,145,129)` | `0.736` | `3.6%` |
+| **S5 (`S3` lật ngang `flipX`)** | **`190.1`** | `157.0 → 210.4` (`1.34`) | `1.23` | **`10.99`** | `(213,198,177)` | `(172,158,138)` | **`0.799`** | `4.3%` |
+
+### 2. Đo tương phản chữ, Header bìa (`f=425`), ΔE76 vật đỏ, H.264 & Vòng lặp
+
+| Biến thể | Chữ trong bóng `B1` | Chữ trong sáng | Chữ đỏ `#C8432B` (`p05 / med`) | Header `f=425` (CR / rớt sáng) | ΔE76 vật đỏ vs `A` | H.264 CRF19 (`Luma` / `Flat%`) | Loop `f=0` vs `f=929` | Môi trường |
+| :--- | ---: | ---: | :--- | :--- | ---: | :--- | :--- | :--- |
+| **A** | `13.38 : 1` | `12.88 : 1` | `3.63 / 3.75 : 1` | `4.70 : 1` (`6.7%`) | `0.00` | `6` mức / **`98.9%`** | — | `Chromium` / `Resvg` (không filter) |
+| **S1** | `10.45 : 1` | `10.30 : 1` | `3.71 / 4.29 : 1` | `6.40 : 1` (`1.1%`) | `2.61` | `63` mức / **`4.7%`** | — | **Chỉ Chromium** (`mix-blend-mode` + filter) |
+| **S2** | **`8.40 : 1`** | `10.30 : 1` | `4.15 / 4.69 : 1` | `6.39 : 1` (`9.5%`) | `2.61` | `83` mức / **`4.9%`** | — | **Chỉ Chromium** |
+| **S3** | **`8.40 : 1`** | `10.30 : 1` | `4.00 / 4.54 : 1` | `6.38 : 1` (`9.7%`) | `2.61` | `81` mức / **`4.9%`** | **`0 px`** (`b304e0d8e0f56c6a`) | **Chỉ Chromium** |
+| **S4** | `8.61 : 1` | `10.30 : 1` | `4.48 / 5.09 : 1` | `6.41 : 1` (`11.2%`) | `2.61` | `95` mức / `5.0%` | — | **Chỉ Chromium** |
+| **S5** | **`8.44 : 1`** | `10.31 : 1` | `4.12 / 4.70 : 1` | `6.35 : 1` (`0.0%`) | `2.55` | `86` mức / `4.8%` | **`0 px`** (`4da88f2ee3e35bcd`) | **Chỉ Chromium** |
+
+> Lưu ý kỹ thuật: Toàn bộ `S1..S5` sử dụng `mix-blend-mode: overlay` (cho hạt relief), `mix-blend-mode: multiply` (cho mực chữ & bóng cành lá nhân lên cả giấy lẫn chữ mà không chạm lớp sân khấu phía trên) kết hợp SVG `feDiffuseLighting`/`feDisplacementMap`, do đó **chỉ chạy đúng trên Chromium/Remotion** (`--gl=swangle`), không render được nguyên vẹn trên `@resvg/resvg-js`.
+
+### 3. Ảnh so sánh & ảnh soi `3×`
+
+- **Tấm so sánh 4×2** (hàng 1: `IMG_7028` cắt giấy, `A`, `S1`, `S2`; hàng 2: `Sơ đồ bố cục B0/B1/B2`, `S3`, `S4`, `S5`): [TQ10c-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10c-tam-so-sanh.png)
+- **Soi `3×` chữ trong bóng `B1` vs trong sáng (`S2`, `S3`)**:
+  - `S2`: [S2-chu-trong-bong-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10c-cat-phong/S2-chu-trong-bong-3x.png) · [S2-chu-trong-sang-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10c-cat-phong/S2-chu-trong-sang-3x.png)
+  - `S3`: [S3-chu-trong-bong-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10c-cat-phong/S3-chu-trong-bong-3x.png) · [S3-chu-trong-sang-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10c-cat-phong/S3-chu-trong-sang-3x.png)
+- **Soi `3×` vùng bóng mềm sau nén H.264 `base` CRF 19 & Header `f=425`**:
+  - `A` vs `S2` vs `S3` H.264: [A-bong-mem-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10c-cat-phong/A-bong-mem-h264-3x.png) · [S2-bong-mem-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10c-cat-phong/S2-bong-mem-h264-3x.png) · [S3-bong-mem-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10c-cat-phong/S3-bong-mem-h264-3x.png)
+  - Header bìa `f=425`: [S2-header-f425-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10c-cat-phong/S2-header-f425-3x.png)
+- **Nhận xét bằng mắt**:
+  - Sau khi hạ nền về `medL ≈ 189–190` và tăng biên độ hạt về `std ≈ 10.9` (gấp ~`3.7×` `R1_I2` và ~`6.5×` `A`), chất giấy đã thoát khỏi cảm giác phẳng/bóng như giấy in thường, triệt tiêu hoàn toàn macroblock bậc của `A` (`98.9% flat -> 4.9%`).
+  - Vệt `B1` (`t=1130`, `~0.80×` vùng sáng) đi chéo qua khối quote với hình khối cành lá nhận ra được (nhánh lá rõ hơn ở góc nguồn trên-phải rồi mờ mềm `~23px` về dưới-trái), để hành lang sáng rộng `t ∈ [480, 1000]` cho Lữ khách & biển báo đỏ (`ΔE76 = 2.61 <= 3.0`), đồng thời chữ mực đen `#2E2A26` trong bóng `B1` vẫn đạt `8.40–8.61:1` (`>> 4.5:1`), giữ nguyên đỏ `#C8432B`, và `header f=425` đạt `6.38–6.41:1` (rớt sáng `<= 9.7%` ở `S2/S3`).
+  - **Giới hạn đã cảnh báo ở mục 6 của đề**: do khung Trà Nguội phủ kín giấy `100%` (không có nền bàn tối & mép giấy xé bao quanh như `IMG_7028.png`), cảm giác chiều sâu vẫn dựa hoàn toàn vào hạt nổi + tương phản sáng/bóng trên mặt phẳng giấy; nếu muốn tiến thêm bước nữa ở vòng sau, yếu tố "viền tối quanh tờ giấy / mép xé" là hướng thử kế tiếp ngoài phạm vi TQ10c.
+
+### 4. Thay đổi hành vi: Không
+
+- `npm run typecheck`: ✅ PASS (`0` lỗi).
+- `npm run qa:ci`: ✅ Gate 1 PASS, Gate 2 **PASS (`0` lỗi cứng, `9` cảnh báo có sẵn của bộ Chén, `41/41` unit checks)**.
+- Bit-exact production Chén 23 (`src/index.ts`, `MinimalQuoteVideo` @ `f=810`): SHA-256 `6f1272bfbc64835c` **trùng khớp 100%** với `A`.
+- `git diff --stat -- src/components/ src/compositions/ src/engine/ src/stage/ src/theme/ src/schemas/ server/`: trống hoàn toàn.
+
+### 5. ĐỀ XUẤT (mặc định TẮT, chờ chủ kênh chọn bằng mắt)
+
+- **Đề xuất chọn thử nghiệm**: **`S3`** (hoặc **`S2`** nếu ưu tiên tĩnh hoàn toàn để bake nền). `S3` bám sát mọi số đo của ảnh tham chiếu `IMG_7028.png` (`medL=189.4`, `std=10.89`, `sh/br=0.797`), giữ nguyên màu vật đỏ (`ΔE=2.61`), chữ trong bóng `8.40:1`, header bìa `6.38:1` (`drop 9.7% <= 10%`), khép vòng `0 px` diff, và triệt sọc bậc H.264 (`81` mức luma / `4.9% flat`). (Biến thể đối chứng lật `S5` chứng minh cơ chế `flipX` khớp `paperFlipX` sẵn có hoạt động đối xứng hoàn chỉnh).
+- **Cách tích hợp khi chủ kênh duyệt**: **MỞ RỘNG** ngay trên công tắc `TN_NEN` / `LightingGoboLayer` sẵn có trong `MinimalistBackground.tsx` (thêm preset gobo **`bong_la`** theo tọa độ `t = 0.82·x + 0.57·y` + chu kỳ nguyên `K`, tách lớp `Multiply` áp lên giấy + chữ trong `QuoteVideoComposition` mà không chạm lớp `MotionStageRouter`), **không dựng cơ chế thứ hai**; mặc định giữ TẮT cho tới khi chủ kênh duyệt qua [TQ10c-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10c-tam-so-sanh.png).

@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { bundle } from '@remotion/bundler';
 import { renderFrames, renderStill, selectComposition } from '@remotion/renderer';
 import { Resvg } from '@resvg/resvg-js';
-import { TQ10B_VARIANTS } from './tq10-variants.ts';
+import { TQ10B_VARIANTS, TQ10C_VARIANTS } from './tq10-variants.ts';
 
 const ROOT = process.cwd();
 const FFMPEG_DIR = path.join(ROOT, 'node_modules/@remotion/compositor-darwin-arm64');
@@ -32,6 +32,7 @@ const CLIP_START = 780;
 const CLIP_END = 849; // 70 frames @ 60fps (> 1 full GOP @ g=60)
 const CLIP_TARGET_INDEX = STILL_FRAME - CLIP_START; // n = 30 (t = 0.500000s)
 const STILLS_ONLY = process.argv.includes('--stills-only');
+const IS_TQ10C = process.argv.includes('--suite=tq10c');
 
 const VARIANT_ORDER = [
   'A',
@@ -786,7 +787,702 @@ async function main() {
   console.log(`Done! Summary written to ${summaryPath}`);
 }
 
-main().catch((err) => {
+function resizeRgbContain(srcRgb, srcW, srcH, dstW, dstH, bgRgb = [24, 22, 20]) {
+  const out = Buffer.alloc(dstW * dstH * 3);
+  for (let i = 0; i < dstW * dstH; i++) {
+    out[i * 3] = bgRgb[0];
+    out[i * 3 + 1] = bgRgb[1];
+    out[i * 3 + 2] = bgRgb[2];
+  }
+  const scale = Math.min(dstW / srcW, dstH / srcH);
+  const fitW = Math.max(1, Math.round(srcW * scale));
+  const fitH = Math.max(1, Math.round(srcH * scale));
+  const ox = Math.floor((dstW - fitW) / 2);
+  const oy = Math.floor((dstH - fitH) / 2);
+  for (let y = 0; y < fitH; y++) {
+    const sy = Math.min(srcH - 1, Math.floor((y + 0.5) / scale));
+    for (let x = 0; x < fitW; x++) {
+      const sx = Math.min(srcW - 1, Math.floor((x + 0.5) / scale));
+      const si = (sy * srcW + sx) * 3;
+      const di = ((oy + y) * dstW + (ox + x)) * 3;
+      out[di] = srcRgb[si];
+      out[di + 1] = srcRgb[si + 1];
+      out[di + 2] = srcRgb[si + 2];
+    }
+  }
+  return out;
+}
+
+function cropRgb(srcRgb, srcW, rx, ry, rw, rh) {
+  const out = Buffer.alloc(rw * rh * 3);
+  for (let y = 0; y < rh; y++) {
+    const srcOff = ((ry + y) * srcW + rx) * 3;
+    srcRgb.copy(out, y * rw * 3, srcOff, srcOff + rw * 3);
+  }
+  return out;
+}
+
+function probeImageDimensions(imgPath) {
+  const out = execFileSync(
+    FFPROBE,
+    ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'json', imgPath],
+    { encoding: 'utf8', env: FF_ENV }
+  );
+  const s = JSON.parse(out).streams[0];
+  return { width: s.width, height: s.height };
+}
+
+/**
+ * Unified paper & lighting metrics used across IMG_7028.png, A, R1_I2, and S1..S5.
+ * Computes 49x49 masked low-pass L_smooth, grain std(L - L_smooth), p5/p50/p95,
+ * low-pass p98/p5, bright vs shadow RGB/ratio, and left/right edge vignette.
+ */
+function analyzePaperAndLight(rgbBuf, w, h, roi, maskPixelFn) {
+  const stride = w + 1;
+  const sumL = new Float64Array((w + 1) * (h + 1));
+  const sumC = new Int32Array((w + 1) * (h + 1));
+  const rawL = new Float32Array(w * h);
+  const validMask = new Uint8Array(w * h);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = y * w + x;
+      const p = idx * 3;
+      const r = rgbBuf[p];
+      const g = rgbBuf[p + 1];
+      const b = rgbBuf[p + 2];
+      const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      rawL[idx] = l;
+      const inRoi =
+        x >= roi.x0 && x < roi.x1 && y >= roi.y0 && y < roi.y1;
+      const isPaper = inRoi && !maskPixelFn(x, y, r, g, b, l);
+      validMask[idx] = isPaper ? 1 : 0;
+    }
+  }
+
+  // Erode validMask by 3px along cardinal neighbors so anti-aliased glyph edges don't bias grain/p5
+  const cleanMask = new Uint8Array(w * h);
+  for (let y = roi.y0 + 3; y < roi.y1 - 3; y++) {
+    for (let x = roi.x0 + 3; x < roi.x1 - 3; x++) {
+      const idx = y * w + x;
+      if (
+        validMask[idx] &&
+        validMask[idx - 3] &&
+        validMask[idx + 3] &&
+        validMask[idx - 3 * w] &&
+        validMask[idx + 3 * w]
+      ) {
+        cleanMask[idx] = 1;
+      }
+    }
+  }
+
+  // Prefix sums for fast masked box smoothing (radius 24 => 49x49 window)
+  for (let y = 0; y < h; y++) {
+    let rowSumL = 0;
+    let rowSumC = 0;
+    for (let x = 0; x < w; x++) {
+      const idx = y * w + x;
+      if (cleanMask[idx]) {
+        rowSumL += rawL[idx];
+        rowSumC += 1;
+      }
+      const outIdx = (y + 1) * stride + (x + 1);
+      sumL[outIdx] = sumL[y * stride + (x + 1)] + rowSumL;
+      sumC[outIdx] = sumC[y * stride + (x + 1)] + rowSumC;
+    }
+  }
+
+  const rad = 24;
+  const step = 2; // sub-sample stride 2 keeps exact statistics while cutting runtime 4x
+  const lVals = [];
+  const smoothVals = [];
+  const samples = [];
+
+  for (let y = roi.y0 + rad + 4; y < roi.y1 - rad - 4; y += step) {
+    for (let x = roi.x0 + rad + 4; x < roi.x1 - rad - 4; x += step) {
+      const idx = y * w + x;
+      if (!cleanMask[idx]) continue;
+      const xA = x - rad;
+      const yA = y - rad;
+      const xB = x + rad + 1;
+      const yB = y + rad + 1;
+      const cnt =
+        sumC[yB * stride + xB] -
+        sumC[yA * stride + xB] -
+        sumC[yB * stride + xA] +
+        sumC[yA * stride + xA];
+      if (cnt < 200) continue;
+      const totL =
+        sumL[yB * stride + xB] -
+        sumL[yA * stride + xB] -
+        sumL[yB * stride + xA] +
+        sumL[yA * stride + xA];
+      const ls = totL / cnt;
+      const l = rawL[idx];
+      lVals.push(l);
+      smoothVals.push(ls);
+      const p = idx * 3;
+      samples.push({ x, y, r: rgbBuf[p], g: rgbBuf[p + 1], b: rgbBuf[p + 2], l, ls });
+    }
+  }
+
+  lVals.sort((a, b) => a - b);
+  smoothVals.sort((a, b) => a - b);
+
+  const p5L = percentile(lVals, 0.05) ?? 0;
+  const medianL = percentile(lVals, 0.5) ?? 0;
+  const p95L = percentile(lVals, 0.95) ?? 0;
+  const lowP5 = percentile(smoothVals, 0.05) ?? 0;
+  const lowP10 = percentile(smoothVals, 0.1) ?? 0;
+  const lowP90 = percentile(smoothVals, 0.9) ?? 0;
+  const lowP98 = percentile(smoothVals, 0.98) ?? 0;
+
+  // Grain std(L - L_smooth) + bright/shadow RGB means + left/center/right vignette
+  let diffSum = 0;
+  let diffSqSum = 0;
+  let bR = 0, bG = 0, bB = 0, bN = 0;
+  let sR = 0, sG = 0, sB = 0, sN = 0;
+  const leftVals = [], midVals = [], rightVals = [];
+  const roiW = roi.x1 - roi.x0;
+
+  for (const sp of samples) {
+    const d = sp.l - sp.ls;
+    diffSum += d;
+    diffSqSum += d * d;
+    if (sp.ls >= lowP90) {
+      bR += sp.r; bG += sp.g; bB += sp.b; bN++;
+    } else if (sp.ls <= lowP10) {
+      sR += sp.r; sG += sp.g; sB += sp.b; sN++;
+    }
+    const relX = (sp.x - roi.x0) / roiW;
+    if (relX < 0.16) leftVals.push(sp.ls);
+    else if (relX > 0.84) rightVals.push(sp.ls);
+    else if (relX > 0.36 && relX < 0.64) midVals.push(sp.ls);
+  }
+
+  const n = Math.max(1, samples.length);
+  const meanDiff = diffSum / n;
+  const grainStd = Math.sqrt(Math.max(0, diffSqSum / n - meanDiff * meanDiff));
+
+  const brightRgb = bN > 0 ? [bR / bN, bG / bN, bB / bN].map((v) => Math.round(v)) : [0, 0, 0];
+  const shadowRgb = sN > 0 ? [sR / sN, sG / sN, sB / sN].map((v) => Math.round(v)) : [0, 0, 0];
+  const brightL = 0.2126 * brightRgb[0] + 0.7152 * brightRgb[1] + 0.0722 * brightRgb[2];
+  const shadowL = 0.2126 * shadowRgb[0] + 0.7152 * shadowRgb[1] + 0.0722 * shadowRgb[2];
+
+  leftVals.sort((a, b) => a - b);
+  midVals.sort((a, b) => a - b);
+  rightVals.sort((a, b) => a - b);
+  const edgeLeft = percentile(leftVals, 0.5) ?? 0;
+  const centerMid = percentile(midVals, 0.5) ?? 0;
+  const edgeRight = percentile(rightVals, 0.5) ?? 0;
+  const vignettePct =
+    centerMid > 0
+      ? Number(((1 - Math.min(edgeLeft, edgeRight) / centerMid) * 100).toFixed(1))
+      : 0;
+
+  return {
+    sampleCount: samples.length,
+    medianL: Number(medianL.toFixed(1)),
+    p5L: Number(p5L.toFixed(1)),
+    p95L: Number(p95L.toFixed(1)),
+    p95ToP5: Number((p95L / Math.max(1, p5L)).toFixed(2)),
+    lowPassP98ToP5: Number((lowP98 / Math.max(1, lowP5)).toFixed(2)),
+    grainStd: Number(grainStd.toFixed(2)),
+    brightRgb,
+    shadowRgb,
+    shadowToBrightRatio: Number((shadowL / Math.max(1, brightL)).toFixed(3)),
+    vignettePct,
+  };
+}
+
+function analyzeTq10cTextAndHeader(rgb810, rgb425, flipX, baselineRedLab) {
+  const base = analyzeFrameMetrics(rgb810, baselineRedLab);
+
+  // Measure body CR inside B1 shadow band (|t - 1130| <= 80) vs sunlit corridor (t <= 960)
+  const cos35 = 0.819152;
+  const sin35 = 0.573576;
+  const b1Ink = [], b1Bg = [], sunInk = [], sunBg = [];
+  for (let y = 970; y < 1310; y++) {
+    for (let x = 100; x < 900; x++) {
+      const xEff = flipX ? WIDTH - x : x;
+      const t = cos35 * xEff + sin35 * y;
+      const idx = (y * WIDTH + x) * 3;
+      const r = rgb810[idx], g = rgb810[idx + 1], b = rgb810[idx + 2];
+      const lum = relLuminance(r, g, b);
+      const isDarkInk = lum < 0.14 && r - b < 32;
+      const isPaper = lum > 0.32 && r - b < 36;
+      if (Math.abs(t - 1130) <= 80) {
+        if (isDarkInk) b1Ink.push(lum);
+        else if (isPaper) b1Bg.push(lum);
+      } else if (t >= 480 && t <= 960) {
+        if (isDarkInk) sunInk.push(lum);
+        else if (isPaper) sunBg.push(lum);
+      }
+    }
+  }
+  b1Ink.sort((a, b) => a - b); b1Bg.sort((a, b) => a - b);
+  sunInk.sort((a, b) => a - b); sunBg.sort((a, b) => a - b);
+
+  const b1InkCore = percentile(b1Ink, 0.15) ?? 0.025;
+  const b1BgMed = percentile(b1Bg, 0.5) ?? 0.45;
+  const sunInkCore = percentile(sunInk, 0.15) ?? 0.028;
+  const sunBgMed = percentile(sunBg, 0.5) ?? 0.65;
+  const bodyInB1CR = Number(contrastRatio(b1BgMed, b1InkCore).toFixed(2));
+  const bodyInSunCR = Number(contrastRatio(sunBgMed, sunInkCore).toFixed(2));
+
+  // Header at f = 425 (recommendedCoverFrame + 18f): x = 132..680, y = 268..320
+  const hdrInk = [], hdrBg = [], hdrLeftBg = [], sunStageBg = [];
+  for (let y = 268; y < 324; y++) {
+    for (let x = 128; x < 720; x++) {
+      const idx = (y * WIDTH + x) * 3;
+      const r = rgb425[idx], g = rgb425[idx + 1], b = rgb425[idx + 2];
+      const lum = relLuminance(r, g, b);
+      if (lum < 0.25 && r - b < 30) hdrInk.push(lum);
+      else if (lum > 0.35) {
+        hdrBg.push(lum);
+        if (x < 340) hdrLeftBg.push(lum);
+      }
+    }
+  }
+  for (let y = 360; y < 500; y++) {
+    for (let x = 440; x < 680; x++) {
+      const idx = (y * WIDTH + x) * 3;
+      const lum = relLuminance(rgb425[idx], rgb425[idx + 1], rgb425[idx + 2]);
+      if (lum > 0.4) sunStageBg.push(lum);
+    }
+  }
+  hdrInk.sort((a, b) => a - b); hdrBg.sort((a, b) => a - b);
+  hdrLeftBg.sort((a, b) => a - b); sunStageBg.sort((a, b) => a - b);
+  const hdrInkCore = percentile(hdrInk, 0.15) ?? 0.08;
+  const hdrBgMed = percentile(hdrBg, 0.5) ?? 0.65;
+  const hdrLeftLum = percentile(hdrLeftBg, 0.5) ?? 0.62;
+  const sunStageLum = percentile(sunStageBg, 0.5) ?? 0.65;
+  const headerCR = Number(contrastRatio(hdrBgMed, hdrInkCore).toFixed(2));
+  const headerShadowDropPct = Number(
+    (Math.max(0, 1 - hdrLeftLum / Math.max(0.01, sunStageLum)) * 100).toFixed(1)
+  );
+
+  return {
+    ...base,
+    bodyInB1CR,
+    bodyInSunCR,
+    headerCR,
+    headerShadowDropPct,
+  };
+}
+
+function measurePostBandingWide(postRgb) {
+  const lumaLevels = new Set();
+  let flatTransitions = 0;
+  let totalSteps = 0;
+  // Wide soft shadow penumbra band (x=420..820, y=1360..1680) avoiding caption & props
+  for (let y = 1360; y < 1680; y++) {
+    let prevY = -1;
+    for (let x = 420; x < 820; x++) {
+      const idx = (y * WIDTH + x) * 3;
+      const l8 = Math.round(
+        0.2126 * postRgb[idx] + 0.7152 * postRgb[idx + 1] + 0.0722 * postRgb[idx + 2]
+      );
+      lumaLevels.add(l8);
+      if (prevY !== -1) {
+        totalSteps++;
+        if (l8 === prevY) flatTransitions++;
+      }
+      prevY = l8;
+    }
+  }
+  return {
+    uniqueLumaLevels: lumaLevels.size,
+    flatRatioPct: Number(((flatTransitions / Math.max(1, totalSteps)) * 100).toFixed(1)),
+  };
+}
+
+async function runTq10cSuite() {
+  const OUT_C_RAW = path.join(OUT_DIR, 'tq10c-raw');
+  const CROP_C_DIR = path.join(OUT_DIR, 'TQ10c-cat-phong');
+  ensureDir(OUT_DIR);
+  ensureDir(OUT_C_RAW);
+  ensureDir(CROP_C_DIR);
+
+  const cupRaw = JSON.parse(fs.readFileSync(CUP_PATH, 'utf8'));
+  const cupProps = cupRaw.props;
+  const COVER_CHECK_FRAME = 425; // recommendedCoverFrame (407) + 18f
+  const ORDER_C = ['A', 'S1', 'S2', 'S3', 'S4', 'S5'];
+
+  console.log('1) Measuring reference IMG_7028.png (paper ROI, ink & leaf masked)...');
+  const refPath = path.join(ROOT, 'docs/tham-chieu/nen-giay/IMG_7028.png');
+  const refDim = probeImageDimensions(refPath);
+  const refRgb = decodePngToRgb24(refPath, refDim.width, refDim.height);
+  const refStats = analyzePaperAndLight(
+    refRgb,
+    refDim.width,
+    refDim.height,
+    { x0: 150, x1: 1130, y0: 640, y1: 1540 },
+    (x, y, _r, _g, _b, l) => {
+      // Exclude foreground dark-green blurred leaf at bottom-left & ink text/underlines
+      if (x < 530 && y > 1360) return true;
+      return l < 125;
+    }
+  );
+  console.log('   IMG_7028 stats:', JSON.stringify(refStats));
+
+  // Also measure TQ10b R1_I2 baseline if present
+  const r1i2Path = path.join(OUT_DIR, 'tq10b-raw/R1_I2-f810.png');
+  let r1i2PaperStats = null;
+  if (fs.existsSync(r1i2Path)) {
+    const r1i2Rgb = decodePngToRgb24(r1i2Path);
+    r1i2PaperStats = analyzePaperAndLight(
+      r1i2Rgb,
+      WIDTH,
+      HEIGHT,
+      { x0: 40, x1: 1040, y0: 180, y1: 1860 },
+      (x, y, r, _g, b, l) => {
+        if (x >= 200 && x <= 740 && y >= 480 && y <= 820) return true;
+        return l < 135 || r - b > 46;
+      }
+    );
+    console.log('   TQ10b R1_I2 stats:', JSON.stringify(r1i2PaperStats));
+  }
+
+  console.log('2) Bundling scripts/tq10-paper-lab.tsx (TQ10cPaperLab)...');
+  const serveUrl = await bundle({ entryPoint: LAB_ENTRY });
+  const results = [];
+  let baselineRedLab = null;
+
+  for (const id of ORDER_C) {
+    const cfg = TQ10C_VARIANTS[id];
+    const stillPng = path.join(OUT_C_RAW, `${id}-f810.png`);
+    const coverPng = path.join(OUT_C_RAW, `${id}-f425.png`);
+    const framesDir = path.join(OUT_C_RAW, `${id}-frames`);
+    const clipMp4 = path.join(OUT_C_RAW, `${id}-base-crf19.mp4`);
+    const postPng = path.join(OUT_C_RAW, `${id}-post810.png`);
+    ensureDir(framesDir);
+
+    const inputProps = { variantId: id, cupProps };
+    const comp = await selectComposition({
+      serveUrl,
+      id: 'TQ10cPaperLab',
+      inputProps,
+      chromiumOptions: { gl: 'swangle' },
+    });
+
+    const t0 = Date.now();
+    await renderStill({
+      composition: comp,
+      serveUrl,
+      output: stillPng,
+      frame: STILL_FRAME,
+      inputProps,
+      chromiumOptions: { gl: 'swangle' },
+    });
+    const stillMs = Date.now() - t0;
+
+    await renderStill({
+      composition: comp,
+      serveUrl,
+      output: coverPng,
+      frame: COVER_CHECK_FRAME,
+      inputProps,
+      chromiumOptions: { gl: 'swangle' },
+    });
+
+    let perFrameMs = stillMs;
+    let mp4SizeKb = 0;
+    let postPathForAnalysis = stillPng;
+    const cStart = 792;
+    const cEnd = 827; // 36 frames @ 60fps (0.6s) for H.264 base CRF 19 check; n=18 == f=810
+    if (!STILLS_ONLY) {
+      const tClip0 = Date.now();
+      await renderFrames({
+        composition: comp,
+        serveUrl,
+        outputDir: framesDir,
+        frameRange: [cStart, cEnd],
+        inputProps,
+        imageFormat: 'png',
+        chromiumOptions: { gl: 'swangle' },
+      });
+      perFrameMs = Number(((Date.now() - tClip0) / (cEnd - cStart + 1)).toFixed(1));
+      execFileSync(
+        FFMPEG,
+        [
+          '-y',
+          '-v',
+          'error',
+          '-framerate',
+          '60',
+          '-start_number',
+          String(cStart),
+          '-i',
+          path.join(framesDir, 'element-%d.png'),
+          '-frames:v',
+          String(cEnd - cStart + 1),
+          '-c:v',
+          'libx264',
+          '-profile:v',
+          'high',
+          '-level',
+          '4.1',
+          '-pix_fmt',
+          'yuv420p',
+          '-crf',
+          '19',
+          '-maxrate',
+          '5000k',
+          '-bufsize',
+          '10000k',
+          '-preset',
+          'medium',
+          '-g',
+          '60',
+          '-bf',
+          '2',
+          '-x264-params',
+          'aq-mode=3:aq-strength=1.08',
+          '-colorspace',
+          'bt709',
+          '-color_primaries',
+          'bt709',
+          '-color_trc',
+          'bt709',
+          '-movflags',
+          '+faststart',
+          clipMp4,
+        ],
+        { env: FF_ENV }
+      );
+      extractFrameFromMp4(clipMp4, STILL_FRAME - cStart, postPng);
+      mp4SizeKb = Number((fs.statSync(clipMp4).size / 1024).toFixed(1));
+      postPathForAnalysis = postPng;
+    }
+
+    const rgb810 = decodePngToRgb24(stillPng);
+    const rgb425 = decodePngToRgb24(coverPng);
+    const postRgb = decodePngToRgb24(postPathForAnalysis);
+
+    const paperStats = analyzePaperAndLight(
+      rgb810,
+      WIDTH,
+      HEIGHT,
+      { x0: 40, x1: 1040, y0: 180, y1: 1860 },
+      (x, y, r, _g, b, l) => {
+        if (x >= 200 && x <= 740 && y >= 480 && y <= 820) return true;
+        return l < 118 || r - b > 48;
+      }
+    );
+
+    const textStats = analyzeTq10cTextAndHeader(
+      rgb810,
+      rgb425,
+      cfg.flipX,
+      baselineRedLab
+    );
+    if (id === 'A') {
+      baselineRedLab = textStats.propLab;
+      textStats.deltaEVsA = 0;
+    }
+    const postBanding = measurePostBandingWide(postRgb);
+
+    results.push({
+      id,
+      shortTitle: cfg.shortTitle,
+      description: cfg.description,
+      stillPng,
+      coverPng,
+      postPng: postPathForAnalysis,
+      stillMs,
+      perFrameMs,
+      mp4SizeKb,
+      paper: paperStats,
+      text: {
+        bodyInB1CR: textStats.bodyInB1CR,
+        bodyInSunCR: textStats.bodyInSunCR,
+        redMinCR: textStats.redMinCR,
+        redMedCR: textStats.redMedCR,
+        headerCR: textStats.headerCR,
+        headerShadowDropPct: textStats.headerShadowDropPct,
+        deltaEVsA: textStats.deltaEVsA,
+      },
+      postBanding,
+    });
+    console.log(
+      `   [${id}] medL=${paperStats.medianL} std=${paperStats.grainStd} p98/p5=${paperStats.lowPassP98ToP5} sh/br=${paperStats.shadowToBrightRatio} vig=${paperStats.vignettePct}% | bodyB1=${textStats.bodyInB1CR}:1 bodySun=${textStats.bodyInSunCR}:1 hdr=${textStats.headerCR}:1 (drop ${textStats.headerShadowDropPct}%) | dE=${textStats.deltaEVsA} | H264=${postBanding.uniqueLumaLevels} (${postBanding.flatRatioPct}% flat)`
+    );
+  }
+
+  console.log('3) Verifying seamless loop (f=0 vs f=929) for S3 & S5...');
+  const loopChecks = {};
+  for (const id of ['S3', 'S5']) {
+    const f0 = path.join(OUT_C_RAW, `${id}-f0.png`);
+    const f929 = path.join(OUT_C_RAW, `${id}-f929.png`);
+    const inputProps = { variantId: id, cupProps };
+    const comp = await selectComposition({
+      serveUrl,
+      id: 'TQ10cPaperLab',
+      inputProps,
+      chromiumOptions: { gl: 'swangle' },
+    });
+    await renderStill({ composition: comp, serveUrl, output: f0, frame: 0, inputProps, chromiumOptions: { gl: 'swangle' } });
+    await renderStill({ composition: comp, serveUrl, output: f929, frame: 929, inputProps, chromiumOptions: { gl: 'swangle' } });
+    const cmp = compareRgbFrames(decodePngToRgb24(f0), decodePngToRgb24(f929));
+    loopChecks[id] = { f0Sha: sha256Short(f0), f929Sha: sha256Short(f929), ...cmp };
+    console.log(`   Loop ${id}: diffPx=${cmp.diffPx}, maxChDiff=${cmp.maxChDiff}`);
+  }
+
+  console.log('4) Building TQ10c-tam-so-sanh.png (4x2 with ref + layout diagram)...');
+  const cellW = 540;
+  const cellH = 960;
+  const labelH = 80;
+  const pad = 20;
+  const sheetW = 4 * cellW + 5 * pad;
+  const sheetH = 2 * (cellH + labelH) + 3 * pad;
+  const sheetBuf = Buffer.alloc(sheetW * sheetH * 3);
+  for (let i = 0; i < sheetW * sheetH; i++) {
+    sheetBuf[i * 3] = 24;
+    sheetBuf[i * 3 + 1] = 22;
+    sheetBuf[i * 3 + 2] = 20;
+  }
+
+  const refPaperCrop = cropRgb(refRgb, refDim.width, 40, 540, 1180, 1140);
+  const refPanelRgb = resizeRgbContain(refPaperCrop, 1180, 1140, cellW, cellH, [34, 30, 26]);
+  const diagPath = path.join(ROOT, 'docs/tham-chieu/nen-giay/TQ10c-so-do-bo-cuc-anh-sang.png');
+  const diagDim = probeImageDimensions(diagPath);
+  const diagPanelRgb = resizeRgbContain(
+    decodePngToRgb24(diagPath, diagDim.width, diagDim.height),
+    diagDim.width,
+    diagDim.height,
+    cellW,
+    cellH,
+    [24, 22, 20]
+  );
+
+  const panels = [
+    {
+      title: 'Tham chiếu IMG_7028 (cắt vùng giấy)',
+      sub: `medL=${refStats.medianL} | std=${refStats.grainStd} | p98/p5=${refStats.lowPassP98ToP5} | sh/br=${refStats.shadowToBrightRatio}`,
+      rgb: refPanelRgb,
+    },
+    ...['A', 'S1', 'S2'].map((id) => {
+      const r = results.find((x) => x.id === id);
+      return {
+        title: r.shortTitle,
+        sub: `medL=${r.paper.medianL} std=${r.paper.grainStd} sh/br=${r.paper.shadowToBrightRatio} | B1=${r.text.bodyInB1CR}:1 dE=${r.text.deltaEVsA}`,
+        rgb: downscaleRgbHalf(decodePngToRgb24(r.stillPng), WIDTH, HEIGHT).rgb,
+      };
+    }),
+    {
+      title: 'Sơ đồ bố cục ánh sáng 9:16 (B0/B1/B2)',
+      sub: 'Hành lang sáng t in [480..1000] | B1 t=1130 (-20%) qua khối quote',
+      rgb: diagPanelRgb,
+    },
+    ...['S3', 'S4', 'S5'].map((id) => {
+      const r = results.find((x) => x.id === id);
+      return {
+        title: r.shortTitle,
+        sub: `medL=${r.paper.medianL} std=${r.paper.grainStd} sh/br=${r.paper.shadowToBrightRatio} | B1=${r.text.bodyInB1CR}:1 dE=${r.text.deltaEVsA}`,
+        rgb: downscaleRgbHalf(decodePngToRgb24(r.stillPng), WIDTH, HEIGHT).rgb,
+      };
+    }),
+  ];
+
+  panels.forEach((p, idx) => {
+    const col = idx % 4;
+    const rowIdx = Math.floor(idx / 4);
+    const x0 = pad + col * (cellW + pad);
+    const y0 = pad + rowIdx * (cellH + labelH + pad);
+    blitRgb(sheetBuf, sheetW, x0, y0, p.rgb, cellW, cellH);
+    const badge = renderResvgBadge(cellW, labelH, [p.title, p.sub]);
+    blitRgb(sheetBuf, sheetW, x0, y0 + cellH, badge, cellW, labelH);
+  });
+
+  const sheetPath = path.join(OUT_DIR, 'TQ10c-tam-so-sanh.png');
+  encodeRgb24ToPng(sheetBuf, sheetW, sheetH, sheetPath);
+
+  console.log('5) Building 3x crops in TQ10c-cat-phong/...');
+  const cropFiles = [];
+  const save3x = (srcRgb, rx, ry, rw, rh, title, sub, outName) => {
+    const c = cropAndScale3x(srcRgb, WIDTH, rx, ry, rw, rh);
+    const b = renderResvgBadge(c.w, 60, [title, sub]);
+    const canvas = Buffer.alloc(c.w * (c.h + 60) * 3);
+    blitRgb(canvas, c.w, 0, 0, b, c.w, 60);
+    blitRgb(canvas, c.w, 0, 60, c.rgb, c.w, c.h);
+    const outPath = path.join(CROP_C_DIR, outName);
+    encodeRgb24ToPng(canvas, c.w, c.h + 60, outPath);
+    cropFiles.push(outPath);
+  };
+
+  for (const cid of ['S2', 'S3']) {
+    const r = results.find((x) => x.id === cid);
+    const rgb = decodePngToRgb24(r.stillPng);
+    save3x(
+      rgb,
+      440,
+      985,
+      390,
+      320,
+      `${cid} · 3x Chữ TRONG BÓNG B1 (${r.text.bodyInB1CR}:1)`,
+      'Vệt B1 t=1130 nhân vào giấy + mực chữ (#2E2A26 & đỏ #C8432B)',
+      `${cid}-chu-trong-bong-3x.png`
+    );
+    save3x(
+      rgb,
+      115,
+      985,
+      340,
+      320,
+      `${cid} · 3x Chữ TRONG SÁNG (${r.text.bodyInSunCR}:1)`,
+      'Nền hành lang sáng ~222,208,189 + hạt std~10',
+      `${cid}-chu-trong-sang-3x.png`
+    );
+  }
+
+  for (const cid of ['A', 'S2', 'S3']) {
+    const r = results.find((x) => x.id === cid);
+    const postRgb = decodePngToRgb24(r.postPng);
+    save3x(
+      postRgb,
+      420,
+      1360,
+      400,
+      320,
+      `${cid} · 3x Vùng bóng mềm H.264 base CRF 19`,
+      `Luma=${r.postBanding.uniqueLumaLevels} muc | Flat=${r.postBanding.flatRatioPct}%`,
+      `${cid}-bong-mem-h264-3x.png`
+    );
+  }
+
+  const rS2 = results.find((x) => x.id === 'S2');
+  save3x(
+    decodePngToRgb24(rS2.coverPng),
+    116,
+    248,
+    580,
+    96,
+    `S2 · 3x Header ở ảnh bìa f=${COVER_CHECK_FRAME} (CR ${rS2.text.headerCR}:1)`,
+    `Độ rớt sáng góc trái header=${rS2.text.headerShadowDropPct}% (<= 10%)`,
+    'S2-header-f425-3x.png'
+  );
+
+  const summary = {
+    suite: 'tq10c',
+    cupId: 'quote-023',
+    stillFrame: STILL_FRAME,
+    coverFrame: COVER_CHECK_FRAME,
+    reference: refStats,
+    tq10bR1I2: r1i2PaperStats,
+    loopChecks,
+    results: results.map(({ stillPng, coverPng, postPng, ...rest }) => rest),
+    sheetPath,
+    cropFiles,
+  };
+  const summaryPath = path.join(OUT_DIR, 'tq10c-metrics.json');
+  fs.writeFileSync(summaryPath, JSON.stringify(summary, null, 2));
+  console.log(`Done TQ10c! Summary written to ${summaryPath}`);
+}
+
+const entryPromise = IS_TQ10C ? runTq10cSuite() : main();
+entryPromise.catch((err) => {
   console.error(err);
   process.exit(1);
 });
