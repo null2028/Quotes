@@ -1803,6 +1803,25 @@ export const TQ10dLabScene: React.FC<TQ10dLabProps> = ({
   );
 };
 
+const TQ11MinPaperBake: React.FC<{ tone: 'xam' | 'giua' | 'am' }> = ({
+  tone,
+}) => {
+  const baseHex =
+    tone === 'am' ? '#EFDAC1' : tone === 'giua' ? '#E8D6C0' : '#E0D2C0';
+  return (
+    <TQ10dPaperBase
+      cfg={{
+        ...TQ10D_VARIANTS.N1,
+        id: 'N1',
+        // TQ11 Section 1.1: sợi bông mảnh + loang nhẹ + nhiễu mịn khử sọc, KHÔNG relief
+        grainType: 'G1',
+        paperBaseHex: baseHex,
+        vignetteStrength: 0.11,
+      }}
+    />
+  );
+};
+
 const TQ10LabRoot: React.FC = () => {
   return (
     <>
@@ -1884,6 +1903,17 @@ const TQ10LabRoot: React.FC = () => {
         defaultProps={{
           variantId: 'A',
           cupProps: {} as VideoInputProps,
+        }}
+      />
+      <Composition
+        id="TQ11MinPaperBake"
+        component={TQ11MinPaperBake as React.FC<Record<string, unknown>>}
+        durationInFrames={1}
+        fps={60}
+        width={1080}
+        height={1920}
+        defaultProps={{
+          tone: 'xam',
         }}
       />
     </>

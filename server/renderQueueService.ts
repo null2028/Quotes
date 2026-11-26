@@ -194,32 +194,44 @@ export function resolveGrainBoost(
 export interface PaperBgConfig {
   paperMode?: 'giay';
   paperStrength: number;
-  paperTexture: 'p5' | 'p1';
+  paperTexture: 'p5' | 'p1' | 'min';
+  paperLight: 'off' | 'n3' | 'n5';
+  paperTone: 'xam' | 'am' | 'giua';
 }
 
 /**
- * TQ6 (21/11): Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`.
- * - Không đặt `TN_NEN` (mặc định):
- *   + `MINIMAL_LIGHT` => nền giấy nhẹ (`paperMode: 'giay'`, `paperTexture: 'p5'`, `paperStrength: 0.6`).
- *   + Các chủ đề khác (`MINIMAL_DARK`, `WARM_NOIR`) => giữ nền cũ (chưa có bằng chứng TikTok thật).
- * - `TN_NEN=cu`: ép về nền cũ cho mọi chủ đề.
- * - `TN_NEN=giay`: ép bật nền giấy cho mọi chủ đề (kể cả chủ đề tối, dùng để thử).
- * - `TN_NEN_STRENGTH` (`nhe`=0.6 / `vua`=1.0 / `dam`=1.5 / số 0..2) và `TN_NEN_TAM` (`p5` / `p1`) vẫn ghi đè như cũ.
+ * TQ6 + TQ11: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
+ * (`p5` | `p1` | `min`) + đèn chéo tĩnh `TN_NEN_SANG` (`off` | `n3` | `n5`) + tông `TN_NEN_MAU` (`xam` | `giua` | `am`).
+ * - Không đặt biến môi trường => giữ nguyên 100% hành vi mặc định TQ6 (`p5`, `0.6`, `off`, `xam`).
  */
 export function resolvePaperBgConfig(
   themeId?: string,
   rawNen: string | undefined = process.env.TN_NEN,
   rawStrength: string | undefined = process.env.TN_NEN_STRENGTH,
-  rawTexture: string | undefined = process.env.TN_NEN_TAM
+  rawTexture: string | undefined = process.env.TN_NEN_TAM,
+  rawLight: string | undefined = process.env.TN_NEN_SANG,
+  rawTone: string | undefined = process.env.TN_NEN_MAU
 ): PaperBgConfig {
   const nenNorm = (rawNen ?? '').trim().toLowerCase();
   if (nenNorm === 'cu') {
-    return { paperMode: undefined, paperStrength: 0.6, paperTexture: 'p5' };
+    return {
+      paperMode: undefined,
+      paperStrength: 0.6,
+      paperTexture: 'p5',
+      paperLight: 'off',
+      paperTone: 'xam',
+    };
   }
   const isMinimalLight = !themeId || themeId === 'MINIMAL_LIGHT';
   const usePaper = nenNorm === 'giay' || (nenNorm === '' && isMinimalLight);
   if (!usePaper) {
-    return { paperMode: undefined, paperStrength: 0.6, paperTexture: 'p5' };
+    return {
+      paperMode: undefined,
+      paperStrength: 0.6,
+      paperTexture: 'p5',
+      paperLight: 'off',
+      paperTone: 'xam',
+    };
   }
   const strNorm = (rawStrength ?? '').trim().toLowerCase();
   let paperStrength = 0.6;
@@ -236,8 +248,15 @@ export function resolvePaperBgConfig(
     }
   }
   const texNorm = (rawTexture ?? '').trim().toLowerCase();
-  const paperTexture: 'p5' | 'p1' = texNorm === 'p1' ? 'p1' : 'p5';
-  return { paperMode: 'giay', paperStrength, paperTexture };
+  const paperTexture: 'p5' | 'p1' | 'min' =
+    texNorm === 'p1' ? 'p1' : texNorm === 'min' ? 'min' : 'p5';
+  const lightNorm = (rawLight ?? '').trim().toLowerCase();
+  const paperLight: 'off' | 'n3' | 'n5' =
+    lightNorm === 'n3' ? 'n3' : lightNorm === 'n5' ? 'n5' : 'off';
+  const toneNorm = (rawTone ?? '').trim().toLowerCase();
+  const paperTone: 'xam' | 'am' | 'giua' =
+    toneNorm === 'am' ? 'am' : toneNorm === 'giua' ? 'giua' : 'xam';
+  return { paperMode: 'giay', paperStrength, paperTexture, paperLight, paperTone };
 }
 
 /**
@@ -364,6 +383,12 @@ async function processRenderQueue(): Promise<void> {
                 paperMode: paperCfg.paperMode,
                 paperStrength: paperCfg.paperStrength,
                 paperTexture: paperCfg.paperTexture,
+                ...(paperCfg.paperLight !== 'off'
+                  ? { paperLight: paperCfg.paperLight }
+                  : {}),
+                ...(paperCfg.paperTone !== 'xam'
+                  ? { paperTone: paperCfg.paperTone }
+                  : {}),
               }
             : {}),
           ...(textStyleCfg.mode !== 'cu'
@@ -570,6 +595,12 @@ async function processRenderQueue(): Promise<void> {
               ? {
                   paperTexture: paperCfg.paperTexture,
                   paperStrength: paperCfg.paperStrength,
+                  ...(paperCfg.paperLight !== 'off'
+                    ? { paperLight: paperCfg.paperLight }
+                    : {}),
+                  ...(paperCfg.paperTone !== 'xam'
+                    ? { paperTone: paperCfg.paperTone }
+                    : {}),
                 }
               : {}),
             grainSource: paperCfg.paperMode
@@ -703,6 +734,12 @@ export async function renderCupWithProfileToFile(params: {
           paperMode: paperCfg.paperMode,
           paperStrength: paperCfg.paperStrength,
           paperTexture: paperCfg.paperTexture,
+          ...(paperCfg.paperLight !== 'off'
+            ? { paperLight: paperCfg.paperLight }
+            : {}),
+          ...(paperCfg.paperTone !== 'xam'
+            ? { paperTone: paperCfg.paperTone }
+            : {}),
         }
       : {}),
     ...(textStyleCfg.mode !== 'cu'
@@ -821,6 +858,12 @@ export async function renderCupWithProfileToFile(params: {
       ? {
           paperTexture: paperCfg.paperTexture,
           paperStrength: paperCfg.paperStrength,
+          ...(paperCfg.paperLight !== 'off'
+            ? { paperLight: paperCfg.paperLight }
+            : {}),
+          ...(paperCfg.paperTone !== 'xam'
+            ? { paperTone: paperCfg.paperTone }
+            : {}),
         }
       : {}),
     grainSource: paperCfg.paperMode

@@ -162,6 +162,149 @@ export function isPaperLightFromLeft(jobId: string): boolean {
   return ((hashPaperSeed(jobId) >>> 8) & 1) === 0;
 }
 
+interface DiagonalLightStop {
+  t: number;
+  depth: number;
+}
+
+const TQ11_COS35 = 0.819152;
+const TQ11_SIN35 = 0.573576;
+
+// Tham số nguyên bản từ TQ10d (La: 3 dải B0/B1/B2 & Lc: 1 ô cửa chéo)
+const TQ11_ANCHORS_N3: DiagonalLightStop[] = [
+  { t: 0, depth: 0.01 },
+  { t: 215, depth: 0.015 },
+  { t: 330, depth: 0.055 },
+  { t: 455, depth: 0.0 },
+  { t: 970, depth: 0.0 },
+  { t: 1095, depth: 0.19 },
+  { t: 1145, depth: 0.215 },
+  { t: 1265, depth: 0.04 },
+  { t: 1335, depth: 0.035 },
+  { t: 1450, depth: 0.125 },
+  { t: 1585, depth: 0.05 },
+  { t: 1986, depth: 0.04 },
+];
+
+const TQ11_ANCHORS_N5: DiagonalLightStop[] = [
+  { t: 0, depth: 0.065 },
+  { t: 290, depth: 0.055 },
+  { t: 470, depth: 0.0 },
+  { t: 990, depth: 0.0 },
+  { t: 1205, depth: 0.18 },
+  { t: 1440, depth: 0.21 },
+  { t: 1750, depth: 0.17 },
+  { t: 1986, depth: 0.16 },
+];
+
+function sampleDiagonalLightDepth(
+  t: number,
+  anchors: DiagonalLightStop[]
+): number {
+  if (t <= anchors[0].t) return anchors[0].depth;
+  if (t >= anchors[anchors.length - 1].t) {
+    return anchors[anchors.length - 1].depth;
+  }
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const a = anchors[i];
+    const b = anchors[i + 1];
+    if (t >= a.t && t <= b.t) {
+      const u = (t - a.t) / Math.max(1e-4, b.t - a.t);
+      const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      return a.depth + (b.depth - a.depth) * ease;
+    }
+  }
+  return 0;
+}
+
+/**
+ * TQ11: Lớp ánh sáng chéo tĩnh (n3 = 3 dải B0/B1/B2, n5 = 1 ô cửa chéo) dùng mixBlendMode='multiply'.
+ * Nhân độ sáng lên CẢ giấy lẫn mực chữ (nếu đặt trên AdaptiveTypography), KHÔNG đè lên sân khấu.
+ */
+export const PaperDiagonalLightOverlay: React.FC<{
+  lightMode: 'n3' | 'n5';
+}> = ({ lightMode }) => {
+  const T_MAX = 1986;
+  const xEnd = TQ11_COS35 * T_MAX;
+  const yEnd = TQ11_SIN35 * T_MAX;
+  const anchors = lightMode === 'n5' ? TQ11_ANCHORS_N5 : TQ11_ANCHORS_N3;
+  const gradId = `tn-paper-diag-${lightMode}`;
+  const rayFadeId = `tn-paper-rayfade-${lightMode}`;
+
+  const stops: Array<{ offset: string; color: string }> = [];
+  const N_STOPS = 48;
+  for (let i = 0; i <= N_STOPS; i++) {
+    const u = i / N_STOPS;
+    const d = sampleDiagonalLightDepth(u * T_MAX, anchors);
+    const k = d / 0.215;
+    // Giữ đúng tỉ lệ nhân kênh từ TQ10d: R×0.795, G×0.781, B×0.771 (tránh ám hồng/tím/ô-liu)
+    const r = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.205 * k))));
+    const g = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.219 * k))));
+    const b = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.229 * k))));
+    stops.push({
+      offset: `${(u * 100).toFixed(2)}%`,
+      color: `rgb(${r},${g},${b})`,
+    });
+  }
+
+  return (
+    <svg
+      width={LAYOUT_TOKENS.width}
+      height={LAYOUT_TOKENS.height}
+      viewBox={`0 0 ${LAYOUT_TOKENS.width} ${LAYOUT_TOKENS.height}`}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        mixBlendMode: 'multiply',
+        pointerEvents: 'none',
+      }}
+    >
+      <defs>
+        <linearGradient
+          id={gradId}
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1="0"
+          x2={xEnd.toFixed(2)}
+          y2={yEnd.toFixed(2)}
+        >
+          {stops.map((st, idx) => (
+            <stop key={idx} offset={st.offset} stopColor={st.color} />
+          ))}
+        </linearGradient>
+        <linearGradient
+          id={rayFadeId}
+          gradientUnits="userSpaceOnUse"
+          x1="980"
+          y1="160"
+          x2="80"
+          y2="1760"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.10" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.24" />
+        </linearGradient>
+      </defs>
+      <rect
+        x="0"
+        y="0"
+        width={LAYOUT_TOKENS.width}
+        height={LAYOUT_TOKENS.height}
+        fill={`url(#${gradId})`}
+      />
+      <rect
+        x="0"
+        y="0"
+        width={LAYOUT_TOKENS.width}
+        height={LAYOUT_TOKENS.height}
+        fill={`url(#${rayFadeId})`}
+      />
+    </svg>
+  );
+};
+
 export const MinimalistBackground: React.FC<{
   palette: ThemePalette;
   brandText?: string;
@@ -172,7 +315,8 @@ export const MinimalistBackground: React.FC<{
   grainBoost?: number;
   paperMode?: 'giay';
   paperStrength?: number;
-  paperTexture?: 'p5' | 'p1';
+  paperTexture?: 'p5' | 'p1' | 'min';
+  paperTone?: 'xam' | 'am' | 'giua';
 }> = ({
   palette,
   title,
@@ -183,6 +327,7 @@ export const MinimalistBackground: React.FC<{
   paperMode,
   paperStrength,
   paperTexture,
+  paperTone,
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
@@ -269,7 +414,11 @@ export const MinimalistBackground: React.FC<{
     typeof paperStrength === 'number' && Number.isFinite(paperStrength)
       ? Math.min(2, Math.max(0, paperStrength))
       : 1;
-  const activePaperTexture: 'p5' | 'p1' = paperTexture === 'p1' ? 'p1' : 'p5';
+  const activePaperTexture: 'p5' | 'p1' | 'min' =
+    paperTexture === 'p1' ? 'p1' : paperTexture === 'min' ? 'min' : 'p5';
+  const activePaperTone: 'xam' | 'am' | 'giua' =
+    paperTone === 'am' ? 'am' : paperTone === 'giua' ? 'giua' : 'xam';
+  const isMinPaper = activePaperTexture === 'min';
   const paperSeed = hashPaperSeed(jobId);
   const paperFlipX = (paperSeed & 1) === 1;
   const paperShiftX = ((paperSeed >>> 1) % 17) - 8;
@@ -277,7 +426,9 @@ export const MinimalistBackground: React.FC<{
   const lightFromLeft = isPaperLightFromLeft(jobId);
   const paperLightAngleDeg = lightFromLeft ? 132 : 228;
   const paperSrc = staticFile(
-    `nen-giay/paper-remotion/${activePaperTexture}.png`
+    isMinPaper
+      ? `nen-giay/paper-remotion/min-${activePaperTone}.png`
+      : `nen-giay/paper-remotion/${activePaperTexture}.png`
   );
   // Nền dưới tấm giấy: nâng nhẹ kem nền sáng để bù độ tối của multiply, giữ tương phản chữ >= nền cũ
   const paperBaseColor = isDark ? palette.background : '#FAF5ED';
@@ -289,11 +440,30 @@ export const MinimalistBackground: React.FC<{
     <AbsoluteFill
       style={{
         background: isPaperMode
-          ? paperBaseColor
+          ? isMinPaper
+            ? activePaperTone === 'am'
+              ? '#EFDAC1'
+              : activePaperTone === 'giua'
+              ? '#E8D6C0'
+              : '#E0D2C0'
+            : paperBaseColor
           : `radial-gradient(ellipse at ${bgCenterX.toFixed(2)}% ${bgCenterY.toFixed(2)}%, ${palette.background} 0%, ${palette.backgroundEdge} 100%)`,
       }}
     >
-      {isPaperMode && (
+      {isPaperMode && isMinPaper && (
+        <Img
+          src={paperSrc}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: LAYOUT_TOKENS.width,
+            height: LAYOUT_TOKENS.height,
+            objectFit: 'cover',
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+      {isPaperMode && !isMinPaper && (
         <>
           {/* TQ3: Tấm chất liệu giấy tĩnh nướng sẵn (p5 chính / p1 nhẹ), lật/dịch tĩnh theo seed, KHÔNG willChange */}
           <Img

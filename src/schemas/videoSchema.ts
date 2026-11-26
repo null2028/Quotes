@@ -154,7 +154,10 @@ export const VideoInputSchema = z.object({
   /** TQ3: Công tắc tạm cho nền giấy tĩnh (truyền từ TN_NEN=giay / TN_NEN_STRENGTH / TN_NEN_TAM khi render, mặc định undefined = nền cũ) */
   paperMode: z.enum(['giay']).optional(),
   paperStrength: z.number().min(0).max(2).optional(),
-  paperTexture: z.enum(['p5', 'p1']).optional(),
+  paperTexture: z.enum(['p5', 'p1', 'min']).optional(),
+  /** TQ11: Đèn chéo tĩnh & tông màu nền giấy (mặc định undefined = 'off' / 'xam', không đổi hành vi cũ) */
+  paperLight: z.enum(['off', 'n3', 'n5']).optional(),
+  paperTone: z.enum(['xam', 'am', 'giua']).optional(),
   /** TQ7: Công tắc thử độ đậm chữ quote & sàn cỡ thơ (truyền từ TN_CHU=cu|500|500s40 khi render, mặc định undefined = 'cu') */
   quoteTextStyle: z.enum(['cu', '500', '500s40']).optional(),
   /** TX1/TX2: Ghi đè thời lượng hậu vị (giây). Không đặt = mặc định 2.5s; 'cu' = dùng tDwellSec theo hồ sơ nhịp cũ; số kẹp [1.5..5.0]. */

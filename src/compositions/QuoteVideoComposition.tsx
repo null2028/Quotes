@@ -8,7 +8,10 @@ import {
   resolveVisualDNA,
 } from '../engine/visualDnaResolver';
 import { resolveStageScript } from '../stage/stageScriptRegistry';
-import { MinimalistBackground } from '../components/MinimalistBackground';
+import {
+  MinimalistBackground,
+  PaperDiagonalLightOverlay,
+} from '../components/MinimalistBackground';
 import { MotionStageRouter } from '../components/MotionStageRouter';
 import { AdaptiveTypography } from '../components/AdaptiveTypography';
 import { BgmController } from '../components/BgmController';
@@ -28,6 +31,10 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
     visualDNA.brushOrientation
   );
 
+  const hasDiagonalLight =
+    props.paperMode === 'giay' &&
+    (props.paperLight === 'n3' || props.paperLight === 'n5');
+
   return (
     <AbsoluteFill>
       {/* 1. Lớp nền Swiss Editorial Grid, Ánh sáng Gobo, Vi hạt bụi trà & Header tự tan mực */}
@@ -42,25 +49,53 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
         paperMode={props.paperMode}
         paperStrength={props.paperStrength}
         paperTexture={props.paperTexture}
+        paperTone={props.paperTone}
       />
 
-      {/* 2. Sân khấu Animation theo Archetype Bố cục & 4 Cơ chế Điểm Lật Pivot */}
-      <MotionStageRouter
-        props={props}
-        sync={sync}
-        palette={palette}
-        visualDNA={visualDNA}
-        layoutGeo={layoutGeo}
-      />
+      {hasDiagonalLight ? (
+        <>
+          {/* 2. Chữ thấm mực multiply + ánh sáng chéo nhân lên CẢ giấy & chữ, giữ sân khấu nguyên sắc */}
+          <AbsoluteFill style={{ mixBlendMode: 'multiply' }}>
+            <AdaptiveTypography
+              props={props}
+              sync={sync}
+              palette={palette}
+              visualDNA={visualDNA}
+              layoutGeo={layoutGeo}
+            />
+          </AbsoluteFill>
+          <PaperDiagonalLightOverlay
+            lightMode={props.paperLight as 'n3' | 'n5'}
+          />
+          <MotionStageRouter
+            props={props}
+            sync={sync}
+            palette={palette}
+            visualDNA={visualDNA}
+            layoutGeo={layoutGeo}
+          />
+        </>
+      ) : (
+        <>
+          {/* 2. Sân khấu Animation theo Archetype Bố cục & 4 Cơ chế Điểm Lật Pivot */}
+          <MotionStageRouter
+            props={props}
+            sync={sync}
+            palette={palette}
+            visualDNA={visualDNA}
+            layoutGeo={layoutGeo}
+          />
 
-      {/* 3. Sân khấu Chữ tự thích ứng (Cọ dọc / Cọ ngang & Vùng chữ biến thiên theo visualDNA) */}
-      <AdaptiveTypography
-        props={props}
-        sync={sync}
-        palette={palette}
-        visualDNA={visualDNA}
-        layoutGeo={layoutGeo}
-      />
+          {/* 3. Sân khấu Chữ tự thích ứng (Cọ dọc / Cọ ngang & Vùng chữ biến thiên theo visualDNA) */}
+          <AdaptiveTypography
+            props={props}
+            sync={sync}
+            palette={palette}
+            visualDNA={visualDNA}
+            layoutGeo={layoutGeo}
+          />
+        </>
+      )}
 
       {/* 4. Âm thanh Gốc Foley Stereo -14.0 LUFS khớp từng frame Pivot */}
       <BgmController videoProps={props} sync={sync} />

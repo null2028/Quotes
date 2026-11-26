@@ -1100,3 +1100,78 @@ Tất cả đều đo bằng cùng một hàm `analyzePaperAndLight()` (khử l�
   1. **`N3` (`G3 + La`, hoặc `N6` nếu muốn nắng trôi rất nhẹ theo chu kỳ `K`)**: giấy mịn thớ bông + 3 dải sáng-tối tự nhiên kiểu rèm thưa (`80–140px`), khử sọc H.264 rất tốt (`39` mức luma / `37.5% flat`), hợp thẩm mỹ nhịp thơ.
   2. **`N5` (`G3 + Lc`)**: 1 ô cửa nắng rộng đơn giản hơn, không tạo cảm giác chia dải, giữ trung vị sáng `193.4` rất sát `IMG_7028` (`191.9`), tương phản chữ trong bóng `8.62:1` cao nhất.
 - **Cách đưa vào khi duyệt**: **MỞ RỘNG** trực tiếp công tắc `TN_NEN` / `LightingGoboLayer` sẵn có trong `MinimalistBackground.tsx` (bake sẵn tấm giấy mịn `G3` + dải sáng chéo `La` hoặc `Lc` nhân lên giấy & chữ trong `QuoteVideoComposition` mà không chạm `MotionStageRouter`), **không dựng cơ chế thứ hai**, mặc định giữ TẮT. (Nếu sau khi xem `N3`/`N5` ở 9:16 vẫn thấy thiếu chiều sâu tách lớp so với `IMG_7028.png`, bước kế tiếp ngoài phạm vi sẽ là thử khung nền tối bao quanh tờ giấy).
+
+---
+
+## TQ11 — Đóng gói nền giấy mịn + Ánh sáng xuyên chéo thành tuỳ chọn thật (mặc định TẮT)
+
+- **Kiến trúc đóng gói trên cơ chế sẵn có (Luật 1 & Luật 2)**:
+  - Nướng sẵn **3 tấm nền tĩnh `1080×1920`** không relief (chỉ sợi bông mảnh + loang bột giấy nhẹ + nhiễu mịn khử sọc H.264 + vignette mép trung tính): [min-xam.png](file:///Volumes/Data/Quotes/public/nen-giay/paper-remotion/min-xam.png) (`#E0D2C0`), [min-giua.png](file:///Volumes/Data/Quotes/public/nen-giay/paper-remotion/min-giua.png) (`#E8D6C0`), [min-am.png](file:///Volumes/Data/Quotes/public/nen-giay/paper-remotion/min-am.png) (`#EFDAC1`).
+  - Mở rộng `resolvePaperBgConfig()` trong [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts) & [videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts): `TN_NEN_TAM=p5|p1|min`, `TN_NEN_SANG=off|n3|n5`, `TN_NEN_MAU=xam|giua|am` (tất cả mặc định TẮT / giữ `p5, 0.6, off, xam`).
+  - Xuất khẩu `PaperDiagonalLightOverlay` trong [MinimalistBackground.tsx](file:///Volumes/Data/Quotes/src/components/MinimalistBackground.tsx) và xếp tầng đúng trong [QuoteVideoComposition.tsx](file:///Volumes/Data/Quotes/src/compositions/QuoteVideoComposition.tsx) (CHỈ khi `paperLight='n3'|'n5'`): nền `min` → chữ `<AdaptiveTypography>` (`mix-blend-mode: multiply`) → `PaperDiagonalLightOverlay` (`mix-blend-mode: multiply`) → sân khấu `<MotionStageRouter>` giữ nguyên sắc & không chạm `LightingGoboLayer`.
+
+### 1. Số đo màu `am` từ `D-am-hon.png` và điểm giữa `giua`
+
+- Đo trực tiếp trên `/Users/tbc/Documents/Codex/2026-11-26/c-docs-tham-chieu-nen-giay/outputs/nen-giay-anh-sang/D-am-hon.png` (`941×1672`, cắt vùng giấy sạch bỏ vignette mép & dải bóng):
+  - **`xam`** (gốc TQ10d): vùng sáng RGB **`(224, 211, 193)`**.
+  - **`am`** (`D-am-hon.png` vùng sáng sạch): `bright > 205` trung vị RGB `[236, 214, 189]`, hành lang sáng `top 60–95%` `[241, 219, 194]` → nền `#EFDAC1` render vùng sáng đạt **`(239, 219, 194)`**, vùng bóng theo tỉ lệ nhân `R×0.795, G×0.781, B×0.771` đạt **`(195, 176, 154)`** (`n3`) / **`(193, 173, 152)`** (`n5`), tỉ lệ bóng/sáng `0.794–0.806`.
+  - **`giua`** (trung bình từng kênh `xam`–`am`): vùng sáng **`(232, 215, 193)`**, vùng bóng **`(190, 173, 153)`** (`n3`) / **`(188, 170, 151)`** (`n5`), tỉ lệ bóng/sáng `0.795–0.807`.
+
+### 2. Bảng 8 tổ hợp trên Chén 23 (`f=810`, bìa `f=425`, H.264 `base` CRF 19)
+
+| Tổ hợp | Sáng RGB | Bóng RGB (`sh/br`) | Trung vị `L` (`std`) | `CR` chữ bóng `B1` (`Sun`) | `ΔE76` vật đỏ vs `A` | Header `f=425` (rớt sáng / `CR`) | H.264 CRF19 (`Luma` / `Flat%`) | Render (`ms/f`) |
+| :--- | :--- | :--- | ---: | :--- | ---: | :--- | :--- | ---: |
+| **A (mặc định `p5, 0.6`)** | `(246,240,230)` | `(230,221,209)` (`0.923`) | `236.9` (`2.32`) | `14.86:1` (`15.01:1`) | `0.00` | `0.0%` / `5.24:1` | `21` / `45.5%` | `490.4` |
+| **min + n3 + xam** | `(224,211,193)` | `(183,170,153)` (`0.807`) | `199.7` (`1.53`) | **`8.60:1`** (`11.86:1`) | **`1.97`** | `9.7%` / `4.28:1` | `37` / `52.8%` | **`355.7`** |
+| **min + n3 + giua** | `(232,215,193)` | `(190,173,153)` (`0.807`) | `204.2` (`1.52`) | **`8.73:1`** (`7.87:1`) | **`1.49`** | `9.5%` / `4.49:1` | `37` / `55.6%` | `388.4` |
+| **min + n3 + am** | `(239,219,194)` | `(195,176,154)` (`0.806`) | `207.9` (`1.57`) | **`6.78:1`** (`6.81:1`) | **`1.48`** | `9.0%` / `4.69:1` | **`39`** / `56.4%` | `387.4` |
+| **min + n5 + xam** | `(224,211,193)` | `(181,167,151)` (`0.795`) | `193.5` (`1.46`) | **`9.56:1`** (`11.86:1`) | **`1.97`** | `9.0%` / `4.33:1` | `21` / `58.1%` | `385.5` |
+| **min + n5 + giua** | `(232,215,193)` | `(188,170,151)` (`0.795`) | `197.5` (`1.47`) | **`9.27:1`** (`7.89:1`) | **`1.49`** | `8.9%` / `4.54:1` | `22` / `60.4%` | `375.2` |
+| **min + n5 + am** | `(239,219,194)` | `(193,173,152)` (`0.794`) | `197.8` (`1.50`) | **`6.73:1`** (`6.83:1`) | **`1.48`** | `8.5%` / `4.74:1` | `21` / `58.9%` | `375.7` |
+| **min + off + giua** | `(232,215,193)` | `(222,205,184)` (`0.954`) | `214.4` (`1.67`) | `7.54:1` (`7.65:1`) | `1.49` | `0.7%` / `4.21:1` | `11` / `68.2%` | **`202.5`** |
+
+- Do nướng tĩnh `min-*.png`, tốc độ render tổ hợp mới (**`202.5–388.4 ms/f`**) nhanh hơn ~`21–59%` so với mặc định `A` (`490.4 ms/f`).
+- **Kiểm tra nền tĩnh `f=0` vs `f=929` (`min+n3+giua`)**: dải giấy trống dưới đáy (`y=1550..1860`) khớp **`0 px` diff**.
+- **2 Chén khác (`A` vs `min+n3+giua`)**:
+  - **Chén 02** (*Ngược lối*, chữ đỏ `"rẽ ngang"` ở **dòng 3/4**, `f=760`): `B1 CR = 8.73:1`, `Sun CR = 7.92:1`, `ΔE lõi vật đỏ = 0.07` (`1.44` gộp cả viền AA).
+  - **Chén 30** (*Chữ ngỡ*, vật đỏ `thuyen_do` nằm thấp `y=5`, `f=810`): `B1 CR = 8.70:1`, `Sun CR = 7.92:1`, `ΔE lõi vật đỏ = 2.69` (`2.06` gộp cả viền AA — nằm trong ngưỡng `±3.0`).
+- **Tương thích Preview (`npm run preview`)**: `@resvg/resvg-js` KHÔNG thực thi CSS `mix-blend-mode` của thẻ DOM/SVG lồng trong `QuoteVideoComposition` nên `npm run preview` hiện chỉ thấy lớp vector/SVG cơ bản, chưa hiển thị lớp ánh sáng chéo `TN_NEN_SANG` và độ hòa mực `multiply` (xem mục **ĐỀ XUẤT**).
+
+### 3. Bằng chứng bit-exact, CI & Ảnh đối chiếu
+
+- **Thay đổi hành vi: Không (mặc định giữ nguyên; chỉ thêm tuỳ chọn TẮT)**
+- SHA-256 khung `f=810` Chén 23 khi không đặt biến môi trường (`resolvePaperBgConfig('MINIMAL_LIGHT')` = `{ paperMode: 'giay', paperStrength: 0.6, paperTexture: 'p5', paperLight: 'off', paperTone: 'xam' }`):
+  - Trước khi sửa code: `448cbb9abc41d1b0856dee4d172aa46d753e2e9f705833e3edf3b117f38b8fcf`
+  - Sau khi sửa code: `448cbb9abc41d1b0856dee4d172aa46d753e2e9f705833e3edf3b117f38b8fcf` (**trùng khớp 100%**)
+- `npm run typecheck`: ✅ PASS (`0` lỗi kiểu).
+- `npm run qa:ci`: ✅ Gate 1 PASS, Gate 2 **PASS (`0` lỗi cứng, `10` cảnh báo có sẵn của bộ Chén, `41/41` unit checks)**.
+- Ảnh so sánh & ảnh cắt `3×`:
+  - Tấm 8 tổ hợp Chén 23: [TQ11-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ11-tam-so-sanh.png)
+  - Hai Chén phụ (`Chén 02` & `Chén 30`): [TQ11-hai-chen-phu.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ11-hai-chen-phu.png)
+  - Ảnh soi `3×` vùng chữ trong bóng & vùng H.264 CRF 19 ([TQ11-cat-phong](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ11-cat-phong)): [chen23-min_n3_giua-chu-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ11-cat-phong/chen23-min_n3_giua-chu-3x.png) · [chen23-min_n3_giua-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ11-cat-phong/chen23-min_n3_giua-h264-3x.png) · [chen02-min_n3_giua-chu-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ11-cat-phong/chen02-min_n3_giua-chu-3x.png) · [chen30-min_n3_giua-chu-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ11-cat-phong/chen30-min_n3_giua-chu-3x.png).
+
+### 4. Lệnh để chủ kênh tự thử trên Chén thật
+
+- Đọc tuỳ chọn qua `resolvePaperBgConfig()` khi chạy render server/worker hoặc truyền props khi render trực tiếp:
+```bash
+# 1) Thử tổ hợp đề xuất cân bằng nhất (min + 3 dải sáng n3 + tông giữa ấm dịu)
+TN_NEN_TAM=min TN_NEN_SANG=n3 TN_NEN_MAU=giua npm run app
+
+# 2) Hoặc render nhanh qua CLI Remotion (ví dụ Chén 23) với đúng tổ hợp trên:
+TN_NEN_TAM=min TN_NEN_SANG=n3 TN_NEN_MAU=giua npx tsx -e '
+import fs from "node:fs"; import { resolvePaperBgConfig } from "./server/renderQueueService";
+const p = JSON.parse(fs.readFileSync("data/cups/quote-023.json","utf8")).props;
+const cfg = resolvePaperBgConfig(p.themeId);
+console.log(JSON.stringify({ ...p, ...cfg }));
+' > /tmp/p.json && npx remotion render src/index.ts MinimalQuoteVideo out-chen23-n3-giua.mp4 --props=/tmp/p.json --gl=swangle
+
+# 3) Thử 1 ô cửa sổ sáng (n5) + tông ấm (am) hoặc tông kem xám (xam):
+TN_NEN_TAM=min TN_NEN_SANG=n5 TN_NEN_MAU=giua npm run app
+TN_NEN_TAM=min TN_NEN_SANG=n3 TN_NEN_MAU=am   npm run app
+```
+
+### 5. ĐỀ XUẤT (mặc định TẮT, không tự làm)
+
+1. **Preview (`@resvg/resvg-js`)**: bổ sung nhánh tổng hợp raster/gradient SVG trực tiếp cho `min` + `n3`/`n5` trong `scripts/stage-preview.mjs` khi phát hiện `TN_NEN_SANG` bật để ảnh preview khớp màu với MP4 Remotion.
+2. **Đổi mặc định (task riêng sau khi chủ kênh xem mắt)**: nếu chủ kênh chốt một tổ hợp từ [TQ11-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ11-tam-so-sanh.png) (gợi ý **`min + n3 + giua`** hoặc **`min + n5 + giua`**), chuyển mặc định cho `MINIMAL_LIGHT` từ `('p5', 'off', 'xam')` sang cấu hình được chọn.
+3. **Ánh sáng chuyển động theo Chén**: sau khi nền tĩnh ổn định trên TikTok, có thể thêm công tắc dịch dải sáng `≤ 15px` theo chu kỳ nguyên `K` (giống `N6` của TQ10d, `f=0 === f=end`) trong `PaperDiagonalLightOverlay`.
