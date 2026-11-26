@@ -341,6 +341,114 @@ export const TQ10C_VARIANTS: Record<TQ10cVariantId, TQ10cVariantConfig> = {
   },
 };
 
+export type TQ10dVariantId = 'A' | 'N1' | 'N2' | 'N3' | 'N4' | 'N5' | 'N6';
+export type TQ10dPaperGrainId = 'G1' | 'G2' | 'G3';
+export type TQ10dLightId = 'La' | 'Lb' | 'Lc';
+
+export interface TQ10dVariantConfig {
+  id: TQ10dVariantId;
+  shortTitle: string;
+  description: string;
+  isBaseline: boolean;
+  grainType: TQ10dPaperGrainId;
+  lightType: TQ10dLightId;
+  /** Warm creamy ivory fill hex (sunlit ~224,210,192) */
+  paperBaseHex: string;
+  vignetteStrength: number;
+  /** Gentle light drift <= 16px, integer cycle K, f0 === f929 */
+  animatedLight: boolean;
+  ink: TQ10bInkParams;
+}
+
+const TQ10D_INK_I2: TQ10bInkParams = {
+  mode: 'I2',
+  blendMode: 'multiply',
+  bodyColor: '#2E2A26',
+  secondaryColor: '#5B524A',
+  // Ràng buộc TQ10d: GIỮ chữ đỏ #C8432B
+  redColor: '#C8432B',
+  grainOpacity: 0.055,
+  bleedPx: 0.24,
+  displacePx: 0.42,
+  deboss: false,
+  poolingStrength: 0,
+};
+
+const BASE_N_VARIANT = {
+  isBaseline: false,
+  paperBaseHex: '#E0D2C0', // (224, 210, 192) kem trắng ấm
+  vignetteStrength: 0.11,
+  animatedLight: false,
+  ink: TQ10D_INK_I2,
+};
+
+export const TQ10D_VARIANTS: Record<TQ10dVariantId, TQ10dVariantConfig> = {
+  A: {
+    id: 'A',
+    shortTitle: 'A · Đối chứng',
+    description: 'Production gốc (p5.png 35%, nền sáng phẳng, chữ DOM gốc)',
+    isBaseline: true,
+    grainType: 'G1',
+    lightType: 'La',
+    paperBaseHex: '#F1EAE0',
+    vignetteStrength: 0,
+    animatedLight: false,
+    ink: {
+      ...DEFAULT_NORMAL_INK,
+      redColor: '#C8432B',
+    },
+  },
+  N1: {
+    ...BASE_N_VARIANT,
+    id: 'N1',
+    shortTitle: 'N1 · G1+La (Sợi+loang, 3 dải mềm)',
+    description: 'Giấy G1 sợi bông mịn + loang nhẹ (0 relief) + La 3 dải 80-140px',
+    grainType: 'G1',
+    lightType: 'La',
+  },
+  N2: {
+    ...BASE_N_VARIANT,
+    id: 'N2',
+    shortTitle: 'N2 · G2+La (Relief siêu nhẹ)',
+    description: 'Giấy G2 relief nhẹ scale 0.50 tần số cao + La 3 dải 80-140px',
+    grainType: 'G2',
+    lightType: 'La',
+  },
+  N3: {
+    ...BASE_N_VARIANT,
+    id: 'N3',
+    shortTitle: 'N3 · G3+La (G2 + Sợi G1 + 3 dải)',
+    description: 'Giấy mịn G3 (relief rất nhẹ + sợi bông) + La 3 dải 80-140px',
+    grainType: 'G3',
+    lightType: 'La',
+  },
+  N4: {
+    ...BASE_N_VARIANT,
+    id: 'N4',
+    shortTitle: 'N4 · G3+Lb (Siêu mềm 140-200px)',
+    description: 'Giấy mịn G3 + Lb 3 dải siêu mềm 140-200px, độ sâu ~ -14%',
+    grainType: 'G3',
+    lightType: 'Lb',
+  },
+  N5: {
+    ...BASE_N_VARIANT,
+    id: 'N5',
+    shortTitle: 'N5 · G3+Lc (1 ô cửa chéo rộng)',
+    description: 'Giấy mịn G3 + Lc 1 dải nắng rộng qua sân khấu, dịu dần còn lại',
+    grainType: 'G3',
+    lightType: 'Lc',
+  },
+  N6: {
+    ...BASE_N_VARIANT,
+    id: 'N6',
+    shortTitle: 'N6 · N3 + Nắng trôi nhẹ K',
+    description: 'N3 + nắng trôi <= 16px theo chu kỳ nguyên K (f0==f929 0 px)',
+    grainType: 'G3',
+    lightType: 'La',
+    animatedLight: true,
+  },
+};
+
 export interface TQ10PaperParams {
   amount?: number;
   colorFront?: string;

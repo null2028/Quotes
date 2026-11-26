@@ -1039,3 +1039,64 @@ Tất cả đều đo bằng cùng một hàm `analyzePaperAndLight()` (khử l�
 
 - **Đề xuất chọn thử nghiệm**: **`S3`** (hoặc **`S2`** nếu ưu tiên tĩnh hoàn toàn để bake nền). `S3` bám sát mọi số đo của ảnh tham chiếu `IMG_7028.png` (`medL=189.4`, `std=10.89`, `sh/br=0.797`), giữ nguyên màu vật đỏ (`ΔE=2.61`), chữ trong bóng `8.40:1`, header bìa `6.38:1` (`drop 9.7% <= 10%`), khép vòng `0 px` diff, và triệt sọc bậc H.264 (`81` mức luma / `4.9% flat`). (Biến thể đối chứng lật `S5` chứng minh cơ chế `flipX` khớp `paperFlipX` sẵn có hoạt động đối xứng hoàn chỉnh).
 - **Cách tích hợp khi chủ kênh duyệt**: **MỞ RỘNG** ngay trên công tắc `TN_NEN` / `LightingGoboLayer` sẵn có trong `MinimalistBackground.tsx` (thêm preset gobo **`bong_la`** theo tọa độ `t = 0.82·x + 0.57·y` + chu kỳ nguyên `K`, tách lớp `Multiply` áp lên giấy + chữ trong `QuoteVideoComposition` mà không chạm lớp `MotionStageRouter`), **không dựng cơ chế thứ hai**; mặc định giữ TẮT cho tới khi chủ kênh duyệt qua [TQ10c-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10c-tam-so-sanh.png).
+
+---
+
+## TQ10d — Ánh sáng xuyên chéo tự nhiên (KHÔNG bóng lá) + Giấy mịn (Lab — Chén 23)
+
+- **Ảnh tham chiếu**: [IMG_7028.png](file:///Volumes/Data/Quotes/docs/tham-chieu/nen-giay/IMG_7028.png) & sơ đồ bố cục 9:16 [TQ10c-so-do-bo-cuc-anh-sang.png](file:///Volumes/Data/Quotes/docs/tham-chieu/nen-giay/TQ10c-so-do-bo-cuc-anh-sang.png).
+- **Cơ chế giấy & sáng mới** (bỏ hoàn toàn bóng cành lá và bỏ hạt gồ sần kiểu "vỏ cam" của TQ10c):
+  - **Giấy mịn (`G1`, `G2`, `G3`)**: nền kem trắng ấm `#E0D2C0` (`≈ 224,210,192`), vignette nâu than trung tính mép ngoài, cộng thêm nhiễu mịn tần số cao (`baseFrequency="0.72"`) khử sọc bậc H.264:
+    - `G1`: sợi bông mảnh đan chéo không đều + loang bột giấy tần số thấp (KHÔNG relief).
+    - `G2`: relief siêu nhẹ tần số cao (`surfaceScale="0.60"`, `baseFrequency="0.26 0.34"`, `elevation=54°`), không gồ nốt to.
+    - `G3`: `G2` (`surfaceScale="0.54"`) + sợi bông & loang nhẹ `G1`.
+  - **Ánh sáng chéo mềm (`La`, `Lb`, `Lc`, hướng 55° `t = 0.82·x + 0.57·y`, giữ hành lang sáng sân khấu `t ∈ [480, 1000]` & không tối lớp sân khấu)**:
+    - `La`: 3 dải mềm `B0/B1/B2` (`B0 ≈ -5.5%` bảo vệ header, `B1 ≈ -21%` qua quote, `B2 ≈ -12%`), chuyển tiếp cosin `~105px` (`80–140px`).
+    - `Lb`: 3 dải siêu mềm (`~140–200px`), độ sâu nhẹ (`B1 ≈ -14%`).
+    - `Lc`: MỘT dải nắng cửa sổ rộng chéo qua hành lang sân khấu, dịu dần còn lại (`~ -18..-21%`).
+    - Màu bóng nhân ấm trung tính `R×0.795, G×0.781, B×0.771` -> ra **`(183,169,153)`** / **`(181,167,151)`** trên sáng `(224,211,193)`, **không ngả hồng/tím/ô-liu**.
+- **Chén thử**: Chén 23 (`f = 810/930`, bìa `f = 425`, `36` khung H.264 `base` CRF 19). Mã phòng thử: [tq10-variants.ts](file:///Volumes/Data/Quotes/scripts/tq10-variants.ts), [tq10-paper-lab.tsx](file:///Volumes/Data/Quotes/scripts/tq10-paper-lab.tsx), [tq10b-run-lab.mjs](file:///Volumes/Data/Quotes/scripts/tq10b-run-lab.mjs) (`--suite=tq10d`).
+
+### 1. Bảng số đo ghi nhận (`IMG_7028`, `A`, `N1..N6`)
+
+| Biến thể | Giấy + Sáng | Trung vị sáng (`L`) | Hạt `std` | Vùng sáng RGB | Vùng bóng RGB | Bóng / Sáng | `CR` chữ trong bóng | `CR` chữ trong sáng | `CR` đỏ `#C8432B` (`p05/med`) | Header `f=425` (CR / rớt sáng) | ΔE76 vật đỏ vs `A` | H.264 CRF19 (`Luma` / `Flat%`) |
+| :--- | :--- | ---: | ---: | :--- | :--- | ---: | ---: | ---: | :--- | :--- | ---: | :--- |
+| **IMG_7028** | Tham chiếu | `191.9` | `10.27` | `(224,210,192)` | `(175,160,144)` | `0.765` | ~`6.5:1` | — | — | — | — | — |
+| **A** | Gốc | `223.0` | `1.68` | `(236,229,218)` | `(226,217,203)` | `0.949` | `13.38:1` | `12.88:1` | `3.63 / 3.75:1` | `4.70:1` (`6.7%`) | `0.00` | `6` mức / **`98.9%`** |
+| **N1** | `G1 + La` | `199.7` | `1.65` | **`(224,211,193)`** | **`(183,169,153)`** | `0.804` | `7.77:1` | `10.38:1` | `4.13 / 4.55:1` | `6.69:1` (`9.5%`) | `1.68` | `37` mức / `53.0%` |
+| **N2** | `G2 + La` | `199.7` | `2.05` | **`(224,211,193)`** | **`(183,169,153)`** | `0.804` | `7.77:1` | `10.38:1` | `4.10 / 4.55:1` | `6.64:1` (`9.3%`) | `1.68` | **`42`** mức / **`30.7%`** |
+| **N3** | `G3 + La` | `199.7` | `1.87` | **`(224,211,193)`** | **`(183,169,153)`** | `0.804` | `7.77:1` | `10.38:1` | `4.12 / 4.55:1` | `6.67:1` (`9.3%`) | `1.69` | `39` mức / `37.5%` |
+| **N4** | `G3 + Lb` | `198.8` | `1.88` | **`(224,211,193)`** | `(194,181,164)` | `0.859` | `8.55:1` | `10.38:1` | `3.76 / 4.14:1` | `6.61:1` (`8.7%`) | `1.69` | `26` mức / `38.4%` |
+| **N5** | `G3 + Lc` | **`193.4`** | `1.84` | **`(224,211,193)`** | **`(181,167,151)`** | **`0.795`** | **`8.62:1`** | `10.38:1` | `4.10 / 4.51:1` | `6.67:1` (`9.0%`) | `1.69` | `23` mức / `42.0%` |
+| **N6** | `N3` trôi `K` | `199.6` | `1.84` | **`(224,211,193)`** | **`(183,169,153)`** | `0.804` | `7.76:1` | `10.37:1` | `4.02 / 4.41:1` | `6.68:1` (`9.2%`) | `1.69` | `39` mức / `38.7%` |
+
+- **Vòng lặp `N6`** (`f=0` vs `f=929`, `dt <= 15px`, `K = 2`): **`0 px` diff**, SHA-256 `d3eca6bcd1d4e2a8` khớp tuyệt đối.
+- **Môi trường chạy**: toàn bộ `N1..N6` dùng `mix-blend-mode` (`overlay` cho hạt + `multiply` cho mực & ánh sáng chéo) và SVG filter nên **chỉ chạy trên Chromium/Remotion** (không chạy đầy đủ trên `@resvg/resvg-js`).
+
+### 2. Ảnh so sánh & ảnh soi `3×`
+
+- **Tấm so sánh 4×2** (`IMG_7028` cắt giấy, `A`, `N1..N6`): [TQ10d-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10d-tam-so-sanh.png)
+- **Soi `3×` chữ trong sáng & trong bóng (`N3`, `N5`)**:
+  - `N3`: [N3-chu-trong-bong-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10d-cat-phong/N3-chu-trong-bong-3x.png) · [N3-chu-trong-sang-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10d-cat-phong/N3-chu-trong-sang-3x.png)
+  - `N5`: [N5-chu-trong-bong-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10d-cat-phong/N5-chu-trong-bong-3x.png) · [N5-chu-trong-sang-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10d-cat-phong/N5-chu-trong-sang-3x.png)
+- **Soi `3×` vùng dải sáng mềm sau H.264 `base` CRF 19 & Header `f=425`**:
+  - H.264 `3×`: [A-dai-sang-mem-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10d-cat-phong/A-dai-sang-mem-h264-3x.png) · [N3-dai-sang-mem-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10d-cat-phong/N3-dai-sang-mem-h264-3x.png) · [N4-dai-sang-mem-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10d-cat-phong/N4-dai-sang-mem-h264-3x.png) · [N5-dai-sang-mem-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10d-cat-phong/N5-dai-sang-mem-h264-3x.png)
+  - Header `f=425`: [N3-header-f425-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10d-cat-phong/N3-header-f425-3x.png)
+- **Nhận xét bằng mắt**:
+  - Ở `3×` zoom, cả `N3` lẫn `N5` có bề mặt mịn như giấy mỹ thuật sợi bông, **không còn nốt gồ "vỏ cam"** như TQ10c; nét chữ mực `#2E2A26` & đỏ `#C8432B` ăn vào nền tự nhiên.
+  - Dải sáng `La` (`N3`) cho nhịp sáng-tối qua khung thơ rõ nét như rèm thưa; `Lc` (`N5`) cho cảm giác tự nhiên kiểu **nắng qua một ô cửa** chiếu vào sân khấu rồi dịu êm ra phần còn lại (`medL = 193.4`, `bodyB1 = 8.62:1`, `vignette = 6.6%`).
+  - Sau nén H.264 `base` CRF 19, nhờ lớp nhiễu mịn `baseFrequency="0.72"` (`30%`), `N3`/`N4`/`N5` mịn sạch (`23–39` mức luma, `Flat = 37.5–42.0%`), không bị sọc bậc macroblock thô như `A` (`6` mức, `98.9% flat`).
+
+### 3. Thay đổi hành vi: Không
+
+- `npm run typecheck`: ✅ PASS (`0` lỗi).
+- `npm run qa:ci`: ✅ Gate 1 PASS, Gate 2 **PASS (`0` lỗi cứng, `10` cảnh báo có sẵn của bộ Chén, `41/41` unit checks)**.
+- Bit-exact production Chén 23 (`src/index.ts`, `MinimalQuoteVideo` @ `f=810`): SHA-256 `6f1272bfbc64835c` **trùng khớp 100%** với `A`.
+- `git diff --stat -- src/components/ src/compositions/ src/engine/ src/stage/ src/theme/ src/schemas/ server/`: trống hoàn toàn.
+
+### 4. ĐỀ XUẤT (mặc định TẮT, chờ chủ kênh chọn bằng mắt)
+
+- **Hai phương án sáng giá cho chủ kênh chọn bằng mắt trên [TQ10d-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10d-tam-so-sanh.png)**:
+  1. **`N3` (`G3 + La`, hoặc `N6` nếu muốn nắng trôi rất nhẹ theo chu kỳ `K`)**: giấy mịn thớ bông + 3 dải sáng-tối tự nhiên kiểu rèm thưa (`80–140px`), khử sọc H.264 rất tốt (`39` mức luma / `37.5% flat`), hợp thẩm mỹ nhịp thơ.
+  2. **`N5` (`G3 + Lc`)**: 1 ô cửa nắng rộng đơn giản hơn, không tạo cảm giác chia dải, giữ trung vị sáng `193.4` rất sát `IMG_7028` (`191.9`), tương phản chữ trong bóng `8.62:1` cao nhất.
+- **Cách đưa vào khi duyệt**: **MỞ RỘNG** trực tiếp công tắc `TN_NEN` / `LightingGoboLayer` sẵn có trong `MinimalistBackground.tsx` (bake sẵn tấm giấy mịn `G3` + dải sáng chéo `La` hoặc `Lc` nhân lên giấy & chữ trong `QuoteVideoComposition` mà không chạm `MotionStageRouter`), **không dựng cơ chế thứ hai**, mặc định giữ TẮT. (Nếu sau khi xem `N3`/`N5` ở 9:16 vẫn thấy thiếu chiều sâu tách lớp so với `IMG_7028.png`, bước kế tiếp ngoài phạm vi sẽ là thử khung nền tối bao quanh tờ giấy).

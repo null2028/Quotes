@@ -13,6 +13,7 @@ import { paper, type PaperParams } from '@remotion/effects/paper';
 import {
   TQ10B_VARIANTS,
   TQ10C_VARIANTS,
+  TQ10D_VARIANTS,
   TQ10_VARIANTS,
   type TQ10VariantId,
   type TQ10bInkParams,
@@ -20,6 +21,8 @@ import {
   type TQ10bVariantId,
   type TQ10cVariantConfig,
   type TQ10cVariantId,
+  type TQ10dVariantConfig,
+  type TQ10dVariantId,
 } from './tq10-variants';
 import { loadFont as loadBeVietnamProFont } from '@remotion/google-fonts/BeVietnamPro';
 import { MinimalistBackground } from '../src/components/MinimalistBackground';
@@ -1364,6 +1367,442 @@ export const TQ10cLabScene: React.FC<TQ10cLabProps> = ({
   );
 };
 
+export interface TQ10dLabProps {
+  variantId: TQ10dVariantId;
+  cupProps: VideoInputProps;
+}
+
+const TQ10dPaperBase: React.FC<{ cfg: TQ10dVariantConfig }> = ({ cfg }) => {
+  const mottleId = `tq10d-mottle-${cfg.id}`;
+  const fiberAId = `tq10d-fibera-${cfg.id}`;
+  const fiberBId = `tq10d-fiberb-${cfg.id}`;
+  const reliefId = `tq10d-relief-${cfg.id}`;
+  const ditherId = `tq10d-dither-${cfg.id}`;
+
+  const hasFibers = cfg.grainType === 'G1' || cfg.grainType === 'G3';
+  const hasRelief = cfg.grainType === 'G2' || cfg.grainType === 'G3';
+  const vEdge = cfg.vignetteStrength;
+
+  const mottleOpacity = cfg.grainType === 'G1' ? 0.44 : cfg.grainType === 'G3' ? 0.34 : 0.22;
+  const reliefOpacity = cfg.grainType === 'G2' ? 0.44 : 0.34;
+  const fiberAOpacity = cfg.grainType === 'G1' ? 0.28 : 0.22;
+  const fiberBOpacity = cfg.grainType === 'G1' ? 0.22 : 0.16;
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: cfg.paperBaseHex }}>
+      {/* Slight warm sunlit highlight boost at top-right + neutral charcoal-warm 6-9% outer vignette */}
+      <AbsoluteFill
+        style={{
+          background:
+            'linear-gradient(235deg, rgba(255,253,248,0.06) 0%, rgba(255,253,248,0.00) 48%, rgba(44,38,34,0.03) 100%)',
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background: `linear-gradient(90deg, rgba(44,38,34,${(vEdge * 0.45).toFixed(
+            3
+          )}) 0%, rgba(0,0,0,0) 12%, rgba(0,0,0,0) 84%, rgba(44,38,34,${(
+            vEdge * 0.82
+          ).toFixed(3)}) 100%)`,
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background: `radial-gradient(ellipse 84% 78% at 50% 44%, rgba(0,0,0,0) 60%, rgba(44,38,34,${(
+            vEdge * 0.65
+          ).toFixed(3)}) 100%)`,
+        }}
+      />
+
+      {/* Organic low-frequency pulp mottling (loang tự nhiên của bột giấy bông) */}
+      <svg
+        width="1080"
+        height="1920"
+        viewBox="0 0 1080 1920"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          mixBlendMode: 'overlay',
+          opacity: mottleOpacity,
+        }}
+      >
+        <defs>
+          <filter id={mottleId} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="11" result="m" />
+            <feColorMatrix in="m" type="saturate" values="0" result="mm" />
+            <feComponentTransfer in="mm">
+              <feFuncR type="linear" slope="0.34" intercept="0.33" />
+              <feFuncG type="linear" slope="0.34" intercept="0.33" />
+              <feFuncB type="linear" slope="0.34" intercept="0.33" />
+            </feComponentTransfer>
+          </filter>
+        </defs>
+        <rect x="0" y="0" width="1080" height="1920" fill="#808080" filter={`url(#${mottleId})`} />
+      </svg>
+
+      {/* Crossing fine anisotropic cotton cellulose fibers (sợi bông mịn không đều) */}
+      {hasFibers && (
+        <>
+          <svg
+            width="1080"
+            height="1920"
+            viewBox="0 0 1080 1920"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              mixBlendMode: 'overlay',
+              opacity: fiberAOpacity,
+            }}
+          >
+            <defs>
+              <filter id={fiberAId} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.045 0.34" numOctaves="2" seed="29" result="fa" />
+                <feColorMatrix in="fa" type="saturate" values="0" result="fam" />
+                <feComponentTransfer in="fam">
+                  <feFuncR type="linear" slope="0.48" intercept="0.26" />
+                  <feFuncG type="linear" slope="0.48" intercept="0.26" />
+                  <feFuncB type="linear" slope="0.48" intercept="0.26" />
+                </feComponentTransfer>
+              </filter>
+            </defs>
+            <rect x="0" y="0" width="1080" height="1920" fill="#808080" filter={`url(#${fiberAId})`} />
+          </svg>
+          <svg
+            width="1080"
+            height="1920"
+            viewBox="0 0 1080 1920"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              mixBlendMode: 'overlay',
+              opacity: fiberBOpacity,
+            }}
+          >
+            <defs>
+              <filter id={fiberBId} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.30 0.042" numOctaves="2" seed="61" result="fb" />
+                <feColorMatrix in="fb" type="saturate" values="0" result="fbm" />
+                <feComponentTransfer in="fbm">
+                  <feFuncR type="linear" slope="0.42" intercept="0.29" />
+                  <feFuncG type="linear" slope="0.42" intercept="0.29" />
+                  <feFuncB type="linear" slope="0.42" intercept="0.29" />
+                </feComponentTransfer>
+              </filter>
+            </defs>
+            <rect x="0" y="0" width="1080" height="1920" fill="#808080" filter={`url(#${fiberBId})`} />
+          </svg>
+        </>
+      )}
+
+      {/* Feather-light high-frequency relief (surfaceScale ~ 0.48-0.52, zero orange-peel dots) */}
+      {hasRelief && (
+        <svg
+          width="1080"
+          height="1920"
+          viewBox="0 0 1080 1920"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            mixBlendMode: 'overlay',
+            opacity: reliefOpacity,
+          }}
+        >
+          <defs>
+            <filter id={reliefId} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency="0.26 0.34" numOctaves="3" seed="19" result="vt" />
+              <feDiffuseLighting
+                in="vt"
+                surfaceScale={cfg.grainType === 'G2' ? '0.60' : '0.54'}
+                diffuseConstant="1.0"
+                lightingColor="#FFFFFF"
+                result="vlit"
+              >
+                <feDistantLight azimuth="325" elevation="54" />
+              </feDiffuseLighting>
+              <feComponentTransfer in="vlit">
+                <feFuncR type="linear" slope="0.82" intercept="-0.16" />
+                <feFuncG type="linear" slope="0.82" intercept="-0.16" />
+                <feFuncB type="linear" slope="0.82" intercept="-0.16" />
+              </feComponentTransfer>
+            </filter>
+          </defs>
+          <rect x="0" y="0" width="1080" height="1920" fill="#808080" filter={`url(#${reliefId})`} />
+        </svg>
+      )}
+
+      {/* Subtle high-frequency micro-dither specifically to eliminate H.264 banding on wide soft bands */}
+      <svg
+        width="1080"
+        height="1920"
+        viewBox="0 0 1080 1920"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          mixBlendMode: 'overlay',
+          opacity: 0.30,
+        }}
+      >
+        <defs>
+          <filter id={ditherId} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="1" seed="91" result="d" />
+            <feColorMatrix in="d" type="saturate" values="0" result="dm" />
+            <feComponentTransfer in="dm">
+              <feFuncR type="linear" slope="0.34" intercept="0.33" />
+              <feFuncG type="linear" slope="0.34" intercept="0.33" />
+              <feFuncB type="linear" slope="0.34" intercept="0.33" />
+            </feComponentTransfer>
+          </filter>
+        </defs>
+        <rect x="0" y="0" width="1080" height="1920" fill="#808080" filter={`url(#${ditherId})`} />
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
+interface LightStopSpec {
+  t: number;
+  depth: number; // 0 = sunlit (224,210,192), 0.20 = ~ -20% neutral warm shadow (178,164,148)
+}
+
+function samplePiecewiseDepth(t: number, anchors: LightStopSpec[]): number {
+  if (t <= anchors[0].t) return anchors[0].depth;
+  if (t >= anchors[anchors.length - 1].t) return anchors[anchors.length - 1].depth;
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const a = anchors[i];
+    const b = anchors[i + 1];
+    if (t >= a.t && t <= b.t) {
+      const u = (t - a.t) / Math.max(1e-4, b.t - a.t);
+      const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      return a.depth + (b.depth - a.depth) * ease;
+    }
+  }
+  return 0;
+}
+
+const ANCHORS_LA: LightStopSpec[] = [
+  // La: 3 bands B0 (-5.5% header-safe), B1 (-21%), B2 (-12%) with ~105px cosine-soft transitions, stage corridor t in [480..980] = 0%
+  { t: 0, depth: 0.01 },
+  { t: 215, depth: 0.015 },
+  { t: 330, depth: 0.055 },
+  { t: 455, depth: 0.0 },
+  { t: 970, depth: 0.0 },
+  { t: 1095, depth: 0.19 },
+  { t: 1145, depth: 0.215 },
+  { t: 1265, depth: 0.04 },
+  { t: 1335, depth: 0.035 },
+  { t: 1450, depth: 0.125 },
+  { t: 1585, depth: 0.05 },
+  { t: 1986, depth: 0.04 },
+];
+
+const ANCHORS_LB: LightStopSpec[] = [
+  // Lb: gentler contrast (B1 ~ -14%) & wider ultra-soft 155-185px penumbras
+  { t: 0, depth: 0.01 },
+  { t: 185, depth: 0.015 },
+  { t: 330, depth: 0.045 },
+  { t: 495, depth: 0.0 },
+  { t: 940, depth: 0.0 },
+  { t: 1130, depth: 0.145 },
+  { t: 1315, depth: 0.045 },
+  { t: 1455, depth: 0.095 },
+  { t: 1640, depth: 0.045 },
+  { t: 1986, depth: 0.04 },
+];
+
+const ANCHORS_LC: LightStopSpec[] = [
+  // Lc: ONE wide window beam centered over stage corridor t in [460..1000], softly deepening across quote
+  { t: 0, depth: 0.065 },
+  { t: 290, depth: 0.055 },
+  { t: 470, depth: 0.0 },
+  { t: 990, depth: 0.0 },
+  { t: 1205, depth: 0.18 },
+  { t: 1440, depth: 0.21 },
+  { t: 1750, depth: 0.17 },
+  { t: 1986, depth: 0.16 },
+];
+
+const TQ10dDiagonalLightOverlay: React.FC<{
+  cfg: TQ10dVariantConfig;
+  frame: number;
+  durationInFrames: number;
+}> = ({ cfg, frame, durationInFrames }) => {
+  const gradId = `tq10d-light-${cfg.id}`;
+  const rayFadeId = `tq10d-rayfade-${cfg.id}`;
+  const loopProgress =
+    durationInFrames > 1 && frame > 0 && frame < durationInFrames - 1
+      ? frame / (durationInFrames - 1)
+      : 0;
+  const snapZero = (v: number) => (Math.abs(v) < 1e-6 ? 0 : v);
+  const dt = cfg.animatedLight
+    ? snapZero(Math.sin(loopProgress * Math.PI * 2 * 2) * 15)
+    : 0;
+
+  const anchors =
+    cfg.lightType === 'Lb'
+      ? ANCHORS_LB
+      : cfg.lightType === 'Lc'
+      ? ANCHORS_LC
+      : ANCHORS_LA;
+
+  // Neutral-warm multiply ink-shadow tint targeting (178,164,148) over (224,210,192):
+  // Exact channel ratios: R_mul = 178/224 = 0.7946, G_mul = 164/210 = 0.7810, B_mul = 148/192 = 0.7708
+  // Zero pink/purple/olive shift!
+  const T_MAX = 1986;
+  const xEnd = COS35 * T_MAX;
+  const yEnd = SIN35 * T_MAX;
+  const xStartShift = COS35 * dt;
+  const yStartShift = SIN35 * dt;
+
+  const stops: Array<{ offset: string; color: string }> = [];
+  const N_STOPS = 48;
+  for (let i = 0; i <= N_STOPS; i++) {
+    const u = i / N_STOPS;
+    const tVal = u * T_MAX;
+    const d = samplePiecewiseDepth(tVal, anchors);
+    // At normalized d0 = 0.215 => multipliers = (0.795, 0.781, 0.771)
+    const k = d / 0.215;
+    const r = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.205 * k))));
+    const g = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.219 * k))));
+    const b = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.229 * k))));
+    stops.push({
+      offset: `${(u * 100).toFixed(2)}%`,
+      color: `rgb(${r},${g},${b})`,
+    });
+  }
+
+  return (
+    <svg
+      width="1080"
+      height="1920"
+      viewBox="0 0 1080 1920"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        mixBlendMode: 'multiply',
+        pointerEvents: 'none',
+      }}
+    >
+      <defs>
+        <linearGradient
+          id={gradId}
+          gradientUnits="userSpaceOnUse"
+          x1={xStartShift.toFixed(2)}
+          y1={yStartShift.toFixed(2)}
+          x2={(xEnd + xStartShift).toFixed(2)}
+          y2={(yEnd + yStartShift).toFixed(2)}
+        >
+          {stops.map((st, idx) => (
+            <stop key={idx} offset={st.offset} stopColor={st.color} />
+          ))}
+        </linearGradient>
+        {/* Subtle longitudinal fade from top-right source toward bottom-left (~25% softer far away) */}
+        <linearGradient
+          id={rayFadeId}
+          gradientUnits="userSpaceOnUse"
+          x1="980"
+          y1="160"
+          x2="80"
+          y2="1760"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.10" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.24" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="1080" height="1920" fill={`url(#${gradId})`} />
+      <rect x="0" y="0" width="1080" height="1920" fill={`url(#${rayFadeId})`} />
+    </svg>
+  );
+};
+
+export const TQ10dLabScene: React.FC<TQ10dLabProps> = ({
+  variantId,
+  cupProps,
+}) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames, fps } = useVideoConfig();
+  const cfg = TQ10D_VARIANTS[variantId] || TQ10D_VARIANTS.A;
+
+  if (cfg.isBaseline) {
+    return <QuoteVideoComposition {...cupProps} />;
+  }
+
+  const sync = computeTimelineSync(cupProps, LAYOUT_TOKENS.fps);
+  const basePalette =
+    THEME_PALETTES[cupProps.themeId || 'MINIMAL_LIGHT'] ||
+    THEME_PALETTES.MINIMAL_LIGHT;
+  const visualDNA = resolveVisualDNA(cupProps);
+  const layoutGeo = resolveLayoutGeometry(visualDNA);
+
+  const inkFilterId = `tq10d-ink-filter-${cfg.id}`;
+  const typographyPalette = {
+    ...basePalette,
+    inkPrimary: cfg.ink.bodyColor,
+    inkSecondary: cfg.ink.secondaryColor,
+    accentText: cfg.ink.redColor,
+  };
+
+  return (
+    <AbsoluteFill>
+      {/* Layer 1: Smooth fine cotton paper + soft mottle + neutral 6-9% vignette */}
+      <TQ10dPaperBase cfg={cfg} />
+
+      {/* Layer 2: Printed ink typography + header (multiplied onto paper BEFORE diagonal light) */}
+      <InkFilterDefs filterId={inkFilterId} ink={cfg.ink} />
+      <AbsoluteFill
+        style={{
+          mixBlendMode: cfg.ink.blendMode,
+          filter: cfg.ink.mode !== 'NORMAL' ? `url(#${inkFilterId})` : undefined,
+        }}
+      >
+        <TQ10cHeader
+          cupProps={cupProps}
+          frame={frame}
+          durationInFrames={durationInFrames}
+          fps={fps}
+          sync={sync}
+          palette={typographyPalette}
+        />
+        <AdaptiveTypography
+          props={cupProps}
+          sync={sync}
+          palette={typographyPalette}
+          visualDNA={visualDNA}
+          layoutGeo={layoutGeo}
+        />
+      </AbsoluteFill>
+
+      {/* Layer 3: Natural diagonal light/shadow bands (no leaves) multiplying paper & ink */}
+      <TQ10dDiagonalLightOverlay
+        cfg={cfg}
+        frame={frame}
+        durationInFrames={durationInFrames}
+      />
+
+      {/* Layer 4: Stage characters & red prop sit ABOVE shadow mask (unchanged brightness/color) */}
+      <MotionStageRouter
+        props={cupProps}
+        sync={sync}
+        palette={basePalette}
+        visualDNA={visualDNA}
+        layoutGeo={layoutGeo}
+      />
+    </AbsoluteFill>
+  );
+};
+
 const TQ10LabRoot: React.FC = () => {
   return (
     <>
@@ -1416,6 +1855,26 @@ const TQ10LabRoot: React.FC = () => {
         height={1920}
         calculateMetadata={({ props }) => {
           const p = props as unknown as TQ10cLabProps;
+          if (!p?.cupProps) {
+            return { durationInFrames: 930, fps: 60 };
+          }
+          const sync = computeTimelineSync(p.cupProps, LAYOUT_TOKENS.fps);
+          return { durationInFrames: sync.durationInFrames, fps: sync.fps };
+        }}
+        defaultProps={{
+          variantId: 'A',
+          cupProps: {} as VideoInputProps,
+        }}
+      />
+      <Composition
+        id="TQ10dPaperLab"
+        component={TQ10dLabScene as React.FC<Record<string, unknown>>}
+        durationInFrames={930}
+        fps={60}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const p = props as unknown as TQ10dLabProps;
           if (!p?.cupProps) {
             return { durationInFrames: 930, fps: 60 };
           }

@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { bundle } from '@remotion/bundler';
 import { renderFrames, renderStill, selectComposition } from '@remotion/renderer';
 import { Resvg } from '@resvg/resvg-js';
-import { TQ10B_VARIANTS, TQ10C_VARIANTS } from './tq10-variants.ts';
+import { TQ10B_VARIANTS, TQ10C_VARIANTS, TQ10D_VARIANTS } from './tq10-variants.ts';
 
 const ROOT = process.cwd();
 const FFMPEG_DIR = path.join(ROOT, 'node_modules/@remotion/compositor-darwin-arm64');
@@ -33,6 +33,7 @@ const CLIP_END = 849; // 70 frames @ 60fps (> 1 full GOP @ g=60)
 const CLIP_TARGET_INDEX = STILL_FRAME - CLIP_START; // n = 30 (t = 0.500000s)
 const STILLS_ONLY = process.argv.includes('--stills-only');
 const IS_TQ10C = process.argv.includes('--suite=tq10c');
+const IS_TQ10D = process.argv.includes('--suite=tq10d');
 
 const VARIANT_ORDER = [
   'A',
@@ -1481,7 +1482,354 @@ async function runTq10cSuite() {
   console.log(`Done TQ10c! Summary written to ${summaryPath}`);
 }
 
-const entryPromise = IS_TQ10C ? runTq10cSuite() : main();
+async function runTq10dSuite() {
+  const OUT_D_RAW = path.join(OUT_DIR, 'tq10d-raw');
+  const CROP_D_DIR = path.join(OUT_DIR, 'TQ10d-cat-phong');
+  ensureDir(OUT_DIR);
+  ensureDir(OUT_D_RAW);
+  ensureDir(CROP_D_DIR);
+
+  const cupRaw = JSON.parse(fs.readFileSync(CUP_PATH, 'utf8'));
+  const cupProps = cupRaw.props;
+  const COVER_CHECK_FRAME = 425; // recommendedCoverFrame (407) + 18f
+  const ORDER_D = ['A', 'N1', 'N2', 'N3', 'N4', 'N5', 'N6'];
+
+  console.log('1) Measuring reference IMG_7028.png (paper ROI, ink & leaf masked)...');
+  const refPath = path.join(ROOT, 'docs/tham-chieu/nen-giay/IMG_7028.png');
+  const refDim = probeImageDimensions(refPath);
+  const refRgb = decodePngToRgb24(refPath, refDim.width, refDim.height);
+  const refStats = analyzePaperAndLight(
+    refRgb,
+    refDim.width,
+    refDim.height,
+    { x0: 150, x1: 1130, y0: 640, y1: 1540 },
+    (x, y, _r, _g, _b, l) => {
+      if (x < 530 && y > 1360) return true;
+      return l < 125;
+    }
+  );
+  console.log('   IMG_7028 stats:', JSON.stringify(refStats));
+
+  console.log('2) Bundling scripts/tq10-paper-lab.tsx (TQ10dPaperLab)...');
+  const serveUrl = await bundle({ entryPoint: LAB_ENTRY });
+  const results = [];
+  let baselineRedLab = null;
+
+  for (const id of ORDER_D) {
+    const cfg = TQ10D_VARIANTS[id];
+    const stillPng = path.join(OUT_D_RAW, `${id}-f810.png`);
+    const coverPng = path.join(OUT_D_RAW, `${id}-f425.png`);
+    const framesDir = path.join(OUT_D_RAW, `${id}-frames`);
+    const clipMp4 = path.join(OUT_D_RAW, `${id}-base-crf19.mp4`);
+    const postPng = path.join(OUT_D_RAW, `${id}-post810.png`);
+    ensureDir(framesDir);
+
+    const inputProps = { variantId: id, cupProps };
+    const comp = await selectComposition({
+      serveUrl,
+      id: 'TQ10dPaperLab',
+      inputProps,
+      chromiumOptions: { gl: 'swangle' },
+    });
+
+    const t0 = Date.now();
+    await renderStill({
+      composition: comp,
+      serveUrl,
+      output: stillPng,
+      frame: STILL_FRAME,
+      inputProps,
+      chromiumOptions: { gl: 'swangle' },
+    });
+    const stillMs = Date.now() - t0;
+
+    await renderStill({
+      composition: comp,
+      serveUrl,
+      output: coverPng,
+      frame: COVER_CHECK_FRAME,
+      inputProps,
+      chromiumOptions: { gl: 'swangle' },
+    });
+
+    let perFrameMs = stillMs;
+    let mp4SizeKb = 0;
+    let postPathForAnalysis = stillPng;
+    const cStart = 792;
+    const cEnd = 827; // 36 frames @ 60fps; n=18 == f=810
+    if (!STILLS_ONLY) {
+      const tClip0 = Date.now();
+      await renderFrames({
+        composition: comp,
+        serveUrl,
+        outputDir: framesDir,
+        frameRange: [cStart, cEnd],
+        inputProps,
+        imageFormat: 'png',
+        chromiumOptions: { gl: 'swangle' },
+      });
+      perFrameMs = Number(((Date.now() - tClip0) / (cEnd - cStart + 1)).toFixed(1));
+      execFileSync(
+        FFMPEG,
+        [
+          '-y',
+          '-v',
+          'error',
+          '-framerate',
+          '60',
+          '-start_number',
+          String(cStart),
+          '-i',
+          path.join(framesDir, 'element-%d.png'),
+          '-frames:v',
+          String(cEnd - cStart + 1),
+          '-c:v',
+          'libx264',
+          '-profile:v',
+          'high',
+          '-level',
+          '4.1',
+          '-pix_fmt',
+          'yuv420p',
+          '-crf',
+          '19',
+          '-maxrate',
+          '5000k',
+          '-bufsize',
+          '10000k',
+          '-preset',
+          'medium',
+          '-g',
+          '60',
+          '-bf',
+          '2',
+          '-x264-params',
+          'aq-mode=3:aq-strength=1.08',
+          '-colorspace',
+          'bt709',
+          '-color_primaries',
+          'bt709',
+          '-color_trc',
+          'bt709',
+          '-movflags',
+          '+faststart',
+          clipMp4,
+        ],
+        { env: FF_ENV }
+      );
+      extractFrameFromMp4(clipMp4, STILL_FRAME - cStart, postPng);
+      mp4SizeKb = Number((fs.statSync(clipMp4).size / 1024).toFixed(1));
+      postPathForAnalysis = postPng;
+    }
+
+    const rgb810 = decodePngToRgb24(stillPng);
+    const rgb425 = decodePngToRgb24(coverPng);
+    const postRgb = decodePngToRgb24(postPathForAnalysis);
+
+    const paperStats = analyzePaperAndLight(
+      rgb810,
+      WIDTH,
+      HEIGHT,
+      { x0: 40, x1: 1040, y0: 180, y1: 1860 },
+      (x, y, r, _g, b, l) => {
+        if (x >= 200 && x <= 740 && y >= 480 && y <= 820) return true;
+        return l < 118 || r - b > 48;
+      }
+    );
+
+    const textStats = analyzeTq10cTextAndHeader(
+      rgb810,
+      rgb425,
+      false,
+      baselineRedLab
+    );
+    if (id === 'A') {
+      baselineRedLab = textStats.propLab;
+      textStats.deltaEVsA = 0;
+    }
+    const postBanding = measurePostBandingWide(postRgb);
+
+    results.push({
+      id,
+      grainType: cfg.grainType,
+      lightType: cfg.lightType,
+      shortTitle: cfg.shortTitle,
+      description: cfg.description,
+      stillPng,
+      coverPng,
+      postPng: postPathForAnalysis,
+      stillMs,
+      perFrameMs,
+      mp4SizeKb,
+      paper: paperStats,
+      text: {
+        bodyInB1CR: textStats.bodyInB1CR,
+        bodyInSunCR: textStats.bodyInSunCR,
+        redMinCR: textStats.redMinCR,
+        redMedCR: textStats.redMedCR,
+        headerCR: textStats.headerCR,
+        headerShadowDropPct: textStats.headerShadowDropPct,
+        deltaEVsA: textStats.deltaEVsA,
+      },
+      postBanding,
+    });
+    console.log(
+      `   [${id}] (${cfg.grainType}+${cfg.lightType}) medL=${paperStats.medianL} std=${paperStats.grainStd} br=${paperStats.brightRgb.join(',')} sh=${paperStats.shadowRgb.join(',')} sh/br=${paperStats.shadowToBrightRatio} | bodyB1=${textStats.bodyInB1CR}:1 hdr=${textStats.headerCR}:1 (drop ${textStats.headerShadowDropPct}%) | dE=${textStats.deltaEVsA} | H264=${postBanding.uniqueLumaLevels} (${postBanding.flatRatioPct}% flat)`
+    );
+  }
+
+  console.log('3) Verifying seamless loop (f=0 vs f=929) for N6...');
+  const loopChecks = {};
+  {
+    const id = 'N6';
+    const f0 = path.join(OUT_D_RAW, `${id}-f0.png`);
+    const f929 = path.join(OUT_D_RAW, `${id}-f929.png`);
+    const inputProps = { variantId: id, cupProps };
+    const comp = await selectComposition({
+      serveUrl,
+      id: 'TQ10dPaperLab',
+      inputProps,
+      chromiumOptions: { gl: 'swangle' },
+    });
+    await renderStill({ composition: comp, serveUrl, output: f0, frame: 0, inputProps, chromiumOptions: { gl: 'swangle' } });
+    await renderStill({ composition: comp, serveUrl, output: f929, frame: 929, inputProps, chromiumOptions: { gl: 'swangle' } });
+    const cmp = compareRgbFrames(decodePngToRgb24(f0), decodePngToRgb24(f929));
+    loopChecks[id] = { f0Sha: sha256Short(f0), f929Sha: sha256Short(f929), ...cmp };
+    console.log(`   Loop ${id}: diffPx=${cmp.diffPx}, maxChDiff=${cmp.maxChDiff}`);
+  }
+
+  console.log('4) Building TQ10d-tam-so-sanh.png (4x2: Ref + A + N1..N6)...');
+  const cellW = 540;
+  const cellH = 960;
+  const labelH = 84;
+  const pad = 20;
+  const sheetW = 4 * cellW + 5 * pad;
+  const sheetH = 2 * (cellH + labelH) + 3 * pad;
+  const sheetBuf = Buffer.alloc(sheetW * sheetH * 3);
+  for (let i = 0; i < sheetW * sheetH; i++) {
+    sheetBuf[i * 3] = 24;
+    sheetBuf[i * 3 + 1] = 22;
+    sheetBuf[i * 3 + 2] = 20;
+  }
+
+  const refPaperCrop = cropRgb(refRgb, refDim.width, 40, 540, 1180, 1140);
+  const refPanelRgb = resizeRgbContain(refPaperCrop, 1180, 1140, cellW, cellH, [34, 30, 26]);
+
+  const panels = [
+    {
+      title: 'Tham chiếu IMG_7028 (cắt vùng giấy)',
+      sub: `medL=${refStats.medianL} std=${refStats.grainStd} | br(${refStats.brightRgb.join(',')}) sh(${refStats.shadowRgb.join(',')})`,
+      rgb: refPanelRgb,
+    },
+    ...ORDER_D.map((id) => {
+      const r = results.find((x) => x.id === id);
+      return {
+        title: r.shortTitle,
+        sub: `medL=${r.paper.medianL} std=${r.paper.grainStd} sh/br=${r.paper.shadowToBrightRatio} | sh(${r.paper.shadowRgb.join(',')}) | B1=${r.text.bodyInB1CR}:1 dE=${r.text.deltaEVsA}`,
+        rgb: downscaleRgbHalf(decodePngToRgb24(r.stillPng), WIDTH, HEIGHT).rgb,
+      };
+    }),
+  ];
+
+  panels.forEach((p, idx) => {
+    const col = idx % 4;
+    const rowIdx = Math.floor(idx / 4);
+    const x0 = pad + col * (cellW + pad);
+    const y0 = pad + rowIdx * (cellH + labelH + pad);
+    blitRgb(sheetBuf, sheetW, x0, y0, p.rgb, cellW, cellH);
+    const badge = renderResvgBadge(cellW, labelH, [p.title, p.sub]);
+    blitRgb(sheetBuf, sheetW, x0, y0 + cellH, badge, cellW, labelH);
+  });
+
+  const sheetPath = path.join(OUT_DIR, 'TQ10d-tam-so-sanh.png');
+  encodeRgb24ToPng(sheetBuf, sheetW, sheetH, sheetPath);
+
+  console.log('5) Building 3x crops in TQ10d-cat-phong/...');
+  const cropFiles = [];
+  const save3x = (srcRgb, rx, ry, rw, rh, title, sub, outName) => {
+    const c = cropAndScale3x(srcRgb, WIDTH, rx, ry, rw, rh);
+    const b = renderResvgBadge(c.w, 60, [title, sub]);
+    const canvas = Buffer.alloc(c.w * (c.h + 60) * 3);
+    blitRgb(canvas, c.w, 0, 0, b, c.w, 60);
+    blitRgb(canvas, c.w, 0, 60, c.rgb, c.w, c.h);
+    const outPath = path.join(CROP_D_DIR, outName);
+    encodeRgb24ToPng(canvas, c.w, c.h + 60, outPath);
+    cropFiles.push(outPath);
+  };
+
+  for (const cid of ['N3', 'N5']) {
+    const r = results.find((x) => x.id === cid);
+    const rgb = decodePngToRgb24(r.stillPng);
+    save3x(
+      rgb,
+      440,
+      985,
+      390,
+      320,
+      `${cid} (${r.grainType}+${r.lightType}) · 3x Chữ TRONG BÓNG (${r.text.bodyInB1CR}:1)`,
+      `Giấy mịn + bóng (${r.paper.shadowRgb.join(',')}) nhân lên giấy & mực`,
+      `${cid}-chu-trong-bong-3x.png`
+    );
+    save3x(
+      rgb,
+      115,
+      985,
+      340,
+      320,
+      `${cid} (${r.grainType}+${r.lightType}) · 3x Chữ TRONG SÁNG (${r.text.bodyInSunCR}:1)`,
+      `Sáng kem (${r.paper.brightRgb.join(',')}) | std=${r.paper.grainStd}`,
+      `${cid}-chu-trong-sang-3x.png`
+    );
+  }
+
+  for (const cid of ['A', 'N3', 'N4', 'N5']) {
+    const r = results.find((x) => x.id === cid);
+    const postRgb = decodePngToRgb24(r.postPng);
+    save3x(
+      postRgb,
+      420,
+      1360,
+      400,
+      320,
+      `${cid} · 3x Dải sáng mềm sau H.264 base CRF 19`,
+      `Luma=${r.postBanding.uniqueLumaLevels} muc | Flat=${r.postBanding.flatRatioPct}%`,
+      `${cid}-dai-sang-mem-h264-3x.png`
+    );
+  }
+
+  const rN3 = results.find((x) => x.id === 'N3');
+  save3x(
+    decodePngToRgb24(rN3.coverPng),
+    116,
+    248,
+    580,
+    96,
+    `N3 · 3x Header ở ảnh bìa f=${COVER_CHECK_FRAME} (CR ${rN3.text.headerCR}:1)`,
+    `Độ rớt sáng góc trái header=${rN3.text.headerShadowDropPct}% (<= 10%)`,
+    'N3-header-f425-3x.png'
+  );
+
+  const summary = {
+    suite: 'tq10d',
+    cupId: 'quote-023',
+    stillFrame: STILL_FRAME,
+    coverFrame: COVER_CHECK_FRAME,
+    reference: refStats,
+    loopChecks,
+    results: results.map(({ stillPng, coverPng, postPng, ...rest }) => rest),
+    sheetPath,
+    cropFiles,
+  };
+  const summaryPath = path.join(OUT_DIR, 'tq10d-metrics.json');
+  fs.writeFileSync(summaryPath, JSON.stringify(summary, null, 2));
+  console.log(`Done TQ10d! Summary written to ${summaryPath}`);
+}
+
+const entryPromise = IS_TQ10D
+  ? runTq10dSuite()
+  : IS_TQ10C
+  ? runTq10cSuite()
+  : main();
 entryPromise.catch((err) => {
   console.error(err);
   process.exit(1);
