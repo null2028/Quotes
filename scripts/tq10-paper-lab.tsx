@@ -10,7 +10,15 @@ import {
   useVideoConfig,
 } from 'remotion';
 import { paper, type PaperParams } from '@remotion/effects/paper';
-import { TQ10_VARIANTS, type TQ10VariantId } from './tq10-variants';
+import {
+  TQ10B_VARIANTS,
+  TQ10_VARIANTS,
+  type TQ10VariantId,
+  type TQ10bInkParams,
+  type TQ10bReliefParams,
+  type TQ10bVariantId,
+} from './tq10-variants';
+import { MinimalistBackground } from '../src/components/MinimalistBackground';
 import { VideoInputProps } from '../src/schemas/videoSchema';
 import { QuoteVideoComposition } from '../src/compositions/QuoteVideoComposition';
 import { AdaptiveTypography } from '../src/components/AdaptiveTypography';
@@ -284,28 +292,505 @@ const TQ10LabScene: React.FC<TQ10LabProps> = ({ variantId, cupProps }) => {
   );
 };
 
+export interface TQ10bLabProps {
+  variantId: TQ10bVariantId;
+  cupProps: VideoInputProps;
+}
+
+const ReliefPaperBackground: React.FC<{
+  variantId: TQ10bVariantId;
+  relief: TQ10bReliefParams;
+  frame: number;
+  durationInFrames: number;
+}> = ({ variantId, relief, frame, durationInFrames }) => {
+  const filterId = `tq10b-relief-filter-${variantId}`;
+  const specFilterId = `tq10b-spec-filter-${variantId}`;
+  const leafBlurId = `tq10b-leaf-blur-${variantId}`;
+  const beamMaskId = `tq10b-beam-mask-${variantId}`;
+
+  // Loop phase synced with integer harmonic cycles K (f=0 === f=durationInFrames-1)
+  const loopProgress =
+    durationInFrames > 1 && frame > 0 && frame < durationInFrames - 1
+      ? frame / (durationInFrames - 1)
+      : 0;
+  const tau = Math.PI * 2;
+  const durationSec = durationInFrames / 60;
+  const k1 = Math.max(1, Math.round(durationSec / 7.75));
+  const k2 = Math.max(2, Math.round(durationSec / 5.15));
+
+  const snapZero = (v: number) => (Math.abs(v) < 1e-6 ? 0 : v);
+  const dx1 = relief.animatedLeaves ? snapZero(Math.sin(loopProgress * tau * k1) * 18) : 0;
+  const dy1 = relief.animatedLeaves ? snapZero((1 - Math.cos(loopProgress * tau * k1)) * 9) : 0;
+  const rot1 = relief.animatedLeaves ? snapZero(Math.sin(loopProgress * tau * k1) * 1.6) : 0;
+
+  const dx2 = relief.animatedLeaves ? snapZero(Math.sin(loopProgress * tau * k2) * -14) : 0;
+  const dy2 = relief.animatedLeaves ? snapZero((1 - Math.cos(loopProgress * tau * k2)) * 7) : 0;
+  const rot2 = relief.animatedLeaves ? snapZero(Math.sin(loopProgress * tau * k2) * -1.3) : 0;
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#EFE7DC' }}>
+      {/* Base directional cream paper gradient + stage calm preservation */}
+      <AbsoluteFill
+        style={{
+          background:
+            'linear-gradient(132deg, #FBF7F0 0%, #F4EDE2 34%, #EDE4D7 68%, #DFD4C5 100%)',
+        }}
+      />
+
+      {/* Top-left raking sunlight relief layer (feTurbulence + feDiffuseLighting + feDistantLight) */}
+      <svg
+        width="1080"
+        height="1920"
+        viewBox="0 0 1080 1920"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          mixBlendMode: 'multiply',
+          opacity: 0.48,
+        }}
+      >
+        <defs>
+          <filter
+            id={filterId}
+            x="0%"
+            y="0%"
+            width="100%"
+            height="100%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency={relief.grainBaseFreq}
+              numOctaves={relief.grainOctaves}
+              seed="19"
+              result="paperTooth"
+            />
+            <feDiffuseLighting
+              in="paperTooth"
+              surfaceScale={relief.surfaceScale}
+              diffuseConstant={relief.diffuseConstant}
+              lightingColor="#FFFDF9"
+              result="diffuseOut"
+            >
+              <feDistantLight
+                azimuth={relief.azimuth}
+                elevation={relief.elevation}
+              />
+            </feDiffuseLighting>
+            <feComponentTransfer in="diffuseOut" result="balancedRelief">
+              <feFuncR type="linear" slope="0.34" intercept="0.69" />
+              <feFuncG type="linear" slope="0.34" intercept="0.68" />
+              <feFuncB type="linear" slope="0.34" intercept="0.67" />
+            </feComponentTransfer>
+          </filter>
+        </defs>
+        <rect
+          x="0"
+          y="0"
+          width="1080"
+          height="1920"
+          fill="#FFFFFF"
+          filter={`url(#${filterId})`}
+        />
+      </svg>
+
+      {/* Optional R3 directional cotton fiber ripple + gentle specular sheen */}
+      {relief.fiberSpecular && (
+        <svg
+          width="1080"
+          height="1920"
+          viewBox="0 0 1080 1920"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            mixBlendMode: 'screen',
+            opacity: relief.fiberRippleOpacity,
+          }}
+        >
+          <defs>
+            <filter
+              id={specFilterId}
+              x="0%"
+              y="0%"
+              width="100%"
+              height="100%"
+              colorInterpolationFilters="sRGB"
+            >
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.16 0.038"
+                numOctaves="2"
+                seed="47"
+                result="fiberWaves"
+              />
+              <feSpecularLighting
+                in="fiberWaves"
+                surfaceScale="1.9"
+                specularConstant={relief.specularConstant}
+                specularExponent={relief.specularExponent}
+                lightingColor="#FFFDF7"
+                result="specOut"
+              >
+                <feDistantLight azimuth={38} elevation={58} />
+              </feSpecularLighting>
+            </filter>
+          </defs>
+          <rect
+            x="0"
+            y="0"
+            width="1080"
+            height="1920"
+            fill="#000000"
+            filter={`url(#${specFilterId})`}
+          />
+        </svg>
+      )}
+
+      {/* Leaf shadow & diagonal top-left sunlight pocket (soft edges, stage red-prop safe) */}
+      {relief.leafShadows && (
+        <svg
+          width="1080"
+          height="1920"
+          viewBox="0 0 1080 1920"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            mixBlendMode: 'multiply',
+            opacity: relief.leafShadowStrength,
+          }}
+        >
+          <defs>
+            <filter id={leafBlurId} x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation={relief.leafBlurPx} />
+            </filter>
+            {/* Preserve calm bright paper under upper stage props & center quote readability */}
+            <radialGradient id={beamMaskId} cx="46%" cy="35%" r="54%">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="52%" stopColor="#F8F3EB" />
+              <stop offset="100%" stopColor="#D7CEC1" />
+            </radialGradient>
+            <linearGradient id={`${beamMaskId}-diag`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FFFDF9" />
+              <stop offset="44%" stopColor="#F9F4EB" />
+              <stop offset="76%" stopColor="#E4DBCE" />
+              <stop offset="100%" stopColor="#D2C8BA" />
+            </linearGradient>
+          </defs>
+
+          <rect x="0" y="0" width="1080" height="1920" fill={`url(#${beamMaskId}-diag)`} />
+
+          {/* Diagonal dappled leaf silhouettes entering from top-left and lower corners */}
+          <g filter={`url(#${leafBlurId})`} opacity="0.62">
+            <g transform={`translate(${dx1.toFixed(2)}, ${dy1.toFixed(2)}) rotate(${rot1.toFixed(2)} 180 280)`}>
+              <ellipse cx="145" cy="210" rx="180" ry="62" transform="rotate(-32 145 210)" fill="#BFB4A6" />
+              <ellipse cx="265" cy="360" rx="150" ry="50" transform="rotate(-24 265 360)" fill="#C6BBB0" />
+              <ellipse cx="95" cy="760" rx="175" ry="64" transform="rotate(-36 95 760)" fill="#BDB1A3" />
+            </g>
+            <g transform={`translate(${dx2.toFixed(2)}, ${dy2.toFixed(2)}) rotate(${rot2.toFixed(2)} 920 1200)`}>
+              <ellipse cx="940" cy="490" rx="190" ry="66" transform="rotate(28 940 490)" fill="#C3B8AA" />
+              <ellipse cx="930" cy="1120" rx="185" ry="70" transform="rotate(-26 930 1120)" fill="#C5BAAC" />
+              <ellipse cx="170" cy="1660" rx="220" ry="76" transform="rotate(22 170 1660)" fill="#BDB1A3" />
+              <ellipse cx="910" cy="1720" rx="200" ry="68" transform="rotate(-19 910 1720)" fill="#C2B7A8" />
+            </g>
+          </g>
+
+          {/* Soft bright spotlight recovery across center quote & upper stage */}
+          <rect
+            x="0"
+            y="0"
+            width="1080"
+            height="1920"
+            fill={`url(#${beamMaskId})`}
+            opacity="0.72"
+          />
+        </svg>
+      )}
+    </AbsoluteFill>
+  );
+};
+
+const InkFilterDefs: React.FC<{ filterId: string; ink: TQ10bInkParams }> = ({
+  filterId,
+  ink,
+}) => {
+  if (ink.mode === 'NORMAL') {
+    return null;
+  }
+
+  const slope = (ink.grainOpacity * 2.1).toFixed(4);
+  const intercept = (1 - ink.grainOpacity * 1.05).toFixed(4);
+
+  return (
+    <svg
+      width="0"
+      height="0"
+      style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}
+      aria-hidden
+    >
+      <defs>
+        <filter
+          id={filterId}
+          x="-3%"
+          y="-3%"
+          width="106%"
+          height="106%"
+          colorInterpolationFilters="sRGB"
+        >
+          {/* Paper edge irregularity noise */}
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.18"
+            numOctaves="1"
+            seed="11"
+            result="edgeNoise"
+          />
+          {ink.displacePx > 0 ? (
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="edgeNoise"
+              scale={ink.displacePx}
+              xChannelSelector="R"
+              yChannelSelector="G"
+              result="displaced"
+            />
+          ) : (
+            <feOffset in="SourceGraphic" dx="0" dy="0" result="displaced" />
+          )}
+
+          {/* Micro ink bleed 0.2-0.4px */}
+          {ink.bleedPx > 0 ? (
+            <feGaussianBlur
+              in="displaced"
+              stdDeviation={ink.bleedPx}
+              result="bled"
+            />
+          ) : (
+            <feOffset in="displaced" dx="0" dy="0" result="bled" />
+          )}
+
+          {/* I3 letterpress: inner lighter core + darker capillary pooling rim + subtle pressed shadow */}
+          {ink.poolingStrength > 0 ? (
+            <>
+              <feMorphology
+                in="bled"
+                operator="erode"
+                radius="0.65"
+                result="innerCoreMask"
+              />
+              <feComposite
+                in="bled"
+                in2="innerCoreMask"
+                operator="in"
+                result="coreOnly"
+              />
+              <feComponentTransfer in="coreOnly" result="softCore">
+                <feFuncA type="linear" slope="0.93" intercept="0" />
+              </feComponentTransfer>
+              <feComposite
+                in="bled"
+                in2="innerCoreMask"
+                operator="out"
+                result="rimOnly"
+              />
+              <feComponentTransfer in="rimOnly" result="darkRim">
+                <feFuncR type="linear" slope="0.72" intercept="0" />
+                <feFuncG type="linear" slope="0.72" intercept="0" />
+                <feFuncB type="linear" slope="0.72" intercept="0" />
+                <feFuncA
+                  type="linear"
+                  slope={1 + ink.poolingStrength}
+                  intercept="0"
+                />
+              </feComponentTransfer>
+              <feMerge result="pooledInk">
+                <feMergeNode in="softCore" />
+                <feMergeNode in="darkRim" />
+              </feMerge>
+            </>
+          ) : (
+            <feOffset in="bled" dx="0" dy="0" result="pooledInk" />
+          )}
+
+          {/* High-frequency ink grain inside ink alpha only (0 bleed outside glyphs) */}
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.48"
+            numOctaves="1"
+            seed="31"
+            result="inkGrainRaw"
+          />
+          <feComponentTransfer in="inkGrainRaw" result="inkGrainTone">
+            <feFuncR type="linear" slope={slope} intercept={intercept} />
+            <feFuncG type="linear" slope={slope} intercept={intercept} />
+            <feFuncB type="linear" slope={slope} intercept={intercept} />
+          </feComponentTransfer>
+          <feComposite
+            in="inkGrainTone"
+            in2="pooledInk"
+            operator="in"
+            result="clippedGrain"
+          />
+          <feBlend
+            in="pooledInk"
+            in2="clippedGrain"
+            mode="multiply"
+            result="grainedInk"
+          />
+
+          {/* Subtle top-left groove shadow lip when debossed */}
+          {ink.deboss ? (
+            <>
+              <feOffset in="bled" dx="-0.45" dy="-0.55" result="grooveShift" />
+              <feFlood floodColor="#1E1A16" floodOpacity="0.16" result="grooveTint" />
+              <feComposite
+                in="grooveTint"
+                in2="grooveShift"
+                operator="in"
+                result="grooveLip"
+              />
+              <feMerge>
+                <feMergeNode in="grooveLip" />
+                <feMergeNode in="grainedInk" />
+              </feMerge>
+            </>
+          ) : (
+            <feOffset in="grainedInk" dx="0" dy="0" />
+          )}
+        </filter>
+      </defs>
+    </svg>
+  );
+};
+
+export const TQ10bLabScene: React.FC<TQ10bLabProps> = ({
+  variantId,
+  cupProps,
+}) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const variant = TQ10B_VARIANTS[variantId] || TQ10B_VARIANTS.A;
+
+  if (variant.isBaseline) {
+    return <QuoteVideoComposition {...cupProps} />;
+  }
+
+  const sync = computeTimelineSync(cupProps, LAYOUT_TOKENS.fps);
+  const basePalette =
+    THEME_PALETTES[cupProps.themeId || 'MINIMAL_LIGHT'] ||
+    THEME_PALETTES.MINIMAL_LIGHT;
+  const visualDNA = resolveVisualDNA(cupProps);
+  const layoutGeo = resolveLayoutGeometry(visualDNA);
+
+  const inkFilterId = `tq10b-ink-filter-${variant.id}`;
+  const typographyPalette = {
+    ...basePalette,
+    inkPrimary: variant.ink.bodyColor,
+    inkSecondary: variant.ink.secondaryColor,
+    accentText: variant.ink.redColor,
+  };
+
+  return (
+    <AbsoluteFill>
+      {variant.relief ? (
+        <ReliefPaperBackground
+          variantId={variant.id}
+          relief={variant.relief}
+          frame={frame}
+          durationInFrames={durationInFrames}
+        />
+      ) : (
+        <MinimalistBackground
+          palette={basePalette}
+          brandText={cupProps.brandText}
+          title={cupProps.title}
+          jobId={cupProps.id}
+          sync={sync}
+          visualDNA={visualDNA}
+          grainBoost={cupProps.grainBoost}
+          paperMode={cupProps.paperMode}
+          paperStrength={cupProps.paperStrength}
+        />
+      )}
+
+      {/* Stage props & characters keep original crisp vector rendering and palette */}
+      <MotionStageRouter
+        props={cupProps}
+        sync={sync}
+        palette={basePalette}
+        visualDNA={visualDNA}
+        layoutGeo={layoutGeo}
+      />
+
+      {/* Printed ink typography layer */}
+      <InkFilterDefs filterId={inkFilterId} ink={variant.ink} />
+      <AbsoluteFill
+        style={{
+          mixBlendMode: variant.ink.blendMode,
+          filter: variant.ink.mode !== 'NORMAL' ? `url(#${inkFilterId})` : undefined,
+        }}
+      >
+        <AdaptiveTypography
+          props={cupProps}
+          sync={sync}
+          palette={typographyPalette}
+          visualDNA={visualDNA}
+          layoutGeo={layoutGeo}
+        />
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
 const TQ10LabRoot: React.FC = () => {
   return (
-    <Composition
-      id="TQ10PaperLab"
-      component={TQ10LabScene as React.FC<Record<string, unknown>>}
-      durationInFrames={930}
-      fps={60}
-      width={1080}
-      height={1920}
-      calculateMetadata={({ props }) => {
-        const p = props as unknown as TQ10LabProps;
-        if (!p?.cupProps) {
-          return { durationInFrames: 930, fps: 60 };
-        }
-        const sync = computeTimelineSync(p.cupProps, LAYOUT_TOKENS.fps);
-        return { durationInFrames: sync.durationInFrames, fps: sync.fps };
-      }}
-      defaultProps={{
-        variantId: 'A',
-        cupProps: {} as VideoInputProps,
-      }}
-    />
+    <>
+      <Composition
+        id="TQ10PaperLab"
+        component={TQ10LabScene as React.FC<Record<string, unknown>>}
+        durationInFrames={930}
+        fps={60}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const p = props as unknown as TQ10LabProps;
+          if (!p?.cupProps) {
+            return { durationInFrames: 930, fps: 60 };
+          }
+          const sync = computeTimelineSync(p.cupProps, LAYOUT_TOKENS.fps);
+          return { durationInFrames: sync.durationInFrames, fps: sync.fps };
+        }}
+        defaultProps={{
+          variantId: 'A',
+          cupProps: {} as VideoInputProps,
+        }}
+      />
+      <Composition
+        id="TQ10bPaperLab"
+        component={TQ10bLabScene as React.FC<Record<string, unknown>>}
+        durationInFrames={930}
+        fps={60}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const p = props as unknown as TQ10bLabProps;
+          if (!p?.cupProps) {
+            return { durationInFrames: 930, fps: 60 };
+          }
+          const sync = computeTimelineSync(p.cupProps, LAYOUT_TOKENS.fps);
+          return { durationInFrames: sync.durationInFrames, fps: sync.fps };
+        }}
+        defaultProps={{
+          variantId: 'A',
+          cupProps: {} as VideoInputProps,
+        }}
+      />
+    </>
   );
 };
 

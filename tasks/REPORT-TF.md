@@ -908,3 +908,72 @@ Dựng trên Chén 23 (`quote-023`, `MINIMAL_LIGHT`, `1080×1920`, khung cuối 
 ### 6. ĐỀ XUẤT (mặc định TẮT, chờ chủ kênh chọn bằng mắt)
 - **Đề xuất chọn thử TikTok ở TQ11**: **C1** (`M1` chất liệu giấy bông hạt nhám nổi không nếp gấp + `L3` bóng lá thật SVG mờ viền mềm khép vòng lặp chu kỳ nguyên `K`, mờ dần lên vùng sân khấu trên). Số đo giữ tương phản chữ `10.69–15.15:1` (vượt xa chuẩn AAA `7:1`), ΔE76 vật đỏ `76.21` (gần như bằng đối chứng `76.48`), và sau nén H.264 `base` CRF 19 giữ `58/61` mức sáng mịn không sọc bậc.
 - Nếu chủ kênh chọn **C1** (hoặc **M1** / **L3** riêng lẻ), ở TQ11 sẽ nướng sẵn tấm `M1` vào `public/nen-giay/paper-remotion/` và nâng cấp `FOLIAGE_DAPPLE` (hoặc công tắc `TN_NEN`) ngay trên cơ chế sẵn có trong `MinimalistBackground.tsx` (không dựng cơ chế thứ hai), mặc định vẫn chờ chủ kênh chốt sau khi đăng thử TikTok riêng tư.
+
+---
+
+## TQ10b — Giấy thật có ánh sáng nổi khối & Chữ mực thấm in vào giấy (Lab — Chén 23)
+
+- **Chén thử nghiệm**: Chén 23 (`data/cups/quote-023.json`, *Góc nghiêng*, `MINIMAL_LIGHT`, `930` khung @ `60fps`, `1080×1920`).
+- **Khung soi chuẩn**: `f = 810/930` (`13.5s` — đủ 4 dòng thơ + chữ pivot đỏ `"lệch trục anh quay!"` + biển báo đỏ Đỏ Chu Sa `#D44D33`). Đoạn nén H.264 `base`: `70` khung (`f = 780..849`, `-c:v libx264 -profile:v high -level 4.1 -pix_fmt yuv420p -crf 19 -maxrate 5000k -bufsize 10000k -preset medium -g 60 -bf 2 -x264-params aq-mode=3:aq-strength=1.08 -colorspace bt709`, kiểm chứng bằng `ffprobe`).
+- **Script / mã phòng thí nghiệm**: [tq10-variants.ts](file:///Volumes/Data/Quotes/scripts/tq10-variants.ts), [tq10-paper-lab.tsx](file:///Volumes/Data/Quotes/scripts/tq10-paper-lab.tsx), [tq10b-run-lab.mjs](file:///Volumes/Data/Quotes/scripts/tq10b-run-lab.mjs).
+
+### 1. Bảng 8 biến thể & tham số thử nghiệm
+
+| Biến thể | Lớp nền / Ánh sáng | Lớp chữ / Mực in | Tham số chính |
+| :--- | :--- | :--- | :--- |
+| **A** | Production gốc (`p5.png` `35%`, `#FAF5ED`/`#F1EAE0`) | Chữ DOM gốc (`#1E1B18`, `#C8432B`) | `<QuoteVideoComposition {...cupProps} />` nguyên bản |
+| **R1** | Giấy relief SVG tĩnh (`feDiffuseLighting` + `feDistantLight`) + vệt nắng chéo & bóng lá tĩnh | Chữ thường `normal` (`#1E1B18`, `#73140D`) | `baseFrequency="0.09"`, `octaves=3`, `surfaceScale=1.65`, `azimuth=40°`, `elevation=54°`, `leafBlur=22px` |
+| **R2** | `R1` + bóng lá đung đưa dịu mắt theo chu kỳ nguyên `K` | Chữ thường `normal` (`#1E1B18`, `#73140D`) | Chu kỳ `k1=2`, `k2=3` qua `frame/(durationInFrames-1)`, chốt 0 ở đầu/cuối |
+| **R3** | `R1` + thớ sợi bông ngang mảnh & ánh phản xạ `feSpecularLighting` nhẹ | Chữ thường `normal` (`#1E1B18`, `#73140D`) | `baseFrequency="0.16 0.038"`, `specularConstant=0.26`, `specularExponent=24`, `opacity=0.14` |
+| **I1** | Giữ nền **A** nguyên bản (`MinimalistBackground`) | Mực thấm cơ bản `I1` | `mix-blend-mode: multiply`, `#2E2A26` & `#7D170F`, hạt mực tần số cao `6%` (`baseFrequency=0.48`) cắt khít theo chữ |
+| **R1_I2** | Nền **R1** | Mực thấm `I2` | `I1` + nhòe mép `0.25px` (`feGaussianBlur`) + xô mép theo hạt giấy `0.44px` (`feDisplacementMap`) |
+| **R2_I2** | Nền **R2** (bóng lá rung chu kỳ `K`) | Mực thấm `I2` | `R2` + `I2` |
+| **R1_I3** | Nền **R1** | Mực letterpress `I3` | `I2` + lún chữ nhẹ hướng nắng (`dx=-0.45, dy=-0.55`, `0.16`) + viền mực tụ đậm hơn lõi (`feMorphology erode 0.65px`, lõi `0.93`, viền đậm `+30%`) |
+
+### 2. Thực nghiệm hỗ trợ SVG filter của `@resvg/resvg-js` vs Chromium/Remotion
+
+Thử nghiệm trực tiếp bằng `new Resvg(svg).render()` trong `probeResvgFilterSupport()` ([tq10b-run-lab.mjs](file:///Volumes/Data/Quotes/scripts/tq10b-run-lab.mjs)):
+- **`feTurbulence` + `feDiffuseLighting` + `feDistantLight`**: `resvg` **CÓ thực thi** trên SVG thuần (`14,400/14,400 px` đổi màu, sinh `65` sắc độ ánh sáng khác nhau, không phải hình chữ nhật phẳng).
+- **`feGaussianBlur stdDeviation="3"`**: `resvg` **CÓ thực thi** (`5,044 px` đổi do làm mờ biên).
+- **`feDisplacementMap scale="8"`**: `resvg` **CÓ thực thi** (`144 px` xô biên).
+- **Giới hạn phân tầng**: `@resvg/resvg-js` chỉ xử lý **SVG thuần** (nhân vật, đạo cụ vector trong sân khấu), **không áp dụng được CSS `mix-blend-mode: multiply` trực tiếp lên thẻ DOM/React `<AdaptiveTypography>`** như trình duyệt Chromium của Remotion. Vì vậy toàn bộ hiệu ứng mực `multiply` + hạt/nhòe/lún trên typography đều chạy trong Chromium (`--gl=swangle`), còn nền relief hoàn toàn tương thích cả preview SVG lẫn export Remotion.
+
+### 3. Bảng số liệu đo đạc (`f=810`, pre & post H.264 `base` CRF 19)
+
+| Biến thể | Body CR (`p05 / med`) | Chữ đỏ CR (`p05 / med`) | ΔE76 vật đỏ vs `A` (pre / post) | Mức luma H.264 / `Flat%` (dung lượng `70f`) | Thời gian render (`still` / trung bình `ms/f`) | Vòng lặp `f=0` vs `f=929` |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **A** | `12.63 / 13.19 : 1` | `3.63 / 3.75 : 1` *(đỏ gốc `#C8432B`)* | `0.00 / 1.89` | `8` mức / `98.2%` (`207.1 KB`) | `3,675 ms` / `666.2 ms/f` | — |
+| **R1** | `10.99 / 12.54 : 1` | `7.16 / 7.92 : 1` | `0.61 / 2.40` | `31` mức / `30.1%` (`595.0 KB`) | `4,870 ms` / `1,139.3 ms/f` | — |
+| **R2** | `10.98 / 12.54 : 1` | `7.16 / 7.92 : 1` | `0.61 / 2.09` | `32` mức / `29.9%` (`611.3 KB`) | `4,907 ms` / `1,152.0 ms/f` | **`0 px` diff**, SHA `46dcf54ebab8d816` khớp tuyệt đối |
+| **R3** | `11.06 / 12.57 : 1` | `7.18 / 7.97 : 1` | `0.58 / 2.16` | `30` mức / `29.6%` (`597.0 KB`) | `6,030 ms` / `1,466.8 ms/f` | — |
+| **I1** | `10.70 / 11.72 : 1` | `7.58 / 8.96 : 1` | `1.04 / 2.67` | `22` mức / `92.4%` (`286.8 KB`) | `4,380 ms` / `1,087.0 ms/f` | — |
+| **R1_I2** | `9.86 / 11.26 : 1` | `7.51 / 8.31 : 1` | `0.61 / 2.22` | `32` mức / `30.2%` (`595.8 KB`) | `6,790 ms` / `1,992.9 ms/f` | — |
+| **R2_I2** | `9.85 / 11.26 : 1` | `7.51 / 8.31 : 1` | `0.61 / 1.98` | `31` mức / `30.1%` (`610.2 KB`) | `6,525 ms` / `2,119.7 ms/f` | **`0 px` diff**, SHA `46dcf54ebab8d816` khớp tuyệt đối |
+| **R1_I3** | `10.83 / 12.38 : 1` | `8.25 / 9.13 : 1` | `0.61 / 2.17` | `32` mức / `30.2%` (`597.5 KB`) | `13,089 ms` / `4,598.8 ms/f` | — |
+
+> Ghi chú tương phản: Ở baseline **A**, màu chữ nhấn gốc `#C8432B` chỉ đạt `3.63–3.75:1`. Khi hạ nhẹ sang tông chu sa mực in đậm (`#7D170F` cho mực thấm `I1–I3` và `#73140D` cho chữ `R1–R3`), toàn bộ 7 biến thể thử nghiệm đều vượt chuẩn AAA `>= 7:1` cả vùng chữ thường (`9.85–12.57:1`) lẫn vùng chữ đỏ (`7.16–9.13:1`), kể cả trong phần bóng lá mờ (`p05`). Đồng thời `ΔE76` của biển báo đỏ sân khấu so với `A` chỉ lệch `0.58–1.04` trước nén và `1.98–2.67` sau nén (trong ngưỡng `±3.0`).
+
+### 4. Đường dẫn ảnh đối chiếu & nhận xét trực quan
+
+- **Tấm so sánh 4×2**: [TQ10b-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10b-tam-so-sanh.png)
+- **Ảnh cắt soi 3×** (`qa-artifacts-ci/TQ10b-cat-phong/`):
+  - **A**: [A-chu-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10b-cat-phong/A-chu-3x.png) · [A-tho-gradient-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10b-cat-phong/A-tho-gradient-3x.png)
+  - **R1_I2**: [R1_I2-chu-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10b-cat-phong/R1_I2-chu-3x.png) · [R1_I2-tho-gradient-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10b-cat-phong/R1_I2-tho-gradient-3x.png)
+  - **R2_I2**: [R2_I2-chu-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10b-cat-phong/R2_I2-chu-3x.png) · [R2_I2-tho-gradient-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10b-cat-phong/R2_I2-tho-gradient-3x.png)
+  - **R1_I3**: [R1_I3-chu-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10b-cat-phong/R1_I3-chu-3x.png) · [R1_I3-tho-gradient-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10b-cat-phong/R1_I3-tho-gradient-3x.png)
+- **Nhận xét bằng mắt**:
+  - Soi 3× vùng giấy chuyển sáng sau H.264 `base` CRF 19: nền **A** xuất hiện các bậc vuông macroblock `8×8`/`16×16` khá rõ (`8` mức luma, `Flat = 98.2%`); ngược lại các biến thể **R1_I2 / R2_I2 / R1_I3** giữ bề mặt hạt bông relief mịn liền (`31–32` mức luma, `Flat = 30.1–30.2%`), **không bị sọc bậc (banding)** và vẫn giữ tông kem trung tính ấm không ám cam.
+  - Soi 3× vùng chữ tiếng Việt: **A** cho nét vector "dán nổi" tách khỏi nền; **R1_I2 / R2_I2** cho thấy sợi giấy xiên qua thân chữ nhờ `multiply`, mép chữ hữu cơ nhẹ (`0.44px`) mà các dấu nặng/mũ (`ệ`, `ụ`, `â`, `ư`) vẫn tách bạch sắc nét; **R1_I3** thấy rõ viền mực tụ hơi đậm hơn lõi + rãnh lún letterpress nhẹ bên trái-trên (nhưng thời gian render gấp ~`2.3×` so với `R1_I2`).
+
+### 5. Thay đổi hành vi: Không
+
+- `npm run typecheck`: ✅ PASS (0 lỗi kiểu).
+- `npm run qa:ci`: ✅ Gate 1 PASS, Gate 2 **PASS (`0` lỗi cứng, `9` cảnh báo có sẵn của bộ Chén, `41/41` unit checks)**.
+- Bit-exact production Chén 23 (`src/index.ts`, `MinimalQuoteVideo` @ `f=810`): SHA-256 `6f1272bfbc64835c` **trùng khớp 100%** với biến thể đối chứng **A** (`A-f810.png`: `6f1272bfbc64835c`).
+- `git diff --stat -- src/components/ src/compositions/ src/engine/ src/stage/ src/theme/ src/schemas/ server/`: trống hoàn toàn (`0` tệp production bị sửa).
+
+### 6. ĐỀ XUẤT (mặc định TẮT, chờ chủ kênh chọn bằng mắt)
+
+- **Top khuyến nghị #1 (cân bằng chất lượng & tốc độ render)**: **`R1_I2`** (hoặc **`R2_I2`** nếu muốn bóng lá đung đưa nhẹ theo chu kỳ nguyên `K`, đã chứng minh lặp khít `0 px` diff). Giấy có relief hạt nổi + ánh nắng chéo tự nhiên khử sạch macroblock H.264 CRF 19 (`32` mức sáng vs `8` mức ở `A`), chữ mực `#2E2A26` & đỏ chu sa `#7D170F` thấm `multiply` rõ nét (`body 9.86–11.26:1`, `đỏ 7.51–8.31:1`), giữ nguyên màu biển báo sân khấu (`ΔE76 = 0.61`), mà chi phí render chỉ ~`2.0s/frame` trong lab (có thể nướng tĩnh tấm nền relief `R1` thành `.png` để tốc độ export ngang production).
+- **Top khuyến nghị #2 (chất in chữ nổi bật nhất khi soi gần)**: **`R1_I3`** nếu ưu tiên tối đa cảm giác chữ lún letterpress & tụ mực viền ở các clip thơ ngắn (đánh đổi thời gian render bộ lọc `feMorphology` chậm hơn ~`2.3×`).
+- Mặc định giữ nguyên tắt (`TQ10b` chỉ nằm trong `scripts/` thử nghiệm), chờ chủ kênh xem [TQ10b-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ10b-tam-so-sanh.png) và ảnh soi `3×` rồi chốt cho TQ11.
