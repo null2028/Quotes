@@ -1358,3 +1358,63 @@ TN_NEN_TAM=min TN_NEN_SANG=n3 TN_NEN_MAU=am   npm run app
 
 1. **Nếu mô phỏng code vẫn chưa đủ chân thực như ảnh chụp**: nhờ GPT vẽ 1–2 **bản đồ ánh sáng thuần xám** (`1080×1920`, chỉ có ánh sáng/bóng đổ vật chắn thật, **không vẽ giấy hay chữ**), rồi code Studio chỉ chuyển bản đồ đó sang lớp nhân màu `R×0.795, G×0.781, B×0.771`.
 2. **Tích hợp tổ hợp được chủ kênh chọn vào `TN_NEN_*` + ô `"Thử nền giấy"`** (mặc định giữ TẮT) sau khi chủ kênh xem [TQ14-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-tam-so-sanh.png) và [TQ14-canh-tham-chieu.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-canh-tham-chieu.png).
+
+---
+
+## TQ15a — Công cụ lọc tấm nền giấy (chỉ script + báo cáo ảnh)
+
+- **Thay đổi hành vi: Không (công cụ thử)** — không sửa `src/`, `server/`, `studio-ui/`, `data/`, `public/`, không thêm luật chặn vào engine; chỉ thêm [nen-loc-tam.mjs](file:///Volumes/Data/Quotes/scripts/nen-loc-tam.mjs) để đo 9 chỉ số, gắn nhãn thư viện (`yên`, `tối`) và xuất bảng + ảnh kiểm tra.
+
+### 1. Cách chạy một lệnh
+
+Chạy gộp cả `vong-3/`, `vong-4/` và 2 tấm đối chiếu (`p5.png`, `min-giua.png`):
+
+```bash
+node scripts/nen-loc-tam.mjs \
+  docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3 \
+  docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4 \
+  --ref public/nen-giay/paper-remotion/p5.png \
+  --ref public/nen-giay/paper-remotion/min-giua.png \
+  --out qa-artifacts-ci/TQ15a-loc-tam
+```
+
+Chạy riêng 1 thư mục (tự bỏ qua `prompts.md`):
+
+```bash
+node scripts/nen-loc-tam.mjs docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3
+```
+
+### 2. Đường dẫn đầu ra
+
+- Bảng tổng Markdown: [bang-tong.md](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15a-loc-tam/bang-tong.md)
+- Dữ liệu JSON: [bang-tong.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15a-loc-tam/bang-tong.json)
+- Lưới thumbnail 1/4 (`270×480` mỗi tấm): [tam-thumb.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15a-loc-tam/tam-thumb.png)
+- Ảnh báo cáo chi tiết (`*-bao-cao.png`, vẽ khung Sân khấu `x132–948, y342–832` & Quote `x116–848, y862–1538` + 9 chỉ số): nằm cùng thư mục [TQ15a-loc-tam](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15a-loc-tam).
+
+### 3. Tóm tắt kết quả `G1–G6`, `H1–H6` và đối chiếu (`p5`, `min-giua`)
+
+Theo bộ ngưỡng gợi ý khởi đầu (không tự chỉnh ngưỡng trong script): **1 `Đạt` (`p5`), 0 `Cần xem`, 13 `Loại`**. Lý do từng nhóm:
+
+- **Đối chiếu**:
+  - `p5.png`: **`Đạt` (8/8)** — `CR=11.73 / 4.03`, sân khấu `4.33% / 232.4`, `B/R=0.927`, `H264=31 mức (14.8% flat)`, nhãn **`yên`** (`0.976`).
+  - `min-giua.png`: **`Loại`** — ngoài `CR_đỏ = 3.32 < 4.0`, rớt đúng lỗi banding nén **`H264 = 19 mức (58.5% flat)`**, nhãn **`yên`** (`0.947`).
+- **Vòng 3 (`G1–G6`)**:
+  - `G5-chieu-muon`: **Tấm sáng giá nhất vòng 3 (đạt 7/8)** — `CR_mực = 8.59`, sân khấu êm (`3.07% / 230.2`), `B/R = 0.84`, `H264 = 35 mức (24.2%)`, `p10/p90 = 0.855` (có nắng nhẹ); chỉ bị gắn `Loại` vì **`CR_đỏ = 2.95 < 4.0`**.
+  - `G4-mot-vet`: Đạt `CR_mực = 7.48`, sân khấu êm (`3.17% / 230`), `B/R = 0.866`, `p10/p90 = 0.789`, nhưng rớt `CR_đỏ = 2.57` và **`H264 = 25 mức (30% flat)`** (vùng nền chuyển êm dưới ngưỡng 30).
+  - `G1-khung-cua`, `G2-canh-cua-he`, `G3-rem-mong`: Đều giữ được `H264 ≥ 32` và `B/R ≥ 0.84`, nhưng rớt bộ 3 **`CR_mực` (`5.10–5.44 < 7.0`)**, **`CR_đỏ` (`1.75–1.87`)**, và **`Êm_sân_khấu` (`cạnh max 11.02–18.25%`)** do vệt bóng đậm lẹm vào cả sân khấu lẫn điểm tối `p2` vùng quote (`G1`/`G2` bóng gắt rõ; `G3` `p99` chỉ `5.75%`).
+  - `G6-som-gat`: **`Loại` nặng (6 lỗi, nhãn `tối`)** — bóng rất gắt và tối (`CR_mực = 2.80`, `CR_đỏ = 1.04`, cạnh `21.68%`, `Tỉ_lệ_tối = 39% > 35%`, `B/R = 0.814`).
+- **Vòng 4 (`H1–H6`)**:
+  - `H4-suong-som` (nhãn **`yên`**, `0.918`): Đạt **7/8** (`CR_mực = 10.02`, sân khấu `2.57% / 228.6`, `B/R = 0.923`, `H264 = 37`), chỉ rớt `CR_đỏ = 3.44`.
+  - `H2-khe-hep`: Đạt **6/8**, mắt nhìn nắng xiên dịu rất hợp làm nền quote (`CR_mực = 8.25`, sân khấu `2.56% / 226.5`, `p10/p90 = 0.852`, `H264 = 40 mức`); chỉ rớt `CR_đỏ = 2.83` và sượt sát `B/R_sáng = 0.810` (ngưỡng `0.82`).
+  - `H1-goc-cham` (nhãn **`yên`**, `0.912`): `CR_mực = 10.40`, sân khấu êm `2.98%`, nhưng rớt `CR_đỏ = 3.57`, `B/R = 0.807` và `H264 = 27 mức (30.2% flat)`.
+  - `H3-den-ban`: Vàng cam quá gắt (`B/R_sáng = 0.640 ✗`), cộng thêm `CR_đỏ = 2.99`.
+  - `H5-manh-thua`: Bóng mành thưa cắt mạnh vào sân khấu (`cạnh max 13.97%`, `p99 7.6% ✗`) + `CR_đỏ = 2.90`.
+  - `H6-kinh-mo`: Hơi tối ở mép quote (`CR_mực = 6.52 < 7.0`), `CR_đỏ = 2.24`, cạnh sân khấu `max 6.28%` (nhưng `p99` chỉ `3.31%`).
+
+### 4. Đối chiếu mắt thật & Đề xuất chỉnh ngưỡng (không tự đổi trong script)
+
+1. **`CR_đỏ ≥ 4.0` tại điểm tối nhất `p2` vùng quote đang quá gắt (gây loại `13/14` tấm)**: bản thân `#C8432B` trên trắng tinh `#FFFFFF` cũng chỉ đạt `4.77:1`; với giấy kem ấm có nắng, `p2` ở vùng bóng nhẹ luôn cho `CR_đỏ` khoảng `2.5–3.6:1` (ngay cả `min-giua` cũng `3.32`). **Đề xuất**: hạ xuống **`≥ 2.5:1`** (nếu giữ đo tại `p2`) hoặc đo ở **`p50` vùng quote (`≥ 3.0:1`)** vì chữ đỏ là điểm nhấn nhỏ.
+2. **`Êm_sân_khấu (cạnh ≤ 6%)` lấy `max` tuyệt đối nhạy với 1 pixel mép cục bộ**: `H6-kinh-mo` thực tế nhìn khá êm (`p99 = 3.31%`) vẫn bị báo lỗi vì `max = 6.28%`; tương tự `G3` (`p99 = 5.75%` vs `max = 11.02%`). **Đề xuất**: đo theo **`p99` ≤ 6%** (hoặc giữ `max` ở **`≤ 8–10%`**) để không loại nhầm kính mờ dịu trong khi vẫn chặn dứt khoát khung/mành gắt (`G1, G2, G6, H5` `14–22%`).
+3. **`B/R_sáng ≥ 0.82` hơi khắt khe với nắng ấm tự nhiên**: máy bắt rất đúng **`H3-den-ban` (`0.640`)** vàng đậm quá tay, nhưng lại loại sát nút **`H2-khe-hep` (`0.810`)** và **`H1` (`0.807`)** vốn ấm dịu vừa mắt. **Đề xuất**: hạ nhẹ xuống **`≥ 0.78–0.80`**.
+4. **`H264 ≥ 30 mức` & nhận diện `yên` hoạt động đúng hướng**: tách rõ `min-giua` mịn bệt (`19 mức / 58.5% flat`) khỏi các tấm có thớ giấy tốt (`31–42 mức / 15–25% flat`); `G4` (`25 mức / 30%`) và `H1` (`27 mức / 30.2%`) sát dưới ngưỡng nên cân nhắc ngưỡng **`≥ 26–28 mức`** kèm **`flat ≤ 35%`**. Nhãn `yên` (`p10/p90 > 0.90`) khớp mắt `100%` (`H1`, `H4`, `p5`, `min-giua`).
+
