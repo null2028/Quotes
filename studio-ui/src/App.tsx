@@ -13,6 +13,15 @@ import { VideoInputProps } from '../../src/schemas/videoSchema';
 import { CupQueueSidebar } from './components/CupQueueSidebar';
 import { StoryDirectorDesk } from './components/StoryDirectorDesk';
 import { LivePhonePreview } from './components/LivePhonePreview';
+import {
+  DEFAULT_PAPER_TEST,
+  PaperTestOverridePayload,
+  PaperTestSelection,
+  clearPaperTestSelection,
+  loadPaperTestSelection,
+  savePaperTestSelection,
+  toPaperOverridePayload,
+} from './components/PaperTestPanel';
 import { VaultExplorerModal } from './components/VaultExplorerModal';
 import { GeminiBundleImportModal } from './components/GeminiBundleImportModal';
 import { GeminiSkillInstallModal } from './components/GeminiSkillInstallModal';
@@ -73,6 +82,32 @@ function pickDefaultActiveCupId(list: CupRecord[]): string {
   return latestWorking?.id || sortedDesc[0]?.id || '';
 }
 
+async function enqueueRenderWithPaperOverride(
+  cupIds: string[],
+  paperOverride?: PaperTestOverridePayload
+): Promise<{ enqueued: CupRecord[]; cups: CupRecord[] }> {
+  if (!paperOverride) {
+    return studioApi.enqueueRender(cupIds);
+  }
+  const res = await fetch('/api/render/enqueue', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cupIds, paperOverride }),
+  });
+  const data = (await res.json()) as {
+    enqueued?: CupRecord[];
+    cups?: CupRecord[];
+    error?: string;
+  };
+  if (!res.ok) {
+    throw new Error(String(data?.error || `HTTP Error ${res.status}`));
+  }
+  return {
+    enqueued: data.enqueued ?? [],
+    cups: data.cups ?? [],
+  };
+}
+
 export const App: React.FC = () => {
   const [cups, setCups] = useState<CupRecord[]>([]);
   const [activeCupId, setActiveCupId] = useState<string>('');
@@ -96,6 +131,10 @@ export const App: React.FC = () => {
   const [tikTokInitialCupId, setTikTokInitialCupId] = useState<string | null>(
     null
   );
+  const [paperTest, setPaperTest] = useState<PaperTestSelection>(() =>
+    loadPaperTestSelection()
+  );
+  const [paperEnvNen, setPaperEnvNen] = useState<string>('');
   const [quickPastingGemini, setQuickPastingGemini] = useState(false);
   const [pullingFromAirtable, setPullingFromAirtable] = useState(false);
   const [isAirtableOpen, setIsAirtableOpen] = useState(false);
@@ -169,6 +208,15 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    void fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { paperEnvNen?: string } | null) => {
+        if (data && typeof data.paperEnvNen === 'string') {
+          setPaperEnvNen(data.paperEnvNen);
+        }
+      })
+      .catch(() => undefined);
+
     void syncWorkspaceData(true).then((loadedCups) => {
       if (
         loadedCups &&
@@ -303,6 +351,16 @@ export const App: React.FC = () => {
 
     return () => window.clearInterval(timer);
   }, [cups, applyCupTrackMeta]);
+
+  const handleChangePaperTest = useCallback((next: PaperTestSelection) => {
+    setPaperTest(next);
+    savePaperTestSelection(next);
+  }, []);
+
+  const handleResetPaperTest = useCallback(() => {
+    setPaperTest(DEFAULT_PAPER_TEST);
+    clearPaperTestSelection();
+  }, []);
 
   const activeCup =
     cups.find((c) => c.id === activeCupId) ||
@@ -1323,7 +1381,10 @@ export const App: React.FC = () => {
             setEditedArchivedCupIds((prev) =>
               prev.filter((x) => !ids.includes(x))
             );
-            const res = await studioApi.enqueueRender(ids);
+            const res = await enqueueRenderWithPaperOverride(
+              ids,
+              toPaperOverridePayload(paperTest)
+            );
             setCups(hydrateCupsWithLocalTrack(res.cups));
             setSelectedCupIds([]);
           }}
@@ -1372,9 +1433,16 @@ export const App: React.FC = () => {
                   prev.filter((x) => x !== cupId)
                 );
                 await studioApi.updateCup(cupId, activeCup.props);
-                const res = await studioApi.enqueueRender([cupId]);
+                const res = await enqueueRenderWithPaperOverride(
+                  [cupId],
+                  toPaperOverridePayload(paperTest)
+                );
                 setCups(hydrateCupsWithLocalTrack(res.cups));
               }}
+              paperTest={paperTest}
+              onChangePaperTest={handleChangePaperTest}
+              onResetPaperTest={handleResetPaperTest}
+              paperEnvNen={paperEnvNen}
               onOpenAirtableModal={() => handleOpenAirtableModal()}
               onOpenCauGoc={handleOpenCauGocInKhoCau}
               onCopyCupQuote={(cup) => void handleCopyCupQuote(cup)}

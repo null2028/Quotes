@@ -1175,3 +1175,63 @@ TN_NEN_TAM=min TN_NEN_SANG=n3 TN_NEN_MAU=am   npm run app
 1. **Preview (`@resvg/resvg-js`)**: bổ sung nhánh tổng hợp raster/gradient SVG trực tiếp cho `min` + `n3`/`n5` trong `scripts/stage-preview.mjs` khi phát hiện `TN_NEN_SANG` bật để ảnh preview khớp màu với MP4 Remotion.
 2. **Đổi mặc định (task riêng sau khi chủ kênh xem mắt)**: nếu chủ kênh chốt một tổ hợp từ [TQ11-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ11-tam-so-sanh.png) (gợi ý **`min + n3 + giua`** hoặc **`min + n5 + giua`**), chuyển mặc định cho `MINIMAL_LIGHT` từ `('p5', 'off', 'xam')` sang cấu hình được chọn.
 3. **Ánh sáng chuyển động theo Chén**: sau khi nền tĩnh ổn định trên TikTok, có thể thêm công tắc dịch dải sáng `≤ 15px` theo chu kỳ nguyên `K` (giống `N6` của TQ10d, `f=0 === f=end`) trong `PaperDiagonalLightOverlay`.
+
+---
+
+## TQ12 — Ô "Thử nền giấy" trên giao diện Studio (xem trước + xuất)
+
+- **Thay đổi hành vi: Không với mặc định (chỉ thêm công cụ thử, mặc định = như hiện tại)**
+- **Phạm vi triển khai**:
+  - Giao diện ([PaperTestPanel.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/PaperTestPanel.tsx), [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx), [App.tsx](file:///Volumes/Data/Quotes/studio-ui/src/App.tsx)): thêm khối gập **"Thử nền giấy"** ngay dưới thanh *"Cover chống spoiler"* với 3 hàng nút **Giấy** (`Như hiện tại` · `Mịn`), **Sáng** (`Tắt` · `3 dải` · `1 ô nắng`), **Màu** (`Xám kem` · `Giữa` · `Ấm`), nút **"Về như hiện tại"**, huy hiệu cảnh báo **`Đang thử nền: mịn · 3 dải · giữa`** + hậu tố **`-min-n3-giua.mp4`**, lưu phiên vào `localStorage` (`tra-nguoi-paper-test-v1`), và hiện ghi chú `"Chén này đang dùng nền cũ, tuỳ chọn không áp dụng"` khi mở Chén theme tối chưa bật `TN_NEN=giay`.
+  - Backend ([server/index.ts](file:///Volumes/Data/Quotes/server/index.ts), [server/renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts)): `POST /api/render/enqueue` nhận tuỳ chọn `paperOverride?: { texture?, light?, tone? }` (thiếu = hành vi cũ), giữ trong `pendingPaperOverrideByCupId` theo `cupId` (mất khi khởi động lại server), ghi đè `resolvePaperBgConfig()` qua `resolvePaperBgWithOverride()`, **không** ghi trường nền nào vào `data/cups/*.json`, in 1 dòng log và gắn hậu tố `-<tam>-<sang>-<mau>.mp4` ở cả `output/<id>/` và `videos/` (đồng thời bỏ qua vòng dọn `.mp4` cũ trong `output/<id>/` khi xuất thử để không xoá bản chính).
+  - Tài liệu: cập nhật dòng `#29` của [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md).
+
+### 1. Bằng chứng bit-exact khi không chọn gì (mặc định)
+
+- `resolvePaperBgWithOverride('MINIMAL_LIGHT', undefined)` trả `{ paperMode: 'giay', paperStrength: 0.6, paperTexture: 'p5', paperLight: 'off', paperTone: 'xam' }`, `appliedOverride = false`; với `'MINIMAL_DARK'` kể cả có truyền `paperOverride` vẫn trả `{ paperMode: undefined, ... }`, `appliedOverride = false`.
+- **SHA-256 khung `f=810` Chén 23 (`gl: 'swangle'`, mặc định)**:
+  - Trước TQ12: `448cbb9abc41d1b0856dee4d172aa46d753e2e9f705833e3edf3b117f38b8fcf`
+  - Sau TQ12 ([TQ12-chen23-f810-default.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ12-chen23-f810-default.png)): `448cbb9abc41d1b0856dee4d172aa46d753e2e9f705833e3edf3b117f38b8fcf` (**bit-exact 100%**).
+
+### 2. Ảnh giao diện & So sánh xem trước (`<Player>`) vs Render thật (`min + n3 + giua`)
+
+- **Ảnh chụp giao diện thực tế** (Studio server cổng `3698`, Chén 23 `Góc nghiêng`, `0:13 / 0:15`):
+  - Trạng thái mặc định (`Như hiện tại · Tắt · Xám kem`, không huy hiệu): [TQ12-ui-default.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ12-ui-default.png)
+  - Trạng thái **`Mịn + 3 dải + Giữa`** (có huy hiệu vàng `Đang thử nền: mịn · 3 dải · giữa` + `-min-n3-giua.mp4` và ánh sáng chéo hiện ngay trong `<Player>`): [TQ12-ui-min-n3-giua.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ12-ui-min-n3-giua.png)
+  - Trạng thái Chén nền tối (`Chén 08 — Chiếc ô`, `WARM_NOIR`): hiện rõ `"Chén này đang dùng nền cũ, tuỳ chọn không áp dụng"` ([TQ12-ui-dark-note.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ12-ui-dark-note.png)).
+- **Kiểm chứng tài nguyên & DOM trong `<Player>`**: ảnh nền `/nen-giay/paper-remotion/min-giua.png` tải thành công qua Vite middleware (`HTTP 200`, `2,526,806 B`, khung hiển thị `288×512`) và `<svg>` chứa `<linearGradient id="tn-paper-diag-n3">` gắn cùng `mix-blend-mode: multiply` ngay trên giao diện. Tải lại trang giữ nguyên lựa chọn qua `localStorage`; bấm `"Về như hiện tại"` xoá sạch badge & đưa về mặc định sau khi reload.
+- **Đối chiếu màu `<Player>` live vs khung `renderStill` (`f=810`) vs MP4 thật (`Chén 23`, `min + n3 + giua`)**:
+
+| Nguồn kiểm | Điểm sáng trên vùng nắng | Vùng bóng chéo B1 / phải | Ghi chú sai khác |
+| :--- | :--- | :--- | :--- |
+| `<Player>` live trong [TQ12-ui-min-n3-giua.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ12-ui-min-n3-giua.png) (`0:13/0:15`) | `(229, 214, 194)` (dải sáng `y=287, x=578..703`) | `(180, 167, 150)` (`y=287, x=778`) · `(220, 206, 187)` (`uX=0.78,uY=0.64`) | Lệch 1–3 mức kênh do thu phóng trình duyệt xuống `288×512`; vân giấy mịn & 3 dải sáng-tối chéo khớp đúng tầng |
+| `renderStill` `f=810` (`gl=swangle`, [TQ12-chen23-f810-min-n3-giua.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ12-chen23-f810-min-n3-giua.png)) | `(232, 214, 192)` (`420,420` & `uX=0.45,y=739`) | `(201, 184, 166)` (`uX=0.88,y=739`) · `(216, 198, 177)` (`840,1220`) | Khớp số đo TQ11 `min+n3+giua` |
+| MP4 thật xuất qua `/api/render/enqueue` (`f=810`, `CRF 19`) | `(230, 212, 192)` (`420,420`) | `(214, 196, 175)` (`840,1220`) | Chênh ~2 mức RGB do nén H.264 `yuv420p` |
+
+### 3. Xuất thật qua `POST /api/render/enqueue`, hậu tố tên file & CI
+
+- **Lần 1 — Không gửi `paperOverride`** (`{ cupIds: ["quote-023"] }`):
+  - Không có dòng log `[nen-thu]` (chỉ có log `Đuôi: 2.5s` và `Chữ: cu 400/600`).
+  - Tên file giữ nguyên như cũ: `output/quote-023/Chén 23 - Góc nghiêng.mp4` và `videos/Chén 23 - Góc nghiêng.mp4`.
+- **Lần 2 — Có gửi `paperOverride`** (`{ cupIds: ["quote-023"], paperOverride: { texture: "min", light: "n3", tone: "giua" } }`):
+  - Dòng log server thực tế:
+    ```text
+    [nen-thu] min · n3 · giua (cup quote-023)
+    ```
+  - Tên file có hậu tố ở cả 2 nơi (và bản chính không hậu tố vẫn còn nguyên, không bị ghi đè hay xoá):
+    - `output/quote-023/Chén 23 - Góc nghiêng-min-n3-giua.mp4`
+    - `videos/Chén 23 - Góc nghiêng-min-n3-giua.mp4`
+  - `ffprobe`: `h264`, `1080×1920`, `60/1` fps, `bt709`, âm thanh `aac`, thời lượng `15.509s`, dung lượng `5,937,274` bytes.
+  - Xác nhận `data/cups/quote-023.json` không chứa trường `paper*` nào trong `props` (`paper keys in props: []`).
+  - **Giới hạn ghi rõ**: bản đồ `pendingPaperOverrideByCupId` lưu trong RAM theo `cupId`, nên nếu Chén đang chờ trong hàng đợi mà khởi động lại server thì override đó mất (server dùng lại biến môi trường / mặc định).
+- **Kiểm tra tĩnh & CI**:
+  - `npm run typecheck`: ✅ PASS (`0` lỗi).
+  - `npm run ui:build`: ✅ PASS (`dist-studio` built in `3.06s`).
+  - `npm run qa:ci`: ✅ Gate 1 **PASS**, Gate 2 **PASS (`0` lỗi cứng, `11` cảnh báo vàng có sẵn của bộ Chén, `41/41` unit checks)**.
+
+### 4. ĐỀ XUẤT (mặc định TẮT, không tự làm)
+
+1. **Lưu override theo lô**: nếu chủ kênh muốn hẹn giờ xuất qua đêm không sợ mất khi restart server, có thể lưu kèm danh sách override hàng đợi vào file runtime tạm (ngoài `data/cups/*.json`).
+2. **Nút xuất cả bộ Chén với tuỳ chọn thử**: thêm bước xác nhận rõ ràng trước khi bấm `"Xuất tất cả đã chọn"` nếu đang bật tuỳ chọn thử để tránh xuất nhầm cả lô hậu tố thử.
+3. **Đổi mặc định sau khi chủ kênh chốt tổ hợp**: một task nhỏ chuyển cấu hình mặc định trong `resolvePaperBgConfig()` (gợi ý `min + n3 + giua` hoặc `min + n5 + giua`) sau khi chủ kênh tự bấm xem trên nhiều Chén qua ô "Thử nền giấy".
+4. **Ánh sáng chuyển động theo Chén**: bổ sung tuỳ chọn dịch dải sáng chéo `≤ 15px` theo chu kỳ nguyên `K` (giữ `f=0 === f=end`) trong `PaperDiagonalLightOverlay`.

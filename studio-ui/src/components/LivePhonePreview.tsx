@@ -76,6 +76,14 @@ import {
   upsertSingleCupOnAirtableTracker,
 } from '../airtableCupTracker';
 
+import {
+  DEFAULT_PAPER_TEST,
+  PaperTestPanel,
+  PaperTestSelection,
+  isPaperEligibleForCup,
+  isPaperTestDefault,
+} from './PaperTestPanel';
+
 type SafeZoneMode = 'off' | 'organic' | 'profile34' | 'shop';
 
 interface Props {
@@ -92,6 +100,10 @@ interface Props {
   onLoadAllKhoCauForPicker?: () => Promise<CauDaChotRecord[]>;
   onCupTrackUpdated?: (cupId: string, meta: CupAirtableTrackMeta) => void;
   onOpenTikTokIntel?: (cupId: string) => void;
+  paperTest?: PaperTestSelection;
+  onChangePaperTest?: (next: PaperTestSelection) => void;
+  onResetPaperTest?: () => void;
+  paperEnvNen?: string;
 }
 
 export const LivePhonePreview: React.FC<Props> = ({
@@ -108,6 +120,10 @@ export const LivePhonePreview: React.FC<Props> = ({
   onLoadAllKhoCauForPicker,
   onCupTrackUpdated,
   onOpenTikTokIntel,
+  paperTest,
+  onChangePaperTest,
+  onResetPaperTest,
+  paperEnvNen,
 }) => {
   // Mặc định TẮT lớp phủ Safe-Zone để xem video phẳng chuẩn 9:16 (1080×1920);
   // cho phép bật nhanh 3 chế độ: Đa Kênh, 3:4 Tường Profile, hoặc Shop/Ads
@@ -256,11 +272,50 @@ export const LivePhonePreview: React.FC<Props> = ({
     (tnMetrics.commentRate ?? 0) > 0;
   const tnResult = computeTnScore(tnMetrics);
 
+  const activePaperTest = paperTest ?? DEFAULT_PAPER_TEST;
+  const isPaperTestActive = !isPaperTestDefault(activePaperTest);
+  const paperEligible = isPaperEligibleForCup(
+    cup.props.themeId,
+    cup.props.paperMode,
+    paperEnvNen
+  );
+
+  const playerInputProps = useMemo<VideoInputProps>(() => {
+    if (!isPaperTestActive || !paperEligible) {
+      return cup.props;
+    }
+    return {
+      ...cup.props,
+      paperMode: 'giay',
+      paperStrength: cup.props.paperStrength ?? 0.6,
+      paperTexture: activePaperTest.texture,
+      ...(activePaperTest.light !== 'off'
+        ? { paperLight: activePaperTest.light }
+        : {}),
+      ...(activePaperTest.tone !== 'xam'
+        ? { paperTone: activePaperTest.tone }
+        : {}),
+    };
+  }, [cup.props, isPaperTestActive, paperEligible, activePaperTest]);
+
   const cupFileBase = formatCupBaseFileName(
     cup.cupNumber || cup.id,
     cup.props.title
   );
-  const videoDownloadName = `${cupFileBase}.mp4`;
+  const videoDownloadName = useMemo(() => {
+    if (cup.videoUrl) {
+      const pathPart = cup.videoUrl.split('?')[0];
+      const lastSeg = pathPart.split('/').filter(Boolean).pop();
+      if (lastSeg && lastSeg.endsWith('.mp4')) {
+        try {
+          return decodeURIComponent(lastSeg);
+        } catch {
+          return lastSeg;
+        }
+      }
+    }
+    return `${cupFileBase}.mp4`;
+  }, [cup.videoUrl, cupFileBase]);
   const downloadHref = cup.videoUrl;
 
   const firstHookLine =
@@ -539,7 +594,7 @@ export const LivePhonePreview: React.FC<Props> = ({
           <Player
             ref={playerRef}
             component={QuoteVideoComposition}
-            inputProps={cup.props}
+            inputProps={playerInputProps}
             durationInFrames={sync.durationInFrames}
             fps={LAYOUT_TOKENS.fps}
             compositionWidth={LAYOUT_TOKENS.width}
@@ -777,6 +832,16 @@ export const LivePhonePreview: React.FC<Props> = ({
             <Camera className="w-3 h-3" /> Xem Cover 3:4
           </button>
         </div>
+
+        {/* TQ12: Ô Thử nền giấy (xem trước trực tiếp + xuất thử hậu tố, mặc định = như hiện tại) */}
+        {onChangePaperTest && onResetPaperTest && (
+          <PaperTestPanel
+            value={activePaperTest}
+            isEligible={paperEligible}
+            onChange={onChangePaperTest}
+            onReset={onResetPaperTest}
+          />
+        )}
 
         {/* 4 Ô Thông số kỹ thuật: Pivot · Nhịp đọc Âm tiết · Hết chữ · Chuẩn Master */}
         <div className="grid grid-cols-4 gap-1 text-center text-[10.5px] bg-tea-bg/70 border border-tea-border rounded-xl p-1.5">

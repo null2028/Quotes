@@ -54,6 +54,8 @@ const VIDEOS_EXPORT_DIR = path.resolve(PROJECT_ROOT, 'videos');
 let cachedBundleLocation: string | null = null;
 let isWorkerRunning = false;
 const pendingCupQueue: string[] = [];
+// TQ12: Bản đồ trong bộ nhớ giữ tuỳ chọn thử nền giấy theo cupId (mất khi khởi động lại server)
+const pendingPaperOverrideByCupId = new Map<string, PaperTestOverride>();
 
 interface FfmpegBinaryResolution {
   ffmpegBin: string;
@@ -199,6 +201,69 @@ export interface PaperBgConfig {
   paperTone: 'xam' | 'am' | 'giua';
 }
 
+export interface PaperTestOverride {
+  texture?: 'p5' | 'p1' | 'min';
+  light?: 'off' | 'n3' | 'n5';
+  tone?: 'xam' | 'am' | 'giua';
+}
+
+export function sanitizePaperOverride(
+  raw: unknown
+): PaperTestOverride | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const out: PaperTestOverride = {};
+
+  if (typeof obj.texture === 'string') {
+    const t = obj.texture.trim().toLowerCase();
+    if (t === 'p5' || t === 'p1' || t === 'min') out.texture = t;
+  }
+  if (typeof obj.light === 'string') {
+    const l = obj.light.trim().toLowerCase();
+    if (l === 'off' || l === 'n3' || l === 'n5') out.light = l;
+  }
+  if (typeof obj.tone === 'string') {
+    const tn = obj.tone.trim().toLowerCase();
+    if (tn === 'xam' || tn === 'am' || tn === 'giua') out.tone = tn;
+  }
+
+  return out.texture !== undefined ||
+    out.light !== undefined ||
+    out.tone !== undefined
+    ? out
+    : undefined;
+}
+
+export function resolvePaperBgWithOverride(
+  themeId: string | undefined,
+  override?: PaperTestOverride
+): { paperCfg: PaperBgConfig; appliedOverride: boolean } {
+  const base = resolvePaperBgConfig(themeId);
+  if (!override || base.paperMode !== 'giay') {
+    return { paperCfg: base, appliedOverride: false };
+  }
+  return {
+    paperCfg: {
+      ...base,
+      paperTexture: override.texture ?? base.paperTexture,
+      paperLight: override.light ?? base.paperLight,
+      paperTone: override.tone ?? base.paperTone,
+    },
+    appliedOverride: true,
+  };
+}
+
+export function formatPaperOverrideSuffix(paperCfg: PaperBgConfig): string {
+  return `-${paperCfg.paperTexture}-${paperCfg.paperLight}-${paperCfg.paperTone}`;
+}
+
+export function formatPaperOverrideLogLine(
+  paperCfg: PaperBgConfig,
+  cupId: string
+): string {
+  return `[nen-thu] ${paperCfg.paperTexture} · ${paperCfg.paperLight} · ${paperCfg.paperTone} (cup ${cupId})`;
+}
+
 /**
  * TQ6 + TQ11: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
  * (`p5` | `p1` | `min`) + đèn chéo tĩnh `TN_NEN_SANG` (`off` | `n3` | `n5`) + tông `TN_NEN_MAU` (`xam` | `giua` | `am`).
@@ -282,9 +347,13 @@ export function invalidateRemotionBundleCache(): void {
   cachedBundleLocation = null;
 }
 
-export function enqueueCupsForRender(cupIds: string[]): CupRecord[] {
+export function enqueueCupsForRender(
+  cupIds: string[],
+  rawPaperOverride?: unknown
+): CupRecord[] {
   const cups = loadCups();
   const enqueued: CupRecord[] = [];
+  const sanitizedOverride = sanitizePaperOverride(rawPaperOverride);
 
   for (const id of cupIds) {
     const cup = cups.find((c) => c.id === id);
@@ -292,6 +361,11 @@ export function enqueueCupsForRender(cupIds: string[]): CupRecord[] {
     cup.status = 'queued';
     cup.progress = 0;
     cup.errorMessage = undefined;
+    if (sanitizedOverride) {
+      pendingPaperOverrideByCupId.set(id, sanitizedOverride);
+    } else {
+      pendingPaperOverrideByCupId.delete(id);
+    }
     enqueued.push(cup);
     if (!pendingCupQueue.includes(id)) {
       pendingCupQueue.push(id);
@@ -310,6 +384,8 @@ async function processRenderQueue(): Promise<void> {
   try {
     while (pendingCupQueue.length > 0) {
       const nextCupId = pendingCupQueue.shift()!;
+      const queuedPaperOverride = pendingPaperOverrideByCupId.get(nextCupId);
+      pendingPaperOverrideByCupId.delete(nextCupId);
       const cups = loadCups();
       const target = cups.find((c) => c.id === nextCupId);
       if (!target) continue;
@@ -372,7 +448,13 @@ async function processRenderQueue(): Promise<void> {
         fs.mkdirSync(VIDEOS_EXPORT_DIR, { recursive: true });
 
         const grainBoost = resolveGrainBoost();
-        const paperCfg = resolvePaperBgConfig(normalizedProps.themeId);
+        const { paperCfg, appliedOverride } = resolvePaperBgWithOverride(
+          normalizedProps.themeId,
+          queuedPaperOverride
+        );
+        if (appliedOverride) {
+          console.log(formatPaperOverrideLogLine(paperCfg, normalizedProps.id));
+        }
         const textStyleCfg = resolveQuoteTextStyleEnv();
         console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
         const renderInputProps: VideoInputProps = {
@@ -408,7 +490,9 @@ async function processRenderQueue(): Promise<void> {
           normalizedProps.title
         );
 
-        const videoFileName = `${cupBaseName}.mp4`;
+        const videoFileName = appliedOverride
+          ? `${cupBaseName}${formatPaperOverrideSuffix(paperCfg)}.mp4`
+          : `${cupBaseName}.mp4`;
 
         const videoOutPath = path.resolve(jobOutDir, videoFileName);
         const rawRenderTmpPath = path.resolve(jobOutDir, '.raw-render.mp4');
@@ -515,17 +599,19 @@ async function processRenderQueue(): Promise<void> {
           fs.renameSync(rawRenderTmpPath, videoOutPath);
         }
 
-        // Dọn các file cover PNG hoặc SEO MP4 dư trong thư mục jobOutDir (nếu có từ các lần render cũ)
-        for (const existingFile of fs.readdirSync(jobOutDir)) {
-          if (
-            existingFile !== videoFileName &&
-            existingFile !== 'metadata.json' &&
-            (existingFile.endsWith('-cover.png') || existingFile.endsWith('.mp4'))
-          ) {
-            try {
-              fs.unlinkSync(path.resolve(jobOutDir, existingFile));
-            } catch {
-              // ignore cleanup error
+        // Dọn các file cover PNG hoặc SEO MP4 dư trong thư mục jobOutDir (chỉ khi xuất chuẩn, không xoá bản chính khi xuất thử nền)
+        if (!appliedOverride) {
+          for (const existingFile of fs.readdirSync(jobOutDir)) {
+            if (
+              existingFile !== videoFileName &&
+              existingFile !== 'metadata.json' &&
+              (existingFile.endsWith('-cover.png') || existingFile.endsWith('.mp4'))
+            ) {
+              try {
+                fs.unlinkSync(path.resolve(jobOutDir, existingFile));
+              } catch {
+                // ignore cleanup error
+              }
             }
           }
         }

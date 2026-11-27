@@ -97,6 +97,7 @@ export function createStudioApiApp() {
       commit: serverCommit,
       startedAt: serverStartedAt,
       startedAtLabel: serverStartedAtLabel,
+      paperEnvNen: (process.env.TN_NEN ?? '').trim().toLowerCase(),
       mode: 'universal-stage-script-engine-9x16-foley-master',
     });
   });
@@ -451,7 +452,7 @@ export function createStudioApiApp() {
         .json({ error: 'Vui lòng chọn ít nhất 1 Chén để xuất video.' });
       return;
     }
-    const enqueued = enqueueCupsForRender(cupIds);
+    const enqueued = enqueueCupsForRender(cupIds, req.body?.paperOverride);
     res.json({ enqueued, cups: loadCups() });
   });
 
