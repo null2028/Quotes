@@ -1310,6 +1310,55 @@ async function runGate2() {
     })
   );
 
+  // 4h2. TQ15 Unit Tests: resolvePaperBgConfig & PaperLibrary cho ts / ts:<id> (mặc định TẮT, ép light=off & tone=xam, hậu tố in id tấm thực)
+  const {
+    resolvePaperBgWithOverride,
+    formatPaperOverrideSuffix,
+    formatPaperOverrideLogLine,
+  } = await import('../server/renderQueueService.ts');
+  const { resolveTsLibrarySheet } = await import('../src/theme/paperLibrary.ts');
+  const tq15TsRot = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts', 'n3', 'am');
+  const tq15TsForced = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', 'n5', 'giua');
+  const tq15TsInvalid = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:khong_ton_tai', 'n3', 'am');
+  const tq15Resolved30 = resolveTsLibrarySheet('ts', 'quote-030');
+  const tq15Resolved30Again = resolveTsLibrarySheet('ts', 'quote-030');
+  const tq15Suffix30 = formatPaperOverrideSuffix(tq15TsRot, 'quote-030');
+  const tq15Log30 = formatPaperOverrideLogLine(tq15TsRot, 'quote-030');
+  const tq15UiOverride = resolvePaperBgWithOverride('MINIMAL_LIGHT', {
+    texture: 'ts',
+    light: 'n3',
+    tone: 'am',
+  });
+  assertCheck(
+    unitChecks,
+    'TQ15 resolvePaperBgConfig + paperLibrary: ts & ts:g5 ép paperLight=off/paperTone=xam, ts:invalid rơi về p5, hash tất định và hậu tố in id tấm thật',
+    tq15TsRot.paperMode === 'giay' &&
+      tq15TsRot.paperTexture === 'ts' &&
+      tq15TsRot.paperLight === 'off' &&
+      tq15TsRot.paperTone === 'xam' &&
+      tq15TsForced.paperTexture === 'ts:g5' &&
+      tq15TsForced.paperLight === 'off' &&
+      tq15TsForced.paperTone === 'xam' &&
+      tq15TsInvalid.paperTexture === 'p5' &&
+      tq15Resolved30?.sheetId === 'g5' &&
+      tq15Resolved30?.sheetId === tq15Resolved30Again?.sheetId &&
+      tq15Resolved30?.flipX === tq15Resolved30Again?.flipX &&
+      tq15Suffix30 === '-ts-g5-off-xam' &&
+      tq15Log30.includes('[nen-thu] ts-g5 · off · xam') &&
+      tq15UiOverride.appliedOverride === true &&
+      tq15UiOverride.paperCfg.paperLight === 'off' &&
+      tq15UiOverride.paperCfg.paperTone === 'xam',
+    JSON.stringify({
+      tq15TsRot,
+      tq15TsForced,
+      tq15TsInvalid,
+      tq15Resolved30,
+      tq15Suffix30,
+      tq15Log30,
+      tq15UiOverride,
+    })
+  );
+
   // 4i. TQ9 Unit Tests: resolveQuoteTextStyleEnv (không đặt/cu/giá trị lạ -> 400/600 sàn 38px; TN_CHU=500 -> 500/700 sàn 38px; 500s40 -> 500/700 sàn 40px)
   const { resolveQuoteTextStyleEnv } = await import('../server/renderQueueService.ts');
   const tq9Def = resolveQuoteTextStyleEnv(undefined);

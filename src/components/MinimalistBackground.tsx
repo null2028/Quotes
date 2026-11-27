@@ -12,6 +12,13 @@ import {
   LAYOUT_TOKENS,
   isDarkThemePalette,
 } from '../theme/palettes';
+import {
+  hashPaperSeed,
+  normalizePaperTexture,
+  resolveTsLibrarySheet,
+  type PaperTextureValue,
+} from '../theme/paperLibrary';
+export { hashPaperSeed };
 import { TimelineSyncResult } from '../engine/timelineSync';
 import {
   LightingGobo,
@@ -148,15 +155,6 @@ const LightingGoboLayer: React.FC<{
     </AbsoluteFill>
   );
 };
-
-export function hashPaperSeed(jobId: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < jobId.length; i++) {
-    h ^= jobId.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h >>> 0;
-}
 
 export function isPaperLightFromLeft(jobId: string): boolean {
   return ((hashPaperSeed(jobId) >>> 8) & 1) === 0;
@@ -315,7 +313,7 @@ export const MinimalistBackground: React.FC<{
   grainBoost?: number;
   paperMode?: 'giay';
   paperStrength?: number;
-  paperTexture?: 'p5' | 'p1' | 'min';
+  paperTexture?: PaperTextureValue;
   paperTone?: 'xam' | 'am' | 'giua';
 }> = ({
   palette,
@@ -414,11 +412,12 @@ export const MinimalistBackground: React.FC<{
     typeof paperStrength === 'number' && Number.isFinite(paperStrength)
       ? Math.min(2, Math.max(0, paperStrength))
       : 1;
-  const activePaperTexture: 'p5' | 'p1' | 'min' =
-    paperTexture === 'p1' ? 'p1' : paperTexture === 'min' ? 'min' : 'p5';
+  const activePaperTexture = normalizePaperTexture(paperTexture);
   const activePaperTone: 'xam' | 'am' | 'giua' =
     paperTone === 'am' ? 'am' : paperTone === 'giua' ? 'giua' : 'xam';
   const isMinPaper = activePaperTexture === 'min';
+  const tsResolved = resolveTsLibrarySheet(activePaperTexture, jobId);
+  const isTsPaper = tsResolved !== null;
   const paperSeed = hashPaperSeed(jobId);
   const paperFlipX = (paperSeed & 1) === 1;
   const paperShiftX = ((paperSeed >>> 1) % 17) - 8;
@@ -426,7 +425,9 @@ export const MinimalistBackground: React.FC<{
   const lightFromLeft = isPaperLightFromLeft(jobId);
   const paperLightAngleDeg = lightFromLeft ? 132 : 228;
   const paperSrc = staticFile(
-    isMinPaper
+    tsResolved
+      ? `nen-giay/thu-vien/${tsResolved.sheetId}.png`
+      : isMinPaper
       ? `nen-giay/paper-remotion/min-${activePaperTone}.png`
       : `nen-giay/paper-remotion/${activePaperTexture}.png`
   );
@@ -440,7 +441,9 @@ export const MinimalistBackground: React.FC<{
     <AbsoluteFill
       style={{
         background: isPaperMode
-          ? isMinPaper
+          ? isTsPaper
+            ? '#E8D6C0'
+            : isMinPaper
             ? activePaperTone === 'am'
               ? '#EFDAC1'
               : activePaperTone === 'giua'
@@ -450,7 +453,21 @@ export const MinimalistBackground: React.FC<{
           : `radial-gradient(ellipse at ${bgCenterX.toFixed(2)}% ${bgCenterY.toFixed(2)}%, ${palette.background} 0%, ${palette.backgroundEdge} 100%)`,
       }}
     >
-      {isPaperMode && isMinPaper && (
+      {isPaperMode && isTsPaper && (
+        <Img
+          src={paperSrc}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: LAYOUT_TOKENS.width,
+            height: LAYOUT_TOKENS.height,
+            objectFit: 'cover',
+            transform: tsResolved.flipX ? 'scaleX(-1)' : undefined,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+      {isPaperMode && isMinPaper && !isTsPaper && (
         <Img
           src={paperSrc}
           style={{
@@ -463,7 +480,7 @@ export const MinimalistBackground: React.FC<{
           }}
         />
       )}
-      {isPaperMode && !isMinPaper && (
+      {isPaperMode && !isMinPaper && !isTsPaper && (
         <>
           {/* TQ3: Tấm chất liệu giấy tĩnh nướng sẵn (p5 chính / p1 nhẹ), lật/dịch tĩnh theo seed, KHÔNG willChange */}
           <Img
@@ -589,6 +606,7 @@ export const MinimalistBackground: React.FC<{
           opacity: headerOpacity,
           transform: `translateY(${headerLiftY.toFixed(2)}px)`,
           willChange: 'opacity, transform',
+          ...(isTsPaper ? { mixBlendMode: 'multiply' as const } : {}),
         }}
       >
         <span

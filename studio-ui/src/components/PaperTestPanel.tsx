@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  PAPER_LIBRARY_DISPLAY_ORDER,
+  PAPER_LIBRARY_META,
+  isTsPaperTexture,
+  normalizePaperTexture,
+  resolvePaperTextureFileTag,
+  resolveTsLibrarySheet,
+  type PaperTextureValue,
+} from '../../../src/theme/paperLibrary';
 
-export type PaperTestTexture = 'p5' | 'min';
+export type PaperTestTexture = Exclude<PaperTextureValue, 'p1'>;
 export type PaperTestLight = 'off' | 'n3' | 'n5';
 export type PaperTestTone = 'xam' | 'giua' | 'am';
 
@@ -25,11 +34,6 @@ export const DEFAULT_PAPER_TEST: PaperTestSelection = {
 
 export const PAPER_TEST_STORAGE_KEY = 'tra-nguoi-paper-test-v1';
 
-const TEXTURE_LABELS: Record<PaperTestTexture, string> = {
-  p5: 'như hiện tại',
-  min: 'mịn',
-};
-
 const LIGHT_LABELS: Record<PaperTestLight, string> = {
   off: 'tắt',
   n3: '3 dải',
@@ -42,9 +46,10 @@ const TONE_LABELS: Record<PaperTestTone, string> = {
   am: 'ấm',
 };
 
-const TEXTURE_OPTIONS: Array<{ value: PaperTestTexture; label: string }> = [
+const TEXTURE_OPTIONS: Array<{ value: 'p5' | 'min' | 'ts'; label: string }> = [
   { value: 'p5', label: 'Như hiện tại' },
   { value: 'min', label: 'Mịn' },
+  { value: 'ts', label: 'Thư viện (xoay vòng)' },
 ];
 
 const LIGHT_OPTIONS: Array<{ value: PaperTestLight; label: string }> = [
@@ -59,6 +64,13 @@ const TONE_OPTIONS: Array<{ value: PaperTestTone; label: string }> = [
   { value: 'am', label: 'Ấm' },
 ];
 
+function normalizePanelSelection(sel: PaperTestSelection): PaperTestSelection {
+  if (isTsPaperTexture(sel.texture)) {
+    return { texture: sel.texture, light: 'off', tone: 'xam' };
+  }
+  return sel;
+}
+
 export function isPaperTestDefault(sel: PaperTestSelection): boolean {
   return (
     sel.texture === DEFAULT_PAPER_TEST.texture &&
@@ -71,15 +83,29 @@ export function toPaperOverridePayload(
   sel: PaperTestSelection
 ): PaperTestOverridePayload | undefined {
   if (isPaperTestDefault(sel)) return undefined;
+  const norm = normalizePanelSelection(sel);
   return {
-    texture: sel.texture,
-    light: sel.light,
-    tone: sel.tone,
+    texture: norm.texture,
+    light: norm.light,
+    tone: norm.tone,
   };
 }
 
-export function formatPaperTestBadge(sel: PaperTestSelection): string {
-  return `Đang thử nền: ${TEXTURE_LABELS[sel.texture]} · ${LIGHT_LABELS[sel.light]} · ${TONE_LABELS[sel.tone]}`;
+export function formatPaperTestBadge(
+  sel: PaperTestSelection,
+  cupId = 'quote-001'
+): string {
+  const tsResolved = resolveTsLibrarySheet(sel.texture, cupId);
+  if (tsResolved) {
+    const label = PAPER_LIBRARY_META[tsResolved.sheetId].label;
+    const flipTag = tsResolved.flipX ? ' · lật' : '';
+    if (sel.texture === 'ts') {
+      return `Đang thử nền: Thư viện → ${label}${flipTag}`;
+    }
+    return `Đang thử nền: ${label}${flipTag}`;
+  }
+  const texLabel = sel.texture === 'min' ? 'mịn' : 'như hiện tại';
+  return `Đang thử nền: ${texLabel} · ${LIGHT_LABELS[sel.light]} · ${TONE_LABELS[sel.tone]}`;
 }
 
 export function loadPaperTestSelection(): PaperTestSelection {
@@ -87,7 +113,11 @@ export function loadPaperTestSelection(): PaperTestSelection {
     const raw = window.localStorage.getItem(PAPER_TEST_STORAGE_KEY);
     if (!raw) return DEFAULT_PAPER_TEST;
     const parsed = JSON.parse(raw) as Partial<PaperTestSelection>;
-    const texture: PaperTestTexture = parsed.texture === 'min' ? 'min' : 'p5';
+    const normTex = normalizePaperTexture(parsed.texture);
+    const texture: PaperTestTexture = normTex === 'p1' ? 'p5' : normTex;
+    if (isTsPaperTexture(texture)) {
+      return { texture, light: 'off', tone: 'xam' };
+    }
     const light: PaperTestLight =
       parsed.light === 'n3' || parsed.light === 'n5' ? parsed.light : 'off';
     const tone: PaperTestTone =
@@ -134,6 +164,7 @@ export function isPaperEligibleForCup(
 
 interface PaperTestPanelProps {
   value: PaperTestSelection;
+  cupId?: string;
   isEligible: boolean;
   onChange: (next: PaperTestSelection) => void;
   onReset: () => void;
@@ -141,21 +172,30 @@ interface PaperTestPanelProps {
 
 export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
   value,
+  cupId = 'quote-001',
   isEligible,
   onChange,
   onReset,
 }) => {
   const isDefault = isPaperTestDefault(value);
+  const isTsMode = isTsPaperTexture(value.texture);
   const [isOpen, setIsOpen] = useState<boolean>(!isDefault);
+  const fileSuffixTag = resolvePaperTextureFileTag(value.texture, cupId);
+  const effectiveLight = isTsMode ? 'off' : value.light;
+  const effectiveTone = isTsMode ? 'xam' : value.tone;
 
   const renderRow = <T extends string>(
     label: string,
     groupTestId: string,
     current: T,
     options: Array<{ value: T; label: string }>,
-    onPick: (next: T) => void
+    onPick: (next: T) => void,
+    disabled = false
   ) => (
-    <div className="flex items-center gap-1.5" data-testid={groupTestId}>
+    <div
+      className={`flex items-center gap-1.5 ${disabled ? 'opacity-45 pointer-events-none' : ''}`}
+      data-testid={groupTestId}
+    >
       <span className="w-9 shrink-0 text-[10px] font-semibold text-tea-muted">
         {label}
       </span>
@@ -166,6 +206,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
             <button
               key={opt.value}
               type="button"
+              disabled={disabled}
               data-testid={`${groupTestId}-${opt.value}`}
               aria-pressed={active}
               onClick={() => onPick(opt.value)}
@@ -218,9 +259,9 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
           data-testid="paper-test-active-badge"
           className="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-[10px] font-bold text-amber-950 flex items-center justify-between gap-1.5"
         >
-          <span className="truncate">{formatPaperTestBadge(value)}</span>
+          <span className="truncate">{formatPaperTestBadge(value, cupId)}</span>
           <span className="font-mono text-[9.5px] shrink-0 text-amber-900">
-            -{value.texture}-{value.light}-{value.tone}.mp4
+            -{fileSuffixTag}-{effectiveLight}-{effectiveTone}.mp4
           </span>
         </div>
       )}
@@ -241,17 +282,72 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
             'paper-test-texture',
             value.texture,
             TEXTURE_OPTIONS,
-            (texture) => onChange({ ...value, texture })
+            (texture) =>
+              onChange(
+                normalizePanelSelection({
+                  ...value,
+                  texture,
+                })
+              )
           )}
+
+          <div
+            className="flex items-start gap-1.5"
+            data-testid="paper-test-library-forced"
+          >
+            <span className="w-9 shrink-0 pt-1 text-[10px] font-semibold text-tea-muted">
+              Ép tấm
+            </span>
+            <div className="flex-1 flex flex-wrap gap-1">
+              {PAPER_LIBRARY_DISPLAY_ORDER.map((id) => {
+                const texVal = `ts:${id}` as PaperTestTexture;
+                const active = value.texture === texVal;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    data-testid={`paper-test-texture-${texVal}`}
+                    aria-pressed={active}
+                    onClick={() =>
+                      onChange({ texture: texVal, light: 'off', tone: 'xam' })
+                    }
+                    className={`px-1.5 py-0.5 rounded-md border text-[9.5px] font-semibold transition ${
+                      active
+                        ? 'border-tea-accent bg-tea-accent text-white shadow-2xs'
+                        : 'border-tea-border bg-tea-bg/45 text-tea-ink hover:border-tea-accent/60'
+                    }`}
+                  >
+                    {PAPER_LIBRARY_META[id].label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {isTsMode && (
+            <div
+              data-testid="paper-test-ts-note"
+              className="px-2 py-1 rounded-lg bg-tea-bg/60 border border-tea-border/70 text-[9.5px] text-tea-muted"
+            >
+              Tấm thư viện đã có sẵn ánh sáng &amp; màu giấy (Sáng = Tắt)
+            </div>
+          )}
+
           {renderRow(
             'Sáng',
             'paper-test-light',
-            value.light,
+            effectiveLight,
             LIGHT_OPTIONS,
-            (light) => onChange({ ...value, light })
+            (light) => onChange({ ...value, light }),
+            isTsMode
           )}
-          {renderRow('Màu', 'paper-test-tone', value.tone, TONE_OPTIONS, (tone) =>
-            onChange({ ...value, tone })
+          {renderRow(
+            'Màu',
+            'paper-test-tone',
+            effectiveTone,
+            TONE_OPTIONS,
+            (tone) => onChange({ ...value, tone }),
+            isTsMode
           )}
 
           <div className="flex items-center justify-between gap-2 pt-1">

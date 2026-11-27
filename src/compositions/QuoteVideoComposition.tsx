@@ -2,6 +2,7 @@ import React from 'react';
 import { AbsoluteFill, useVideoConfig } from 'remotion';
 import { VideoInputProps } from '../schemas/videoSchema';
 import { THEME_PALETTES } from '../theme/palettes';
+import { isTsPaperTexture } from '../theme/paperLibrary';
 import { computeTimelineSync } from '../engine/timelineSync';
 import {
   resolveLayoutGeometry,
@@ -31,8 +32,11 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
     visualDNA.brushOrientation
   );
 
+  const isTsPaper =
+    props.paperMode === 'giay' && isTsPaperTexture(props.paperTexture);
   const hasDiagonalLight =
     props.paperMode === 'giay' &&
+    !isTsPaper &&
     (props.paperLight === 'n3' || props.paperLight === 'n5');
 
   return (
@@ -67,6 +71,26 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
           <PaperDiagonalLightOverlay
             lightMode={props.paperLight as 'n3' | 'n5'}
           />
+          <MotionStageRouter
+            props={props}
+            sync={sync}
+            palette={palette}
+            visualDNA={visualDNA}
+            layoutGeo={layoutGeo}
+          />
+        </>
+      ) : isTsPaper ? (
+        <>
+          {/* 2. TQ15: Tấm thư viện đã có sẵn ánh sáng, chữ nhân multiply lên tấm, không đụng sân khấu */}
+          <AbsoluteFill style={{ mixBlendMode: 'multiply' }}>
+            <AdaptiveTypography
+              props={props}
+              sync={sync}
+              palette={palette}
+              visualDNA={visualDNA}
+              layoutGeo={layoutGeo}
+            />
+          </AbsoluteFill>
           <MotionStageRouter
             props={props}
             sync={sync}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PAPER_TEXTURE_VALUES } from '../theme/paperLibrary';
 import { StageScriptSchema } from '../stage/stageScriptSchema';
 
 export const ArchetypeEnum = z.enum([
@@ -154,7 +155,7 @@ export const VideoInputSchema = z.object({
   /** TQ3: Công tắc tạm cho nền giấy tĩnh (truyền từ TN_NEN=giay / TN_NEN_STRENGTH / TN_NEN_TAM khi render, mặc định undefined = nền cũ) */
   paperMode: z.enum(['giay']).optional(),
   paperStrength: z.number().min(0).max(2).optional(),
-  paperTexture: z.enum(['p5', 'p1', 'min']).optional(),
+  paperTexture: z.enum(PAPER_TEXTURE_VALUES).optional(),
   /** TQ11: Đèn chéo tĩnh & tông màu nền giấy (mặc định undefined = 'off' / 'xam', không đổi hành vi cũ) */
   paperLight: z.enum(['off', 'n3', 'n5']).optional(),
   paperTone: z.enum(['xam', 'am', 'giua']).optional(),

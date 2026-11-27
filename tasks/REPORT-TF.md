@@ -1485,4 +1485,69 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 1. Cách chỉnh tách `lp (σ≈40px)` giữ nguyên `chi_tiet` cho kết quả rất tốt ở **mức Nhẹ** cho `H1`, `H2`, `G1`, `H6`. Khi tích hợp vào thư viện `TN_NEN_TAM`, nên **đóng gói tham số riêng cho từng tấm** (ví dụ bảng cấu hình per-sheet `{ ah, as, sm }` trong thư viện nền, hoặc xuất sẵn bản đã chỉnh nhẹ đã chốt) thay vì bắt GPT vẽ lại.
 2. Khi dùng `H1-goc-cham-nhe`, `H2-khe-hep-nhe`, `G1-khung-cua-nhe`, `H6-kinh-mo-nhe` cùng bộ chuẩn `G4`, `G5`, `H4`: giữ mặc định tắt cho đến khi chủ kênh chốt xong vòng thử giao diện.
 
+---
+
+## TQ15 — Thư viện 7 tấm nền giấy (xoay vòng theo Chén), mặc định TẮT
+
+- **Thay đổi hành vi: Mặc định TẮT** — khi không đặt `TN_NEN_TAM=ts|ts:<id>` và không chọn trong ô `"Thử nền giấy"`, nền mặc định **bit-exact 100%** như cũ (`p5` / `strength = 0.6` cho `MINIMAL_LIGHT`; nền cũ cho `MINIMAL_DARK`/`WARM_NOIR`). Chỉ khi bật `ts` / `ts:<id>` mới xoay vòng hoặc ép 7 tấm tại `public/nen-giay/thu-vien/<id>.png`, tự ép `paperLight = 'off'` (bỏ qua `TN_NEN_SANG`), bỏ qua `TN_NEN_MAU`, và nhân (`multiply`) chữ + header lên tấm, giữ nguyên sân khấu.
+
+### 1. Thư viện 7 tấm & mở rộng engine / Studio UI
+
+- **Thư viện tệp cuối** (`1080×1920`, ghi đủ nguồn/mức/tham số trong [README.md](file:///Volumes/Data/Quotes/public/nen-giay/thu-vien/README.md)):
+  - Gốc (copy nguyên): `g3.png` (`G3-rem-mong`), `g4.png` (`G4-mot-vet`), `g5.png` (`G5-chieu-muon`), `h5.png` (`H5-manh-thua`).
+  - Đã chỉnh bằng [nen-chinh-tam.mjs](file:///Volumes/Data/Quotes/scripts/nen-chinh-tam.mjs): `g1.png` (`--as 0.78 --sm 28`), `h1.png` (`--ah 0.60`), `h6.png` (`--ah 0.88`).
+- **Engine & Server**:
+  - Thêm module dùng chung [paperLibrary.ts](file:///Volumes/Data/Quotes/src/theme/paperLibrary.ts) (`PAPER_LIBRARY_IDS = ['g3','g5','h5','g1','h6','h1','g4']`, `index = (hashPaperSeed(jobId) >>> 9) % 7`, `flipX = (hashPaperSeed(jobId) & 1) === 1`).
+  - Mở rộng [videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts), [MinimalistBackground.tsx](file:///Volumes/Data/Quotes/src/components/MinimalistBackground.tsx), [QuoteVideoComposition.tsx](file:///Volumes/Data/Quotes/src/compositions/QuoteVideoComposition.tsx), [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts) (nhận `ts` & `ts:<id>`, ép `paperLight='off'` & `paperTone='xam'`, log `[nen-thu]` + hậu tố file ghi **id tấm thực tế** như `-ts-g5-off-xam.mp4`).
+- **Studio UI ("Thử nền giấy")**: cập nhật [PaperTestPanel.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/PaperTestPanel.tsx) và [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx) thêm nút `"Thư viện (xoay vòng)"` (`ts`) + 7 nút ép từng tấm (`G3 rèm mỏng`, `G4 một vệt`, `G5 chiều muộn`, `H5 mành thưa`, `G1 khung cửa`, `H1 góc chạm`, `H6 kính mờ`), tự vô hiệu hoá `Sáng`/`Màu` khi chọn `ts*`, hiện tấm thực tế & hậu tố `-ts-<id>-off-xam.mp4`.
+- **Đồng bộ bản đồ hệ thống**: cập nhật dòng 26 & cơ chế `#29` trong [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md).
+
+### 2. Bằng chứng thật (render qua `MinimalQuoteVideo`)
+
+#### 2a. Bit-exact khi mặc định TẮT (`quote-032`, `f=600`, `p5 / 0.6`)
+- Trước sửa (`baseline-before-c32-f600.png`): `sha256 = efb4c4ffef5a6f11e50ebabe7bf7cb146e18fca021e6ac79411b188b1e39d0ec`
+- Sau sửa (`after-default-c32-f600.png`): `sha256 = efb4c4ffef5a6f11e50ebabe7bf7cb146e18fca021e6ac79411b188b1e39d0ec`
+- So từng pixel: **`diffPx = 0`, `maxDiff = 0`**.
+
+#### 2b. 7 tấm trên khung Chén 32 (render thật, `paperLight=off`, chữ nhân lên tấm)
+- Ảnh ghép: [7-tam-tren-che32.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15-thu-vien/7-tam-tren-che32.png) (dữ liệu đối chiếu tại [verify-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15-thu-vien/verify-summary.json)).
+
+#### 2c. Xoay vòng trên 12 Chén thật liên tiếp (`quote-021..quote-032`, `TN_NEN_TAM=ts`)
+- Ảnh ghép: [12-chen-xoay-vong.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15-thu-vien/12-chen-xoay-vong.png) — phủ đủ **7/7 tấm** (`h1, g3, h5, h6, g1, g5, g4`); render lại `quote-032` lần 2 cho **`diffPx = 0`**.
+
+| Chén | Mã (`jobId`) | Tấm được chọn | Lật ngang (`paperFlipX`) | Frame lấy mẫu |
+| :--- | :--- | :--- | :--- | :--- |
+| Chén 21 | `quote-021` | `h1` (H1 góc chạm) | Có | `692` |
+| Chén 22 | `quote-022` | `g3` (G3 rèm mỏng) | Không | `712` |
+| Chén 23 | `quote-023` | `h5` (H5 mành thưa) | Có | `713` |
+| Chén 24 | `quote-024` | `h6` (H6 kính mờ) | Không | `729` |
+| Chén 25 | `quote-025` | `h1` (H1 góc chạm) | Có | `641` |
+| Chén 26 | `quote-026` | `g3` (G3 rèm mỏng) | Không | `662` |
+| Chén 27 | `quote-027` | `h5` (H5 mành thưa) | Có | `669` |
+| Chén 28 | `quote-028` | `g1` (G1 khung cửa) | Không | `644` |
+| Chén 29 | `quote-029` | `h1` (H1 góc chạm) | Có | `418` |
+| Chén 30 | `quote-030` | `g5` (G5 chiều muộn) | Có | `707` |
+| Chén 31 | `quote-031` | `g4` (G4 một vệt) | Không | `564` |
+| Chén 32 | `quote-032` | `h1` (H1 góc chạm) | Có | `537` |
+
+#### 2d. Chạy lại bộ lọc `scripts/nen-loc-tam.mjs` trên 7 file cuối (`public/nen-giay/thu-vien/`)
+- Bảng đầy đủ: [bang-loc-7-tam.md](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15-thu-vien/bang-loc-7-tam.md) (**3 `Đạt` (`g4, g5, h5`), 4 `Cần xem` (`g1, g3, h1, h6`), 0 `Loại`**):
+  - `g1`: `Cần xem` (`CR=5.8/1.99 ⚠`, `B/R=0.841`, `H264=46/17.4%`, nhãn `—`).
+  - `g3`: `Cần xem` (`CR=5.44/1.87 ⚠`, `B/R=0.863`, `H264=32/24.7%`, nhãn `—`).
+  - `g4`: `Đạt` (`CR=7.48/2.57`, `B/R=0.866`, `H264=25/30%`, nhãn `—`).
+  - `g5`: `Đạt` (`CR=8.59/2.95`, `B/R=0.84`, `H264=35/24.2%`, nhãn `—`).
+  - `h1`: `Cần xem` (`CR=10.4/3.57`, `p99.5=235.5`, `B/R=0.809 ⚠`, `H264=28/29.7%`, nhãn **`yên`**).
+  - `h5`: `Đạt` (`CR=8.44/2.9`, `B/R=0.84`, `H264=37/21.3%`, nhãn `—`).
+  - `h6`: `Cần xem` (`CR=6.52/2.24 ⚠`, `B/R=0.838`, `H264=35/21.3%`, nhãn `—`).
+
+#### 2e. Tự động hoá & CI
+- `npm run typecheck`: sạch `0` lỗi.
+- `npm run ui:build`: build Vite Studio thành công (`dist-studio/assets/index-Dg1Ze-t8.js`, `2.78s`).
+- `npm run qa:ci`: **PASS** (Gate 1 PASS, Gate 2 PASS gồm unit check mới cho TQ15 `resolvePaperBgConfig('ts'/'ts:g5'/'ts:invalid')`, `resolveTsLibrarySheet`, `formatPaperOverrideSuffix`, `formatPaperOverrideLogLine`).
+
+### 3. ĐỀ XUẤT (không làm, mặc định TẮT)
+
+- Mật độ mực theo thớ giấy của tấm; kiểu chữ máy đánh; ánh sáng chuyển động; mép giấy rách; ghi tấm vào Chén để không phụ thuộc hash.
+
+
 

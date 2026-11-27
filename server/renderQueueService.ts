@@ -11,6 +11,14 @@ import {
   resolveQuoteTextStyleConfig,
 } from '../src/theme/palettes';
 import {
+  isTsPaperTexture,
+  normalizePaperTexture,
+  PAPER_TEXTURE_VALUES,
+  resolvePaperTextureFileTag,
+  resolveTsLibrarySheet,
+  type PaperTextureValue,
+} from '../src/theme/paperLibrary';
+import {
   auditVietnameseSyllables,
   computeTimelineSync,
   formatDwellLogLine,
@@ -196,13 +204,13 @@ export function resolveGrainBoost(
 export interface PaperBgConfig {
   paperMode?: 'giay';
   paperStrength: number;
-  paperTexture: 'p5' | 'p1' | 'min';
+  paperTexture: PaperTextureValue;
   paperLight: 'off' | 'n3' | 'n5';
   paperTone: 'xam' | 'am' | 'giua';
 }
 
 export interface PaperTestOverride {
-  texture?: 'p5' | 'p1' | 'min';
+  texture?: PaperTextureValue;
   light?: 'off' | 'n3' | 'n5';
   tone?: 'xam' | 'am' | 'giua';
 }
@@ -216,7 +224,9 @@ export function sanitizePaperOverride(
 
   if (typeof obj.texture === 'string') {
     const t = obj.texture.trim().toLowerCase();
-    if (t === 'p5' || t === 'p1' || t === 'min') out.texture = t;
+    if ((PAPER_TEXTURE_VALUES as readonly string[]).includes(t)) {
+      out.texture = t as PaperTextureValue;
+    }
   }
   if (typeof obj.light === 'string') {
     const l = obj.light.trim().toLowerCase();
@@ -242,32 +252,40 @@ export function resolvePaperBgWithOverride(
   if (!override || base.paperMode !== 'giay') {
     return { paperCfg: base, appliedOverride: false };
   }
+  const paperTexture = override.texture ?? base.paperTexture;
+  const isTs = isTsPaperTexture(paperTexture);
   return {
     paperCfg: {
       ...base,
-      paperTexture: override.texture ?? base.paperTexture,
-      paperLight: override.light ?? base.paperLight,
-      paperTone: override.tone ?? base.paperTone,
+      paperTexture,
+      paperLight: isTs ? 'off' : (override.light ?? base.paperLight),
+      paperTone: isTs ? 'xam' : (override.tone ?? base.paperTone),
     },
     appliedOverride: true,
   };
 }
 
-export function formatPaperOverrideSuffix(paperCfg: PaperBgConfig): string {
-  return `-${paperCfg.paperTexture}-${paperCfg.paperLight}-${paperCfg.paperTone}`;
+export function formatPaperOverrideSuffix(
+  paperCfg: PaperBgConfig,
+  cupId = ''
+): string {
+  const texTag = resolvePaperTextureFileTag(paperCfg.paperTexture, cupId);
+  return `-${texTag}-${paperCfg.paperLight}-${paperCfg.paperTone}`;
 }
 
 export function formatPaperOverrideLogLine(
   paperCfg: PaperBgConfig,
   cupId: string
 ): string {
-  return `[nen-thu] ${paperCfg.paperTexture} · ${paperCfg.paperLight} · ${paperCfg.paperTone} (cup ${cupId})`;
+  const texTag = resolvePaperTextureFileTag(paperCfg.paperTexture, cupId);
+  return `[nen-thu] ${texTag} · ${paperCfg.paperLight} · ${paperCfg.paperTone} (cup ${cupId})`;
 }
 
 /**
- * TQ6 + TQ11: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
- * (`p5` | `p1` | `min`) + đèn chéo tĩnh `TN_NEN_SANG` (`off` | `n3` | `n5`) + tông `TN_NEN_MAU` (`xam` | `giua` | `am`).
+ * TQ6 + TQ11 + TQ15: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
+ * (`p5` | `p1` | `min` | `ts` | `ts:<id>`) + đèn chéo tĩnh `TN_NEN_SANG` (`off` | `n3` | `n5`) + tông `TN_NEN_MAU` (`xam` | `giua` | `am`).
  * - Không đặt biến môi trường => giữ nguyên 100% hành vi mặc định TQ6 (`p5`, `0.6`, `off`, `xam`).
+ * - Khi `TN_NEN_TAM=ts` hoặc `ts:<id>` => ép `paperLight = 'off'` & `paperTone = 'xam'` (tấm đã có sẵn ánh sáng & màu).
  */
 export function resolvePaperBgConfig(
   themeId?: string,
@@ -312,15 +330,24 @@ export function resolvePaperBgConfig(
       paperStrength = Math.min(2, parsed);
     }
   }
-  const texNorm = (rawTexture ?? '').trim().toLowerCase();
-  const paperTexture: 'p5' | 'p1' | 'min' =
-    texNorm === 'p1' ? 'p1' : texNorm === 'min' ? 'min' : 'p5';
+  const paperTexture = normalizePaperTexture(rawTexture);
+  const isTs = isTsPaperTexture(paperTexture);
   const lightNorm = (rawLight ?? '').trim().toLowerCase();
-  const paperLight: 'off' | 'n3' | 'n5' =
-    lightNorm === 'n3' ? 'n3' : lightNorm === 'n5' ? 'n5' : 'off';
+  const paperLight: 'off' | 'n3' | 'n5' = isTs
+    ? 'off'
+    : lightNorm === 'n3'
+      ? 'n3'
+      : lightNorm === 'n5'
+        ? 'n5'
+        : 'off';
   const toneNorm = (rawTone ?? '').trim().toLowerCase();
-  const paperTone: 'xam' | 'am' | 'giua' =
-    toneNorm === 'am' ? 'am' : toneNorm === 'giua' ? 'giua' : 'xam';
+  const paperTone: 'xam' | 'am' | 'giua' = isTs
+    ? 'xam'
+    : toneNorm === 'am'
+      ? 'am'
+      : toneNorm === 'giua'
+        ? 'giua'
+        : 'xam';
   return { paperMode: 'giay', paperStrength, paperTexture, paperLight, paperTone };
 }
 
@@ -491,7 +518,7 @@ async function processRenderQueue(): Promise<void> {
         );
 
         const videoFileName = appliedOverride
-          ? `${cupBaseName}${formatPaperOverrideSuffix(paperCfg)}.mp4`
+          ? `${cupBaseName}${formatPaperOverrideSuffix(paperCfg, normalizedProps.id)}.mp4`
           : `${cupBaseName}.mp4`;
 
         const videoOutPath = path.resolve(jobOutDir, videoFileName);
@@ -680,6 +707,14 @@ async function processRenderQueue(): Promise<void> {
             ...(paperCfg.paperMode
               ? {
                   paperTexture: paperCfg.paperTexture,
+                  ...(isTsPaperTexture(paperCfg.paperTexture)
+                    ? {
+                        paperLibrarySheet: resolveTsLibrarySheet(
+                          paperCfg.paperTexture,
+                          normalizedProps.id
+                        )?.sheetId,
+                      }
+                    : {}),
                   paperStrength: paperCfg.paperStrength,
                   ...(paperCfg.paperLight !== 'off'
                     ? { paperLight: paperCfg.paperLight }
@@ -943,6 +978,14 @@ export async function renderCupWithProfileToFile(params: {
     ...(paperCfg.paperMode
       ? {
           paperTexture: paperCfg.paperTexture,
+          ...(isTsPaperTexture(paperCfg.paperTexture)
+            ? {
+                paperLibrarySheet: resolveTsLibrarySheet(
+                  paperCfg.paperTexture,
+                  normalizedProps.id
+                )?.sheetId,
+              }
+            : {}),
           paperStrength: paperCfg.paperStrength,
           ...(paperCfg.paperLight !== 'off'
             ? { paperLight: paperCfg.paperLight }

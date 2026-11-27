@@ -39,6 +39,7 @@ import {
   TnMetrics,
 } from '../types';
 import { VideoInputProps } from '../../../src/schemas/videoSchema';
+import { isTsPaperTexture } from '../../../src/theme/paperLibrary';
 import { QuoteVideoComposition } from '../../../src/compositions/QuoteVideoComposition';
 import {
   auditVietnameseSyllables,
@@ -284,15 +285,16 @@ export const LivePhonePreview: React.FC<Props> = ({
     if (!isPaperTestActive || !paperEligible) {
       return cup.props;
     }
+    const isTsTex = isTsPaperTexture(activePaperTest.texture);
     return {
       ...cup.props,
       paperMode: 'giay',
       paperStrength: cup.props.paperStrength ?? 0.6,
       paperTexture: activePaperTest.texture,
-      ...(activePaperTest.light !== 'off'
+      ...(!isTsTex && activePaperTest.light !== 'off'
         ? { paperLight: activePaperTest.light }
         : {}),
-      ...(activePaperTest.tone !== 'xam'
+      ...(!isTsTex && activePaperTest.tone !== 'xam'
         ? { paperTone: activePaperTest.tone }
         : {}),
     };
@@ -837,6 +839,7 @@ export const LivePhonePreview: React.FC<Props> = ({
         {onChangePaperTest && onResetPaperTest && (
           <PaperTestPanel
             value={activePaperTest}
+            cupId={cup.props.id}
             isEligible={paperEligible}
             onChange={onChangePaperTest}
             onReset={onResetPaperTest}
