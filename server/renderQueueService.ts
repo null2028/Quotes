@@ -11,12 +11,18 @@ import {
   resolveQuoteTextStyleConfig,
 } from '../src/theme/palettes';
 import {
+  PAPER_INK_VALUES,
+  QUOTE_FONT_VALUES,
   isTsPaperTexture,
+  normalizePaperInk,
   normalizePaperTexture,
+  normalizeQuoteFont,
   PAPER_TEXTURE_VALUES,
   resolvePaperTextureFileTag,
   resolveTsLibrarySheet,
+  type PaperInkMode,
   type PaperTextureValue,
+  type QuoteFontId,
 } from '../src/theme/paperLibrary';
 import {
   auditVietnameseSyllables,
@@ -207,12 +213,16 @@ export interface PaperBgConfig {
   paperTexture: PaperTextureValue;
   paperLight: 'off' | 'n3' | 'n5';
   paperTone: 'xam' | 'am' | 'giua';
+  paperInk: PaperInkMode;
+  quoteFont: QuoteFontId;
 }
 
 export interface PaperTestOverride {
   texture?: PaperTextureValue;
   light?: 'off' | 'n3' | 'n5';
   tone?: 'xam' | 'am' | 'giua';
+  muc?: PaperInkMode;
+  font?: QuoteFontId;
 }
 
 export function sanitizePaperOverride(
@@ -236,10 +246,24 @@ export function sanitizePaperOverride(
     const tn = obj.tone.trim().toLowerCase();
     if (tn === 'xam' || tn === 'am' || tn === 'giua') out.tone = tn;
   }
+  if (typeof obj.muc === 'string') {
+    const m = obj.muc.trim().toLowerCase();
+    if ((PAPER_INK_VALUES as readonly string[]).includes(m)) {
+      out.muc = m as PaperInkMode;
+    }
+  }
+  if (typeof obj.font === 'string') {
+    const f = obj.font.trim().toLowerCase();
+    if ((QUOTE_FONT_VALUES as readonly string[]).includes(f)) {
+      out.font = f as QuoteFontId;
+    }
+  }
 
   return out.texture !== undefined ||
     out.light !== undefined ||
-    out.tone !== undefined
+    out.tone !== undefined ||
+    out.muc !== undefined ||
+    out.font !== undefined
     ? out
     : undefined;
 }
@@ -249,17 +273,35 @@ export function resolvePaperBgWithOverride(
   override?: PaperTestOverride
 ): { paperCfg: PaperBgConfig; appliedOverride: boolean } {
   const base = resolvePaperBgConfig(themeId);
-  if (!override || base.paperMode !== 'giay') {
+  if (!override) {
     return { paperCfg: base, appliedOverride: false };
+  }
+  const nextFont = override.font ?? base.quoteFont;
+  if (base.paperMode !== 'giay') {
+    if (nextFont === base.quoteFont) {
+      return { paperCfg: base, appliedOverride: false };
+    }
+    return {
+      paperCfg: {
+        ...base,
+        quoteFont: nextFont,
+      },
+      appliedOverride: true,
+    };
   }
   const paperTexture = override.texture ?? base.paperTexture;
   const isTs = isTsPaperTexture(paperTexture);
+  const paperInk: PaperInkMode = isTs
+    ? (override.muc ?? base.paperInk)
+    : 'off';
   return {
     paperCfg: {
       ...base,
       paperTexture,
       paperLight: isTs ? 'off' : (override.light ?? base.paperLight),
       paperTone: isTs ? 'xam' : (override.tone ?? base.paperTone),
+      paperInk,
+      quoteFont: nextFont,
     },
     appliedOverride: true,
   };
@@ -270,7 +312,9 @@ export function formatPaperOverrideSuffix(
   cupId = ''
 ): string {
   const texTag = resolvePaperTextureFileTag(paperCfg.paperTexture, cupId);
-  return `-${texTag}-${paperCfg.paperLight}-${paperCfg.paperTone}`;
+  const inkPart = paperCfg.paperInk !== 'off' ? `-m${paperCfg.paperInk}` : '';
+  const fontPart = paperCfg.quoteFont !== 'cu' ? `-f${paperCfg.quoteFont}` : '';
+  return `-${texTag}-${paperCfg.paperLight}-${paperCfg.paperTone}${inkPart}${fontPart}`;
 }
 
 export function formatPaperOverrideLogLine(
@@ -278,14 +322,18 @@ export function formatPaperOverrideLogLine(
   cupId: string
 ): string {
   const texTag = resolvePaperTextureFileTag(paperCfg.paperTexture, cupId);
-  return `[nen-thu] ${texTag} · ${paperCfg.paperLight} · ${paperCfg.paperTone} (cup ${cupId})`;
+  const extras: string[] = [];
+  if (paperCfg.paperInk !== 'off') extras.push(`muc=${paperCfg.paperInk}`);
+  if (paperCfg.quoteFont !== 'cu') extras.push(`font=${paperCfg.quoteFont}`);
+  const extraStr = extras.length > 0 ? ` · ${extras.join(' · ')}` : '';
+  return `[nen-thu] ${texTag} · ${paperCfg.paperLight} · ${paperCfg.paperTone}${extraStr} (cup ${cupId})`;
 }
 
 /**
- * TQ6 + TQ11 + TQ15: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
- * (`p5` | `p1` | `min` | `ts` | `ts:<id>`) + đèn chéo tĩnh `TN_NEN_SANG` (`off` | `n3` | `n5`) + tông `TN_NEN_MAU` (`xam` | `giua` | `am`).
- * - Không đặt biến môi trường => giữ nguyên 100% hành vi mặc định TQ6 (`p5`, `0.6`, `off`, `xam`).
- * - Khi `TN_NEN_TAM=ts` hoặc `ts:<id>` => ép `paperLight = 'off'` & `paperTone = 'xam'` (tấm đã có sẵn ánh sáng & màu).
+ * TQ6 + TQ11 + TQ15 + TQ16: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
+ * (`p5` | `p1` | `min` | `ts` | `ts:<id>`) + đèn chéo tĩnh `TN_NEN_SANG` (`off` | `n3` | `n5`) + tông `TN_NEN_MAU` (`xam` | `giua` | `am`),
+ * cùng mực thấm thớ giấy `TN_MUC` (`off` | `nhe` | `vua`, chỉ áp cho `ts*`) & thử kiểu chữ `TN_CHU_FONT` (`cu` | `may` | `dan` | `sach` | `bao`).
+ * - Không đặt biến môi trường => giữ nguyên 100% hành vi mặc định TQ6 (`p5`, `0.6`, `off`, `xam`, `paperInk='off'`, `quoteFont='cu'`).
  */
 export function resolvePaperBgConfig(
   themeId?: string,
@@ -293,8 +341,11 @@ export function resolvePaperBgConfig(
   rawStrength: string | undefined = process.env.TN_NEN_STRENGTH,
   rawTexture: string | undefined = process.env.TN_NEN_TAM,
   rawLight: string | undefined = process.env.TN_NEN_SANG,
-  rawTone: string | undefined = process.env.TN_NEN_MAU
+  rawTone: string | undefined = process.env.TN_NEN_MAU,
+  rawInk: string | undefined = process.env.TN_MUC,
+  rawFont: string | undefined = process.env.TN_CHU_FONT
 ): PaperBgConfig {
+  const quoteFont = normalizeQuoteFont(rawFont);
   const nenNorm = (rawNen ?? '').trim().toLowerCase();
   if (nenNorm === 'cu') {
     return {
@@ -303,6 +354,8 @@ export function resolvePaperBgConfig(
       paperTexture: 'p5',
       paperLight: 'off',
       paperTone: 'xam',
+      paperInk: 'off',
+      quoteFont,
     };
   }
   const isMinimalLight = !themeId || themeId === 'MINIMAL_LIGHT';
@@ -314,6 +367,8 @@ export function resolvePaperBgConfig(
       paperTexture: 'p5',
       paperLight: 'off',
       paperTone: 'xam',
+      paperInk: 'off',
+      quoteFont,
     };
   }
   const strNorm = (rawStrength ?? '').trim().toLowerCase();
@@ -348,7 +403,16 @@ export function resolvePaperBgConfig(
       : toneNorm === 'giua'
         ? 'giua'
         : 'xam';
-  return { paperMode: 'giay', paperStrength, paperTexture, paperLight, paperTone };
+  const paperInk: PaperInkMode = isTs ? normalizePaperInk(rawInk) : 'off';
+  return {
+    paperMode: 'giay',
+    paperStrength,
+    paperTexture,
+    paperLight,
+    paperTone,
+    paperInk,
+    quoteFont,
+  };
 }
 
 /**
@@ -498,7 +562,13 @@ async function processRenderQueue(): Promise<void> {
                 ...(paperCfg.paperTone !== 'xam'
                   ? { paperTone: paperCfg.paperTone }
                   : {}),
+                ...(paperCfg.paperInk !== 'off'
+                  ? { paperInk: paperCfg.paperInk }
+                  : {}),
               }
+            : {}),
+          ...(paperCfg.quoteFont !== 'cu'
+            ? { quoteFont: paperCfg.quoteFont }
             : {}),
           ...(textStyleCfg.mode !== 'cu'
             ? { quoteTextStyle: textStyleCfg.mode }
@@ -722,7 +792,13 @@ async function processRenderQueue(): Promise<void> {
                   ...(paperCfg.paperTone !== 'xam'
                     ? { paperTone: paperCfg.paperTone }
                     : {}),
+                  ...(paperCfg.paperInk !== 'off'
+                    ? { paperInk: paperCfg.paperInk }
+                    : {}),
                 }
+              : {}),
+            ...(paperCfg.quoteFont !== 'cu'
+              ? { quoteFont: paperCfg.quoteFont }
               : {}),
             grainSource: paperCfg.paperMode
               ? 'static-paper-png'
@@ -861,7 +937,13 @@ export async function renderCupWithProfileToFile(params: {
           ...(paperCfg.paperTone !== 'xam'
             ? { paperTone: paperCfg.paperTone }
             : {}),
+          ...(paperCfg.paperInk !== 'off'
+            ? { paperInk: paperCfg.paperInk }
+            : {}),
         }
+      : {}),
+    ...(paperCfg.quoteFont !== 'cu'
+      ? { quoteFont: paperCfg.quoteFont }
       : {}),
     ...(textStyleCfg.mode !== 'cu'
       ? { quoteTextStyle: textStyleCfg.mode }
@@ -993,7 +1075,13 @@ export async function renderCupWithProfileToFile(params: {
           ...(paperCfg.paperTone !== 'xam'
             ? { paperTone: paperCfg.paperTone }
             : {}),
+          ...(paperCfg.paperInk !== 'off'
+            ? { paperInk: paperCfg.paperInk }
+            : {}),
         }
+      : {}),
+    ...(paperCfg.quoteFont !== 'cu'
+      ? { quoteFont: paperCfg.quoteFont }
       : {}),
     grainSource: paperCfg.paperMode
       ? 'static-paper-png'

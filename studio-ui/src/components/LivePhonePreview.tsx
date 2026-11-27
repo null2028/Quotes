@@ -39,7 +39,11 @@ import {
   TnMetrics,
 } from '../types';
 import { VideoInputProps } from '../../../src/schemas/videoSchema';
-import { isTsPaperTexture } from '../../../src/theme/paperLibrary';
+import {
+  isTsPaperTexture,
+  normalizePaperInk,
+  normalizeQuoteFont,
+} from '../../../src/theme/paperLibrary';
 import { QuoteVideoComposition } from '../../../src/compositions/QuoteVideoComposition';
 import {
   auditVietnameseSyllables,
@@ -282,10 +286,16 @@ export const LivePhonePreview: React.FC<Props> = ({
   );
 
   const playerInputProps = useMemo<VideoInputProps>(() => {
-    if (!isPaperTestActive || !paperEligible) {
+    if (!isPaperTestActive) {
       return cup.props;
     }
+    const fontId = normalizeQuoteFont(activePaperTest.font);
+    const fontExtra = fontId !== 'cu' ? { quoteFont: fontId } : {};
+    if (!paperEligible) {
+      return fontId !== 'cu' ? { ...cup.props, ...fontExtra } : cup.props;
+    }
     const isTsTex = isTsPaperTexture(activePaperTest.texture);
+    const inkMode = isTsTex ? normalizePaperInk(activePaperTest.muc) : 'off';
     return {
       ...cup.props,
       paperMode: 'giay',
@@ -297,6 +307,8 @@ export const LivePhonePreview: React.FC<Props> = ({
       ...(!isTsTex && activePaperTest.tone !== 'xam'
         ? { paperTone: activePaperTest.tone }
         : {}),
+      ...(inkMode !== 'off' ? { paperInk: inkMode } : {}),
+      ...fontExtra,
     };
   }, [cup.props, isPaperTestActive, paperEligible, activePaperTest]);
 

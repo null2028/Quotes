@@ -20,6 +20,11 @@ import {
   QuoteTextStyleConfig,
   resolveQuoteTextStyleConfig,
 } from '../theme/palettes';
+import {
+  normalizeQuoteFont,
+  type PaperInkMode,
+  type QuoteFontId,
+} from '../theme/paperLibrary';
 import { VideoInputProps } from '../schemas/videoSchema';
 import {
   LayoutGeometry,
@@ -45,6 +50,115 @@ const { fontFamily: beVietnamProFontFamily } = loadBeVietnamProFont('normal', {
   weights: ['500', '600'],
   subsets: ['vietnamese', 'latin'],
 });
+
+interface LoadedExtraFontInfo {
+  fontFamily: string;
+  waitUntilDone: () => Promise<void>;
+}
+
+const extraFontCache = new Map<
+  Exclude<QuoteFontId, 'cu'>,
+  Promise<LoadedExtraFontInfo>
+>();
+
+function loadExtraQuoteFont(
+  fontId: Exclude<QuoteFontId, 'cu'>
+): Promise<LoadedExtraFontInfo> {
+  const cached = extraFontCache.get(fontId);
+  if (cached) return cached;
+
+  const promise = (async (): Promise<LoadedExtraFontInfo> => {
+    const opts = {
+      weights: ['400', '500', '600', '700'] as Array<'400' | '500' | '600' | '700'>,
+      subsets: ['vietnamese', 'latin'] as Array<'vietnamese' | 'latin'>,
+    };
+    const italicOpts = {
+      weights: ['400', '500', '600'] as Array<'400' | '500' | '600'>,
+      subsets: ['vietnamese', 'latin'] as Array<'vietnamese' | 'latin'>,
+    };
+
+    if (fontId === 'may') {
+      const mod = await import('@remotion/google-fonts/IBMPlexMono');
+      const norm = mod.loadFont('normal', opts);
+      const ital = mod.loadFont('italic', italicOpts);
+      return {
+        fontFamily: norm.fontFamily,
+        waitUntilDone: async () => {
+          await Promise.all([
+            norm.waitUntilDone().catch(() => undefined),
+            ital.waitUntilDone().catch(() => undefined),
+          ]);
+        },
+      };
+    }
+    if (fontId === 'dan') {
+      const mod = await import('@remotion/google-fonts/RobotoSlab');
+      const norm = mod.loadFont('normal', opts);
+      // Roboto Slab không có biến thể italic riêng
+      return {
+        fontFamily: norm.fontFamily,
+        waitUntilDone: async () => {
+          await norm.waitUntilDone().catch(() => undefined);
+        },
+      };
+    }
+    if (fontId === 'sach') {
+      const mod = await import('@remotion/google-fonts/Literata');
+      const norm = mod.loadFont('normal', opts);
+      const ital = mod.loadFont('italic', italicOpts);
+      return {
+        fontFamily: norm.fontFamily,
+        waitUntilDone: async () => {
+          await Promise.all([
+            norm.waitUntilDone().catch(() => undefined),
+            ital.waitUntilDone().catch(() => undefined),
+          ]);
+        },
+      };
+    }
+    const mod = await import('@remotion/google-fonts/Newsreader');
+    const norm = mod.loadFont('normal', opts);
+    const ital = mod.loadFont('italic', italicOpts);
+    return {
+      fontFamily: norm.fontFamily,
+      waitUntilDone: async () => {
+        await Promise.all([
+          norm.waitUntilDone().catch(() => undefined),
+          ital.waitUntilDone().catch(() => undefined),
+        ]);
+      },
+    };
+  })();
+
+  extraFontCache.set(fontId, promise);
+  return promise;
+}
+
+function buildQuoteFontStack(
+  fontId: QuoteFontId,
+  resolvedFamily?: string
+): string {
+  const quoteFam = (fam: string) =>
+    fam.includes('"') || fam.includes("'") ? fam : `"${fam}"`;
+  if (fontId === 'may') {
+    const f = quoteFam(resolvedFamily || 'IBM Plex Mono');
+    return `${f}, "IBM Plex Mono", monospace`;
+  }
+  if (fontId === 'dan') {
+    const f = quoteFam(resolvedFamily || 'Roboto Slab');
+    return `${f}, "Roboto Slab", Georgia, serif`;
+  }
+  if (fontId === 'sach') {
+    const f = quoteFam(resolvedFamily || 'Literata');
+    return `${f}, "Literata", Georgia, serif`;
+  }
+  if (fontId === 'bao') {
+    const f = quoteFam(resolvedFamily || 'Newsreader');
+    return `${f}, "Newsreader", Georgia, serif`;
+  }
+  const f = quoteFam(resolvedFamily || notoSerifFontFamily);
+  return `${f}, "Noto Serif", Georgia, serif`;
+}
 
 interface StyledChar {
   ch: string;
@@ -680,27 +794,63 @@ export const AdaptiveTypography: React.FC<{
   palette: ThemePalette;
   visualDNA?: ResolvedVisualDNA;
   layoutGeo?: LayoutGeometry;
-}> = ({ props, sync, palette, visualDNA, layoutGeo }) => {
+  inkSoftMode?: PaperInkMode;
+}> = ({
+  props,
+  sync,
+  palette,
+  visualDNA,
+  layoutGeo,
+  inkSoftMode = 'off',
+}) => {
   const frame = useCurrentFrame();
   const [fontMeasureTick, setFontMeasureTick] = useState(0);
+  const activeQuoteFont = normalizeQuoteFont(props.quoteFont);
+  const [loadedExtraFamily, setLoadedExtraFamily] = useState<
+    Partial<Record<QuoteFontId, string>>
+  >({});
 
   useEffect(() => {
     let active = true;
-    const handle = delayRender('AdaptiveTypography:waitNotoSerif');
-    Promise.all([
-      waitNotoSerifNormal().catch(() => undefined),
-      waitNotoSerifItalic().catch(() => undefined),
-    ]).then(() => {
-      if (active) {
-        setFontMeasureTick((t) => t + 1);
-      }
-      continueRender(handle);
-    });
+    if (activeQuoteFont === 'cu') {
+      const handle = delayRender('AdaptiveTypography:waitNotoSerif');
+      Promise.all([
+        waitNotoSerifNormal().catch(() => undefined),
+        waitNotoSerifItalic().catch(() => undefined),
+      ]).then(() => {
+        if (active) {
+          setFontMeasureTick((t) => t + 1);
+        }
+        continueRender(handle);
+      });
+      return () => {
+        active = false;
+        continueRender(handle);
+      };
+    }
+
+    const handle = delayRender(`AdaptiveTypography:waitFont:${activeQuoteFont}`);
+    loadExtraQuoteFont(activeQuoteFont)
+      .then(async (info) => {
+        await info.waitUntilDone();
+        if (active) {
+          setLoadedExtraFamily((prev) => ({
+            ...prev,
+            [activeQuoteFont]: info.fontFamily,
+          }));
+          setFontMeasureTick((t) => t + 1);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        continueRender(handle);
+      });
+
     return () => {
       active = false;
       continueRender(handle);
     };
-  }, []);
+  }, [activeQuoteFont]);
 
   const { typography } = LAYOUT_TOKENS;
   const activeGeo =
@@ -741,11 +891,18 @@ export const AdaptiveTypography: React.FC<{
     ? 0
     : 0.5 - 0.5 * Math.cos(Math.PI * rawLoopU);
 
-  const quotedNotoSerif =
-    notoSerifFontFamily.includes('"') || notoSerifFontFamily.includes("'")
+  const serifStack = buildQuoteFontStack(
+    activeQuoteFont,
+    activeQuoteFont === 'cu'
       ? notoSerifFontFamily
-      : `"${notoSerifFontFamily}"`;
-  const serifStack = `${quotedNotoSerif}, "Noto Serif", Georgia, serif`;
+      : loadedExtraFamily[activeQuoteFont]
+  );
+  const inkEdgeTextShadow =
+    inkSoftMode === 'vua'
+      ? '0 0 0.85px color-mix(in srgb, currentColor 28%, transparent)'
+      : inkSoftMode === 'nhe'
+        ? '0 0 0.55px color-mix(in srgb, currentColor 18%, transparent)'
+        : undefined;
   const isPoem = props.textFormat === 'POEM';
 
   const rawAuthor = (props.author ?? '').trim();
@@ -1046,6 +1203,7 @@ export const AdaptiveTypography: React.FC<{
                     lineHeight,
                     color: palette.inkPrimary,
                     textAlign: 'left',
+                    ...(inkEdgeTextShadow ? { textShadow: inkEdgeTextShadow } : {}),
                     ...lineWrapStyle,
                   }}
                 >
@@ -1123,6 +1281,7 @@ export const AdaptiveTypography: React.FC<{
                   lineHeight,
                   color: palette.inkPrimary,
                   textAlign: 'left',
+                  ...(inkEdgeTextShadow ? { textShadow: inkEdgeTextShadow } : {}),
                   ...lineWrapStyle,
                 }}
               >

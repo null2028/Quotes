@@ -52,6 +52,56 @@ export const PAPER_TEXTURE_VALUES = [
 
 export type PaperTextureValue = (typeof PAPER_TEXTURE_VALUES)[number];
 
+/**
+ * TQ16 (27/11): Mực thấm thớ giấy (chỉ có tác dụng khi nền là `ts` / `ts:<id>`, mặc định `'off'`).
+ */
+export const PAPER_INK_VALUES = ['off', 'nhe', 'vua'] as const;
+export type PaperInkMode = (typeof PAPER_INK_VALUES)[number];
+
+export const PAPER_INK_META: Record<PaperInkMode, { label: string }> = {
+  off: { label: 'Tắt' },
+  nhe: { label: 'Nhẹ' },
+  vua: { label: 'Vừa' },
+};
+
+/**
+ * TQ16 (27/11): Thử kiểu chữ quote (`cu` = Noto Serif hiện tại, mặc định).
+ */
+export const QUOTE_FONT_VALUES = ['cu', 'may', 'dan', 'sach', 'bao'] as const;
+export type QuoteFontId = (typeof QUOTE_FONT_VALUES)[number];
+
+export const QUOTE_FONT_META: Record<
+  QuoteFontId,
+  { label: string; family: string; desc: string }
+> = {
+  cu: { label: 'Như hiện tại', family: 'Noto Serif', desc: 'mặc định' },
+  may: { label: 'Máy chữ', family: 'IBM Plex Mono', desc: 'máy chữ' },
+  dan: { label: 'In tấm', family: 'Roboto Slab', desc: 'chữ in tấm, dày' },
+  sach: { label: 'Sách in', family: 'Literata', desc: 'sách in' },
+  bao: { label: 'Ấn phẩm báo', family: 'Newsreader', desc: 'ấn phẩm báo' },
+};
+
+export function normalizePaperInk(raw: string | undefined): PaperInkMode {
+  const norm = (raw ?? '').trim().toLowerCase();
+  if (norm === 'nhe' || norm === 'vua') {
+    return norm;
+  }
+  return 'off';
+}
+
+export function normalizeQuoteFont(raw: string | undefined): QuoteFontId {
+  const norm = (raw ?? '').trim().toLowerCase();
+  if (
+    norm === 'may' ||
+    norm === 'dan' ||
+    norm === 'sach' ||
+    norm === 'bao'
+  ) {
+    return norm;
+  }
+  return 'cu';
+}
+
 export function hashPaperSeed(jobId: string): number {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < jobId.length; i++) {

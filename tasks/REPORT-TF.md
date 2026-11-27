@@ -1549,5 +1549,46 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 
 - Mật độ mực theo thớ giấy của tấm; kiểu chữ máy đánh; ánh sáng chuyển động; mép giấy rách; ghi tấm vào Chén để không phụ thuộc hash.
 
+---
+
+## TQ16 — Mực thấm thớ giấy + thử kiểu chữ (cả hai mặc định TẮT)
+
+- **Thay đổi hành vi: Mặc định TẮT** — không đặt `TN_MUC` / `TN_CHU_FONT` và không chọn trong `"Thử nền giấy"` thì hệ thống **bit-exact 100%** (`TN_MUC='off'`, `TN_CHU_FONT='cu'` Noto Serif, không sửa sân khấu, không sửa `TN_CHU`, không thêm trường vào cup JSON, không đổi 7 tấm trong `public/nen-giay/thu-vien/*.png`).
+
+### 1. Tóm tắt triển khai (`TN_MUC` & `TN_CHU_FONT`)
+
+- **(A) Mực thấm thớ giấy (`TN_MUC=off|nhe|vua`, chỉ áp khi nền là `ts*`)**:
+  - Mở rộng [nen-chinh-tam.mjs](file:///Volumes/Data/Quotes/scripts/nen-chinh-tam.mjs) thêm `--muc` (tách `chi_tiet` từ `lp σ≈40px` của chính từng tấm, chuẩn hoá `p02..p98`) xuất 7 mặt nạ xám `1080×1920` vào [public/nen-giay/thu-vien/muc/](file:///Volumes/Data/Quotes/public/nen-giay/thu-vien/muc/g5.png).
+  - Trong [QuoteVideoComposition.tsx](file:///Volumes/Data/Quotes/src/compositions/QuoteVideoComposition.tsx): gắn SVG `<mask maskType="luminance">` tĩnh chiếu đúng mặt nạ của tấm (cùng `paperFlipX`, `opacity = 0.08` cho `nhe` và `0.15` cho `vua`) lên lớp `<AbsoluteFill style={{ mixBlendMode: 'multiply' }}>` bọc `<AdaptiveTypography />` (kèm làm mềm mép nhẹ qua `inkEdgeTextShadow`), không đụng `MotionStageRouter`, **không thêm `willChange`/GPU layer gây rung**.
+- **(B) Thử kiểu chữ (`TN_CHU_FONT=cu|may|dan|sach|bao`)**:
+  - Thêm tải lazy `@remotion/google-fonts/*` (subset `vietnamese`, `latin`) trong [AdaptiveTypography.tsx](file:///Volumes/Data/Quotes/src/components/AdaptiveTypography.tsx): `cu` (`Noto Serif`, mặc định), `may` (`IBM Plex Mono`), `dan` (`Roboto Slab`), `sach` (`Literata`), `bao` (`Newsreader`).
+  - **Độ đậm**: cả 4 họ mới đều có đủ `'400'` và `'600'` (`700`) giữ đúng cặp `400/600`; riêng **`Roboto Slab` (`dan`) không có biến thể `italic`** nên chỉ tải bản `normal` (tác giả nếu có sẽ hiển thị nét đứng cùng font).
+- **UI & Xuất**: mở rộng [paperLibrary.ts](file:///Volumes/Data/Quotes/src/theme/paperLibrary.ts), [videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts), [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts), [PaperTestPanel.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/PaperTestPanel.tsx), [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx) (dùng chung `paperOverride { texture?, light?, tone?, muc?, font? }`, ghi chú `"Mực chỉ áp cho nền thư viện"` nếu chọn mực khi chưa ở `ts*`, hậu tố `-<tam>-<sang>-<mau>[-m<muc>][-f<font>].mp4` & log `[nen-thu]` chỉ gắn thêm khi bật) và cập nhật dòng `19` + `29` + sơ đồ trong [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md).
+
+### 2. Bằng chứng thật (`MinimalQuoteVideo`, Chén 32 & Chén 04)
+
+- **Bit-exact mặc định TẮT (`quote-032`, `f=600`)**: trước (`baseline-before-c32-f600.png`) và sau (`after-default-c32-f600.png`) cùng `sha256 = efb4c4ffef5a6f11e50ebabe7bf7cb146e18fca021e6ac79411b188b1e39d0ec`, **`diffPx = 0`**.
+- **Mực thấm thớ giấy (`off / nhe / vua`, cắt phóng 3× vùng chữ `[145..265, 1055..1175]`)**:
+  - Tấm `g5`: [muc-g5-che32.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ16-muc-chu/muc-g5-che32.png) (`meanY` vùng mực: `44.03 → 51.65 → 58.11`; mắt thấy thớ giấy thấm rõ trong thân chữ `"Đừng"` ở `vua`, `nhe` viền chữ dịu nhẹ, không đổi màu).
+  - Tấm `h1`: [muc-h1-che32.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ16-muc-chu/muc-h1-che32.png) (`meanY` vùng mực: `43.69 → 50.77 → 56.74`).
+- **5 kiểu chữ (`cu / may / dan / sach / bao`) trên Chén 32 (POEM) & Chén 04 (PROSE, dòng dài nhất `57` ký tự)**:
+  - Ảnh ghép 10 ô: [5-kieu-chu-che32-va-che04.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ16-muc-chu/5-kieu-chu-che32-va-che04.png) · số liệu [verify-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ16-muc-chu/verify-summary.json).
+  - Cả **10/10** lượt render hiển thị đủ dấu tiếng Việt và **`0 px` tràn khối `116..848`**:
+    - **Chén 32 (`3` câu thơ: `23/34/31` ký tự)**: `cu` (`3` dòng, không ngắt, `maxX=837`), `dan` (`3` dòng, không ngắt, `maxX=824`), `sach` (`3` dòng, không ngắt, `maxX=832`), `bao` (`3` dòng, không ngắt, `maxX=761`); riêng **`may` (`IBM Plex Mono`)** co xuống sàn `38px` và ngắt `+1` dòng nối thụt `1em` ở câu 2 (`"lòng"`, tổng `4` dòng thị giác, `maxX=836`).
+    - **Chén 04 (`3` câu văn xuôi: `57/48/46` ký tự)**: `cu`/`dan`/`bao` = `6` dòng (`+3` ngắt, `maxX=799..811`); `may` & `sach` = `7` dòng (`+4` ngắt, `maxX=820` & `842`).
+    - Kiểm rộng toàn kho `30` Chén (`quote-001..032`) dưới `may` (`IBM Plex Mono`, fit tối đa `30` ký tự/dòng tại sàn `38px` trên bề rộng chữ `710px`): **`21/30` Chén** có ít nhất 1 dòng `> 30` ký tự cần ngắt dòng (`001, 003, 004, 007, 008, 009, 011, 012, 014, 015, 020, 021, 022, 023, 024, 025, 026, 029, 030, 031, 032`).
+- **Đo rung chữ 3 giây (`180` khung `f=420..599` @ `60fps`, `concurrency=4`, ngưỡng TF4c `σ ≤ 0.02px`)**:
+  - `ts:g5` + `muc='nhe'`: `L1` **`σ = 0.003px`**, `span = 0.0091px` (**Đạt**).
+  - `ts:g5` + `font='may'`: `L1` **`σ = 0.0003px`**, `span = 0.0011px` (**Đạt**).
+- **Render video MP4 thật + nén kiểu TikTok `~2.5 Mbps` (Chén 32, `ts:g5`, `muc=vua`, `font=may`, `12.5s / 750f`)**:
+  - Xuất `base` CRF 19: `che32-ts-g5-mvua-fmay-base.mp4` (`6.70 MB`, `4495.5 kbps`).
+  - Nén TikTok `-b:v 2500k`: `che32-ts-g5-mvua-fmay-tiktok2500k.mp4` (`3.87 MB`, `2600 kbps`), khung giữa pivot (`f=477`, `7.95s`) tại [che32-tiktok2500k-pivot.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ16-muc-chu/che32-tiktok2500k-pivot.png) — chữ máy chữ thấm thớ sạch nét, không bệt viền.
+- **Tự động hoá & CI**: `npm run typecheck` (`0` lỗi), `npm run ui:build` (`2.91s`, 4 font tách chunk lazy riêng), `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`43/43` unit checks** gồm unit check mới TQ16 cho `normalizePaperInk`, `normalizeQuoteFont`, `resolvePaperBgConfig`, hậu tố & log).
+
+### 3. ĐỀ XUẤT (không làm, mặc định TẮT)
+
+- Chọn mực/chữ theo từng tấm tự động; font của header riêng; mực lem theo chuyển động; chữ đậm hơn khi nền sáng; ghi tấm/mực/chữ vào Chén để không phụ thuộc hash.
+
+
 
 

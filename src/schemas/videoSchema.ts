@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { PAPER_TEXTURE_VALUES } from '../theme/paperLibrary';
+import {
+  PAPER_INK_VALUES,
+  PAPER_TEXTURE_VALUES,
+  QUOTE_FONT_VALUES,
+} from '../theme/paperLibrary';
 import { StageScriptSchema } from '../stage/stageScriptSchema';
 
 export const ArchetypeEnum = z.enum([
@@ -159,6 +163,9 @@ export const VideoInputSchema = z.object({
   /** TQ11: Đèn chéo tĩnh & tông màu nền giấy (mặc định undefined = 'off' / 'xam', không đổi hành vi cũ) */
   paperLight: z.enum(['off', 'n3', 'n5']).optional(),
   paperTone: z.enum(['xam', 'am', 'giua']).optional(),
+  /** TQ16: Mực thấm thớ giấy (`TN_MUC=off|nhe|vua`, chỉ áp khi nền là `ts*`) & thử kiểu chữ (`TN_CHU_FONT=cu|may|dan|sach|bao`), mặc định tắt */
+  paperInk: z.enum(PAPER_INK_VALUES).optional(),
+  quoteFont: z.enum(QUOTE_FONT_VALUES).optional(),
   /** TQ7: Công tắc thử độ đậm chữ quote & sàn cỡ thơ (truyền từ TN_CHU=cu|500|500s40 khi render, mặc định undefined = 'cu') */
   quoteTextStyle: z.enum(['cu', '500', '500s40']).optional(),
   /** TX1/TX2: Ghi đè thời lượng hậu vị (giây). Không đặt = mặc định 2.5s; 'cu' = dùng tDwellSec theo hồ sơ nhịp cũ; số kẹp [1.5..5.0]. */

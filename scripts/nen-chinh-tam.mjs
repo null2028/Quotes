@@ -92,6 +92,8 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === '--batch-tq15b') {
       opts.mode = 'batch';
+    } else if (a === '--muc') {
+      opts.mode = 'muc';
     } else if (a === '--in') {
       opts.mode = 'single';
       opts.inPath = path.resolve(ROOT, argv[++i]);
@@ -112,6 +114,7 @@ function parseArgs(argv) {
         [
           'Cách dùng:',
           '  node scripts/nen-chinh-tam.mjs --batch-tq15b [--out qa-artifacts-ci/TQ15b-chinh]',
+          '  node scripts/nen-chinh-tam.mjs --muc',
           '  node scripts/nen-chinh-tam.mjs --in <nguồn.png> --out <đích.png> [--ah 1] [--as 1] [--sm 0]',
         ].join('\n')
       );
@@ -257,6 +260,77 @@ function pngChunk(typeStr, data) {
   const crcBuf = Buffer.alloc(4);
   crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
   return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+}
+
+function encodeGray8ToPng(grayBuf, w, h, outPath) {
+  const stride = w;
+  const raw = Buffer.alloc((stride + 1) * h);
+  for (let y = 0; y < h; y++) {
+    const rawOff = y * (stride + 1);
+    raw[rawOff] = 0;
+    grayBuf.copy(raw, rawOff + 1, y * stride, (y + 1) * stride);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 0; // grayscale
+  const idat = zlib.deflateSync(raw, { level: 6 });
+  const png = Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', idat),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+  fs.writeFileSync(outPath, png);
+}
+
+/**
+ * TQ16: Trích mặt nạ thớ giấy chi_tiet từ 7 tấm thư viện (cùng phân rã lp σ≈40px).
+ * Chỗ sợi nổi sáng hơn lp (chi_tiet > 1) -> tối dần về 0 (mực ăn nhạt hơn);
+ * chỗ lõm tối hơn lp (chi_tiet < 1) -> sáng về 255 (mực đậm đủ).
+ */
+function buildInkFiberMask(srcRgb) {
+  const Y = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const o = i * 3;
+    Y[i] = 0.2126 * srcRgb[o] + 0.7152 * srcRgb[o + 1] + 0.0722 * srcRgb[o + 2];
+  }
+  const lp = blurFloat2D(Y, W, H, radiiForSigma(40));
+  const dev = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    dev[i] = Y[i] / Math.max(1.0, lp[i]) - 1.0;
+  }
+  const sorted = Float32Array.from(dev);
+  sorted.sort();
+  const p02 = sorted[Math.floor(0.02 * (sorted.length - 1))];
+  const p98 = sorted[Math.floor(0.98 * (sorted.length - 1))];
+  const span = Math.max(1e-4, p98 - p02);
+
+  const gray = Buffer.allocUnsafe(N);
+  for (let i = 0; i < N; i++) {
+    const t = Math.max(0, Math.min(1, (dev[i] - p02) / span));
+    gray[i] = Math.round(255 * (1 - t));
+  }
+  return { gray, p02, p98 };
+}
+
+function generateLibraryInkMasks() {
+  const libDir = path.join(ROOT, 'public/nen-giay/thu-vien');
+  const mucDir = path.join(libDir, 'muc');
+  fs.mkdirSync(mucDir, { recursive: true });
+  const ids = ['g3', 'g5', 'h5', 'g1', 'h6', 'h1', 'g4'];
+  console.log(`Đang xuất 7 mặt nạ mực (xám 1080×1920) -> ${path.relative(ROOT, mucDir)} ...`);
+  for (const id of ids) {
+    const srcPng = path.join(libDir, `${id}.png`);
+    const outPng = path.join(mucDir, `${id}.png`);
+    const srcRgb = decodePngRgb24(srcPng);
+    const { gray, p02, p98 } = buildInkFiberMask(srcRgb);
+    encodeGray8ToPng(gray, W, H, outPng);
+    console.log(
+      `  + muc/${id}.png (chi_tiet-1 p02=${p02.toFixed(4)} .. p98=${p98.toFixed(4)})`
+    );
+  }
 }
 
 function encodeRgb24ToPng(rgbBuf, w, h, outPath) {
@@ -543,6 +617,11 @@ async function renderBeforeAfterOnCup32(variants, specs, outPath) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+
+  if (opts.mode === 'muc') {
+    generateLibraryInkMasks();
+    return;
+  }
 
   if (opts.mode === 'single') {
     fs.mkdirSync(path.dirname(opts.outPath), { recursive: true });

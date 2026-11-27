@@ -1,8 +1,12 @@
 import React from 'react';
-import { AbsoluteFill, useVideoConfig } from 'remotion';
+import { AbsoluteFill, staticFile, useVideoConfig } from 'remotion';
 import { VideoInputProps } from '../schemas/videoSchema';
-import { THEME_PALETTES } from '../theme/palettes';
-import { isTsPaperTexture } from '../theme/paperLibrary';
+import { THEME_PALETTES, LAYOUT_TOKENS } from '../theme/palettes';
+import {
+  isTsPaperTexture,
+  normalizePaperInk,
+  resolveTsLibrarySheet,
+} from '../theme/paperLibrary';
 import { computeTimelineSync } from '../engine/timelineSync';
 import {
   resolveLayoutGeometry,
@@ -32,8 +36,17 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
     visualDNA.brushOrientation
   );
 
+  const tsResolved =
+    props.paperMode === 'giay'
+      ? resolveTsLibrarySheet(props.paperTexture, props.id || '01')
+      : null;
   const isTsPaper =
-    props.paperMode === 'giay' && isTsPaperTexture(props.paperTexture);
+    tsResolved !== null ||
+    (props.paperMode === 'giay' && isTsPaperTexture(props.paperTexture));
+  const activePaperInk = tsResolved ? normalizePaperInk(props.paperInk) : 'off';
+  const inkMaskId = tsResolved
+    ? `tq16-ink-${tsResolved.sheetId}-${activePaperInk}`
+    : '';
   const hasDiagonalLight =
     props.paperMode === 'giay' &&
     !isTsPaper &&
@@ -81,14 +94,70 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
         </>
       ) : isTsPaper ? (
         <>
-          {/* 2. TQ15: Tấm thư viện đã có sẵn ánh sáng, chữ nhân multiply lên tấm, không đụng sân khấu */}
-          <AbsoluteFill style={{ mixBlendMode: 'multiply' }}>
+          {/* 2. TQ15/TQ16: Tấm thư viện đã có sẵn ánh sáng, chữ nhân multiply lên tấm; nếu bật TN_MUC áp mặt nạ thớ giấy tĩnh */}
+          {tsResolved && activePaperInk !== 'off' && (
+            <svg
+              width={0}
+              height={0}
+              aria-hidden="true"
+              style={{ position: 'absolute', pointerEvents: 'none' }}
+            >
+              <defs>
+                <mask
+                  id={inkMaskId}
+                  maskUnits="userSpaceOnUse"
+                  maskContentUnits="userSpaceOnUse"
+                  x={0}
+                  y={0}
+                  width={LAYOUT_TOKENS.width}
+                  height={LAYOUT_TOKENS.height}
+                  style={{ maskType: 'luminance' }}
+                >
+                  <rect
+                    x={0}
+                    y={0}
+                    width={LAYOUT_TOKENS.width}
+                    height={LAYOUT_TOKENS.height}
+                    fill="#ffffff"
+                  />
+                  <image
+                    href={staticFile(
+                      `nen-giay/thu-vien/muc/${tsResolved.sheetId}.png`
+                    )}
+                    x={0}
+                    y={0}
+                    width={LAYOUT_TOKENS.width}
+                    height={LAYOUT_TOKENS.height}
+                    preserveAspectRatio="none"
+                    transform={
+                      tsResolved.flipX
+                        ? `translate(${LAYOUT_TOKENS.width} 0) scale(-1 1)`
+                        : undefined
+                    }
+                    opacity={activePaperInk === 'vua' ? 0.15 : 0.08}
+                  />
+                </mask>
+              </defs>
+            </svg>
+          )}
+          <AbsoluteFill
+            style={{
+              mixBlendMode: 'multiply',
+              ...(tsResolved && activePaperInk !== 'off'
+                ? {
+                    mask: `url(#${inkMaskId})`,
+                    WebkitMask: `url(#${inkMaskId})`,
+                  }
+                : {}),
+            }}
+          >
             <AdaptiveTypography
               props={props}
               sync={sync}
               palette={palette}
               visualDNA={visualDNA}
               layoutGeo={layoutGeo}
+              inkSoftMode={activePaperInk}
             />
           </AbsoluteFill>
           <MotionStageRouter

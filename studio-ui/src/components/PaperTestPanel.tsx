@@ -1,13 +1,21 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, RotateCcw, Sparkles } from 'lucide-react';
 import {
+  PAPER_INK_VALUES,
+  PAPER_INK_META,
   PAPER_LIBRARY_DISPLAY_ORDER,
   PAPER_LIBRARY_META,
+  QUOTE_FONT_VALUES,
+  QUOTE_FONT_META,
   isTsPaperTexture,
+  normalizePaperInk,
   normalizePaperTexture,
+  normalizeQuoteFont,
   resolvePaperTextureFileTag,
   resolveTsLibrarySheet,
+  type PaperInkMode,
   type PaperTextureValue,
+  type QuoteFontId,
 } from '../../../src/theme/paperLibrary';
 
 export type PaperTestTexture = Exclude<PaperTextureValue, 'p1'>;
@@ -18,18 +26,24 @@ export interface PaperTestSelection {
   texture: PaperTestTexture;
   light: PaperTestLight;
   tone: PaperTestTone;
+  muc: PaperInkMode;
+  font: QuoteFontId;
 }
 
 export interface PaperTestOverridePayload {
   texture: PaperTestTexture;
   light: PaperTestLight;
   tone: PaperTestTone;
+  muc?: PaperInkMode;
+  font?: QuoteFontId;
 }
 
 export const DEFAULT_PAPER_TEST: PaperTestSelection = {
   texture: 'p5',
   light: 'off',
   tone: 'xam',
+  muc: 'off',
+  font: 'cu',
 };
 
 export const PAPER_TEST_STORAGE_KEY = 'tra-nguoi-paper-test-v1';
@@ -64,18 +78,44 @@ const TONE_OPTIONS: Array<{ value: PaperTestTone; label: string }> = [
   { value: 'am', label: 'Ấm' },
 ];
 
+const INK_OPTIONS: Array<{ value: PaperInkMode; label: string }> =
+  PAPER_INK_VALUES.map((v) => ({
+    value: v,
+    label: PAPER_INK_META[v].label,
+  }));
+
+const FONT_OPTIONS: Array<{ value: QuoteFontId; label: string }> =
+  QUOTE_FONT_VALUES.map((v) => ({
+    value: v,
+    label: QUOTE_FONT_META[v].label,
+  }));
+
 function normalizePanelSelection(sel: PaperTestSelection): PaperTestSelection {
   if (isTsPaperTexture(sel.texture)) {
-    return { texture: sel.texture, light: 'off', tone: 'xam' };
+    return {
+      texture: sel.texture,
+      light: 'off',
+      tone: 'xam',
+      muc: normalizePaperInk(sel.muc),
+      font: normalizeQuoteFont(sel.font),
+    };
   }
-  return sel;
+  return {
+    texture: sel.texture,
+    light: sel.light,
+    tone: sel.tone,
+    muc: normalizePaperInk(sel.muc),
+    font: normalizeQuoteFont(sel.font),
+  };
 }
 
 export function isPaperTestDefault(sel: PaperTestSelection): boolean {
   return (
     sel.texture === DEFAULT_PAPER_TEST.texture &&
     sel.light === DEFAULT_PAPER_TEST.light &&
-    sel.tone === DEFAULT_PAPER_TEST.tone
+    sel.tone === DEFAULT_PAPER_TEST.tone &&
+    sel.muc === DEFAULT_PAPER_TEST.muc &&
+    sel.font === DEFAULT_PAPER_TEST.font
   );
 }
 
@@ -84,10 +124,14 @@ export function toPaperOverridePayload(
 ): PaperTestOverridePayload | undefined {
   if (isPaperTestDefault(sel)) return undefined;
   const norm = normalizePanelSelection(sel);
+  const isTs = isTsPaperTexture(norm.texture);
+  const effectiveMuc: PaperInkMode = isTs ? norm.muc : 'off';
   return {
     texture: norm.texture,
     light: norm.light,
     tone: norm.tone,
+    ...(effectiveMuc !== 'off' ? { muc: effectiveMuc } : {}),
+    ...(norm.font !== 'cu' ? { font: norm.font } : {}),
   };
 }
 
@@ -96,16 +140,20 @@ export function formatPaperTestBadge(
   cupId = 'quote-001'
 ): string {
   const tsResolved = resolveTsLibrarySheet(sel.texture, cupId);
+  const parts: string[] = [];
   if (tsResolved) {
     const label = PAPER_LIBRARY_META[tsResolved.sheetId].label;
     const flipTag = tsResolved.flipX ? ' · lật' : '';
-    if (sel.texture === 'ts') {
-      return `Đang thử nền: Thư viện → ${label}${flipTag}`;
-    }
-    return `Đang thử nền: ${label}${flipTag}`;
+    parts.push(sel.texture === 'ts' ? `Thư viện → ${label}${flipTag}` : `${label}${flipTag}`);
+    if (sel.muc !== 'off') parts.push(`mực ${PAPER_INK_META[sel.muc].label.toLowerCase()}`);
+  } else {
+    const texLabel = sel.texture === 'min' ? 'mịn' : 'như hiện tại';
+    parts.push(`${texLabel} · ${LIGHT_LABELS[sel.light]} · ${TONE_LABELS[sel.tone]}`);
   }
-  const texLabel = sel.texture === 'min' ? 'mịn' : 'như hiện tại';
-  return `Đang thử nền: ${texLabel} · ${LIGHT_LABELS[sel.light]} · ${TONE_LABELS[sel.tone]}`;
+  if (sel.font !== 'cu') {
+    parts.push(`chữ ${QUOTE_FONT_META[sel.font].label.toLowerCase()}`);
+  }
+  return `Đang thử nền: ${parts.join(' · ')}`;
 }
 
 export function loadPaperTestSelection(): PaperTestSelection {
@@ -115,14 +163,16 @@ export function loadPaperTestSelection(): PaperTestSelection {
     const parsed = JSON.parse(raw) as Partial<PaperTestSelection>;
     const normTex = normalizePaperTexture(parsed.texture);
     const texture: PaperTestTexture = normTex === 'p1' ? 'p5' : normTex;
+    const muc = normalizePaperInk(parsed.muc);
+    const font = normalizeQuoteFont(parsed.font);
     if (isTsPaperTexture(texture)) {
-      return { texture, light: 'off', tone: 'xam' };
+      return { texture, light: 'off', tone: 'xam', muc, font };
     }
     const light: PaperTestLight =
       parsed.light === 'n3' || parsed.light === 'n5' ? parsed.light : 'off';
     const tone: PaperTestTone =
       parsed.tone === 'giua' || parsed.tone === 'am' ? parsed.tone : 'xam';
-    return { texture, light, tone };
+    return { texture, light, tone, muc, font };
   } catch {
     return DEFAULT_PAPER_TEST;
   }
@@ -183,6 +233,10 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
   const fileSuffixTag = resolvePaperTextureFileTag(value.texture, cupId);
   const effectiveLight = isTsMode ? 'off' : value.light;
   const effectiveTone = isTsMode ? 'xam' : value.tone;
+  const effectiveMuc: PaperInkMode = isTsMode ? value.muc : 'off';
+  const suffixMuc = effectiveMuc !== 'off' ? `-m${effectiveMuc}` : '';
+  const suffixFont = value.font !== 'cu' ? `-f${value.font}` : '';
+  const showMucTsHint = value.muc !== 'off' && !isTsMode;
 
   const renderRow = <T extends string>(
     label: string,
@@ -261,7 +315,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
         >
           <span className="truncate">{formatPaperTestBadge(value, cupId)}</span>
           <span className="font-mono text-[9.5px] shrink-0 text-amber-900">
-            -{fileSuffixTag}-{effectiveLight}-{effectiveTone}.mp4
+            -{fileSuffixTag}-{effectiveLight}-{effectiveTone}{suffixMuc}{suffixFont}.mp4
           </span>
         </div>
       )}
@@ -309,7 +363,12 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
                     data-testid={`paper-test-texture-${texVal}`}
                     aria-pressed={active}
                     onClick={() =>
-                      onChange({ texture: texVal, light: 'off', tone: 'xam' })
+                      onChange({
+                        ...value,
+                        texture: texVal,
+                        light: 'off',
+                        tone: 'xam',
+                      })
                     }
                     className={`px-1.5 py-0.5 rounded-md border text-[9.5px] font-semibold transition ${
                       active
@@ -349,6 +408,52 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
             (tone) => onChange({ ...value, tone }),
             isTsMode
           )}
+
+          {renderRow(
+            'Mực',
+            'paper-test-ink',
+            value.muc,
+            INK_OPTIONS,
+            (muc) => onChange({ ...value, muc })
+          )}
+          {showMucTsHint && (
+            <div
+              data-testid="paper-test-muc-note"
+              className="px-2 py-1 rounded-lg bg-amber-500/12 border border-amber-500/35 text-[9.5px] text-amber-950"
+            >
+              Mực chỉ áp cho nền thư viện
+            </div>
+          )}
+
+          <div
+            className="flex items-start gap-1.5"
+            data-testid="paper-test-font"
+          >
+            <span className="w-9 shrink-0 pt-1 text-[10px] font-semibold text-tea-muted">
+              Kiểu chữ
+            </span>
+            <div className="flex-1 flex flex-wrap gap-1">
+              {FONT_OPTIONS.map((opt) => {
+                const active = value.font === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    data-testid={`paper-test-font-${opt.value}`}
+                    aria-pressed={active}
+                    onClick={() => onChange({ ...value, font: opt.value })}
+                    className={`px-1.5 py-0.5 rounded-md border text-[9.5px] font-semibold transition ${
+                      active
+                        ? 'border-tea-accent bg-tea-accent text-white shadow-2xs'
+                        : 'border-tea-border bg-tea-bg/45 text-tea-ink hover:border-tea-accent/60'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="flex items-center justify-between gap-2 pt-1">
             <span className="text-[9.5px] text-tea-muted truncate">
