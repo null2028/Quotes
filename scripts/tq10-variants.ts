@@ -844,3 +844,99 @@ export const TQ13_VARIANTS: Record<TQ13VariantId, TQ13VariantConfig> = {
     stageMode: 'S0',
   },
 };
+
+export type TQ14VariantId =
+  | 'A'
+  | 'BEST1'
+  | 'L1'
+  | 'L2'
+  | 'L3'
+  | 'G0'
+  | 'G1'
+  | 'G2'
+  | 'TQ14_A'
+  | 'TQ14_B';
+
+export interface TQ14VariantConfig {
+  id: TQ14VariantId;
+  shortTitle: string;
+  description: string;
+  delegateToTq13?: 'A' | 'BEST1';
+  lightId: 'L1' | 'L2' | 'L3';
+  fiberId: 'G0' | 'G1' | 'G2_L2' | 'G2_L3';
+}
+
+export const TQ14_VARIANTS: Record<TQ14VariantId, TQ14VariantConfig> = {
+  A: {
+    id: 'A',
+    shortTitle: 'A · Mặc định p5',
+    description: 'Production gốc (p5.png × 0.6)',
+    delegateToTq13: 'A',
+    lightId: 'L1',
+    fiberId: 'G0',
+  },
+  BEST1: {
+    id: 'BEST1',
+    shortTitle: 'BEST1 (TQ13) · Dải 18px',
+    description: 'TQ13 (E1 + F2 đều + I1 + S1)',
+    delegateToTq13: 'BEST1',
+    lightId: 'L1',
+    fiberId: 'G0',
+  },
+  L1: {
+    id: 'L1',
+    shortTitle: 'L1 · Khung cửa 2 thanh+ngang (G0)',
+    description: 'Vật chắn 46/38/52px + mảng rèm + σ(D) + truyền 1 phần + G0',
+    lightId: 'L1',
+    fiberId: 'G0',
+  },
+  L2: {
+    id: 'L2',
+    shortTitle: 'L2 · L1 + Rèm & Sáng gián tiếp (G0)',
+    description: 'L1 + nếp rèm ±3% (240–360px) + sáng gián tiếp mép +1.5% + G0',
+    lightId: 'L2',
+    fiberId: 'G0',
+  },
+  L3: {
+    id: 'L3',
+    shortTitle: 'L3 · Cánh cửa hé + Thanh ngang (G0)',
+    description: 'Vật chắn khác hẳn: cánh cửa hé + hèm 26px + thanh ngang + G0',
+    lightId: 'L3',
+    fiberId: 'G0',
+  },
+  G0: {
+    id: 'G0',
+    shortTitle: 'G0 · Thớ đều F2 (cùng L2)',
+    description: 'L2 + thớ 2B_F đều từ TQ13',
+    lightId: 'L2',
+    fiberId: 'G0',
+  },
+  G1: {
+    id: 'G1',
+    shortTitle: 'G1 · Vùng A(x,y) + Mây ±1% (cùng L2)',
+    description: 'L2 + biên độ thớ đổi [0.58..1.42] + mây mật độ ±1%',
+    lightId: 'L2',
+    fiberId: 'G1',
+  },
+  G2: {
+    id: 'G2',
+    shortTitle: 'G2 · + Sợi lẻ + Nổi mép bóng (cùng L2)',
+    description: 'L2 + G1 + 42 sợi lẻ 4–14px + thớ +35% sát mép bóng',
+    lightId: 'L2',
+    fiberId: 'G2_L2',
+  },
+  TQ14_A: {
+    id: 'TQ14_A',
+    shortTitle: 'TQ14-A · L2 + G2 (Khung cửa+rèm)',
+    description: 'Tổ hợp khung cửa sổ rèm mỏng L2 + thớ không đều G2',
+    lightId: 'L2',
+    fiberId: 'G2_L2',
+  },
+  TQ14_B: {
+    id: 'TQ14_B',
+    shortTitle: 'TQ14-B · L3 + G2 (Cửa hé+thanh)',
+    description: 'Tổ hợp cánh cửa hé L3 + thớ không đều G2',
+    lightId: 'L3',
+    fiberId: 'G2_L3',
+  },
+};

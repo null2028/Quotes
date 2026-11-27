@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { bundle } from '@remotion/bundler';
 import { renderFrames, renderStill, selectComposition } from '@remotion/renderer';
 import { Resvg } from '@resvg/resvg-js';
-import { TQ10B_VARIANTS, TQ10C_VARIANTS, TQ10D_VARIANTS, TQ13_VARIANTS } from './tq10-variants.ts';
+import { TQ10B_VARIANTS, TQ10C_VARIANTS, TQ10D_VARIANTS, TQ13_VARIANTS, TQ14_VARIANTS } from './tq10-variants.ts';
 
 const ROOT = process.cwd();
 const FFMPEG_DIR = path.join(ROOT, 'node_modules/@remotion/compositor-darwin-arm64');
@@ -35,6 +35,7 @@ const STILLS_ONLY = process.argv.includes('--stills-only');
 const IS_TQ10C = process.argv.includes('--suite=tq10c');
 const IS_TQ10D = process.argv.includes('--suite=tq10d');
 const IS_TQ13 = process.argv.includes('--suite=tq13');
+const IS_TQ14 = process.argv.includes('--suite=tq14');
 
 const VARIANT_ORDER = [
   'A',
@@ -2533,7 +2534,534 @@ async function runTq13Suite() {
   console.log(`Done TQ13! Summary written to ${summaryPath}`);
 }
 
-const entryPromise = IS_TQ13
+function hashSeedStr(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function makePrng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function makeValueNoise2D(seed, periodPx = 280) {
+  const G = 32;
+  const grid = new Float32Array(G * G);
+  const rng = makePrng(seed);
+  for (let i = 0; i < G * G; i++) grid[i] = rng() * 2 - 1;
+  return (x, y) => {
+    const gx = (x / periodPx) % G;
+    const gy = (y / periodPx) % G;
+    const ix = Math.floor(gx < 0 ? gx + G : gx);
+    const iy = Math.floor(gy < 0 ? gy + G : gy);
+    const fx = gx - Math.floor(gx);
+    const fy = gy - Math.floor(gy);
+    const ux = fx * fx * (3 - 2 * fx);
+    const uy = fy * fy * (3 - 2 * fy);
+    const ix1 = (ix + 1) % G;
+    const iy1 = (iy + 1) % G;
+    const v00 = grid[iy * G + ix];
+    const v10 = grid[iy * G + ix1];
+    const v01 = grid[iy1 * G + ix];
+    const v11 = grid[iy1 * G + ix1];
+    return (v00 * (1 - ux) + v10 * ux) * (1 - uy) + (v01 * (1 - ux) + v11 * ux) * uy;
+  };
+}
+
+function multiPassBoxBlur(src, w, h, sigma) {
+  // Exact 3-pass separable box blur radius for Gaussian sigma: w_ideal = sqrt(12*sigma^2/n + 1)
+  const nPasses = 3;
+  const idealW = Math.sqrt((12 * sigma * sigma) / nPasses + 1);
+  const r = Math.max(1, Math.round((idealW - 1) / 2));
+  let cur = new Float32Array(src);
+  for (let p = 0; p < nPasses; p++) {
+    cur = boxBlurFloat2D(cur, w, h, r);
+  }
+  return cur;
+}
+
+function writeGrayFloatPng(bufFloat, w, h, scaleMin, scaleMax, outPath) {
+  const rgb = Buffer.alloc(w * h * 3);
+  const span = Math.max(1e-6, scaleMax - scaleMin);
+  for (let i = 0; i < w * h; i++) {
+    const v = Math.max(0, Math.min(255, Math.round(((bufFloat[i] - scaleMin) / span) * 255)));
+    rgb[i * 3] = v;
+    rgb[i * 3 + 1] = v;
+    rgb[i * 3 + 2] = v;
+  }
+  encodeRgb24ToPng(rgb, w, h, outPath);
+}
+
+function writeMultiplyTintPng(shadowFloat, w, h, depthScale, outPath) {
+  const rgb = Buffer.alloc(w * h * 3);
+  for (let i = 0; i < w * h; i++) {
+    // Neutral-warm channel multipliers matching TQ11/TQ13 (R x 0.795, G x 0.781, B x 0.771 at full B1 depth)
+    const d = Math.max(0, Math.min(1.15, shadowFloat[i] * depthScale));
+    const r = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.205 * d))));
+    const g = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.219 * d))));
+    const b = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.229 * d))));
+    rgb[i * 3] = r;
+    rgb[i * 3 + 1] = g;
+    rgb[i * 3 + 2] = b;
+  }
+  encodeRgb24ToPng(rgb, w, h, outPath);
+}
+
+function generateTq14Maps(cupId) {
+  const labTexDir = path.join(ROOT, 'public/nen-giay/tq14-lab');
+  const mapOutDir = path.join(OUT_DIR, 'TQ14-ban-do');
+  ensureDir(labTexDir);
+  ensureDir(mapOutDir);
+
+  const seed = hashSeedStr(cupId);
+  const cos35 = 0.819152;
+  const sin35 = 0.573576;
+  const N = WIDTH * HEIGHT;
+
+  // 1) Distance map D(x, y) from top-right window along ray (-sin35, cos35)
+  const Dmap = new Float32Array(N);
+  let dMax = 1;
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      // Top-right corner (1080, 0) -> s_tr = -620; bottom-left (0, 1920) -> s_bl = +1573
+      const s = -sin35 * x + cos35 * y;
+      const d = Math.max(20, (s + 640) * 0.65);
+      Dmap[y * WIDTH + x] = d;
+      if (d > dMax) dMax = d;
+    }
+  }
+  writeGrayFloatPng(Dmap, WIDTH, HEIGHT, 0, dMax, path.join(mapOutDir, 'D-khoang-cach.png'));
+
+  // Low-freq glass wobble noises (wavelengths ~350-560px)
+  const wob1 = makeValueNoise2D(seed + 101, 380);
+  const wob2 = makeValueNoise2D(seed + 202, 520);
+  const difN1 = makeValueNoise2D(seed + 303, 460);
+  const difN2 = makeValueNoise2D(seed + 404, 240);
+
+  // Occluder geometry constants:
+  // L1 & L2 share asymmetric window frame + 2 mullions + 1 transom + 1 soft outer curtain/door mass
+  // L3 is an ajar door leaf + 1 architectural cross-bar
+  const buildLightMap = (mode) => {
+    const binNear = new Float32Array(N); // mullions / door / transom (closer glass plane)
+    const binFar = new Float32Array(N);  // secondary drape/curtain edge (farther + softer)
+
+    for (let y = 0; y < HEIGHT; y++) {
+      for (let x = 0; x < WIDTH; x++) {
+        const idx = y * WIDTH + x;
+        const d = Dmap[idx];
+        const wAmp = 3.0 + 0.0036 * d; // 3..8px organic edge waviness growing with D
+        const dw = (wob1(x, y) * 0.68 + wob2(x + 170, y + 90) * 0.32) * wAmp;
+
+        const t = cos35 * x + sin35 * y;
+        const s = -sin35 * x + cos35 * y;
+
+        let occNear = 0;
+        let occFar = 0;
+
+        if (mode === 'L1' || mode === 'L2') {
+          // Outer top-left window frame tilted -1.8 deg (shadow depth gentler in B0 region, handled via partial transmission)
+          const tTopFrame = 285 + (s * -0.031) + dw * 0.7;
+          if (t < tTopFrame) occNear = Math.max(occNear, 0.28);
+
+          // Mullion 1: 46px wide at t ≈ 1045, tilted +1.6 deg
+          const tM1 = 1045 + s * 0.028 + dw;
+          if (Math.abs(t - tM1) <= 23) occNear = Math.max(occNear, 1.0);
+
+          // Mullion 2: 38px wide at t ≈ 1415, tilted -2.1 deg
+          const tM2 = 1415 + s * -0.037 + dw * 1.1;
+          if (Math.abs(t - tM2) <= 19) occNear = Math.max(occNear, 0.74);
+
+          // Horizontal transom bar across lower-right panes: 52px wide, tilted +2.4 deg around s = 460 (active for t > 980)
+          const sTrans = 460 + (t - 1080) * 0.042 + dw * 0.8;
+          if (t > 970 && Math.abs(s - sTrans) <= 26) occNear = Math.max(occNear, 0.86);
+
+          // Secondary occluder mass: angled ajar curtain/door edge encroaching on lower-right corner
+          const xCurEdge = 955 - y * 0.085 + dw * 1.3;
+          if (x > xCurEdge) occFar = Math.max(occFar, 0.92);
+        } else {
+          // L3: Completely distinct geometry — ajar door leaf + 1 angled architectural cross-bar
+          // Door leaf shadows lower-right diagonal (t > 1135, tilted -2.4 deg) with a 26px jamb step
+          const tDoor = 1135 + s * -0.042 + dw * 1.15;
+          if (t > tDoor) occNear = Math.max(occNear, 1.0);
+          else if (t > tDoor - 26) occNear = Math.max(occNear, 0.42); // jamb reveal step
+
+          // Single cross-bar (48px wide) crossing lower-left region tilted -14 deg (t < 1160)
+          const sCross = 900 + (t - 600) * -0.249 + dw;
+          if (t < 1180 && Math.abs(s - sCross) <= 24) occFar = Math.max(occFar, 0.64);
+        }
+
+        binNear[idx] = occNear;
+        binFar[idx] = occFar;
+      }
+    }
+
+    // Distance-dependent penumbra blur scales σ ∈ [4, 10, 22, 48, 100]
+    const SIGMAS = [4, 10, 22, 48, 100];
+    const pyrNear = SIGMAS.map((sg) => multiPassBoxBlur(binNear, WIDTH, HEIGHT, sg));
+    const pyrFar = SIGMAS.map((sg) => multiPassBoxBlur(binFar, WIDTH, HEIGHT, sg));
+
+    const samplePyr = (pyr, idx, sigmaTarget) => {
+      if (sigmaTarget <= SIGMAS[0]) return pyr[0][idx];
+      if (sigmaTarget >= SIGMAS[SIGMAS.length - 1]) return pyr[pyr.length - 1][idx];
+      for (let k = 0; k < SIGMAS.length - 1; k++) {
+        if (sigmaTarget >= SIGMAS[k] && sigmaTarget <= SIGMAS[k + 1]) {
+          const u = (sigmaTarget - SIGMAS[k]) / (SIGMAS[k + 1] - SIGMAS[k]);
+          return pyr[k][idx] * (1 - u) + pyr[k + 1][idx] * u;
+        }
+      }
+      return 0;
+    };
+
+    const lightDepth = new Float32Array(N); // 0 = bright sunlit, 1.0 = full B1 shadow depth
+    const foldN = makeValueNoise2D(seed + 505, 290);
+    const σ0 = 2.4; // w0 ≈ 6px
+    const kSigma = 0.031; // k ≈ 0.08 on 10->90% width
+
+    for (let y = 0; y < HEIGHT; y++) {
+      for (let x = 0; x < WIDTH; x++) {
+        const idx = y * WIDTH + x;
+        const d = Dmap[idx];
+        const sigNear = σ0 + kSigma * d;
+        const sigFar = σ0 + kSigma * (d + 320);
+
+        const sNear = samplePyr(pyrNear, idx, sigNear);
+        const sFar = samplePyr(pyrFar, idx, sigFar);
+        let sh = Math.min(1.0, Math.max(sNear, sFar * 0.92));
+
+        // Subtle indirect bounce on shadow rim (L2 & L3): borders ~1.5% lighter than shadow core
+        if ((mode === 'L2' || mode === 'L3') && sh > 0.05 && sh < 0.95) {
+          const rimLift = 0.14 * sh * (1 - sh); // peaks ~0.035 -> ~1.5% bounce lift
+          sh = Math.max(0, sh - rimLift);
+        }
+
+        // Non-flat sunlit area: asymmetric ±3% diffuse falloff + gentle longitudinal distance softening
+        const rayU = Math.max(0, Math.min(1, (-x * 0.45 + y * 0.89) / (HEIGHT * 0.89)));
+        const difRaw = difN1(x, y) * 0.65 + difN2(x, y) * 0.35;
+        const sunFalloff = Math.max(0, (difRaw * 0.075 + 0.045) + rayU * 0.07);
+
+        // Soft curtain fold transmission modulation (±3% along ~8 deg tilted fold axis, wavelength ~260-320px) on L2/L3
+        let curtainMod = 0;
+        if (mode === 'L2' || mode === 'L3') {
+          const foldCoord = x * 0.99 - y * 0.14;
+          curtainMod =
+            (Math.sin((foldCoord / 280) * Math.PI * 2) * 0.55 + foldN(x * 0.8, y * 0.25) * 0.45) * 0.065;
+        }
+
+        // Combined shadow fraction in [0 .. ~1.05] (1.0 => R*0.795, G*0.781, B*0.771 => ~186,169,150 over min-giua)
+        const totalDepth = Math.max(0, Math.min(1.06, sh * (0.94 - rayU * 0.10) + (1 - sh) * (sunFalloff + curtainMod)));
+        lightDepth[idx] = totalDepth;
+      }
+    }
+
+    writeMultiplyTintPng(lightDepth, WIDTH, HEIGHT, 0.68, path.join(labTexDir, `${mode}-base.png`));
+    writeMultiplyTintPng(lightDepth, WIDTH, HEIGHT, 0.35, path.join(labTexDir, `${mode}-stage.png`));
+    return lightDepth;
+  };
+
+  const depthL1 = buildLightMap('L1');
+  const depthL2 = buildLightMap('L2');
+  const depthL3 = buildLightMap('L3');
+
+  // Save grayscale 1.0x light maps for L2 and L3 (before multiplying onto paper)
+  {
+    const saveGrayLight = (depthArr, outFile) => {
+      const lumArr = new Float32Array(N);
+      for (let i = 0; i < N; i++) lumArr[i] = Math.max(0, Math.min(1, 1 - 0.215 * depthArr[i]));
+      writeGrayFloatPng(lumArr, WIDTH, HEIGHT, 0.72, 1.02, outFile);
+    };
+    saveGrayLight(depthL2, path.join(mapOutDir, 'L2-ban-do-sang.png'));
+    saveGrayLight(depthL3, path.join(mapOutDir, 'L3-ban-do-sang.png'));
+  }
+
+  // 2) Regional fiber amplitude A(x, y) mapping [0.58 .. 1.42] (mean ~1.00) + pulp cloud (±1%)
+  const ampN1 = makeValueNoise2D(seed + 707, 360);
+  const ampN2 = makeValueNoise2D(seed + 808, 250);
+  const cloudN = makeValueNoise2D(seed + 909, 270);
+
+  const Amap = new Float32Array(N);
+  let sumA = 0;
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      const idx = y * WIDTH + x;
+      const v = ampN1(x, y) * 0.68 + ampN2(x + 95, y + 60) * 0.32;
+      Amap[idx] = v;
+      sumA += v;
+    }
+  }
+  const meanRawA = sumA / N;
+  for (let i = 0; i < N; i++) {
+    const centered = Amap[i] - meanRawA;
+    // Maps roughly within [0.58, 1.42] around 1.00
+    Amap[i] = Math.max(0.55, Math.min(1.45, 1.0 + centered * 0.68));
+  }
+  writeGrayFloatPng(Amap, WIDTH, HEIGHT, 0.5, 1.5, path.join(mapOutDir, 'A-bien-do-tho.png'));
+
+  // Load base high-pass fiber map from TQ13 (tq13-tho-2b-f.png)
+  const baseFiberRgb = decodePngToRgb24(path.join(ROOT, 'public/nen-giay/tq13-tho-2b-f.png'), WIDTH, HEIGHT);
+  const hpBase = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    hpBase[i] = baseFiberRgb[i * 3] - 128;
+  }
+
+  // G1 = A(x, y) * hpBase + low-freq pulp cloud (±1% ≈ ±2.6 out of 255 -> ±3.8 inside overlay 0.72)
+  const g1Float = new Float32Array(N);
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      const idx = y * WIDTH + x;
+      const c = cloudN(x, y) * 3.6;
+      g1Float[idx] = 128 + hpBase[idx] * Amap[idx] + c;
+    }
+  }
+  {
+    const rgb = Buffer.alloc(N * 3);
+    for (let i = 0; i < N; i++) {
+      const v = Math.max(0, Math.min(255, Math.round(g1Float[i])));
+      rgb[i * 3] = rgb[i * 3 + 1] = rgb[i * 3 + 2] = v;
+    }
+    encodeRgb24ToPng(rgb, WIDTH, HEIGHT, path.join(labTexDir, 'G1.png'));
+  }
+
+  // Helper to build G2 for a given light depth array (adds shadow-edge +35% fiber boost + 42 clustered stray fibers + sparse flecks)
+  const buildG2 = (depthArr, outName) => {
+    const grad = new Float32Array(N);
+    for (let y = 2; y < HEIGHT - 2; y++) {
+      for (let x = 2; x < WIDTH - 2; x++) {
+        const idx = y * WIDTH + x;
+        const gx = depthArr[idx + 2] - depthArr[idx - 2];
+        const gy = depthArr[idx + 2 * WIDTH] - depthArr[idx - 2 * WIDTH];
+        grad[idx] = Math.min(1, Math.hypot(gx, gy) * 16.0);
+      }
+    }
+    const edgeSmooth = multiPassBoxBlur(grad, WIDTH, HEIGHT, 16); // ~40px zone around shadow edges
+    let maxE = 0.01;
+    for (let i = 0; i < N; i++) if (edgeSmooth[i] > maxE) maxE = edgeSmooth[i];
+
+    const outF = new Float32Array(N);
+    for (let y = 0; y < HEIGHT; y++) {
+      for (let x = 0; x < WIDTH; x++) {
+        const idx = y * WIDTH + x;
+        const edgeBoost = 1.0 + 0.38 * Math.min(1, edgeSmooth[idx] / Math.max(0.15, maxE * 0.65));
+        const c = cloudN(x, y) * 3.6;
+        outF[idx] = 128 + hpBase[idx] * Amap[idx] * edgeBoost + c;
+      }
+    }
+
+    // 42 curved short stray fibers (4..14px, 1px, clustered across 6 regions) + 18 sparse 1-2px flecks
+    const rng = makePrng(seed + 1414);
+    const clusters = [];
+    for (let k = 0; k < 6; k++) {
+      clusters.push({ cx: 120 + rng() * 840, cy: 180 + rng() * 1560 });
+    }
+    const addDot = (px, py, delta) => {
+      const ix = Math.round(px);
+      const iy = Math.round(py);
+      if (ix < 0 || ix >= WIDTH || iy < 0 || iy >= HEIGHT) return;
+      outF[iy * WIDTH + ix] += delta;
+    };
+
+    for (let f = 0; f < 42; f++) {
+      const cl = clusters[f % clusters.length];
+      const fx0 = cl.cx + (rng() - 0.5) * 280;
+      const fy0 = cl.cy + (rng() - 0.5) * 280;
+      const len = 4 + rng() * 10; // 4..14px
+      // Predominantly horizontal fiber angle ±22 deg
+      const ang = (rng() - 0.5) * 0.78;
+      const bend = (rng() - 0.5) * 2.4;
+      const isDark = f % 2 === 0;
+      // 5-10% opacity -> roughly ±14..22 in overlay 0.72
+      const delta = isDark ? -(14 + rng() * 8) : 12 + rng() * 7;
+      const steps = Math.ceil(len * 2);
+      for (let st = 0; st <= steps; st++) {
+        const u = st / steps;
+        const along = (u - 0.5) * len;
+        const perp = 4 * u * (1 - u) * bend;
+        const px = fx0 + along * Math.cos(ang) - perp * Math.sin(ang);
+        const py = fy0 + along * Math.sin(ang) + perp * Math.cos(ang);
+        addDot(px, py, delta);
+      }
+    }
+
+    for (let sp = 0; sp < 18; sp++) {
+      const cl = clusters[sp % clusters.length];
+      const sx = cl.cx + (rng() - 0.5) * 340;
+      const sy = cl.cy + (rng() - 0.5) * 340;
+      const delta = -(15 + rng() * 8);
+      addDot(sx, sy, delta);
+      if (sp % 3 === 0) addDot(sx + 1, sy + (rng() > 0.5 ? 1 : 0), delta * 0.7);
+    }
+
+    const rgb = Buffer.alloc(N * 3);
+    for (let i = 0; i < N; i++) {
+      const v = Math.max(0, Math.min(255, Math.round(outF[i])));
+      rgb[i * 3] = rgb[i * 3 + 1] = rgb[i * 3 + 2] = v;
+    }
+    encodeRgb24ToPng(rgb, WIDTH, HEIGHT, path.join(labTexDir, outName));
+  };
+
+  buildG2(depthL2, 'G2_L2.png');
+  buildG2(depthL3, 'G2_L3.png');
+
+  return { labTexDir, mapOutDir };
+}
+
+async function runTq14Suite() {
+  const OUT_14_RAW = path.join(OUT_DIR, 'tq14-raw');
+  ensureDir(OUT_DIR);
+  ensureDir(OUT_14_RAW);
+
+  const cup32Props = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'data/cups/quote-032.json'), 'utf8')
+  ).props;
+
+  console.log('1) Generating TQ14 physical occluder light maps & non-uniform fiber maps...');
+  const { labTexDir, mapOutDir } = generateTq14Maps(cup32Props.id);
+  console.log('   Maps generated in:', mapOutDir);
+
+  console.log('2) Measuring IMG_7028.png reference stats...');
+  const refPath = path.join(ROOT, 'docs/tham-chieu/nen-giay/IMG_7028.png');
+  const refDim = probeImageDimensions(refPath);
+  const refRgb = decodePngToRgb24(refPath, refDim.width, refDim.height);
+  const refStats = analyzePaperAndLight(
+    refRgb,
+    refDim.width,
+    refDim.height,
+    { x0: 150, x1: 1130, y0: 640, y1: 1540 },
+    (x, y, _r, _g, _b, l) => {
+      if (x < 530 && y > 1360) return true;
+      return l < 125;
+    }
+  );
+
+  console.log('3) Bundling scripts/tq10-paper-lab.tsx (TQ14PaperLab)...');
+  const serveUrl = await bundle({ entryPoint: LAB_ENTRY });
+
+  const ORDER_14 = ['A', 'BEST1', 'L1', 'L2', 'L3', 'G0', 'G1', 'G2', 'TQ14_A', 'TQ14_B'];
+  const renderedByKey = new Map();
+  const stillPaths = {};
+
+  for (const id of ORDER_14) {
+    const cfg = TQ14_VARIANTS[id];
+    const cacheKey = cfg.delegateToTq13
+      ? `TQ13:${cfg.delegateToTq13}`
+      : `TQ14:${cfg.lightId}:${cfg.fiberId}`;
+    const outPng = path.join(OUT_14_RAW, `${id}-c32-f600.png`);
+    if (renderedByKey.has(cacheKey)) {
+      fs.copyFileSync(renderedByKey.get(cacheKey), outPng);
+    } else {
+      const inputProps = { variantId: id, cupProps: cup32Props };
+      const comp = await selectComposition({
+        serveUrl,
+        id: 'TQ14PaperLab',
+        inputProps,
+        chromiumOptions: { gl: 'swangle' },
+      });
+      await renderStill({
+        composition: comp,
+        serveUrl,
+        output: outPng,
+        frame: 600,
+        inputProps,
+        chromiumOptions: { gl: 'swangle' },
+      });
+      renderedByKey.set(cacheKey, outPng);
+    }
+    stillPaths[id] = outPng;
+    const ps = analyzePaperAndLight(
+      decodePngToRgb24(outPng),
+      WIDTH,
+      HEIGHT,
+      { x0: 40, x1: 1040, y0: 180, y1: 1860 },
+      (x, y, r, _g, b, l) => {
+        if (x >= 180 && x <= 760 && y >= 480 && y <= 820) return true;
+        return l < 118 || r - b > 48;
+      }
+    );
+    console.log(
+      `   [${id}] std=${ps.grainStd} br(${ps.brightRgb.join(',')}) sh(${ps.shadowRgb.join(',')}) sh/br=${ps.shadowToBrightRatio}`
+    );
+  }
+
+  console.log('4) Building TQ14-tam-so-sanh.png (2x5 grid covering all 10 labeled variants)...');
+  {
+    const COLS = 5;
+    const ROWS = 2;
+    const cellW = 540;
+    const cellH = 960;
+    const labelH = 74;
+    const pad = 20;
+    const sheetW = COLS * cellW + (COLS + 1) * pad;
+    const sheetH = ROWS * (cellH + labelH) + (ROWS + 1) * pad;
+    const sheet = Buffer.alloc(sheetW * sheetH * 3, 24);
+    ORDER_14.forEach((id, idx) => {
+      const cfg = TQ14_VARIANTS[id];
+      const col = idx % COLS;
+      const row = Math.floor(idx / COLS);
+      const x0 = pad + col * (cellW + pad);
+      const y0 = pad + row * (cellH + labelH + pad);
+      const halfRgb = downscaleRgbHalf(decodePngToRgb24(stillPaths[id]), WIDTH, HEIGHT).rgb;
+      blitRgb(sheet, sheetW, x0, y0, halfRgb, cellW, cellH);
+      const badge = renderResvgBadge(cellW, labelH, [cfg.shortTitle, cfg.description]);
+      blitRgb(sheet, sheetW, x0, y0 + cellH, badge, cellW, labelH);
+    });
+    encodeRgb24ToPng(sheet, sheetW, sheetH, path.join(OUT_DIR, 'TQ14-tam-so-sanh.png'));
+  }
+
+  console.log('5) Building TQ14-canh-tham-chieu.png (IMG_7028 + TQ14-A + TQ14-B)...');
+  {
+    const refCropW = 740;
+    const refCropH = 1040;
+    const refCrop = cropRgb(refRgb, refDim.width, 190, 560, refCropW, refCropH);
+    const panelW = 640;
+    const panelH = 900;
+    const refScaled = resizeRgbContain(refCrop, refCropW, refCropH, panelW, panelH, [24, 22, 20]);
+    const cA = resizeRgbContain(
+      cropRgb(decodePngToRgb24(stillPaths.TQ14_A), WIDTH, 100, 720, 740, 1040),
+      740,
+      1040,
+      panelW,
+      panelH,
+      [24, 22, 20]
+    );
+    const cB = resizeRgbContain(
+      cropRgb(decodePngToRgb24(stillPaths.TQ14_B), WIDTH, 100, 720, 740, 1040),
+      740,
+      1040,
+      panelW,
+      panelH,
+      [24, 22, 20]
+    );
+    const pad = 20;
+    const badgeH = 74;
+    const w = 3 * panelW + 4 * pad;
+    const h = panelH + badgeH + 2 * pad;
+    const canvas = Buffer.alloc(w * h * 3, 24);
+    const cols = [
+      { rgb: refScaled, t: 'Tham chiếu IMG_7028.png (cùng tỷ lệ)', s: `std=${refStats.grainStd} | br(${refStats.brightRgb.join(',')}) sh(${refStats.shadowRgb.join(',')})` },
+      { rgb: cA, t: 'TQ14-A · L2 + G2 (Khung cửa 2 thanh+ngang+rèm)', s: 'Vật chắn σ(D) + rèm ±3% + sáng gián tiếp + thớ không đều G2' },
+      { rgb: cB, t: 'TQ14-B · L3 + G2 (Cánh cửa hé + thanh ngang)', s: 'Vật chắn cửa hé + hèm + thanh ngang + thớ không đều G2' },
+    ];
+    cols.forEach((col, i) => {
+      const x0 = pad + i * (panelW + pad);
+      blitRgb(canvas, w, x0, pad, col.rgb, panelW, panelH);
+      const b = renderResvgBadge(panelW, badgeH, [col.t, col.s]);
+      blitRgb(canvas, w, x0, pad + panelH, b, panelW, badgeH);
+    });
+    encodeRgb24ToPng(canvas, w, h, path.join(OUT_DIR, 'TQ14-canh-tham-chieu.png'));
+  }
+
+  console.log('Done TQ14! Temporary maps remain in public/nen-giay/tq14-lab/ for re-runs unless removed.');
+}
+
+const entryPromise = IS_TQ14
+  ? runTq14Suite()
+  : IS_TQ13
   ? runTq13Suite()
   : IS_TQ10D
   ? runTq10dSuite()

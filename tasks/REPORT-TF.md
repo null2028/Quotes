@@ -1314,3 +1314,47 @@ TN_NEN_TAM=min TN_NEN_SANG=n3 TN_NEN_MAU=am   npm run app
 
 1. **Đóng gói tổ hợp được chủ kênh chọn thành tuỳ chọn trong `TN_NEN_*` + ô `"Thử nền giấy"`**: sau khi chủ kênh xem [TQ13-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-tam-so-sanh.png), [TQ13-canh-tham-chieu.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-canh-tham-chieu.png) và clip [TQ13-chen32-best1-6s.mp4](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-chen32-best1-6s.mp4), nếu chốt `BEST1` hoặc `BEST2`, mở 1 task riêng để tích hợp vào `MinimalistBackground.tsx`/`AdaptiveTypography.tsx` và nối thành tuỳ chọn thử mới trên ô `"Thử nền giấy"` (mặc định hệ thống vẫn giữ nguyên hành vi hiện tại).
 2. **Ánh sáng chuyển động nhẹ theo Chén**: sau khi nền nắng thật đứng yên ổn định, có thể thêm tuỳ chọn dịch nhẹ dải nắng `≤ 12px` theo chu kỳ nguyên `K` (giữ `f=0 === f=end`) qua `TQ13SunlightOverlay`.
+
+---
+
+## TQ14 — Nắng sinh từ vật chắn + Thớ giấy không đều (LAB, chỉ ra ẢNH)
+
+- **Thay đổi hành vi: Không (LAB)** — chỉ bổ sung `--suite=tq14` vào [tq10-variants.ts](file:///Volumes/Data/Quotes/scripts/tq10-variants.ts), [tq10-paper-lab.tsx](file:///Volumes/Data/Quotes/scripts/tq10-paper-lab.tsx) (`TQ14PaperLab`) và [tq10b-run-lab.mjs](file:///Volumes/Data/Quotes/scripts/tq10b-run-lab.mjs); giữ nguyên `src/`, `server/`, `studio-ui/`, `data/`, chỉ xuất ảnh tĩnh Chén 32 (`f=600`).
+
+### 1. Đo tham chiếu ngắn từ `IMG_7028.png`
+
+| Hạng mục đo (`IMG_7028.png`) | Giá trị đo | Ghi chú dùng cho LAB |
+| :--- | :--- | :--- |
+| **Mép bóng (10%→90% qua `r=5` làm trơn)** | Tại vùng gần mép trên-phải `D=272–428`: `14–32px` (một mép rất gắt `10px`); xa dần `D=973`: `45px`; vùng đổ khuếch tán `D=1098`: `240px` *(điểm `D=156` `105px` dính vùng chuyển hai góc)* | Dùng giá trị khởi đầu gần đúng vật lý **`w0 ≈ 6px` (`σ0 = 2.4px`)**, **`k ≈ 0.08` (`k_σ = 0.031`)**; pha mờ ở 5 thang `σ ∈ {4, 10, 22, 48, 100}px` theo `D(x,y)` |
+| **Thớ `std` (lọc thông cao `4px` trên `18` ô `80×80px`)** | `min = 6.51` · `median = 11.23` · `max = 19.02` (tỉ lệ `0.58 : 1.00 : 1.69`; dải sạch không lá/chữ ở `y=630..1540` đạt `0.58..1.31`) | Ánh xạ bản đồ biên độ thớ `A(x,y)` vào **`[0.55, 1.45]`** (thực tế `[0.58, 1.42]`, trung bình `1.00`) |
+
+### 2. Mô tả vật chắn (`L1`, `L2`, `L3`) & thớ không đều (`G1`, `G2`)
+
+- **Hệ toạ độ chiếu**: hướng tia sáng `t = 0.819152·x + 0.573576·y`, trục dọc theo tia `s = -0.573576·x + 0.819152·y`, `D(x,y) = max(20, (s + 640)·0.65)` (từ `20px` góc trên-phải tới `~1440px` góc dưới-trái). Kính gợn sóng tần thấp bước sóng `380–520px`, biên độ `3.0 + 0.0036·D` px (`3–8px`). Nhân bóng kênh `R×0.795, G×0.781, B×0.771`, chia `0.68×` dưới sân khấu + `0.35×` trên sân khấu (`S1`), vùng sáng rơi khuếch tán bất đối xứng `±3%`.
+  - **`L1` (Khung cửa 2 thanh đứng + 1 thanh ngang + mảng rèm mép phải)**:
+    - Khung trên-trái: `t < 285` nghiêng `-1.8°` (truyền `0.28`, giữ hành lang sân khấu `t ∈ [470,990]` sáng rõ).
+    - Thanh đứng 1: rộng `46px` tại `t ≈ 1045`, nghiêng `+1.6°` (truyền bóng đầy đủ `1.00`).
+    - Thanh đứng 2: rộng `38px` tại `t ≈ 1415`, nghiêng `-2.1°` (truyền bóng `0.74`).
+    - Thanh ngang góc dưới-phải: rộng `52px` quanh `s = 460` (`t > 970`), nghiêng `+2.4°` (truyền `0.86`), cắt 2 thanh đứng tạo góc khung kính thật.
+    - Mảng che phụ (mép rèm / cánh cửa): mép xiên phải `x > 955 - 0.085y` ở khoảng cách `D + 320px` nên mép nhoè rộng hơn khung kính.
+  - **`L2`**: `L1` + nếp rèm mỏng nghiêng `~8°` đổi độ truyền `±3%` (bước sóng `~280px`) + sáng gián tiếp nâng rìa mép bóng `+1.5%` (`0.14·sh·(1-sh)`).
+  - **`L3` (Cánh cửa hé + 1 thanh ngang)**: cửa hé đổ bóng mảng lớn góc dưới-phải (`t > 1135`, nghiêng `-2.4°`) kèm gờ hèm cửa rộng `26px` (mức `0.42`), kết hợp 1 thanh ngang rộng `48px` nghiêng `-14°` quanh `s ≈ 900` (`t < 1180`) cùng nếp rèm & sáng gián tiếp.
+- **Thớ không đều theo `hashPaperSeed('quote-032')`**: `G1` = `128 + hp_2b_f · A(x,y) + cloud(±1%)`; `G2` = `G1` + tăng biên độ `+38%` trong `~40px` quanh mép bóng + `42` sợi lẻ cong dài `4–14px` (nét `1px`, chia `6` cụm, góc lệch trục ngang `±22°`, nửa sáng nửa tối `5–10%`) + `18` đốm thưa `1–2px`.
+
+### 3. Nhận xét bằng mắt trung thực (trên ảnh ghép & 4 bản đồ)
+
+- **`BEST1` (TQ13)** khi đặt ngay cạnh `L1`/`L2`/`L3`: rõ ràng lộ nhược điểm *"3 sọc rèm song song đều nhau"*; góc trên-phải và góc dưới-trái có độ mờ như hệt nhau.
+- **`L1` & `L2` (`TQ14-A`)**: trong [L2-ban-do-sang.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-ban-do/L2-ban-do-sang.png) nhìn ra hình khối khung cửa sổ giao nhau (`52px` ngang × `46/38px` dọc + mép rèm), mép góc trên-phải sắc gọn rồi nhoè phình dần xuống dưới-trái đúng vật lý; **tuy vậy**, sóng nếp rèm `±3%` trên vùng sáng của `L2` nhìn kỹ vẫn gợi chút gợn đứng nhân tạo (trong khi `L1` trong veo hơn ở phần sáng), và vùng giao đỉnh trên-phải thanh đứng `46px` hơi mảnh đi ở góc trên.
+- **`L3` (`TQ14-B`)**: [L3-ban-do-sang.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-ban-do/L3-ban-do-sang.png) nhìn như ánh nắng lọt qua khe cửa rộng rất sạch (mất hẳn cảm giác kẻ sọc), hèm cửa `26px` + thanh ngang dưới-trái tự nhiên; nhược điểm là mảng bóng lớn góc dưới-phải phủ nửa bên phải đoạn quote hơi tối đều (`sh/br = 0.783`) nếu nội dung có dòng thơ dài sang mép phải, và sóng rèm nhẹ trên nền cửa hé không cần thiết bằng `L2`.
+- **`G0` → `G1` → `G2`**: `G0` rải hạt đều tăm tắp toàn trang; `G1` & `G2` cho cảm giác giấy thở có vùng mỏng/vùng dày (`[0.58..1.42]`, `std` tổng tăng `3.39 → 3.51 → 3.84`), các sợi lẻ & đốm ở `G2` tạo nét thủ công nhẹ nhàng, không bị giun hay lấm tấm rắc đều.
+
+### 4. Ảnh nộp (§4)
+
+1. Tấm so sánh 10 ô (`A`, `BEST1`, `L1`, `L2`, `L3`, `G0`, `G1`, `G2`, `TQ14-A`, `TQ14-B`): [TQ14-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-tam-so-sanh.png)
+2. Cạnh tham chiếu `IMG_7028 + TQ14-A + TQ14-B` cùng cỡ hiển thị: [TQ14-canh-tham-chieu.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-canh-tham-chieu.png)
+3. Thư mục 4 bản đồ ([TQ14-ban-do](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-ban-do)): [L2-ban-do-sang.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-ban-do/L2-ban-do-sang.png) · [L3-ban-do-sang.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-ban-do/L3-ban-do-sang.png) · [D-khoang-cach.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-ban-do/D-khoang-cach.png) · [A-bien-do-tho.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-ban-do/A-bien-do-tho.png)
+
+### 5. ĐỀ XUẤT (mặc định TẮT, không tự làm)
+
+1. **Nếu mô phỏng code vẫn chưa đủ chân thực như ảnh chụp**: nhờ GPT vẽ 1–2 **bản đồ ánh sáng thuần xám** (`1080×1920`, chỉ có ánh sáng/bóng đổ vật chắn thật, **không vẽ giấy hay chữ**), rồi code Studio chỉ chuyển bản đồ đó sang lớp nhân màu `R×0.795, G×0.781, B×0.771`.
+2. **Tích hợp tổ hợp được chủ kênh chọn vào `TN_NEN_*` + ô `"Thử nền giấy"`** (mặc định giữ TẮT) sau khi chủ kênh xem [TQ14-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-tam-so-sanh.png) và [TQ14-canh-tham-chieu.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ14-canh-tham-chieu.png).

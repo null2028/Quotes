@@ -16,6 +16,7 @@ import {
   TQ10D_VARIANTS,
   TQ10_VARIANTS,
   TQ13_VARIANTS,
+  TQ14_VARIANTS,
   type TQ10VariantId,
   type TQ10bInkParams,
   type TQ10bReliefParams,
@@ -26,6 +27,8 @@ import {
   type TQ10dVariantId,
   type TQ13VariantConfig,
   type TQ13VariantId,
+  type TQ14VariantConfig,
+  type TQ14VariantId,
 } from './tq10-variants';
 import { loadFont as loadBeVietnamProFont } from '@remotion/google-fonts/BeVietnamPro';
 import { MinimalistBackground } from '../src/components/MinimalistBackground';
@@ -2197,6 +2200,139 @@ export const TQ13LabScene: React.FC<TQ13LabProps> = ({
   );
 };
 
+export interface TQ14LabProps {
+  variantId: TQ14VariantId;
+  cupProps: VideoInputProps;
+}
+
+export const TQ14LabScene: React.FC<TQ14LabProps> = ({ variantId, cupProps }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames, fps } = useVideoConfig();
+  const cfg: TQ14VariantConfig = TQ14_VARIANTS[variantId] || TQ14_VARIANTS.TQ14_A;
+
+  if (cfg.delegateToTq13) {
+    return <TQ13LabScene variantId={cfg.delegateToTq13} cupProps={cupProps} />;
+  }
+
+  const sync = computeTimelineSync(cupProps, LAYOUT_TOKENS.fps);
+  const basePalette =
+    THEME_PALETTES[cupProps.themeId || 'MINIMAL_LIGHT'] ||
+    THEME_PALETTES.MINIMAL_LIGHT;
+  const visualDNA = resolveVisualDNA(cupProps);
+  const layoutGeo = resolveLayoutGeometry(visualDNA);
+
+  const fiberSrc =
+    cfg.fiberId === 'G0'
+      ? staticFile('nen-giay/tq13-tho-2b-f.png')
+      : staticFile(`nen-giay/tq14-lab/${cfg.fiberId}.png`);
+  const baseLightSrc = staticFile(`nen-giay/tq14-lab/${cfg.lightId}-base.png`);
+  const stageLightSrc = staticFile(`nen-giay/tq14-lab/${cfg.lightId}-stage.png`);
+  const inkFilterId = `tq14-ink-${cfg.id}-${cupProps.id || 'cup'}`;
+
+  const typographyPalette = {
+    ...basePalette,
+    inkPrimary: '#2A2622',
+    inkSecondary: '#5A5149',
+    accentText: '#C8432B',
+  };
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#E8D6C0' }}>
+      {/* Layer 1: Nền giấy mịn min-giua */}
+      <Img
+        src={staticFile('nen-giay/paper-remotion/min-giua.png')}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: LAYOUT_TOKENS.width,
+          height: LAYOUT_TOKENS.height,
+          objectFit: 'cover',
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Layer 2: Chữ in I1 (multiply + ăn thớ + thấm nhẹ) */}
+      <TQ13InkFilterDefs
+        filterId={inkFilterId}
+        inkMode="I1"
+        fiberSrc={fiberSrc}
+      />
+      <AbsoluteFill
+        style={{
+          mixBlendMode: 'multiply',
+          filter: `url(#${inkFilterId})`,
+        }}
+      >
+        <TQ10cHeader
+          cupProps={cupProps}
+          frame={frame}
+          durationInFrames={durationInFrames}
+          fps={fps}
+          sync={sync}
+          palette={typographyPalette}
+        />
+        <AdaptiveTypography
+          props={cupProps}
+          sync={sync}
+          palette={typographyPalette}
+          visualDNA={visualDNA}
+          layoutGeo={layoutGeo}
+        />
+      </AbsoluteFill>
+
+      {/* Layer 3: Bản đồ sáng sinh từ vật chắn (nhân 68% dưới sân khấu) */}
+      <Img
+        src={baseLightSrc}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: LAYOUT_TOKENS.width,
+          height: LAYOUT_TOKENS.height,
+          objectFit: 'fill',
+          mixBlendMode: 'multiply',
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Layer 4: Thớ giấy không đều đặt SAU lớp nhân bóng */}
+      <Img
+        src={fiberSrc}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: LAYOUT_TOKENS.width,
+          height: LAYOUT_TOKENS.height,
+          objectFit: 'fill',
+          mixBlendMode: 'overlay',
+          opacity: 0.72,
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Layer 5: Sân khấu + 35% bóng nắng trên sân khấu (S1) */}
+      <MotionStageRouter
+        props={cupProps}
+        sync={sync}
+        palette={basePalette}
+        visualDNA={visualDNA}
+        layoutGeo={layoutGeo}
+      />
+      <Img
+        src={stageLightSrc}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: LAYOUT_TOKENS.width,
+          height: LAYOUT_TOKENS.height,
+          objectFit: 'fill',
+          mixBlendMode: 'multiply',
+          pointerEvents: 'none',
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
 const TQ10LabRoot: React.FC = () => {
   return (
     <>
@@ -2308,6 +2444,26 @@ const TQ10LabRoot: React.FC = () => {
         }}
         defaultProps={{
           variantId: 'E2',
+          cupProps: {} as VideoInputProps,
+        }}
+      />
+      <Composition
+        id="TQ14PaperLab"
+        component={TQ14LabScene as React.FC<Record<string, unknown>>}
+        durationInFrames={750}
+        fps={60}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const p = props as unknown as TQ14LabProps;
+          if (!p?.cupProps?.segments) {
+            return { durationInFrames: 750, fps: 60 };
+          }
+          const sync = computeTimelineSync(p.cupProps, LAYOUT_TOKENS.fps);
+          return { durationInFrames: sync.durationInFrames, fps: sync.fps };
+        }}
+        defaultProps={{
+          variantId: 'TQ14_A',
           cupProps: {} as VideoInputProps,
         }}
       />
