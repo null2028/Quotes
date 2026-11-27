@@ -53,15 +53,16 @@ export const PAPER_TEXTURE_VALUES = [
 export type PaperTextureValue = (typeof PAPER_TEXTURE_VALUES)[number];
 
 /**
- * TQ16 (27/11): Mực thấm thớ giấy (chỉ có tác dụng khi nền là `ts` / `ts:<id>`, mặc định `'off'`).
+ * TQ16 + TQ18 (27/11): Mực thấm / mép mực theo thớ giấy (chỉ có tác dụng khi nền là `ts` / `ts:<id>`, mặc định `'off'`).
  */
-export const PAPER_INK_VALUES = ['off', 'nhe', 'vua'] as const;
+export const PAPER_INK_VALUES = ['off', 'nhe', 'vua', 'mep'] as const;
 export type PaperInkMode = (typeof PAPER_INK_VALUES)[number];
 
 export const PAPER_INK_META: Record<PaperInkMode, { label: string }> = {
   off: { label: 'Tắt' },
   nhe: { label: 'Nhẹ' },
   vua: { label: 'Vừa' },
+  mep: { label: 'Mép mực' },
 };
 
 /**
@@ -90,7 +91,7 @@ export type QuoteSizeMode = (typeof QUOTE_SIZE_MODE_VALUES)[number];
 
 export function normalizePaperInk(raw: string | undefined): PaperInkMode {
   const norm = (raw ?? '').trim().toLowerCase();
-  if (norm === 'nhe' || norm === 'vua') {
+  if (norm === 'nhe' || norm === 'vua' || norm === 'mep') {
     return norm;
   }
   return 'off';

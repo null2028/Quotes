@@ -1632,6 +1632,48 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 
 - Mở thêm ngưỡng cảnh báo vàng ngay ở `85%` chiều cao vùng chữ cho câu thơ nhiều dòng; hoặc thêm preset cỡ chữ nhỏ hơn (`36px`) dành riêng cho nền `may` nếu muốn giữ 1 dòng không ngắt.
 
+---
+
+## TQ18 — Nét mực "như viết/in thật" (`TN_MUC=mep`): đổi hình dạng mép, KHÔNG làm nhạt
+
+- **Thay đổi hành vi: Mặc định TẮT** (`TN_MUC=off` giữ bit-exact như trước; `nhe`/`vua` của TQ16 giữ bit-exact không đổi; chỉ `mep` bật bộ lọc mép mực khi nền là `ts*`).
+
+### 1. Đã làm gì
+
+- **Mở rộng `TN_MUC` thêm giá trị `mep` ("Mép mực") trên hạ tầng mặt nạ TQ16**:
+  - [paperLibrary.ts](file:///Volumes/Data/Quotes/src/theme/paperLibrary.ts) (`PAPER_INK_VALUES` / `PAPER_INK_META` / `normalizePaperInk`, giá trị lạ rơi về `'off'`), [videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts), [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts) (chú thích; hậu tố `-mmep` và log `[nen-thu]` `muc=mep` tái dùng sẵn), [PaperTestPanel.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/PaperTestPanel.tsx) (4 nút hàng `Mực`: `Tắt | Nhẹ | Vừa | Mép mực`).
+  - Trong [AdaptiveTypography.tsx](file:///Volumes/Data/Quotes/src/components/AdaptiveTypography.tsx): riêng chế độ `mep` dùng màu mực thân nâu đen ấm `#211912` (thay `#1E1B18` trên `MINIMAL_LIGHT`), bỏ `inkEdgeTextShadow` để giữ cạnh vector sắc trước khi qua bộ lọc mép. **Header `"TRÀ NGUỘI"` vẫn nằm trên `MinimalistBackground` như cũ (không áp bộ lọc mép)**; bộ lọc chỉ bọc `<AdaptiveTypography />` (gồm quote, tác giả và dấu triện `• TRÀ NGUỘI`).
+  - Trong [QuoteVideoComposition.tsx](file:///Volumes/Data/Quotes/src/compositions/QuoteVideoComposition.tsx): nhánh `tsResolved && activePaperInk === 'mep'` dựng SVG `<filter>` tĩnh dùng chính ảnh thớ `public/nen-giay/thu-vien/muc/<sheetId>.png` (cùng `paperFlipX`, **không `willChange`/không nhấp nháy**):
+    1. `feDisplacementMap` (`scale=1.2`, kênh X = thớ gốc, kênh Y = thớ dịch `dx=3, dy=5`) làm sần bờ nét tối đa `±0.6px` theo sợi giấy.
+    2. `poolRGB` (`1 -> 0.72` ở rãnh thớ tối) làm đậm không đều trong lòng nét mà không bạc viền.
+    3. `pinholeMask` (`fiber <= 0.05` hạ nhẹ alpha tại đỉnh sợi giấy sáng) tạo lỗ li ti `~1.4–3.6%` diện tích lõi nét, phần lõi còn lại giữ `alpha = 1`.
+  - Đồng bộ [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md) (dòng `30` sơ đồ & dòng `29`) và thêm unit test `mep` vào [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ18-mep/`, Chén 32 `f=600`)
+
+- **Bit-exact mặc định & `nhe`/`vua` (`quote-032`, `f=600`)**:
+  - Mặc định TẮT (`off`): `sha256 = a2a10ca88a0077e9b15c205d80d985db274d94d589278311863a8a26e94f971a`, **`diffPx = 0`**.
+  - `TN_MUC=nhe` (`ts:g5`): `sha256 = 057199c7df07d9d8e7b4c922ce34c0ec6be60dc58684a579b17233e5c60aa6b3`, **`diffPx = 0`**.
+  - `TN_MUC=vua` (`ts:g5`): `sha256 = 7413532a0ca142a2d5491b93534fdccbfddd046bddb1533714a8c69ab224dbbe`, **`diffPx = 0`**.
+- **Đo độ đậm lõi nét (lõi thân chữ co 1px vào trong tránh viền AA) & Ảnh phóng 3× 4 ô**:
+  - Ảnh quyết định trên `g5`: [so-sanh-3x-g5.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ18-mep/so-sanh-3x-g5.png) · trên `h1`: [so-sanh-3x-h1.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ18-mep/so-sanh-3x-h1.png).
+
+| Tấm | `(b) off` lõi (`mean` / `med` `Y`) | `(c) vua` TQ16 (`mean` / `med` `Y`) | `(d) mep` TQ18 (`mean` / `med` `Y`) | Chênh `mep - off` (`mean` / `med`) | Tỷ lệ lỗ li ti |
+|---|---:|---:|---:|---:|---:|
+| **`g5`** | `24.56` / `24.70` | `40.73` / `40.77` | `27.23` / `23.34` (`RGB 34.9, 25.9, 17.7`) | **`+2.67`** / **`-1.36`** (≤ 3) | `3.64%` |
+| **`h1`** | `24.14` / `24.42` | `39.41` / `39.77` | `23.97` / `23.12` (`RGB 31.4, 22.7, 14.9`) | **`-0.17`** / **`-1.30`** (≤ 3) | `1.42%` |
+
+- **Đo rung chữ L1 3 giây (`180` khung `f=520..699` @ `60fps`)** ở Chén `32` `ts:g5` + `mep`: **`σ_y = 0.000243 px`** (`≤ 0.02 px`, không nhấp nháy).
+- **MP4 Chén 32 (`ts:g5`, `mep`, `base` CRF 19 + nén TikTok `~2.5 Mbps`)**:
+  - Gốc `base`: [che32-ts-g5-mmep.mp4](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ18-mep/che32-ts-g5-mmep.mp4) (`7.72 MB`, `4943.1 kbps`).
+  - Nén TikTok `-b:v 2500k`: [che32-ts-g5-mmep-tiktok2500k.mp4](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ18-mep/che32-ts-g5-mmep-tiktok2500k.mp4) (`3.88 MB`, `2485.8 kbps`), khung giữa pivot [che32-ts-g5-mmep-tiktok2500k-pivot.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ18-mep/che32-ts-g5-mmep-tiktok2500k-pivot.png) — dấu thanh và chấm rõ nét, không vỡ khi xem ở 38–42px.
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build` (`2.51s`), `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS `43/43` unit checks gồm test mới `TN_MUC=mep`).
+
+### 3. ĐỀ XUẤT (không làm, mặc định TẮT)
+
+- Mực đọng ở đầu/cuối nét; nét hơi nghiêng ngẫu nhiên từng chữ (cảm giác viết tay); phông viết tay thật; mép mực lem theo chuyển động.
+
+
 
 
 

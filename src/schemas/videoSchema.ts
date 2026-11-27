@@ -164,7 +164,7 @@ export const VideoInputSchema = z.object({
   /** TQ11: Đèn chéo tĩnh & tông màu nền giấy (mặc định undefined = 'off' / 'xam', không đổi hành vi cũ) */
   paperLight: z.enum(['off', 'n3', 'n5']).optional(),
   paperTone: z.enum(['xam', 'am', 'giua']).optional(),
-  /** TQ16 + TQ17: Mực thấm thớ giấy (`TN_MUC=off|nhe|vua`, chỉ áp khi nền là `ts*`), thử kiểu chữ (`TN_CHU_FONT=cu|bvp|may|dan|sach|bao`) & giữ cỡ chữ (`TN_CHU_CO=co|giu`), mặc định tắt */
+  /** TQ16 + TQ17 + TQ18: Mực thấm / mép thớ giấy (`TN_MUC=off|nhe|vua|mep`, chỉ áp khi nền là `ts*`), thử kiểu chữ (`TN_CHU_FONT=cu|bvp|may|dan|sach|bao`) & giữ cỡ chữ (`TN_CHU_CO=co|giu`), mặc định tắt */
   paperInk: z.enum(PAPER_INK_VALUES).optional(),
   quoteFont: z.enum(QUOTE_FONT_VALUES).optional(),
   quoteSizeMode: z.enum(QUOTE_SIZE_MODE_VALUES).optional(),

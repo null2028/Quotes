@@ -1366,6 +1366,10 @@ async function runGate2() {
   const tq16Def = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, undefined, undefined, undefined);
   const tq16InkNheOnP5 = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'p5', undefined, undefined, 'nhe', 'may', undefined);
   const tq16InkVuaOnTs = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts', 'n3', 'am', 'vua', 'sach', undefined);
+  const tq18MepOnTs = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, 'mep', undefined, undefined);
+  const tq18MepOnP5 = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'p5', undefined, undefined, 'mep', undefined, undefined);
+  const tq18SuffixMep = formatPaperOverrideSuffix(tq18MepOnTs, 'quote-032');
+  const tq18LogMep = formatPaperOverrideLogLine(tq18MepOnTs, 'quote-032');
   const tq16InvalidVals = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, 'dam_dac', 'courier_prime', 'phong_to');
   const tq17BvpGiu = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, 'off', 'bvp', 'giu');
   const tq16SuffixOff = formatPaperOverrideSuffix(tq16Def, 'quote-032');
@@ -1407,7 +1411,13 @@ async function runGate2() {
     'TQ16+TQ17 TN_MUC + TN_CHU_FONT(bvp) + TN_CHU_CO(giu): mặc định off/cu/co, giữ nguyên cỡ 42px khi bật giu, hậu tố -fbvp/-cgiu & log co=giu chỉ gắn khi bật',
     normalizePaperInk('nhe') === 'nhe' &&
       normalizePaperInk('VUA') === 'vua' &&
+      normalizePaperInk('mep') === 'mep' &&
+      normalizePaperInk('MEP') === 'mep' &&
       normalizePaperInk('khong_hop_le') === 'off' &&
+      tq18MepOnTs.paperInk === 'mep' &&
+      tq18MepOnP5.paperInk === 'off' &&
+      tq18SuffixMep === '-ts-g5-off-xam-mmep' &&
+      tq18LogMep.includes('[nen-thu] ts-g5 · off · xam · muc=mep') &&
       normalizeQuoteFont('bvp') === 'bvp' &&
       normalizeQuoteFont('BVP') === 'bvp' &&
       normalizeQuoteFont('may') === 'may' &&

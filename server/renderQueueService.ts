@@ -351,9 +351,9 @@ export function formatPaperOverrideLogLine(
 }
 
 /**
- * TQ6 + TQ11 + TQ15 + TQ16 + TQ17: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
+ * TQ6 + TQ11 + TQ15 + TQ16 + TQ17 + TQ18: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
  * (`p5` | `p1` | `min` | `ts` | `ts:<id>`) + đèn chéo tĩnh `TN_NEN_SANG` (`off` | `n3` | `n5`) + tông `TN_NEN_MAU` (`xam` | `giua` | `am`),
- * cùng mực thấm thớ giấy `TN_MUC` (`off` | `nhe` | `vua`, chỉ áp cho `ts*`), thử kiểu chữ `TN_CHU_FONT` (`cu` | `bvp` | `may` | `dan` | `sach` | `bao`)
+ * cùng mực thấm / mép thớ giấy `TN_MUC` (`off` | `nhe` | `vua` | `mep`, chỉ áp cho `ts*`), thử kiểu chữ `TN_CHU_FONT` (`cu` | `bvp` | `may` | `dan` | `sach` | `bao`)
  * & giữ cỡ chữ `TN_CHU_CO` (`co` | `giu`).
  * - Không đặt biến môi trường => giữ nguyên 100% hành vi mặc định TQ6 (`p5`, `0.6`, `off`, `xam`, `paperInk='off'`, `quoteFont='cu'`, `quoteSizeMode='co'`).
  */

@@ -272,7 +272,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
       <span className="w-9 shrink-0 text-[10px] font-semibold text-tea-muted">
         {label}
       </span>
-      <div className="flex-1 grid grid-cols-3 gap-1">
+      <div className={`flex-1 grid ${options.length === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-1`}>
         {options.map((opt) => {
           const active = current === opt.value;
           return (

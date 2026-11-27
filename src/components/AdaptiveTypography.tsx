@@ -928,6 +928,10 @@ export const AdaptiveTypography: React.FC<{
       ? notoSerifFontFamily
       : loadedExtraFamily[activeQuoteFont]
   );
+  const effectiveInkPrimary =
+    inkSoftMode === 'mep' && palette.id === 'MINIMAL_LIGHT'
+      ? '#211912'
+      : palette.inkPrimary;
   const inkEdgeTextShadow =
     inkSoftMode === 'vua'
       ? '0 0 0.85px color-mix(in srgb, currentColor 28%, transparent)'
@@ -1186,9 +1190,9 @@ export const AdaptiveTypography: React.FC<{
               ? interpolateColors(
                   pivotRevealP,
                   [0.15, 0.85],
-                  [palette.inkPrimary, palette.accentText || palette.accent]
+                  [effectiveInkPrimary, palette.accentText || palette.accent]
                 )
-              : palette.inkPrimary;
+              : effectiveInkPrimary;
 
             const hasSplitChunks = Boolean(seg.chunks && seg.chunks.length > 1);
             const isOverflowingPoemLine = isPoem && poemLineOverflows[idx];
@@ -1234,7 +1238,7 @@ export const AdaptiveTypography: React.FC<{
                     fontWeight: textStyle.bodyWeight,
                     fontSize: quoteFontSize,
                     lineHeight,
-                    color: palette.inkPrimary,
+                    color: effectiveInkPrimary,
                     textAlign: 'left',
                     ...(inkEdgeTextShadow ? { textShadow: inkEdgeTextShadow } : {}),
                     ...lineWrapStyle,
@@ -1312,7 +1316,7 @@ export const AdaptiveTypography: React.FC<{
                   fontWeight: textStyle.bodyWeight,
                   fontSize: quoteFontSize,
                   lineHeight,
-                  color: palette.inkPrimary,
+                  color: effectiveInkPrimary,
                   textAlign: 'left',
                   ...(inkEdgeTextShadow ? { textShadow: inkEdgeTextShadow } : {}),
                   ...lineWrapStyle,

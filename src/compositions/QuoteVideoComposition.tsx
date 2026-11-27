@@ -47,6 +47,9 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
   const inkMaskId = tsResolved
     ? `tq16-ink-${tsResolved.sheetId}-${activePaperInk}`
     : '';
+  const inkEdgeFilterId = tsResolved
+    ? `tq18-mep-${tsResolved.sheetId}`
+    : '';
   const hasDiagonalLight =
     props.paperMode === 'giay' &&
     !isTsPaper &&
@@ -84,6 +87,147 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
           <PaperDiagonalLightOverlay
             lightMode={props.paperLight as 'n3' | 'n5'}
           />
+          <MotionStageRouter
+            props={props}
+            sync={sync}
+            palette={palette}
+            visualDNA={visualDNA}
+            layoutGeo={layoutGeo}
+          />
+        </>
+      ) : isTsPaper && tsResolved && activePaperInk === 'mep' ? (
+        <>
+          {/* 2. TQ18: Mép mực thật — đổi hình dạng bờ nét <=0.75px + đọng mực không đều + lỗ li ti ~2-4% + nâu đen, KHÔNG làm nhạt lõi chữ */}
+          <svg
+            width={0}
+            height={0}
+            aria-hidden="true"
+            style={{ position: 'absolute', pointerEvents: 'none' }}
+          >
+            <defs>
+              <filter
+                id={inkEdgeFilterId}
+                filterUnits="userSpaceOnUse"
+                primitiveUnits="userSpaceOnUse"
+                x={0}
+                y={0}
+                width={LAYOUT_TOKENS.width}
+                height={LAYOUT_TOKENS.height}
+                colorInterpolationFilters="sRGB"
+              >
+                <feImage
+                  href={staticFile(
+                    `nen-giay/thu-vien/muc/${tsResolved.sheetId}.png`
+                  )}
+                  x={0}
+                  y={0}
+                  width={LAYOUT_TOKENS.width}
+                  height={LAYOUT_TOKENS.height}
+                  preserveAspectRatio="none"
+                  result="fiber"
+                />
+                {/* Kênh R = fiber, G = fiber dịch (dx=3, dy=5) tạo nhiễu 2D đẳng hướng cho bờ nét */}
+                <feColorMatrix
+                  in="fiber"
+                  type="matrix"
+                  values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1"
+                  result="fiberR"
+                />
+                <feOffset in="fiber" dx={3} dy={5} result="fiberShift" />
+                <feColorMatrix
+                  in="fiberShift"
+                  type="matrix"
+                  values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 0 1"
+                  result="fiberG"
+                />
+                <feComposite
+                  in="fiberR"
+                  in2="fiberG"
+                  operator="arithmetic"
+                  k1={0}
+                  k2={1}
+                  k3={1}
+                  k4={0}
+                  result="dispMap"
+                />
+                <feDisplacementMap
+                  in="SourceGraphic"
+                  in2="dispMap"
+                  scale={1.2}
+                  xChannelSelector="R"
+                  yChannelSelector="G"
+                  result="roughInk"
+                />
+                {/* Đậm không đều trong lòng nét ở rãnh giấy tối (alpha giữ nguyên 1) */}
+                <feComponentTransfer in="fiber" result="poolRGB">
+                  <feFuncR
+                    type="table"
+                    tableValues="1 1 1 1 1 0.98 0.94 0.89 0.84 0.78 0.72"
+                  />
+                  <feFuncG
+                    type="table"
+                    tableValues="1 1 1 1 1 0.98 0.94 0.89 0.84 0.78 0.72"
+                  />
+                  <feFuncB
+                    type="table"
+                    tableValues="1 1 1 1 1 0.98 0.94 0.89 0.84 0.78 0.72"
+                  />
+                  <feFuncA type="discrete" tableValues="1" />
+                </feComponentTransfer>
+                <feComposite
+                  in="roughInk"
+                  in2="poolRGB"
+                  operator="arithmetic"
+                  k1={1}
+                  k2={0}
+                  k3={0}
+                  k4={0}
+                  result="pooledInk"
+                />
+                {/* Lỗ li ti ~2-3.5% tại đỉnh sợi giấy sáng nhất (fiber <= 0.05), phần lõi còn lại giữ alpha = 1 */}
+                <feColorMatrix
+                  in="fiber"
+                  type="matrix"
+                  values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1 0 0 0 0"
+                  result="fiberAsAlpha"
+                />
+                <feComponentTransfer in="fiberAsAlpha" result="pinholeMask">
+                  <feFuncA
+                    type="table"
+                    tableValues="0.38 0.88 0.95 0.98 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+                  />
+                </feComponentTransfer>
+                <feComposite
+                  in="pooledInk"
+                  in2="pinholeMask"
+                  operator="in"
+                />
+              </filter>
+            </defs>
+          </svg>
+          <AbsoluteFill style={{ mixBlendMode: 'multiply' }}>
+            <AbsoluteFill
+              style={{
+                filter: `url(#${inkEdgeFilterId})`,
+                ...(tsResolved.flipX ? { transform: 'scaleX(-1)' } : {}),
+              }}
+            >
+              <AbsoluteFill
+                style={
+                  tsResolved.flipX ? { transform: 'scaleX(-1)' } : undefined
+                }
+              >
+                <AdaptiveTypography
+                  props={props}
+                  sync={sync}
+                  palette={palette}
+                  visualDNA={visualDNA}
+                  layoutGeo={layoutGeo}
+                  inkSoftMode="mep"
+                />
+              </AbsoluteFill>
+            </AbsoluteFill>
+          </AbsoluteFill>
           <MotionStageRouter
             props={props}
             sync={sync}
