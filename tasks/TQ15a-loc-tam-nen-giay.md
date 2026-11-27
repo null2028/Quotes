@@ -4,7 +4,7 @@ Ngày 27/11. Vai: Gemini. Công cụ thử: **không sửa `src/`, `server/`, `s
 
 ## 0. Mục đích
 
-GPT đang vẽ thư viện tấm nền giấy (1080×1920, chỉ có giấy + nắng, không chữ). Chủ kênh cần một vòng lọc để khỏi xem từng tấm bằng mắt từ đầu. Máy chỉ báo **tấm nào có nguy cơ vỡ hình hoặc khó đọc**; mắt chủ kênh vẫn quyết. Ngưỡng bên dưới là **gợi ý khởi đầu**, in ra giá trị đo kèm đạt/không, **không ẩn số**.
+Các tấm GPT vẽ (1080×1920, chỉ có giấy + nắng, không chữ) đã được gom vào `docs/tham-chieu/nen-giay/thu-vien-ung-vien/`. Chủ kênh cần một vòng lọc để khỏi xem từng tấm bằng mắt từ đầu. Máy chỉ báo **tấm nào có nguy cơ vỡ hình hoặc khó đọc**; mắt chủ kênh vẫn quyết. Ngưỡng bên dưới là **gợi ý khởi đầu**, in ra giá trị đo kèm đạt/không, **không ẩn số**.
 
 ## 1. Việc cần làm
 
@@ -34,14 +34,14 @@ Thêm hai nhãn cho **thư viện** (in ở bảng tổng, không phải đạt/
 ## 3. Chạy thử ngay (để hiệu chỉnh ngưỡng)
 
 Chạy trên:
-- 6 tấm vòng 3: thư mục `/Users/tbc/Documents/Codex/2026-11-26/c-docs-tham-chieu-nen-giay/outputs/nen-giay-vong-3/` (`G1`…`G6`). Không copy các tấm này vào repo; đọc trực tiếp.
+- Thư mục ứng viên trong dự án: `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3/` (`G1`…`G6`) và `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4/` (`H1`…`H6`). Mỗi thư mục có `prompts.md` (bỏ qua khi đo). Script nhận thư mục làm tham số nên chạy được từng vòng riêng và cả hai; gộp kết quả hai vòng trong cùng một bảng tổng.
 - Đối chiếu: `public/nen-giay/paper-remotion/p5.png` (mặc định hiện tại) và `public/nen-giay/paper-remotion/min-giua.png` (TQ11).
 
 Trong báo cáo nêu rõ: tấm nào đạt/loại ở chỉ số nào, **và ngưỡng nào có vẻ sai** (ví dụ loại một tấm mà mắt thấy tốt, hoặc ngược lại). Chủ kênh sẽ xem thumbnail và quyết, bạn **không tự điều chỉnh ngưỡng**, chỉ ghi đề xuất.
 
 ## 4. Ràng buộc
 
-1. `git diff --stat` chỉ ở `scripts/`, `qa-artifacts-ci/TQ15a-loc-tam/`, `tasks/REPORT-TF.md`. Không đụng `src/`, `server/`, `studio-ui/`, `data/`, `public/` (trừ nếu cần ghi ảnh nhỏ), không commit các tấm GPT.
+1. `git diff --stat` chỉ ở `scripts/`, `qa-artifacts-ci/TQ15a-loc-tam/`, `tasks/REPORT-TF.md`. Không đụng `src/`, `server/`, `studio-ui/`, `data/`, `public/` (trừ nếu cần ghi ảnh nhỏ), không commit thêm tấm GPT nào ngoài thư mục `thu-vien-ung-vien/` đã có.
 2. Không đụng các file đang sửa dở không thuộc task (skill sang-tac-tra-nguoi, docs/DE-XUAT.md, data/*, CloakedTraveler, geminiBundleBridge, airtableCupTracker, tasks/NS1).
 3. Không cần `typecheck`/`qa:ci` nếu không sửa `src/`.
 4. Không thêm luật chặn. Đây là công cụ chọn tấm, không phải cổng của engine.
