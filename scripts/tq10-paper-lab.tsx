@@ -15,6 +15,7 @@ import {
   TQ10C_VARIANTS,
   TQ10D_VARIANTS,
   TQ10_VARIANTS,
+  TQ13_VARIANTS,
   type TQ10VariantId,
   type TQ10bInkParams,
   type TQ10bReliefParams,
@@ -23,6 +24,8 @@ import {
   type TQ10cVariantId,
   type TQ10dVariantConfig,
   type TQ10dVariantId,
+  type TQ13VariantConfig,
+  type TQ13VariantId,
 } from './tq10-variants';
 import { loadFont as loadBeVietnamProFont } from '@remotion/google-fonts/BeVietnamPro';
 import { MinimalistBackground } from '../src/components/MinimalistBackground';
@@ -1822,6 +1825,378 @@ const TQ11MinPaperBake: React.FC<{ tone: 'xam' | 'giua' | 'am' }> = ({
   );
 };
 
+export interface TQ13LabProps {
+  variantId: TQ13VariantId;
+  fiberSourceOverride?: '2A_P1' | '2A_P5' | '2B_F';
+  cupProps: VideoInputProps;
+}
+
+const TQ13_T_MAX = 1986;
+
+function tq13Smoothstep(u: number): number {
+  const c = Math.max(0, Math.min(1, u));
+  const s = c * c * (3 - 2 * c);
+  const g = 0.5 - 0.5 * Math.cos(Math.PI * c);
+  return 0.72 * s + 0.28 * g;
+}
+
+/**
+ * Công thức nắng thật (Trục E):
+ * - Cố định 3 dải B0 (-5.5%), B1 (-21.5%), B2 (-13.5%) và hành lang sân khấu t ∈ [470, 990] như TQ10c/TQ11.
+ * - Mép chuyển từ sáng sang bóng dùng penumbra smoothstep+raised-cosine có bề rộng đúng W = edgePx (18 / 40 / 80px).
+ * - Chi tiết (a) phần sáng KHÔNG phẳng: từ tâm hành lang t≈720 giảm khuếch tán nhẹ ~3.5% về hai rìa mép & rọi dọc rayFade.
+ */
+function sampleTq13SunDepth(t: number, edgePx: number): number {
+  const halfW = Math.max(4, edgePx * 0.5);
+  // B0 trên cao (header-safe, ~0.052) -> hành lang sáng bắt đầu tại t = 455
+  const b0Exit = tq13Smoothstep((t - (435 - halfW)) / Math.max(8, edgePx));
+  const b0Depth = 0.052 * (1 - b0Exit);
+
+  // Phần sáng không phẳng: rơi nhẹ khuếch tán tối đa +0.028 khi rời mép nắng về giữa/bờ
+  const sunScatter =
+    t >= 380 && t <= 1040
+      ? 0.016 * Math.sin(Math.PI * Math.max(0, Math.min(1, (t - 435) / 565)))
+      : 0;
+
+  // B1 chính (t ∈ [1015..1250], sâu 0.215)
+  const b1Enter = tq13Smoothstep((t - (1015 - halfW)) / Math.max(8, edgePx));
+  const b1Exit = tq13Smoothstep((t - (1250 - halfW)) / Math.max(8, edgePx));
+  const b1Depth = 0.215 * Math.max(0, b1Enter - b1Exit);
+
+  // Dải sáng xen giữa B1 và B2 (t ∈ [1250..1395], nền còn 0.032 dịu tự nhiên)
+  const gapFloor =
+    t > 1180 && t < 1460
+      ? 0.032 * b1Exit * (1 - tq13Smoothstep((t - (1395 - halfW)) / Math.max(8, edgePx)))
+      : 0;
+
+  // B2 dưới quote (t ∈ [1395..1560], sâu 0.135)
+  const b2Enter = tq13Smoothstep((t - (1395 - halfW)) / Math.max(8, edgePx));
+  const b2Exit = tq13Smoothstep((t - (1560 - halfW)) / Math.max(8, edgePx));
+  const b2Depth = 0.135 * Math.max(0, b2Enter - b2Exit);
+
+  // Vùng chân trang dưới t > 1560 (nền bóng dịu 0.048)
+  const tailDepth = 0.048 * b2Exit;
+
+  return Math.min(0.24, Math.max(0, b0Depth + sunScatter + b1Depth + gapFloor + b2Depth + tailDepth));
+}
+
+function resolveTq13FiberSrc(source: '2A_P1' | '2A_P5' | '2B_F'): string {
+  if (source === '2A_P5') return staticFile('nen-giay/tq13-tho-2a-p5.png');
+  if (source === '2A_P1') return staticFile('nen-giay/tq13-tho-2a-p1.png');
+  return staticFile('nen-giay/tq13-tho-2b-f.png');
+}
+
+const TQ13SunlightOverlay: React.FC<{
+  idSuffix: string;
+  edgePx: number;
+  depthScale: number;
+  wobbleSeed?: number;
+}> = ({ idSuffix, edgePx, depthScale, wobbleSeed = 17 }) => {
+  const xEnd = COS35 * TQ13_T_MAX;
+  const yEnd = SIN35 * TQ13_T_MAX;
+  const gradId = `tq13-sun-grad-${idSuffix}`;
+  const rayFadeId = `tq13-sun-fade-${idSuffix}`;
+  const wobbleId = `tq13-sun-wobble-${idSuffix}`;
+
+  // Sample finely (every ~12px across 0..1986) so crisp 18px penumbras keep full edge fidelity
+  const N_STOPS = 165;
+  const stops: Array<{ offset: string; color: string }> = [];
+  for (let i = 0; i <= N_STOPS; i++) {
+    const u = i / N_STOPS;
+    const d = sampleTq13SunDepth(u * TQ13_T_MAX, edgePx) * depthScale;
+    const k = d / 0.215;
+    const r = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.205 * k))));
+    const g = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.219 * k))));
+    const b = Math.max(0, Math.min(255, Math.round(255 * (1 - 0.229 * k))));
+    stops.push({ offset: `${(u * 100).toFixed(2)}%`, color: `rgb(${r},${g},${b})` });
+  }
+
+  return (
+    <svg
+      width={LAYOUT_TOKENS.width}
+      height={LAYOUT_TOKENS.height}
+      viewBox={`0 0 ${LAYOUT_TOKENS.width} ${LAYOUT_TOKENS.height}`}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        mixBlendMode: 'multiply',
+        pointerEvents: 'none',
+      }}
+    >
+      <defs>
+        <linearGradient
+          id={gradId}
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          y1="0"
+          x2={xEnd.toFixed(2)}
+          y2={yEnd.toFixed(2)}
+        >
+          {stops.map((st, idx) => (
+            <stop key={idx} offset={st.offset} stopColor={st.color} />
+          ))}
+        </linearGradient>
+        <linearGradient
+          id={rayFadeId}
+          gradientUnits="userSpaceOnUse"
+          x1="980"
+          y1="160"
+          x2="80"
+          y2="1760"
+        >
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="55%" stopColor="#FFFFFF" stopOpacity={(0.1 * depthScale).toFixed(3)} />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity={(0.24 * depthScale).toFixed(3)} />
+        </linearGradient>
+        {/* Chi tiết (b): mép nắng lệch nhịp siêu mảnh theo nhiễu tần thấp (scale=3.4 => lệch tối đa ±1.7px <= 2px) */}
+        <filter id={wobbleId} filterUnits="userSpaceOnUse" x="-16" y="-16" width="1112" height="1952">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.008 0.014"
+            numOctaves="2"
+            seed={wobbleSeed}
+            result="edgeWave"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="edgeWave"
+            scale="4.0"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </defs>
+      <g filter={`url(#${wobbleId})`}>
+        <rect x="-12" y="-12" width={LAYOUT_TOKENS.width + 24} height={LAYOUT_TOKENS.height + 24} fill={`url(#${gradId})`} />
+        <rect x="-12" y="-12" width={LAYOUT_TOKENS.width + 24} height={LAYOUT_TOKENS.height + 24} fill={`url(#${rayFadeId})`} />
+      </g>
+    </svg>
+  );
+};
+
+const TQ13InkFilterDefs: React.FC<{
+  filterId: string;
+  inkMode: 'I0' | 'I1' | 'I2';
+  fiberSrc: string;
+}> = ({ filterId, inkMode, fiberSrc }) => {
+  if (inkMode === 'I0') return null;
+
+  // Bản đồ thớ mã hoá 4x quanh 0.5 (R = 0.5 + 4*Δ, vùng thực ~0.32..0.68).
+  // Dùng feColorMatrix chuyển độ sáng R thành Alpha của mặt nạ để mực biến thiên đúng vị trí thớ:
+  // - I1: A = 1.135 - 0.35 * R => trung bình 0.96, đỉnh thớ 0.90, khe thớ 1.00 (±5% mật độ mực theo thớ)
+  // - I2: A = 1.385 - 0.95 * R => trung bình 0.91, đỉnh thớ cao 0.74 (hở vi thớ giấy cục bộ rất nhẹ)
+  const isI2 = inkMode === 'I2';
+  const slopeA = isI2 ? '-1.15' : '-0.48';
+  const interceptA = isI2 ? '1.475' : '1.19';
+  const matrixValues = `0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  ${slopeA} 0 0 0 ${interceptA}`;
+
+  return (
+    <svg
+      width="0"
+      height="0"
+      style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}
+      aria-hidden
+    >
+      <defs>
+        <filter
+          id={filterId}
+          filterUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width="1080"
+          height="1920"
+          colorInterpolationFilters="sRGB"
+        >
+          {/* Đọc đúng bản đồ thớ giấy 1080x1920 khớp toạ độ 1:1 với nền */}
+          <feImage
+            href={fiberSrc}
+            x="0"
+            y="0"
+            width="1080"
+            height="1920"
+            preserveAspectRatio="none"
+            result="paperFiberMap"
+          />
+
+          {/* Mép chữ xô siêu mảnh <= 0.35px theo đúng thớ giấy */}
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="paperFiberMap"
+            scale="0.34"
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="fiberDisplaced"
+          />
+
+          {/* Thấm mực nhẹ vào giấy <= 0.4px (sigma = 0.24px) */}
+          <feGaussianBlur
+            in="fiberDisplaced"
+            stdDeviation="0.24"
+            result="bledInk"
+          />
+
+          {/* Mặt nạ alpha tỷ lệ nghịch với đỉnh thớ sáng -> không làm xỉn màu đỏ #C8432B */}
+          <feColorMatrix
+            in="paperFiberMap"
+            type="matrix"
+            values={matrixValues}
+            result="inkFiberMask"
+          />
+          <feComposite
+            in="bledInk"
+            in2="inkFiberMask"
+            operator="in"
+          />
+        </filter>
+      </defs>
+    </svg>
+  );
+};
+
+export const TQ13LabScene: React.FC<TQ13LabProps> = ({
+  variantId,
+  fiberSourceOverride,
+  cupProps,
+}) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames, fps } = useVideoConfig();
+  const cfg: TQ13VariantConfig = TQ13_VARIANTS[variantId] || TQ13_VARIANTS.E2;
+
+  if (cfg.useRealComposition === 'A') {
+    return (
+      <QuoteVideoComposition
+        {...cupProps}
+        paperMode="giay"
+        paperStrength={0.6}
+        paperTexture="p5"
+        paperLight="off"
+        paperTone="xam"
+      />
+    );
+  }
+  if (cfg.useRealComposition === 'T0') {
+    return (
+      <QuoteVideoComposition
+        {...cupProps}
+        paperMode="giay"
+        paperStrength={0.6}
+        paperTexture="min"
+        paperLight="n3"
+        paperTone="giua"
+      />
+    );
+  }
+
+  const sync = computeTimelineSync(cupProps, LAYOUT_TOKENS.fps);
+  const basePalette =
+    THEME_PALETTES[cupProps.themeId || 'MINIMAL_LIGHT'] ||
+    THEME_PALETTES.MINIMAL_LIGHT;
+  const visualDNA = resolveVisualDNA(cupProps);
+  const layoutGeo = resolveLayoutGeometry(visualDNA);
+
+  const fiberSource = fiberSourceOverride ?? cfg.fiberSource;
+  const fiberSrc = resolveTq13FiberSrc(fiberSource);
+  const inkFilterId = `tq13-ink-${cfg.id}-${cupProps.id || 'cup'}-${fiberSource}`;
+
+  const typographyPalette = {
+    ...basePalette,
+    // Giữ đỏ #C8432B tương đương độ rực của A dù đang multiply trên nền giữa
+    inkPrimary: cfg.inkMode === 'I0' ? basePalette.inkPrimary : '#2A2622',
+    inkSecondary: cfg.inkMode === 'I0' ? basePalette.inkSecondary : '#5A5149',
+    accentText: '#C8432B',
+  };
+
+  const isS1 = cfg.stageMode === 'S1';
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#E8D6C0' }}>
+      {/* Layer 1: Nền giấy mịn min-giua */}
+      <Img
+        src={staticFile('nen-giay/paper-remotion/min-giua.png')}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: LAYOUT_TOKENS.width,
+          height: LAYOUT_TOKENS.height,
+          objectFit: 'cover',
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Layer 2: Chữ in multiply lên giấy (filter I1/I2 dùng chung thớ) */}
+      <TQ13InkFilterDefs
+        filterId={inkFilterId}
+        inkMode={cfg.inkMode}
+        fiberSrc={fiberSrc}
+      />
+      <AbsoluteFill
+        style={{
+          mixBlendMode: 'multiply',
+          filter: cfg.inkMode !== 'I0' ? `url(#${inkFilterId})` : undefined,
+        }}
+      >
+        <TQ10cHeader
+          cupProps={cupProps}
+          frame={frame}
+          durationInFrames={durationInFrames}
+          fps={fps}
+          sync={sync}
+          palette={typographyPalette}
+        />
+        <AdaptiveTypography
+          props={cupProps}
+          sync={sync}
+          palette={typographyPalette}
+          visualDNA={visualDNA}
+          layoutGeo={layoutGeo}
+        />
+      </AbsoluteFill>
+
+      {/* Layer 3: Nắng thật / bóng chéo nhân lên CẢ giấy & chữ */}
+      <TQ13SunlightOverlay
+        idSuffix={`${cfg.id}-base-${cupProps.id || 'cup'}`}
+        edgePx={cfg.edgePx}
+        depthScale={isS1 ? 0.68 : 1.0}
+      />
+
+      {/* Layer 4: Thớ giấy đặt SAU bước nhân bóng -> lộ ở cả vùng sáng, vùng bóng lẫn nét chữ */}
+      {cfg.fiberOpacity > 0 && (
+        <Img
+          src={fiberSrc}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: LAYOUT_TOKENS.width,
+            height: LAYOUT_TOKENS.height,
+            objectFit: 'fill',
+            mixBlendMode: 'overlay',
+            opacity: cfg.fiberOpacity,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+
+      {/* Layer 5: Sân khấu (S0 giữ nguyên; S1 nhận thêm 35% bóng nắng ở lớp trên) */}
+      <MotionStageRouter
+        props={cupProps}
+        sync={sync}
+        palette={basePalette}
+        visualDNA={visualDNA}
+        layoutGeo={layoutGeo}
+      />
+      {isS1 && (
+        <TQ13SunlightOverlay
+          idSuffix={`${cfg.id}-stage-${cupProps.id || 'cup'}`}
+          edgePx={cfg.edgePx}
+          depthScale={0.35}
+        />
+      )}
+    </AbsoluteFill>
+  );
+};
+
 const TQ10LabRoot: React.FC = () => {
   return (
     <>
@@ -1914,6 +2289,26 @@ const TQ10LabRoot: React.FC = () => {
         height={1920}
         defaultProps={{
           tone: 'xam',
+        }}
+      />
+      <Composition
+        id="TQ13PaperLab"
+        component={TQ13LabScene as React.FC<Record<string, unknown>>}
+        durationInFrames={750}
+        fps={60}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const p = props as unknown as TQ13LabProps;
+          if (!p?.cupProps?.segments) {
+            return { durationInFrames: 750, fps: 60 };
+          }
+          const sync = computeTimelineSync(p.cupProps, LAYOUT_TOKENS.fps);
+          return { durationInFrames: sync.durationInFrames, fps: sync.fps };
+        }}
+        defaultProps={{
+          variantId: 'E2',
+          cupProps: {} as VideoInputProps,
         }}
       />
     </>

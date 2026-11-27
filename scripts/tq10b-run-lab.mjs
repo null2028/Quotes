@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { bundle } from '@remotion/bundler';
 import { renderFrames, renderStill, selectComposition } from '@remotion/renderer';
 import { Resvg } from '@resvg/resvg-js';
-import { TQ10B_VARIANTS, TQ10C_VARIANTS, TQ10D_VARIANTS } from './tq10-variants.ts';
+import { TQ10B_VARIANTS, TQ10C_VARIANTS, TQ10D_VARIANTS, TQ13_VARIANTS } from './tq10-variants.ts';
 
 const ROOT = process.cwd();
 const FFMPEG_DIR = path.join(ROOT, 'node_modules/@remotion/compositor-darwin-arm64');
@@ -34,6 +34,7 @@ const CLIP_TARGET_INDEX = STILL_FRAME - CLIP_START; // n = 30 (t = 0.500000s)
 const STILLS_ONLY = process.argv.includes('--stills-only');
 const IS_TQ10C = process.argv.includes('--suite=tq10c');
 const IS_TQ10D = process.argv.includes('--suite=tq10d');
+const IS_TQ13 = process.argv.includes('--suite=tq13');
 
 const VARIANT_ORDER = [
   'A',
@@ -1825,7 +1826,716 @@ async function runTq10dSuite() {
   console.log(`Done TQ10d! Summary written to ${summaryPath}`);
 }
 
-const entryPromise = IS_TQ10D
+function boxBlurFloat2D(src, w, h, r) {
+  const tmp = new Float32Array(w * h);
+  const dst = new Float32Array(w * h);
+  const win = 2 * r + 1;
+  for (let y = 0; y < h; y++) {
+    let sum = 0;
+    const row = y * w;
+    for (let dx = -r; dx <= r; dx++) {
+      sum += src[row + Math.max(0, Math.min(w - 1, dx))];
+    }
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = sum / win;
+      sum +=
+        src[row + Math.min(w - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let dy = -r; dy <= r; dy++) {
+      sum += tmp[Math.max(0, Math.min(h - 1, dy)) * w + x];
+    }
+    for (let y = 0; y < h; y++) {
+      dst[y * w + x] = sum / win;
+      sum +=
+        tmp[Math.min(h - 1, y + r + 1) * w + x] -
+        tmp[Math.max(0, y - r) * w + x];
+    }
+  }
+  return dst;
+}
+
+function rgbToHighPassFloat(rgb, w, h, radius = 4) {
+  const lum = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    lum[i] = 0.2126 * rgb[i * 3] + 0.7152 * rgb[i * 3 + 1] + 0.0722 * rgb[i * 3 + 2];
+  }
+  // Double-pass box blur approximates Gaussian low-pass, isolating pure fine fiber <= ~9px
+  const low = boxBlurFloat2D(boxBlurFloat2D(lum, w, h, radius), w, h, radius);
+  const hp = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    hp[i] = lum[i] - low[i];
+  }
+  return hp;
+}
+
+function writeHighPassPng(hpFloat, w, h, scaleMul, outPng) {
+  const rgb = Buffer.alloc(w * h * 3);
+  for (let i = 0; i < w * h; i++) {
+    const v = Math.max(0, Math.min(255, Math.round(128 + hpFloat[i] * scaleMul)));
+    rgb[i * 3] = v;
+    rgb[i * 3 + 1] = v;
+    rgb[i * 3 + 2] = v;
+  }
+  encodeRgb24ToPng(rgb, w, h, outPng);
+}
+
+/**
+ * Generates high-pass grayscale fiber maps (encoded at 4x around 128 for 0 quantization banding):
+ * - 2A_P1: from public/nen-giay/paper-remotion/p1.png (1080x1920)
+ * - 2A_P5: from public/nen-giay/paper-remotion/p5.png (1080x1920)
+ * - 2B_F : from F-chat-lieu-anh-phang.png clean inner crop (860x1592), expanded to 1080x1920
+ *          via mirrored cross-faded 140px feathers (no stretching, no visible tile edge).
+ */
+function ensureTq13FiberMaps() {
+  const dir = path.join(ROOT, 'public/nen-giay');
+  ensureDir(dir);
+
+  const p1Path = path.join(dir, 'paper-remotion/p1.png');
+  const p5Path = path.join(dir, 'paper-remotion/p5.png');
+  const fRefPath =
+    '/Users/tbc/Documents/Codex/2026-11-26/c-docs-tham-chieu-nen-giay/outputs/nen-giay-vong-2/F-chat-lieu-anh-phang.png';
+
+  const out2aP1 = path.join(dir, 'tq13-tho-2a-p1.png');
+  const out2aP5 = path.join(dir, 'tq13-tho-2a-p5.png');
+  const out2bF = path.join(dir, 'tq13-tho-2b-f.png');
+
+  const hpP1 = rgbToHighPassFloat(decodePngToRgb24(p1Path, WIDTH, HEIGHT), WIDTH, HEIGHT, 4);
+  writeHighPassPng(hpP1, WIDTH, HEIGHT, 4.0, out2aP1);
+
+  const hpP5 = rgbToHighPassFloat(decodePngToRgb24(p5Path, WIDTH, HEIGHT), WIDTH, HEIGHT, 4);
+  writeHighPassPng(hpP5, WIDTH, HEIGHT, 3.0, out2aP5);
+
+  const fDim = probeImageDimensions(fRefPath);
+  const fRgb = decodePngToRgb24(fRefPath, fDim.width, fDim.height);
+  const hpFRaw = rgbToHighPassFloat(fRgb, fDim.width, fDim.height, 4);
+
+  // Clean interior crop avoiding outer vignette (margin = 40px)
+  const cw = fDim.width - 80; // 861
+  const ch = fDim.height - 80; // 1592
+  const cx0 = 40;
+  const cy0 = 40;
+  const sampleClean = (sx, sy) => {
+    const rx = Math.max(0, Math.min(cw - 1, sx));
+    const ry = Math.max(0, Math.min(ch - 1, sy));
+    return hpFRaw[(cy0 + ry) * fDim.width + (cx0 + rx)];
+  };
+
+  // Expand horizontally from cw (861) to 1080 using mirrored opposite-side patch across 140px feather
+  const wide = new Float32Array(WIDTH * ch);
+  const featherX = 140;
+  const joinX0 = cw - featherX;
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      if (x < joinX0) {
+        wide[y * WIDTH + x] = sampleClean(x, y);
+      } else {
+        // Mirror patch from left edge horizontally & shifted vertically so non-adjacent + zero seam
+        const extX = Math.max(0, cw - 1 - (x - joinX0));
+        const extY = (y + 397) % ch;
+        const valB = sampleClean(extX, extY);
+        if (x < cw) {
+          const u = (x - joinX0) / featherX;
+          const wB = 0.5 - 0.5 * Math.cos(Math.PI * u);
+          wide[y * WIDTH + x] = sampleClean(x, y) * (1 - wB) + valB * wB;
+        } else {
+          wide[y * WIDTH + x] = valB;
+        }
+      }
+    }
+  }
+
+  // Expand vertically from ch (1592) to 1920 using flipped opposite-side patch across 160px feather
+  const full = new Float32Array(WIDTH * HEIGHT);
+  const featherY = 160;
+  const joinY0 = ch - featherY;
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      if (y < joinY0) {
+        full[y * WIDTH + x] = wide[y * WIDTH + x];
+      } else {
+        const extY = Math.max(0, ch - 1 - (y - joinY0));
+        const extX = (x + 523) % WIDTH;
+        const valB = wide[extY * WIDTH + extX];
+        if (y < ch) {
+          const u = (y - joinY0) / featherY;
+          const wB = 0.5 - 0.5 * Math.cos(Math.PI * u);
+          full[y * WIDTH + x] = wide[y * WIDTH + x] * (1 - wB) + valB * wB;
+        } else {
+          full[y * WIDTH + x] = valB;
+        }
+      }
+    }
+  }
+  writeHighPassPng(full, WIDTH, HEIGHT, 5.5, out2bF);
+  return { out2aP1, out2aP5, out2bF };
+}
+
+function measureCup32RedTextRgb(rgbBuf) {
+  let rr = 0, gg = 0, bb = 0, cnt = 0;
+  for (let y = 930; y < 1220; y++) {
+    for (let x = 110; x < 860; x++) {
+      const idx = (y * WIDTH + x) * 3;
+      const r = rgbBuf[idx], g = rgbBuf[idx + 1], b = rgbBuf[idx + 2];
+      const lum = relLuminance(r, g, b);
+      if (r >= 80 && r - g >= 45 && r - b >= 45 && g < 115 && lum < 0.28) {
+        rr += r; gg += g; bb += b; cnt++;
+      }
+    }
+  }
+  return cnt > 0
+    ? [Math.round(rr / cnt), Math.round(gg / cnt), Math.round(bb / cnt)]
+    : [0, 0, 0];
+}
+
+function crop1xRgb(srcRgb, srcW, rx, ry, rw, rh, title, sub, outPath) {
+  const cropped = cropRgb(srcRgb, srcW, rx, ry, rw, rh);
+  const badgeH = 54;
+  const b = renderResvgBadge(rw, badgeH, [title, sub]);
+  const canvas = Buffer.alloc(rw * (rh + badgeH) * 3);
+  blitRgb(canvas, rw, 0, 0, b, rw, badgeH);
+  blitRgb(canvas, rw, 0, badgeH, cropped, rw, rh);
+  encodeRgb24ToPng(canvas, rw, rh + badgeH, outPath);
+}
+
+function encodeH264Clip(framesDir, cStart, count, outMp4) {
+  execFileSync(
+    FFMPEG,
+    [
+      '-y',
+      '-v',
+      'error',
+      '-framerate',
+      '60',
+      '-start_number',
+      String(cStart),
+      '-i',
+      path.join(framesDir, 'element-%d.png'),
+      '-frames:v',
+      String(count),
+      '-c:v',
+      'libx264',
+      '-profile:v',
+      'high',
+      '-level',
+      '4.1',
+      '-pix_fmt',
+      'yuv420p',
+      '-crf',
+      '19',
+      '-maxrate',
+      '5000k',
+      '-bufsize',
+      '10000k',
+      '-preset',
+      'medium',
+      '-g',
+      '60',
+      '-bf',
+      '2',
+      '-x264-params',
+      'aq-mode=3:aq-strength=1.08',
+      '-colorspace',
+      'bt709',
+      '-color_primaries',
+      'bt709',
+      '-color_trc',
+      'bt709',
+      '-movflags',
+      '+faststart',
+      outMp4,
+    ],
+    { env: FF_ENV }
+  );
+}
+
+async function runTq13Suite() {
+  const OUT_13_RAW = path.join(OUT_DIR, 'tq13-raw');
+  const CROP_13_DIR = path.join(OUT_DIR, 'TQ13-cat-phong');
+  ensureDir(OUT_DIR);
+  ensureDir(OUT_13_RAW);
+  ensureDir(CROP_13_DIR);
+
+  console.log('1) Generating high-pass fiber maps (2A p1/p5 + 2B F)...');
+  const fiberMaps = ensureTq13FiberMaps();
+  console.log('   Saved:', fiberMaps);
+
+  const cup32Props = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'data/cups/quote-032.json'), 'utf8')
+  ).props;
+  const cup23Props = JSON.parse(fs.readFileSync(CUP_PATH, 'utf8')).props;
+
+  const CUP32_FULL_FRAME = 600;
+  const CUP32_COVER_FRAME = 222;
+  const CUP23_STILL_FRAME = 810;
+
+  console.log('2) Measuring IMG_7028.png reference stats...');
+  const refPath = path.join(ROOT, 'docs/tham-chieu/nen-giay/IMG_7028.png');
+  const refDim = probeImageDimensions(refPath);
+  const refRgb = decodePngToRgb24(refPath, refDim.width, refDim.height);
+  const refStats = analyzePaperAndLight(
+    refRgb,
+    refDim.width,
+    refDim.height,
+    { x0: 150, x1: 1130, y0: 640, y1: 1540 },
+    (x, y, _r, _g, _b, l) => {
+      if (x < 530 && y > 1360) return true;
+      return l < 125;
+    }
+  );
+  console.log('   IMG_7028 stats:', JSON.stringify(refStats));
+
+  console.log('3) Bundling scripts/tq10-paper-lab.tsx (TQ13PaperLab)...');
+  const serveUrl = await bundle({ entryPoint: LAB_ENTRY });
+  // Provide temporary wav inside serveUrl bundle only (never dirties repo public/audio/) so real QuoteVideoComposition (A/T0) renders frames cleanly
+  const bundleAudioDir = path.join(serveUrl, 'public/audio');
+  ensureDir(bundleAudioDir);
+  const donorWav = path.join(ROOT, 'public/audio/pivot-accent-quote-008.wav');
+  if (fs.existsSync(donorWav)) {
+    fs.copyFileSync(donorWav, path.join(bundleAudioDir, 'pivot-accent-quote-032.wav'));
+  }
+
+  // First render 2A vs 2B fiber source comparison sheet (using E2 + I1 + S0 at F1 & F2)
+  const renderCell = async (variantId, cupProps, frame, outPng, fiberSourceOverride) => {
+    const inputProps = {
+      variantId,
+      cupProps,
+      ...(fiberSourceOverride ? { fiberSourceOverride } : {}),
+    };
+    const comp = await selectComposition({
+      serveUrl,
+      id: 'TQ13PaperLab',
+      inputProps,
+      chromiumOptions: { gl: 'swangle' },
+    });
+    const t0 = Date.now();
+    await renderStill({
+      composition: comp,
+      serveUrl,
+      output: outPng,
+      frame,
+      inputProps,
+      chromiumOptions: { gl: 'swangle' },
+    });
+    return { comp, elapsedMs: Date.now() - t0 };
+  };
+
+  console.log('4) Comparing fiber sources 2A_P1 vs 2A_P5 vs 2B_F on Chén 32 f=600...');
+  const fiberCompareRows = [];
+  for (const src of ['2A_P1', '2A_P5', '2B_F']) {
+    const outPng = path.join(OUT_13_RAW, `F1-${src}-f600.png`);
+    await renderCell('F1', cup32Props, CUP32_FULL_FRAME, outPng, src);
+    const rgb = decodePngToRgb24(outPng);
+    const ps = analyzePaperAndLight(
+      rgb,
+      WIDTH,
+      HEIGHT,
+      { x0: 40, x1: 1040, y0: 180, y1: 1860 },
+      (x, y, r, _g, b, l) => {
+        if (x >= 180 && x <= 760 && y >= 480 && y <= 820) return true;
+        return l < 118 || r - b > 48;
+      }
+    );
+    fiberCompareRows.push({ src, rgb, grainStd: ps.grainStd });
+    console.log(`   [Fiber ${src}] grainStd=${ps.grainStd}`);
+  }
+  // Build side-by-side 100% + 3x crop sheet comparing 2A_P1, 2A_P5, 2B_F
+  {
+    const cw = 360;
+    const ch = 360;
+    const badgeH = 54;
+    const pad = 16;
+    const w = 3 * cw + 4 * pad;
+    const h = 2 * (ch + badgeH) + 3 * pad;
+    const canvas = Buffer.alloc(w * h * 3, 24);
+    fiberCompareRows.forEach((row, idx) => {
+      const x0 = pad + idx * (cw + pad);
+      // Row 1: 100% crop of sunlit->shadow transition + quote lines (x=460..820, y=940..1300)
+      const c1 = cropRgb(row.rgb, WIDTH, 460, 940, cw, ch);
+      const b1 = renderResvgBadge(cw, badgeH, [`${row.src} · 100% (std=${row.grainStd})`, 'Vùng chữ + ranh mép sáng/bóng']);
+      blitRgb(canvas, w, x0, pad, b1, cw, badgeH);
+      blitRgb(canvas, w, x0, pad + badgeH, c1, cw, ch);
+      // Row 2: 3x crop of pure paper fiber (x=660..780, y=1320..1440 => 120x120 -> 360x360)
+      const c3 = cropAndScale3x(row.rgb, WIDTH, 660, 1320, 120, 120);
+      const b2 = renderResvgBadge(cw, badgeH, [`${row.src} · 3x Thớ giấy`, 'Vùng bóng-sáng không chữ']);
+      const y2 = pad * 2 + ch + badgeH;
+      blitRgb(canvas, w, x0, y2, b2, cw, badgeH);
+      blitRgb(canvas, w, x0, y2 + badgeH, c3.rgb, cw, ch);
+    });
+    encodeRgb24ToPng(canvas, w, h, path.join(CROP_13_DIR, '2A-vs-2B-tho-giay.png'));
+  }
+
+  console.log('5) Rendering all 14 TQ13 variants on Chén 32 (f=600 & f=222)...');
+  const ORDER_13 = [
+    'A',
+    'T0',
+    'E1',
+    'E2',
+    'E3',
+    'F0',
+    'F1',
+    'F2',
+    'I0',
+    'I1',
+    'I2',
+    'S1',
+    'BEST1',
+    'BEST2',
+  ];
+
+  const results = [];
+  let baselineRedLab32 = null;
+
+  for (const id of ORDER_13) {
+    const cfg = TQ13_VARIANTS[id];
+    const still600 = path.join(OUT_13_RAW, `${id}-c32-f600.png`);
+    const cover222 = path.join(OUT_13_RAW, `${id}-c32-f222.png`);
+    const { elapsedMs } = await renderCell(id, cup32Props, CUP32_FULL_FRAME, still600);
+    await renderCell(id, cup32Props, CUP32_COVER_FRAME, cover222);
+
+    const rgb600 = decodePngToRgb24(still600);
+    const rgb222 = decodePngToRgb24(cover222);
+    const paperStats = analyzePaperAndLight(
+      rgb600,
+      WIDTH,
+      HEIGHT,
+      { x0: 40, x1: 1040, y0: 180, y1: 1860 },
+      (x, y, r, _g, b, l) => {
+        if (x >= 180 && x <= 760 && y >= 480 && y <= 820) return true;
+        return l < 118 || r - b > 48;
+      }
+    );
+    const textStats = analyzeTq10cTextAndHeader(rgb600, rgb222, false, baselineRedLab32);
+    if (textStats.redTextCount === 0) {
+      textStats.redTextMeanRgb = measureCup32RedTextRgb(rgb600);
+    }
+    if (id === 'A') {
+      baselineRedLab32 = textStats.propLab;
+      textStats.deltaEVsA = 0;
+    }
+
+    results.push({
+      id,
+      rowGroup: cfg.rowGroup,
+      shortTitle: cfg.shortTitle,
+      description: cfg.description,
+      edgeMode: cfg.edgeMode,
+      edgePx: cfg.edgePx,
+      fiberSource: cfg.fiberSource,
+      fiberLevel: cfg.fiberLevel,
+      fiberOpacity: cfg.fiberOpacity,
+      inkMode: cfg.inkMode,
+      stageMode: cfg.stageMode,
+      still600,
+      cover222,
+      elapsedMs,
+      paper: paperStats,
+      text: {
+        bodyMinCR: textStats.bodyMinCR,
+        bodyMedCR: textStats.bodyMedCR,
+        bodyInB1CR: textStats.bodyInB1CR,
+        bodyInSunCR: textStats.bodyInSunCR,
+        redMinCR: textStats.redMinCR,
+        redMedCR: textStats.redMedCR,
+        redTextMeanRgb: textStats.redTextMeanRgb,
+        headerCR: textStats.headerCR,
+        headerShadowDropPct: textStats.headerShadowDropPct,
+        deltaEVsA: textStats.deltaEVsA,
+      },
+      h264: null,
+    });
+    console.log(
+      `   [${id}] br=${paperStats.brightRgb.join(',')} sh=${paperStats.shadowRgb.join(',')} std=${paperStats.grainStd} | B1=${textStats.bodyInB1CR}:1 red=${textStats.redTextMeanRgb.join(',')} dE=${textStats.deltaEVsA}`
+    );
+  }
+
+  // Cup 23 comparison for A, T0, BEST1, BEST2 (checks red prop / text contrast & layout portability)
+  const cup23Stills = {};
+  let c23BaseRedLab = null;
+  const cup23Metrics = {};
+  for (const id of ['A', 'T0', 'BEST1', 'BEST2']) {
+    const out23 = path.join(OUT_13_RAW, `${id}-c23-f810.png`);
+    await renderCell(id, cup23Props, CUP23_STILL_FRAME, out23);
+    cup23Stills[id] = out23;
+    const rgb23 = decodePngToRgb24(out23);
+    const ts23 = analyzeTq10cTextAndHeader(rgb23, rgb23, false, c23BaseRedLab);
+    if (id === 'A') {
+      c23BaseRedLab = ts23.propLab;
+      ts23.deltaEVsA = 0;
+    }
+    cup23Metrics[id] = {
+      bodyInB1CR: ts23.bodyInB1CR,
+      bodyInSunCR: ts23.bodyInSunCR,
+      redTextMeanRgb: ts23.redTextMeanRgb,
+      deltaEVsA: ts23.deltaEVsA,
+    };
+  }
+
+  // H.264 CRF 19 check + 6s clip
+  if (!STILLS_ONLY) {
+    console.log('6) Encoding H.264 CRF 19 clips (A, T0, BEST1, BEST2) + 6s phone clip for BEST1...');
+    for (const id of ['A', 'T0', 'BEST1', 'BEST2']) {
+      const r = results.find((x) => x.id === id);
+      const framesDir = path.join(OUT_13_RAW, `${id}-h264-frames`);
+      ensureDir(framesDir);
+      const cStart = 582;
+      const cEnd = 617; // 36f around f=600
+      const inputProps = { variantId: id, cupProps: cup32Props };
+      const comp = await selectComposition({
+        serveUrl,
+        id: 'TQ13PaperLab',
+        inputProps,
+        chromiumOptions: { gl: 'swangle' },
+      });
+      await renderFrames({
+        composition: comp,
+        serveUrl,
+        outputDir: framesDir,
+        frameRange: [cStart, cEnd],
+        inputProps,
+        imageFormat: 'png',
+        chromiumOptions: { gl: 'swangle' },
+      });
+      const clipMp4 = path.join(OUT_13_RAW, `${id}-base-crf19.mp4`);
+      const postPng = path.join(OUT_13_RAW, `${id}-post600.png`);
+      encodeH264Clip(framesDir, cStart, cEnd - cStart + 1, clipMp4);
+      extractFrameFromMp4(clipMp4, CUP32_FULL_FRAME - cStart, postPng);
+      const postRgb = decodePngToRgb24(postPng);
+      r.h264 = measurePostBandingWide(postRgb);
+      r.postPng = postPng;
+      console.log(`   [H264 ${id}] uniqueLuma=${r.h264.uniqueLumaLevels}, flat=${r.h264.flatRatioPct}%`);
+    }
+
+    // 6-second real H.264 clip of Cup 32 BEST1 (f=390..749, 360 frames = 6.00s @ 60fps)
+    const clipFramesDir = path.join(OUT_13_RAW, 'best1-6s-frames');
+    ensureDir(clipFramesDir);
+    const clipProps = { variantId: 'BEST1', cupProps: cup32Props };
+    const clipComp = await selectComposition({
+      serveUrl,
+      id: 'TQ13PaperLab',
+      inputProps: clipProps,
+      chromiumOptions: { gl: 'swangle' },
+    });
+    const t60 = Date.now();
+    await renderFrames({
+      composition: clipComp,
+      serveUrl,
+      outputDir: clipFramesDir,
+      frameRange: [390, 749],
+      inputProps: clipProps,
+      imageFormat: 'png',
+      chromiumOptions: { gl: 'swangle' },
+    });
+    const clip6sOut = path.join(OUT_DIR, 'TQ13-chen32-best1-6s.mp4');
+    encodeH264Clip(clipFramesDir, 390, 360, clip6sOut);
+    console.log(
+      `   6s clip ready (${((Date.now() - t60) / 1000).toFixed(1)}s): ${clip6sOut} (${(fs.statSync(clip6sOut).size / 1024).toFixed(1)} KB)`
+    );
+  }
+
+  console.log('7) Building TQ13-tam-so-sanh.png (5 axis rows on Chén 32 f=600)...');
+  {
+    const ROWS = [
+      ['A', 'T0'],
+      ['E1', 'E2', 'E3'],
+      ['F0', 'F1', 'F2'],
+      ['I0', 'I1', 'I2'],
+      ['S1', 'BEST1', 'BEST2'],
+    ];
+    const cellW = 540;
+    const cellH = 960;
+    const labelH = 82;
+    const pad = 20;
+    const sheetW = 3 * cellW + 4 * pad;
+    const sheetH = ROWS.length * (cellH + labelH) + (ROWS.length + 1) * pad;
+    const sheet = Buffer.alloc(sheetW * sheetH * 3, 24);
+    ROWS.forEach((rowIds, rIdx) => {
+      const y0 = pad + rIdx * (cellH + labelH + pad);
+      rowIds.forEach((id, cIdx) => {
+        const r = results.find((x) => x.id === id);
+        const x0 = pad + cIdx * (cellW + pad);
+        const halfRgb = downscaleRgbHalf(decodePngToRgb24(r.still600), WIDTH, HEIGHT).rgb;
+        blitRgb(sheet, sheetW, x0, y0, halfRgb, cellW, cellH);
+        const badge = renderResvgBadge(cellW, labelH, [
+          r.shortTitle,
+          `std=${r.paper.grainStd} br(${r.paper.brightRgb.join(',')}) sh(${r.paper.shadowRgb.join(',')}) | B1=${r.text.bodyInB1CR}:1 dE=${r.text.deltaEVsA}`,
+        ]);
+        blitRgb(sheet, sheetW, x0, y0 + cellH, badge, cellW, labelH);
+      });
+    });
+    encodeRgb24ToPng(sheet, sheetW, sheetH, path.join(OUT_DIR, 'TQ13-tam-so-sanh.png'));
+  }
+
+  console.log('8) Building TQ13-best-2chen.png (A, T0, BEST1, BEST2 across Cup 32 cover/full & Cup 23)...');
+  {
+    const COLS = ['A', 'T0', 'BEST1', 'BEST2'];
+    const cellW = 540;
+    const cellH = 960;
+    const labelH = 74;
+    const pad = 18;
+    const sheetW = 4 * cellW + 5 * pad;
+    const sheetH = 3 * (cellH + labelH) + 4 * pad;
+    const sheet = Buffer.alloc(sheetW * sheetH * 3, 24);
+    COLS.forEach((id, cIdx) => {
+      const r = results.find((x) => x.id === id);
+      const x0 = pad + cIdx * (cellW + pad);
+      const rowImgs = [
+        { img: r.cover222, title: `${id} · Chén 32 bìa f=222`, sub: `Header CR=${r.text.headerCR}:1 (drop ${r.text.headerShadowDropPct}%)` },
+        { img: r.still600, title: `${id} · Chén 32 chữ đầy f=600`, sub: `std=${r.paper.grainStd} | B1=${r.text.bodyInB1CR}:1 red(${r.text.redTextMeanRgb.join(',')})` },
+        { img: cup23Stills[id], title: `${id} · Chén 23 f=810 (vật đỏ)`, sub: `B1=${cup23Metrics[id].bodyInB1CR}:1 red=${cup23Metrics[id].redTextMeanRgb.join(',')} dE=${cup23Metrics[id].deltaEVsA}` },
+      ];
+      rowImgs.forEach((item, rIdx) => {
+        const y0 = pad + rIdx * (cellH + labelH + pad);
+        const halfRgb = downscaleRgbHalf(decodePngToRgb24(item.img), WIDTH, HEIGHT).rgb;
+        blitRgb(sheet, sheetW, x0, y0, halfRgb, cellW, cellH);
+        const badge = renderResvgBadge(cellW, labelH, [item.title, item.sub]);
+        blitRgb(sheet, sheetW, x0, y0 + cellH, badge, cellW, labelH);
+      });
+    });
+    encodeRgb24ToPng(sheet, sheetW, sheetH, path.join(OUT_DIR, 'TQ13-best-2chen.png'));
+  }
+
+  console.log('9) Building 100% & 3x crops + IMG_7028 side-by-side + H.264 3x crops...');
+  const save3x13 = (srcRgb, rx, ry, rw, rh, title, sub, outName) => {
+    const c = cropAndScale3x(srcRgb, WIDTH, rx, ry, rw, rh);
+    const b = renderResvgBadge(c.w, 60, [title, sub]);
+    const canvas = Buffer.alloc(c.w * (c.h + 60) * 3);
+    blitRgb(canvas, c.w, 0, 0, b, c.w, 60);
+    blitRgb(canvas, c.w, 0, 60, c.rgb, c.w, c.h);
+    encodeRgb24ToPng(canvas, c.w, c.h + 60, path.join(CROP_13_DIR, outName));
+  };
+
+  for (const id of ['A', 'T0', 'BEST1', 'BEST2']) {
+    const r = results.find((x) => x.id === id);
+    const rgb600 = decodePngToRgb24(r.still600);
+    const rgb23 = decodePngToRgb24(cup23Stills[id]);
+
+    // 100% & 3x quote lines 1-3 + red "từng ghé" (Chén 32 f=600)
+    crop1xRgb(
+      rgb600,
+      WIDTH,
+      110,
+      930,
+      740,
+      320,
+      `${id} · 100% Quote Chén 32 (f=600)`,
+      `std=${r.paper.grainStd} | B1 CR=${r.text.bodyInB1CR}:1 | Đỏ RGB(${r.text.redTextMeanRgb.join(',')})`,
+      path.join(CROP_13_DIR, `${id}-c32-quote-100.png`)
+    );
+    save3x13(
+      rgb600,
+      360,
+      950,
+      400,
+      260,
+      `${id} · 3x Chữ in & thớ Chén 32 (B1 CR=${r.text.bodyInB1CR}:1)`,
+      `Mực ${r.inkMode} + Thớ ${r.fiberLevel} (${r.fiberSource}) + Mép ${r.edgeMode}`,
+      `${id}-c32-quote-3x.png`
+    );
+
+    // 100% & 3x sun-shadow penumbra edge (where sunlight meets B1 shadow across clear paper)
+    crop1xRgb(
+      rgb600,
+      WIDTH,
+      440,
+      1210,
+      520,
+      420,
+      `${id} · 100% Mép nắng-bóng (f=600)`,
+      `Mép ${r.edgeMode} (~${r.edgePx}px) | br(${r.paper.brightRgb.join(',')}) -> sh(${r.paper.shadowRgb.join(',')})`,
+      path.join(CROP_13_DIR, `${id}-mep-nang-100.png`)
+    );
+    save3x13(
+      rgb600,
+      540,
+      1280,
+      320,
+      260,
+      `${id} · 3x Mép nắng & thớ trong bóng (${r.edgePx}px)`,
+      `Thớ lộ cả sáng lẫn bóng (std=${r.paper.grainStd})`,
+      `${id}-mep-nang-3x.png`
+    );
+
+    // Chén 23 red word + ink crop (3x)
+    save3x13(
+      rgb23,
+      450,
+      1030,
+      410,
+      280,
+      `${id} · 3x Chén 23 chữ đỏ "lệch trục anh quay!"`,
+      `Đỏ RGB(${cup23Metrics[id].redTextMeanRgb.join(',')}) | B1 CR=${cup23Metrics[id].bodyInB1CR}:1 | dE prop=${cup23Metrics[id].deltaEVsA}`,
+      `${id}-c23-chu-do-3x.png`
+    );
+
+    if (r.postPng && r.h264) {
+      const postRgb = decodePngToRgb24(r.postPng);
+      save3x13(
+        postRgb,
+        460,
+        1290,
+        380,
+        300,
+        `${id} · 3x H.264 CRF 19 mép nắng & giấy`,
+        `Luma=${r.h264.uniqueLumaLevels} mức | Flat=${r.h264.flatRatioPct}%`,
+        `${id}-h264-3x.png`
+      );
+    }
+  }
+
+  // Side-by-side IMG_7028 vs BEST1 vs BEST2 (matching 640x920 text + diagonal sun/shadow crop at equal display scale)
+  {
+    const refCropW = 740;
+    const refCropH = 1040;
+    const refCrop = cropRgb(refRgb, refDim.width, 190, 560, refCropW, refCropH);
+    const panelW = 640;
+    const panelH = 900;
+    const refScaled = resizeRgbContain(refCrop, refCropW, refCropH, panelW, panelH, [24, 22, 20]);
+
+    const rB1 = results.find((x) => x.id === 'BEST1');
+    const rB2 = results.find((x) => x.id === 'BEST2');
+    const cB1Raw = cropRgb(decodePngToRgb24(rB1.still600), WIDTH, 100, 720, 740, 1040);
+    const cB2Raw = cropRgb(decodePngToRgb24(rB2.still600), WIDTH, 100, 720, 740, 1040);
+    const cB1Scaled = resizeRgbContain(cB1Raw, 740, 1040, panelW, panelH, [24, 22, 20]);
+    const cB2Scaled = resizeRgbContain(cB2Raw, 740, 1040, panelW, panelH, [24, 22, 20]);
+
+    const pad = 20;
+    const badgeH = 74;
+    const w = 3 * panelW + 4 * pad;
+    const h = panelH + badgeH + 2 * pad;
+    const canvas = Buffer.alloc(w * h * 3, 24);
+    const cols = [
+      { rgb: refScaled, t: 'Tham chiếu IMG_7028.png (cùng tỷ lệ)', s: `std=${refStats.grainStd} | br(${refStats.brightRgb.join(',')}) sh(${refStats.shadowRgb.join(',')})` },
+      { rgb: cB1Scaled, t: rB1.shortTitle, s: `std=${rB1.paper.grainStd} | br(${rB1.paper.brightRgb.join(',')}) sh(${rB1.paper.shadowRgb.join(',')})` },
+      { rgb: cB2Scaled, t: rB2.shortTitle, s: `std=${rB2.paper.grainStd} | br(${rB2.paper.brightRgb.join(',')}) sh(${rB2.paper.shadowRgb.join(',')})` },
+    ];
+    cols.forEach((col, i) => {
+      const x0 = pad + i * (panelW + pad);
+      blitRgb(canvas, w, x0, pad, col.rgb, panelW, panelH);
+      const b = renderResvgBadge(panelW, badgeH, [col.t, col.s]);
+      blitRgb(canvas, w, x0, pad + panelH, b, panelW, badgeH);
+    });
+    encodeRgb24ToPng(canvas, w, h, path.join(OUT_DIR, 'TQ13-canh-tham-chieu.png'));
+  }
+
+  const summary = {
+    suite: 'tq13',
+    cup32: { fullFrame: CUP32_FULL_FRAME, coverFrame: CUP32_COVER_FRAME },
+    cup23: { stillFrame: CUP23_STILL_FRAME, metrics: cup23Metrics },
+    reference: refStats,
+    fiberSources: fiberCompareRows.map(({ src, grainStd }) => ({ src, grainStd })),
+    results: results.map(({ still600, cover222, postPng, ...rest }) => rest),
+  };
+  const summaryPath = path.join(OUT_DIR, 'tq13-metrics.json');
+  fs.writeFileSync(summaryPath, JSON.stringify(summary, null, 2));
+  console.log(`Done TQ13! Summary written to ${summaryPath}`);
+}
+
+const entryPromise = IS_TQ13
+  ? runTq13Suite()
+  : IS_TQ10D
   ? runTq10dSuite()
   : IS_TQ10C
   ? runTq10cSuite()

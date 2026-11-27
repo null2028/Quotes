@@ -643,3 +643,204 @@ export const TQ10_VARIANTS: Record<TQ10VariantId, TQ10VariantConfig> = {
     leafBlurStdDev: 18,
   },
 };
+
+export type TQ13VariantId =
+  | 'A'
+  | 'T0'
+  | 'E1'
+  | 'E2'
+  | 'E3'
+  | 'F0'
+  | 'F1'
+  | 'F2'
+  | 'I0'
+  | 'I1'
+  | 'I2'
+  | 'S1'
+  | 'BEST1'
+  | 'BEST2';
+
+export type TQ13EdgeWidth = 'E1' | 'E2' | 'E3';
+export type TQ13FiberLevel = 'F0' | 'F1' | 'F2';
+export type TQ13FiberSource = '2A_P1' | '2A_P5' | '2B_F';
+export type TQ13InkMode = 'I0' | 'I1' | 'I2';
+export type TQ13StageMode = 'S0' | 'S1';
+
+export interface TQ13VariantConfig {
+  id: TQ13VariantId;
+  rowGroup: 'baseline' | 'edge' | 'fiber' | 'ink' | 'stage' | 'best';
+  shortTitle: string;
+  description: string;
+  useRealComposition?: 'A' | 'T0';
+  edgeMode: TQ13EdgeWidth;
+  edgePx: number;
+  fiberSource: TQ13FiberSource;
+  fiberLevel: TQ13FiberLevel;
+  /** Soft-light opacity for the 4x-encoded high-pass fiber map */
+  fiberOpacity: number;
+  inkMode: TQ13InkMode;
+  stageMode: TQ13StageMode;
+}
+
+const FIBER_OPACITY_BY_LEVEL: Record<TQ13FiberLevel, number> = {
+  F0: 0,
+  F1: 0.44,
+  F2: 0.72,
+};
+
+const EDGE_PX_BY_MODE: Record<TQ13EdgeWidth, number> = {
+  E1: 18,
+  E2: 40,
+  E3: 80,
+};
+
+const TQ13_COMMON = {
+  edgeMode: 'E2' as TQ13EdgeWidth,
+  edgePx: EDGE_PX_BY_MODE.E2,
+  fiberSource: '2B_F' as TQ13FiberSource,
+  fiberLevel: 'F1' as TQ13FiberLevel,
+  fiberOpacity: FIBER_OPACITY_BY_LEVEL.F1,
+  inkMode: 'I1' as TQ13InkMode,
+  stageMode: 'S0' as TQ13StageMode,
+};
+
+export const TQ13_VARIANTS: Record<TQ13VariantId, TQ13VariantConfig> = {
+  A: {
+    ...TQ13_COMMON,
+    id: 'A',
+    rowGroup: 'baseline',
+    shortTitle: 'A · Mặc định p5',
+    description: 'Production gốc (p5.png × 0.6, chữ DOM cu)',
+    useRealComposition: 'A',
+    edgeMode: 'E3',
+    edgePx: 105,
+    fiberLevel: 'F0',
+    fiberOpacity: 0,
+    inkMode: 'I0',
+  },
+  T0: {
+    ...TQ13_COMMON,
+    id: 'T0',
+    rowGroup: 'baseline',
+    shortTitle: 'T0 · min+n3+giua (TQ11)',
+    description: 'TQ11 min-giua + n3 cosin ~105px + chữ I0',
+    useRealComposition: 'T0',
+    edgeMode: 'E3',
+    edgePx: 105,
+    fiberLevel: 'F0',
+    fiberOpacity: 0,
+    inkMode: 'I0',
+  },
+  E1: {
+    ...TQ13_COMMON,
+    id: 'E1',
+    rowGroup: 'edge',
+    shortTitle: 'E1 · Mép 18px (F1,I1,S0)',
+    description: 'Mép bán ảnh gọn ~18px + lệch nhịp ≤2px + F1 + I1',
+    edgeMode: 'E1',
+    edgePx: EDGE_PX_BY_MODE.E1,
+  },
+  E2: {
+    ...TQ13_COMMON,
+    id: 'E2',
+    rowGroup: 'edge',
+    shortTitle: 'E2 · Mép 40px (F1,I1,S0)',
+    description: 'Mép bán ảnh vừa ~40px + lệch nhịp ≤2px + F1 + I1',
+    edgeMode: 'E2',
+    edgePx: EDGE_PX_BY_MODE.E2,
+  },
+  E3: {
+    ...TQ13_COMMON,
+    id: 'E3',
+    rowGroup: 'edge',
+    shortTitle: 'E3 · Mép 80px (F1,I1,S0)',
+    description: 'Mép chuyển rộng ~80px (đối chứng) + F1 + I1',
+    edgeMode: 'E3',
+    edgePx: EDGE_PX_BY_MODE.E3,
+  },
+  F0: {
+    ...TQ13_COMMON,
+    id: 'F0',
+    rowGroup: 'fiber',
+    shortTitle: 'F0 · Không thớ (E2,I1,S0)',
+    description: 'E2 + min-giua trơn + mực I1',
+    fiberLevel: 'F0',
+    fiberOpacity: FIBER_OPACITY_BY_LEVEL.F0,
+  },
+  F1: {
+    ...TQ13_COMMON,
+    id: 'F1',
+    rowGroup: 'fiber',
+    shortTitle: 'F1 · Thớ vừa 100% (E2,I1,S0)',
+    description: 'E2 + thớ bông mảnh sau lớp bóng (F1) + mực I1',
+    fiberLevel: 'F1',
+    fiberOpacity: FIBER_OPACITY_BY_LEVEL.F1,
+  },
+  F2: {
+    ...TQ13_COMMON,
+    id: 'F2',
+    rowGroup: 'fiber',
+    shortTitle: 'F2 · Thớ rõ ngưỡng mịn (E2,I1,S0)',
+    description: 'E2 + thớ bông rõ hơn (F2, không sần) + mực I1',
+    fiberLevel: 'F2',
+    fiberOpacity: FIBER_OPACITY_BY_LEVEL.F2,
+  },
+  I0: {
+    ...TQ13_COMMON,
+    id: 'I0',
+    rowGroup: 'ink',
+    shortTitle: 'I0 · Mực thường (E2,F1,S0)',
+    description: 'E2 + F1 + chữ DOM chuẩn',
+    inkMode: 'I0',
+  },
+  I1: {
+    ...TQ13_COMMON,
+    id: 'I1',
+    rowGroup: 'ink',
+    shortTitle: 'I1 · Mực ăn thớ + thấm (E2,F1,S0)',
+    description: 'E2 + F1 + mực nhân điều biến ±5% theo thớ + thấm 0.25px',
+    inkMode: 'I1',
+  },
+  I2: {
+    ...TQ13_COMMON,
+    id: 'I2',
+    rowGroup: 'ink',
+    shortTitle: 'I2 · I1 + mất mực đỉnh thớ (E2,F1,S0)',
+    description: 'E2 + F1 + mực I1 + hở vi thớ giấy rất nhẹ trong nét chữ',
+    inkMode: 'I2',
+  },
+  S1: {
+    ...TQ13_COMMON,
+    id: 'S1',
+    rowGroup: 'stage',
+    shortTitle: 'S1 · Sân khấu ăn 35% nắng (E2,F1,I1)',
+    description: 'E2 + F1 + I1 + nhân 35% bóng nắng lên sân khấu',
+    stageMode: 'S1',
+  },
+  BEST1: {
+    ...TQ13_COMMON,
+    id: 'BEST1',
+    rowGroup: 'best',
+    shortTitle: 'BEST1 · E1+F2+I1+S1 (Nắng thật+bám)',
+    description: 'Mép nắng 18px + thớ 2B_F rõ mịn F2 + mực thấm I1 + sân khấu S1 35%',
+    edgeMode: 'E1',
+    edgePx: EDGE_PX_BY_MODE.E1,
+    fiberLevel: 'F2',
+    fiberOpacity: FIBER_OPACITY_BY_LEVEL.F2,
+    inkMode: 'I1',
+    stageMode: 'S1',
+  },
+  BEST2: {
+    ...TQ13_COMMON,
+    id: 'BEST2',
+    rowGroup: 'best',
+    shortTitle: 'BEST2 · E2+F1+I2+S0 (Mềm+chữ typo)',
+    description: 'Mép nắng 40px dịu + thớ 2B_F vừa F1 + mực I2 hở vi thớ + sân khấu S0',
+    edgeMode: 'E2',
+    edgePx: EDGE_PX_BY_MODE.E2,
+    fiberLevel: 'F1',
+    fiberOpacity: FIBER_OPACITY_BY_LEVEL.F1,
+    inkMode: 'I2',
+    stageMode: 'S0',
+  },
+};

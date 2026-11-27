@@ -1235,3 +1235,82 @@ TN_NEN_TAM=min TN_NEN_SANG=n3 TN_NEN_MAU=am   npm run app
 2. **Nút xuất cả bộ Chén với tuỳ chọn thử**: thêm bước xác nhận rõ ràng trước khi bấm `"Xuất tất cả đã chọn"` nếu đang bật tuỳ chọn thử để tránh xuất nhầm cả lô hậu tố thử.
 3. **Đổi mặc định sau khi chủ kênh chốt tổ hợp**: một task nhỏ chuyển cấu hình mặc định trong `resolvePaperBgConfig()` (gợi ý `min + n3 + giua` hoặc `min + n5 + giua`) sau khi chủ kênh tự bấm xem trên nhiều Chén qua ô "Thử nền giấy".
 4. **Ánh sáng chuyển động theo Chén**: bổ sung tuỳ chọn dịch dải sáng chéo `≤ 15px` theo chu kỳ nguyên `K` (giữ `f=0 === f=end`) trong `PaperDiagonalLightOverlay`.
+
+---
+
+## TQ13 — Nắng thật · Thớ giấy nhận ra được · Chữ in vào giấy (LAB, Chén 32)
+
+- **Thay đổi hành vi: Không (LAB)** — chỉ thêm `TQ13PaperLab` vào [tq10-variants.ts](file:///Volumes/Data/Quotes/scripts/tq10-variants.ts), [tq10-paper-lab.tsx](file:///Volumes/Data/Quotes/scripts/tq10-paper-lab.tsx), [tq10b-run-lab.mjs](file:///Volumes/Data/Quotes/scripts/tq10b-run-lab.mjs) (`--suite=tq13`) và ảnh bản đồ thớ [tq13-tho-2b-f.png](file:///Volumes/Data/Quotes/public/nen-giay/tq13-tho-2b-f.png); **không chạm `src/`, `server/`, `studio-ui/`, `data/`**.
+- **Ranh giới mặc định hệ thống**:
+  - Bit-exact mặc định Chén 23 `f=810` (`gl: 'swangle'`): `448cbb9abc41d1b0856dee4d172aa46d753e2e9f705833e3edf3b117f38b8fcf` (trùng khớp 100% trước TQ13).
+  - `npm run typecheck`: ✅ PASS (`0` lỗi).
+  - `npm run qa:ci`: ✅ Gate 1 **PASS**, Gate 2 **PASS (`0` lỗi cứng, `11` cảnh báo vàng có sẵn của bộ Chén, `41/41` unit checks)**.
+
+### 1. Công thức LAB 3 trục (+ trục phụ S) & Nguồn thớ `2A` vs `2B`
+
+1. **Nắng thật (`TQ13SunlightOverlay`, trục `E`)**:
+   - Giữ hướng chéo `t = 0.819152·x + 0.573576·y`, hành lang sân khấu `t ∈ [470, 990]` và 3 dải `B0/B1/B2` của TQ11 (`min-giua.png`, kênh nhân bóng `R×0.795, G×0.781, B×0.771`).
+   - Thay chuyển tiếp cosin `~105px` bằng bán ảnh mờ `0.72·smoothstep(u) + 0.28·raisedCos(u)` lấy mẫu `165` điểm dọc `0..1986`, bề rộng đúng **`E1 ≈ 18px`**, **`E2 ≈ 40px`**, **`E3 ≈ 80px`**.
+   - Hai chi tiết thực: **(a)** vùng sáng không phẳng — thêm suy giảm khuếch tán `+0.016·sin(πu)` vào giữa hành lang sáng kết hợp dải rọi dọc `(980,160)→(80,1760)`; **(b)** mép nắng lệch nhịp nhẹ ≤ 2px theo thớ bằng `<feTurbulence baseFrequency="0.008 0.014" numOctaves="2" seed="17"/>` + `<feDisplacementMap scale="4.0"/>` (`±2.0px`).
+2. **Thớ giấy lộ sau lớp bóng (`2A` vs `2B`, trục `F`)**:
+   - Lọc thông cao `4px` (box blur 2 lượt) để loại bỏ hoàn toàn ánh sáng/màu/nếp nhăn lớn, đặt bằng `<Img mixBlendMode="overlay">` **sau** lớp bóng nắng nên thớ lộ đều ở vùng sáng, vùng bóng lẫn qua nét chữ.
+   - Kết quả so trực tiếp trên [2A-vs-2B-tho-giay.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/2A-vs-2B-tho-giay.png) (`E2+I1+S0`, `F1`):
+     - **`2A_P5`** (`p5.png` high-pass, `std=3.24`): còn lộ vệt ngoằn ngoèo/giun đặc trưng của `p5` → loại.
+     - **`2A_P1`** (`p1.png` high-pass, `std=3.01`): hạt mịn đều nhưng hơi "cát kỹ thuật số".
+     - **`2B_F`** ([tq13-tho-2b-f.png](file:///Volumes/Data/Quotes/public/nen-giay/tq13-tho-2b-f.png), trích vùng lõi `861×1592` của `F-chat-lieu-anh-phang.png` đã tách màu/ánh sáng, ghép biên đối xứng feather `140/160px` thành `1080×1920`, khuếch đại `5.5×` quanh `128`, `std=2.96` ở `F1` / `4.18` ở `F2`): thớ bông ngang tự nhiên nhất, không giun, không lặp ô → **chọn `2B_F`**. *(Ghi chú trung thực: khi đẩy `2B_F` lên `F2` `opacity 0.72`, nhìn zoom 3× hơi thấy vệt sợi cong ~6px do mẫu `F` gốc có vi nhăn nhẹ; ở xem điện thoại 100% lại tạo cảm giác giấy thật rõ rệt mà không sần).*
+3. **Chữ in vào giấy (`TQ13InkFilterDefs`, trục `I`)**:
+   - `I0`: chữ `multiply` thuần (đối chứng).
+   - `I1`: đọc đúng ảnh thớ `tq13-tho-2b-f.png` qua `<feImage>` (`1080×1920` khớp toạ độ 1:1), xô mép siêu mảnh `0.34px`, thấm nhẹ `stdDeviation="0.24"` (`≤ 0.4px`), và dùng `<feColorMatrix>` chuyển độ sáng thớ thành alpha `1.19 - 0.48·R` (`±5–6%` mật độ mực đúng chỗ thớ, giữ đỏ `#C8432B` không bị xỉn khi nhân).
+   - `I2`: tương tự `I1` nhưng hạ ngưỡng alpha trên đỉnh thớ sáng (`1.475 - 1.15·R`) tạo hở vi thớ nhẹ trong nét chữ.
+4. **Sân khấu nhận nắng (`S1`)**: tách `TQ13SunlightOverlay` thành 2 lớp `0.68×` dưới `<MotionStageRouter>` + `0.35×` trên `<MotionStageRouter>` (nền+chữ vẫn nhận đủ ~100% độ sâu bóng, nhân vật & đạo cụ nhận 35% bóng nắng).
+
+### 2. Bảng thông số & số đo ghi nhận (Chén 32 `f=600` & bìa `f=222`, chỉ ghi — không phán gate)
+
+| Ô | Công thức tóm tắt | Sáng RGB | Bóng RGB | `std` hạt | `CR` B1 / Sáng | Đỏ chữ RGB (C32) / `ΔE` vật đỏ | `H.264` (`Luma` / `Flat%`) |
+| :--- | :--- | :--- | :--- | ---: | :--- | :--- | :--- |
+| **Tham chiếu `IMG_7028`** | Giấy thật nắng chéo (cắt ROI giấy) | `(224,210,192)` | `(175,160,144)` | `10.27` | — | — | — |
+| **A (mặc định `p5`)** | `p5.png×0.6`, chữ DOM | `(246,239,227)` | `(220,212,200)` | `1.97` | `14.77` / `14.88` | `(200,69,45)` / `0.00` | `28` / `40.7%` |
+| **T0 (TQ11 `min+n3+giua`)** | Cosin `~105px`, không thớ, `I0` | `(234,217,195)` | `(187,170,151)` | `1.39` | `8.78` / `7.90` | `(163,54,33)` / `1.27` | `39` / `45.0%` |
+| **E1** *(F1,I1,S0)* | Mép **`18px`**, thớ `2B_F` `0.44`, `I1` | `(230,213,191)` | `(186,169,150)` | `3.32` | `7.70` / `10.56` | `(158,58,38)` / `1.45` | — |
+| **E2** *(F1,I1,S0)* | Mép **`40px`**, thớ `2B_F` `0.44`, `I1` | `(230,213,191)` | `(186,169,150)` | `2.96` | `7.70` / `10.56` | `(158,59,38)` / `1.45` | — |
+| **E3** *(F1,I1,S0)* | Mép **`80px`**, thớ `2B_F` `0.44`, `I1` | `(230,212,191)` | `(186,169,150)` | `2.69` | `7.71` / `10.56` | `(159,59,39)` / `1.45` | — |
+| **F0** *(E2,I1,S0)* | Mép `40px`, **không thớ `0`**, `I1` | `(230,212,191)` | `(186,169,150)` | `1.89` | `7.42` / `7.12` | `(158,58,38)` / `1.50` | — |
+| **F1** *(E2,I1,S0)* | Mép `40px`, thớ `2B_F` **`0.44`**, `I1` | `(230,213,191)` | `(186,169,150)` | `2.96` | `7.70` / `10.56` | `(158,59,38)` / `1.45` | — |
+| **F2** *(E2,I1,S0)* | Mép `40px`, thớ `2B_F` **`0.72`**, `I1` | `(230,213,191)` | `(186,169,150)` | `4.18` | `7.91` / `10.88` | `(158,59,38)` / `1.44` | — |
+| **I0** *(E2,F1,S0)* | Mép `40px`, thớ `0.44`, **mực `I0`** | `(230,213,191)` | `(186,169,150)` | `2.99` | `8.72` / `12.51` | `(156,52,32)` / `1.45` | — |
+| **I1** *(E2,F1,S0)* | Mép `40px`, thớ `0.44`, **mực `I1`** | `(230,213,191)` | `(186,169,150)` | `2.96` | `7.70` / `10.56` | `(158,59,38)` / `1.45` | — |
+| **I2** *(E2,F1,S0)* | Mép `40px`, thớ `0.44`, **mực `I2`** | `(230,213,191)` | `(186,169,150)` | `2.96` | `7.35` / `9.96` | `(160,65,45)` / `1.45` | — |
+| **S1** *(E2,F1,I1)* | Sân khấu nhận **35%** bóng nắng | `(230,213,191)` | `(184,167,149)` | `2.77` | `7.54` / `10.51` | `(157,58,38)` / `1.31` | — |
+| **BEST1** | **`E1` (18px) + `F2` (`0.72`) + `I1` + `S1`** | `(230,213,191)` | `(184,167,149)` | `4.07` | `7.69` / `10.86` | `(157,58,38)` / `1.31` | **`64` / `17.5%`** |
+| **BEST2** | **`E2` (40px) + `F1` (`0.44`) + `I2` + `S0`** | `(230,213,191)` | `(186,169,150)` | `2.96` | `7.35` / `9.96` | `(160,65,45)` / `1.45` | **`55` / `24.1%`** |
+
+- Đối chứng **Chén 23 (`f=810`, chữ đỏ `"lệch trục anh quay!"` & biển báo đỏ)**: `A` đỏ `(201,70,47)` · `T0` `(168,57,35)` (`ΔE prop=1.49`, `B1 CR=8.70:1`) · **`BEST1`** `(166,62,41)` (`ΔE prop=1.63`, `B1 CR=7.69:1`) · **`BEST2`** `(169,69,48)` (`ΔE prop=1.95`, `B1 CR=7.31:1`). Chữ đỏ trên `BEST1`/`BEST2` giữ gần độ rực ấm tự nhiên, không bị tối bệt hơn `T0`.
+
+### 3. Nhận xét bằng mắt trung thực (soi trực tiếp trên ảnh ghép & crop 100% / 3×)
+
+- **`T0` (TQ11) & `E3` (`80px`)**: còn cảm giác *"rèm vải / gradient quét mềm"* vì vùng chuyển rộng; nền `T0` (`std=1.39`) phẳng, chữ vẫn mang cảm giác nổi trên mặt gradient hơn là ăn giấy.
+- **`E1` (`18px`) vs `E2` (`40px`)**: **`E1` đọc ra nắng thật rõ rệt nhất** — mép gọn như ánh cửa sổ chiều xiên qua tờ giấy mà không bị gắt như cắt dao, trong khi `E2` cho cảm giác chiều tà dịu mắt hơn. Đường gợn `≤ 2px` phá được cảm giác thẳng bằng thước ở nhìn 100%.
+- **`F0` vs `F1` vs `F2`**: `F0` phẳng rõ rệt; `F1` (`std=2.96`) mịn sạch hoàn hảo không dấu hiệu lỗi nào nhưng trên màn hình điện thoại nhỏ vẫn hơi hiền so với `IMG_7028`; `F2` (`std=4.07–4.18`) cho cảm giác chạm được thớ giấy bông ngay ở ảnh 100% cả vùng nắng lẫn vùng bóng `B1` (chú ý khi soi cận `3×` có vi gợn cong ~6px nhẹ do ảnh gốc `F`, nhưng chưa bị sần da hay vỏ cam).
+- **`I0` vs `I1` vs `I2`**: `I0` mép chữ sắc kiểu DOM đứng riêng khỏi thớ; `I1` ăn khớp vào giấy với viền thấm 0.24px nhìn tự nhiên ở chữ đậm và dấu; `I2` lộ rõ thêm vi hạt thớ trắng li ti bên trong nét (phong cách máy chữ / letterpress rất hợp cạnh `IMG_7028`, dù hơi giảm nhẹ contrast từ `7.70` xuống `7.35`).
+- **`S0` vs `S1`**: `S1` giúp dải đường dốc và bóng nhân vật phía phải ăn vào ánh sáng chung đỡ "dán" hơn hẳn `S0`, đồng thời giữ nguyên mặt trời đỏ và biển báo đỏ nằm gọn trong hành lang sáng.
+- **Lựa chọn 2 hướng cho chủ kênh so trên [TQ13-canh-tham-chieu.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-canh-tham-chieu.png)**:
+  1. **`BEST1` (`E1 + F2 + I1 + S1`) — Khuyên dùng nếu muốn tiệm cận chất "nắng thật trên giấy bông" của `IMG_7028`**: mép nắng 18px bật nắng rõ + thớ `F2` thấy ngay ở 100% + chữ `I1` gọn nét + sân khấu `S1` ăn nhịp bóng, nén `H.264 CRF 19` cho `64` mức luma / `17.5%` flat (không banding, không nhiễu khối).
+  2. **`BEST2` (`E2 + F1 + I2 + S0`) — Phương án thứ 2 mềm & thiên chất chữ in cổ**: mép 40px êm dịu, thớ `F1` cực sạch ngay cả khi soi 3×, chữ `I2` có độ xước/hở thớ in cao hơn, giữ sân khấu nguyên độ đậm.
+
+### 4. Liên kết ảnh & clip đối chứng (§4)
+
+- Tấm so sánh toàn bộ 5 hàng trục: [TQ13-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-tam-so-sanh.png)
+- Bảng đối chiếu 2 Chén (`Chén 32` bìa `f=222` & chữ `f=600` + `Chén 23` `f=810`): [TQ13-best-2chen.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-best-2chen.png)
+- Đặt cạnh tham chiếu `IMG_7028.png` cùng cỡ hiển thị: [TQ13-canh-tham-chieu.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-canh-tham-chieu.png)
+- Thư mục soi 100% & 3× ([TQ13-cat-phong](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong)):
+  - Nguồn thớ `2A` vs `2B`: [2A-vs-2B-tho-giay.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/2A-vs-2B-tho-giay.png)
+  - Chữ 100%: [A-c32-quote-100.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/A-c32-quote-100.png) · [T0-c32-quote-100.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/T0-c32-quote-100.png) · [BEST1-c32-quote-100.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST1-c32-quote-100.png) · [BEST2-c32-quote-100.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST2-c32-quote-100.png)
+  - Chữ 3× (Chén 32 & Chén 23): [A-c32-quote-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/A-c32-quote-3x.png) · [T0-c32-quote-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/T0-c32-quote-3x.png) · [BEST1-c32-quote-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST1-c32-quote-3x.png) · [BEST2-c32-quote-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST2-c32-quote-3x.png) · [BEST1-c23-chu-do-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST1-c23-chu-do-3x.png) · [BEST2-c23-chu-do-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST2-c23-chu-do-3x.png)
+  - Mép nắng 100% & 3×: [A-mep-nang-100.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/A-mep-nang-100.png) · [T0-mep-nang-100.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/T0-mep-nang-100.png) · [BEST1-mep-nang-100.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST1-mep-nang-100.png) · [BEST2-mep-nang-100.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST2-mep-nang-100.png) · [BEST1-mep-nang-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST1-mep-nang-3x.png) · [BEST2-mep-nang-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST2-mep-nang-3x.png)
+  - Soi H.264 `CRF 19` 3×: [A-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/A-h264-3x.png) · [T0-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/T0-h264-3x.png) · [BEST1-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST1-h264-3x.png) · [BEST2-h264-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-cat-phong/BEST2-h264-3x.png)
+- **Clip 6 giây xem trên điện thoại (`BEST1`, Chén 32 `f=390..749`, `1080×1920`, 60fps H.264 `CRF 19`, `3.84 MiB`)**: [TQ13-chen32-best1-6s.mp4](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-chen32-best1-6s.mp4)
+
+### 5. ĐỀ XUẤT (mặc định TẮT, không tự làm)
+
+1. **Đóng gói tổ hợp được chủ kênh chọn thành tuỳ chọn trong `TN_NEN_*` + ô `"Thử nền giấy"`**: sau khi chủ kênh xem [TQ13-tam-so-sanh.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-tam-so-sanh.png), [TQ13-canh-tham-chieu.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-canh-tham-chieu.png) và clip [TQ13-chen32-best1-6s.mp4](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ13-chen32-best1-6s.mp4), nếu chốt `BEST1` hoặc `BEST2`, mở 1 task riêng để tích hợp vào `MinimalistBackground.tsx`/`AdaptiveTypography.tsx` và nối thành tuỳ chọn thử mới trên ô `"Thử nền giấy"` (mặc định hệ thống vẫn giữ nguyên hành vi hiện tại).
+2. **Ánh sáng chuyển động nhẹ theo Chén**: sau khi nền nắng thật đứng yên ổn định, có thể thêm tuỳ chọn dịch nhẹ dải nắng `≤ 12px` theo chu kỳ nguyên `K` (giữ `f=0 === f=end`) qua `TQ13SunlightOverlay`.
