@@ -7,15 +7,18 @@ import {
   PAPER_LIBRARY_META,
   QUOTE_FONT_VALUES,
   QUOTE_FONT_META,
+  QUOTE_SIZE_MODE_VALUES,
   isTsPaperTexture,
   normalizePaperInk,
   normalizePaperTexture,
   normalizeQuoteFont,
+  normalizeQuoteSizeMode,
   resolvePaperTextureFileTag,
   resolveTsLibrarySheet,
   type PaperInkMode,
   type PaperTextureValue,
   type QuoteFontId,
+  type QuoteSizeMode,
 } from '../../../src/theme/paperLibrary';
 
 export type PaperTestTexture = Exclude<PaperTextureValue, 'p1'>;
@@ -28,6 +31,7 @@ export interface PaperTestSelection {
   tone: PaperTestTone;
   muc: PaperInkMode;
   font: QuoteFontId;
+  co: QuoteSizeMode;
 }
 
 export interface PaperTestOverridePayload {
@@ -36,6 +40,7 @@ export interface PaperTestOverridePayload {
   tone: PaperTestTone;
   muc?: PaperInkMode;
   font?: QuoteFontId;
+  co?: QuoteSizeMode;
 }
 
 export const DEFAULT_PAPER_TEST: PaperTestSelection = {
@@ -44,6 +49,7 @@ export const DEFAULT_PAPER_TEST: PaperTestSelection = {
   tone: 'xam',
   muc: 'off',
   font: 'cu',
+  co: 'co',
 };
 
 export const PAPER_TEST_STORAGE_KEY = 'tra-nguoi-paper-test-v1';
@@ -98,6 +104,7 @@ function normalizePanelSelection(sel: PaperTestSelection): PaperTestSelection {
       tone: 'xam',
       muc: normalizePaperInk(sel.muc),
       font: normalizeQuoteFont(sel.font),
+      co: normalizeQuoteSizeMode(sel.co),
     };
   }
   return {
@@ -106,6 +113,7 @@ function normalizePanelSelection(sel: PaperTestSelection): PaperTestSelection {
     tone: sel.tone,
     muc: normalizePaperInk(sel.muc),
     font: normalizeQuoteFont(sel.font),
+    co: normalizeQuoteSizeMode(sel.co),
   };
 }
 
@@ -115,7 +123,8 @@ export function isPaperTestDefault(sel: PaperTestSelection): boolean {
     sel.light === DEFAULT_PAPER_TEST.light &&
     sel.tone === DEFAULT_PAPER_TEST.tone &&
     sel.muc === DEFAULT_PAPER_TEST.muc &&
-    sel.font === DEFAULT_PAPER_TEST.font
+    sel.font === DEFAULT_PAPER_TEST.font &&
+    normalizeQuoteSizeMode(sel.co) === DEFAULT_PAPER_TEST.co
   );
 }
 
@@ -132,6 +141,7 @@ export function toPaperOverridePayload(
     tone: norm.tone,
     ...(effectiveMuc !== 'off' ? { muc: effectiveMuc } : {}),
     ...(norm.font !== 'cu' ? { font: norm.font } : {}),
+    ...(norm.co !== 'co' ? { co: norm.co } : {}),
   };
 }
 
@@ -153,6 +163,9 @@ export function formatPaperTestBadge(
   if (sel.font !== 'cu') {
     parts.push(`chữ ${QUOTE_FONT_META[sel.font].label.toLowerCase()}`);
   }
+  if (normalizeQuoteSizeMode(sel.co) === 'giu') {
+    parts.push('giữ cỡ chữ');
+  }
   return `Đang thử nền: ${parts.join(' · ')}`;
 }
 
@@ -165,14 +178,15 @@ export function loadPaperTestSelection(): PaperTestSelection {
     const texture: PaperTestTexture = normTex === 'p1' ? 'p5' : normTex;
     const muc = normalizePaperInk(parsed.muc);
     const font = normalizeQuoteFont(parsed.font);
+    const co = normalizeQuoteSizeMode(parsed.co);
     if (isTsPaperTexture(texture)) {
-      return { texture, light: 'off', tone: 'xam', muc, font };
+      return { texture, light: 'off', tone: 'xam', muc, font, co };
     }
     const light: PaperTestLight =
       parsed.light === 'n3' || parsed.light === 'n5' ? parsed.light : 'off';
     const tone: PaperTestTone =
       parsed.tone === 'giua' || parsed.tone === 'am' ? parsed.tone : 'xam';
-    return { texture, light, tone, muc, font };
+    return { texture, light, tone, muc, font, co };
   } catch {
     return DEFAULT_PAPER_TEST;
   }
@@ -216,6 +230,7 @@ interface PaperTestPanelProps {
   value: PaperTestSelection;
   cupId?: string;
   isEligible: boolean;
+  keepSizeOverflowPx?: number;
   onChange: (next: PaperTestSelection) => void;
   onReset: () => void;
 }
@@ -224,6 +239,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
   value,
   cupId = 'quote-001',
   isEligible,
+  keepSizeOverflowPx = 0,
   onChange,
   onReset,
 }) => {
@@ -234,9 +250,12 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
   const effectiveLight = isTsMode ? 'off' : value.light;
   const effectiveTone = isTsMode ? 'xam' : value.tone;
   const effectiveMuc: PaperInkMode = isTsMode ? value.muc : 'off';
+  const isKeepSize = normalizeQuoteSizeMode(value.co) === 'giu';
   const suffixMuc = effectiveMuc !== 'off' ? `-m${effectiveMuc}` : '';
   const suffixFont = value.font !== 'cu' ? `-f${value.font}` : '';
+  const suffixCo = isKeepSize ? '-cgiu' : '';
   const showMucTsHint = value.muc !== 'off' && !isTsMode;
+  const showKeepSizeOverflow = isKeepSize && keepSizeOverflowPx > 0;
 
   const renderRow = <T extends string>(
     label: string,
@@ -315,7 +334,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
         >
           <span className="truncate">{formatPaperTestBadge(value, cupId)}</span>
           <span className="font-mono text-[9.5px] shrink-0 text-amber-900">
-            -{fileSuffixTag}-{effectiveLight}-{effectiveTone}{suffixMuc}{suffixFont}.mp4
+            -{fileSuffixTag}-{effectiveLight}-{effectiveTone}{suffixMuc}{suffixFont}{suffixCo}.mp4
           </span>
         </div>
       )}
@@ -454,6 +473,43 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
               })}
             </div>
           </div>
+
+          <div
+            className="flex items-center gap-1.5"
+            data-testid="paper-test-size-mode"
+          >
+            <span className="w-9 shrink-0 text-[10px] font-semibold text-tea-muted">
+              Cỡ chữ
+            </span>
+            <div className="flex-1 flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                data-testid="paper-test-size-giu"
+                aria-pressed={isKeepSize}
+                onClick={() =>
+                  onChange({
+                    ...value,
+                    co: isKeepSize ? 'co' : 'giu',
+                  })
+                }
+                className={`px-2 py-0.5 rounded-md border text-[9.5px] font-semibold transition ${
+                  isKeepSize
+                    ? 'border-tea-accent bg-tea-accent text-white shadow-2xs'
+                    : 'border-tea-border bg-tea-bg/45 text-tea-ink hover:border-tea-accent/60'
+                }`}
+              >
+                Giữ cỡ chữ (không co)
+              </button>
+            </div>
+          </div>
+          {showKeepSizeOverflow && (
+            <div
+              data-testid="paper-test-size-overflow-warning"
+              className="px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/45 text-[9.5px] font-semibold text-amber-950"
+            >
+              Chén này vượt vùng an toàn {Math.round(keepSizeOverflowPx)} px, cỡ chữ đang giữ
+            </div>
+          )}
 
           <div className="flex items-center justify-between gap-2 pt-1">
             <span className="text-[9.5px] text-tea-muted truncate">

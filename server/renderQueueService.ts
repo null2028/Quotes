@@ -13,17 +13,24 @@ import {
 import {
   PAPER_INK_VALUES,
   QUOTE_FONT_VALUES,
+  QUOTE_SIZE_MODE_VALUES,
   isTsPaperTexture,
   normalizePaperInk,
   normalizePaperTexture,
   normalizeQuoteFont,
+  normalizeQuoteSizeMode,
   PAPER_TEXTURE_VALUES,
   resolvePaperTextureFileTag,
   resolveTsLibrarySheet,
   type PaperInkMode,
   type PaperTextureValue,
   type QuoteFontId,
+  type QuoteSizeMode,
 } from '../src/theme/paperLibrary';
+import {
+  buildQuoteFontStack,
+  computeQuoteTypographyLayout,
+} from '../src/components/AdaptiveTypography';
 import {
   auditVietnameseSyllables,
   computeTimelineSync,
@@ -215,6 +222,7 @@ export interface PaperBgConfig {
   paperTone: 'xam' | 'am' | 'giua';
   paperInk: PaperInkMode;
   quoteFont: QuoteFontId;
+  quoteSizeMode: QuoteSizeMode;
 }
 
 export interface PaperTestOverride {
@@ -223,6 +231,7 @@ export interface PaperTestOverride {
   tone?: 'xam' | 'am' | 'giua';
   muc?: PaperInkMode;
   font?: QuoteFontId;
+  co?: QuoteSizeMode;
 }
 
 export function sanitizePaperOverride(
@@ -258,12 +267,19 @@ export function sanitizePaperOverride(
       out.font = f as QuoteFontId;
     }
   }
+  if (typeof obj.co === 'string') {
+    const c = obj.co.trim().toLowerCase();
+    if ((QUOTE_SIZE_MODE_VALUES as readonly string[]).includes(c)) {
+      out.co = c as QuoteSizeMode;
+    }
+  }
 
   return out.texture !== undefined ||
     out.light !== undefined ||
     out.tone !== undefined ||
     out.muc !== undefined ||
-    out.font !== undefined
+    out.font !== undefined ||
+    out.co !== undefined
     ? out
     : undefined;
 }
@@ -277,14 +293,16 @@ export function resolvePaperBgWithOverride(
     return { paperCfg: base, appliedOverride: false };
   }
   const nextFont = override.font ?? base.quoteFont;
+  const nextSizeMode = override.co ?? base.quoteSizeMode;
   if (base.paperMode !== 'giay') {
-    if (nextFont === base.quoteFont) {
+    if (nextFont === base.quoteFont && nextSizeMode === base.quoteSizeMode) {
       return { paperCfg: base, appliedOverride: false };
     }
     return {
       paperCfg: {
         ...base,
         quoteFont: nextFont,
+        quoteSizeMode: nextSizeMode,
       },
       appliedOverride: true,
     };
@@ -302,6 +320,7 @@ export function resolvePaperBgWithOverride(
       paperTone: isTs ? 'xam' : (override.tone ?? base.paperTone),
       paperInk,
       quoteFont: nextFont,
+      quoteSizeMode: nextSizeMode,
     },
     appliedOverride: true,
   };
@@ -314,7 +333,8 @@ export function formatPaperOverrideSuffix(
   const texTag = resolvePaperTextureFileTag(paperCfg.paperTexture, cupId);
   const inkPart = paperCfg.paperInk !== 'off' ? `-m${paperCfg.paperInk}` : '';
   const fontPart = paperCfg.quoteFont !== 'cu' ? `-f${paperCfg.quoteFont}` : '';
-  return `-${texTag}-${paperCfg.paperLight}-${paperCfg.paperTone}${inkPart}${fontPart}`;
+  const sizePart = paperCfg.quoteSizeMode === 'giu' ? '-cgiu' : '';
+  return `-${texTag}-${paperCfg.paperLight}-${paperCfg.paperTone}${inkPart}${fontPart}${sizePart}`;
 }
 
 export function formatPaperOverrideLogLine(
@@ -325,15 +345,17 @@ export function formatPaperOverrideLogLine(
   const extras: string[] = [];
   if (paperCfg.paperInk !== 'off') extras.push(`muc=${paperCfg.paperInk}`);
   if (paperCfg.quoteFont !== 'cu') extras.push(`font=${paperCfg.quoteFont}`);
+  if (paperCfg.quoteSizeMode === 'giu') extras.push(`co=giu`);
   const extraStr = extras.length > 0 ? ` · ${extras.join(' · ')}` : '';
   return `[nen-thu] ${texTag} · ${paperCfg.paperLight} · ${paperCfg.paperTone}${extraStr} (cup ${cupId})`;
 }
 
 /**
- * TQ6 + TQ11 + TQ15 + TQ16: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
+ * TQ6 + TQ11 + TQ15 + TQ16 + TQ17: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
  * (`p5` | `p1` | `min` | `ts` | `ts:<id>`) + đèn chéo tĩnh `TN_NEN_SANG` (`off` | `n3` | `n5`) + tông `TN_NEN_MAU` (`xam` | `giua` | `am`),
- * cùng mực thấm thớ giấy `TN_MUC` (`off` | `nhe` | `vua`, chỉ áp cho `ts*`) & thử kiểu chữ `TN_CHU_FONT` (`cu` | `may` | `dan` | `sach` | `bao`).
- * - Không đặt biến môi trường => giữ nguyên 100% hành vi mặc định TQ6 (`p5`, `0.6`, `off`, `xam`, `paperInk='off'`, `quoteFont='cu'`).
+ * cùng mực thấm thớ giấy `TN_MUC` (`off` | `nhe` | `vua`, chỉ áp cho `ts*`), thử kiểu chữ `TN_CHU_FONT` (`cu` | `bvp` | `may` | `dan` | `sach` | `bao`)
+ * & giữ cỡ chữ `TN_CHU_CO` (`co` | `giu`).
+ * - Không đặt biến môi trường => giữ nguyên 100% hành vi mặc định TQ6 (`p5`, `0.6`, `off`, `xam`, `paperInk='off'`, `quoteFont='cu'`, `quoteSizeMode='co'`).
  */
 export function resolvePaperBgConfig(
   themeId?: string,
@@ -343,9 +365,11 @@ export function resolvePaperBgConfig(
   rawLight: string | undefined = process.env.TN_NEN_SANG,
   rawTone: string | undefined = process.env.TN_NEN_MAU,
   rawInk: string | undefined = process.env.TN_MUC,
-  rawFont: string | undefined = process.env.TN_CHU_FONT
+  rawFont: string | undefined = process.env.TN_CHU_FONT,
+  rawSizeMode: string | undefined = process.env.TN_CHU_CO
 ): PaperBgConfig {
   const quoteFont = normalizeQuoteFont(rawFont);
+  const quoteSizeMode = normalizeQuoteSizeMode(rawSizeMode);
   const nenNorm = (rawNen ?? '').trim().toLowerCase();
   if (nenNorm === 'cu') {
     return {
@@ -356,6 +380,7 @@ export function resolvePaperBgConfig(
       paperTone: 'xam',
       paperInk: 'off',
       quoteFont,
+      quoteSizeMode,
     };
   }
   const isMinimalLight = !themeId || themeId === 'MINIMAL_LIGHT';
@@ -369,6 +394,7 @@ export function resolvePaperBgConfig(
       paperTone: 'xam',
       paperInk: 'off',
       quoteFont,
+      quoteSizeMode,
     };
   }
   const strNorm = (rawStrength ?? '').trim().toLowerCase();
@@ -412,7 +438,41 @@ export function resolvePaperBgConfig(
     paperTone,
     paperInk,
     quoteFont,
+    quoteSizeMode,
   };
+}
+
+function warnKeepSizeOverflowIfNeeded(
+  props: VideoInputProps,
+  syncInfo: ReturnType<typeof computeTimelineSync>,
+  paperCfg: PaperBgConfig,
+  textStyle: QuoteTextStyleConfig
+): void {
+  if (paperCfg.quoteSizeMode !== 'giu') return;
+  const activeSceneId = props.motion?.sceneId || props.motion?.archetype;
+  const resolvedScript = resolveStageScript(
+    activeSceneId,
+    props.motion?.stageScript
+  );
+  const dna = resolveVisualDNA(props, resolvedScript);
+  const geo = resolveLayoutGeometry(dna.layout, dna.brushOrientation);
+  const maxAllowedHeight = geo.typographyMaxBottom - geo.typographyTop;
+  const layout = computeQuoteTypographyLayout({
+    segments: syncInfo.segmentTimings,
+    isPoem: props.textFormat === 'POEM',
+    fontSizeScale: props.fontSizeScale,
+    keepFontSize: true,
+    hasAuthor: (props.author ?? '').trim().length > 0,
+    typographyMaxWidth: geo.typographyMaxWidth,
+    maxAllowedHeight,
+    serifStack: buildQuoteFontStack(paperCfg.quoteFont),
+    textStyle,
+  });
+  if (layout.overflowBottomPx > 0) {
+    console.warn(
+      `[chu-co-giu] Chén ${props.id} vượt vùng an toàn đáy ~${layout.overflowBottomPx} px, cỡ chữ đang giữ (${layout.quoteFontSize}px) — vẫn xuất bình thường`
+    );
+  }
 }
 
 /**
@@ -548,6 +608,12 @@ async function processRenderQueue(): Promise<void> {
         }
         const textStyleCfg = resolveQuoteTextStyleEnv();
         console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
+        warnKeepSizeOverflowIfNeeded(
+          normalizedProps,
+          syncInfo,
+          paperCfg,
+          textStyleCfg
+        );
         const renderInputProps: VideoInputProps = {
           ...normalizedProps,
           ...(grainBoost !== 1 ? { grainBoost } : {}),
@@ -569,6 +635,9 @@ async function processRenderQueue(): Promise<void> {
             : {}),
           ...(paperCfg.quoteFont !== 'cu'
             ? { quoteFont: paperCfg.quoteFont }
+            : {}),
+          ...(paperCfg.quoteSizeMode === 'giu'
+            ? { quoteSizeMode: 'giu' as const }
             : {}),
           ...(textStyleCfg.mode !== 'cu'
             ? { quoteTextStyle: textStyleCfg.mode }
@@ -800,6 +869,9 @@ async function processRenderQueue(): Promise<void> {
             ...(paperCfg.quoteFont !== 'cu'
               ? { quoteFont: paperCfg.quoteFont }
               : {}),
+            ...(paperCfg.quoteSizeMode === 'giu'
+              ? { quoteSizeMode: paperCfg.quoteSizeMode }
+              : {}),
             grainSource: paperCfg.paperMode
               ? 'static-paper-png'
               : 'engine-feTurbulence',
@@ -923,6 +995,12 @@ export async function renderCupWithProfileToFile(params: {
   const paperCfg = resolvePaperBgConfig(normalizedProps.themeId);
   const textStyleCfg = resolveQuoteTextStyleEnv();
   console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
+  warnKeepSizeOverflowIfNeeded(
+    normalizedProps,
+    syncInfo,
+    paperCfg,
+    textStyleCfg
+  );
   const renderInputProps: VideoInputProps = {
     ...normalizedProps,
     ...(grainBoost !== 1 ? { grainBoost } : {}),
@@ -944,6 +1022,9 @@ export async function renderCupWithProfileToFile(params: {
       : {}),
     ...(paperCfg.quoteFont !== 'cu'
       ? { quoteFont: paperCfg.quoteFont }
+      : {}),
+    ...(paperCfg.quoteSizeMode === 'giu'
+      ? { quoteSizeMode: 'giu' as const }
       : {}),
     ...(textStyleCfg.mode !== 'cu'
       ? { quoteTextStyle: textStyleCfg.mode }
@@ -1082,6 +1163,9 @@ export async function renderCupWithProfileToFile(params: {
       : {}),
     ...(paperCfg.quoteFont !== 'cu'
       ? { quoteFont: paperCfg.quoteFont }
+      : {}),
+    ...(paperCfg.quoteSizeMode === 'giu'
+      ? { quoteSizeMode: paperCfg.quoteSizeMode }
       : {}),
     grainSource: paperCfg.paperMode
       ? 'static-paper-png'

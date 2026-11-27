@@ -22,6 +22,7 @@ import {
 } from '../theme/palettes';
 import {
   normalizeQuoteFont,
+  normalizeQuoteSizeMode,
   type PaperInkMode,
   type QuoteFontId,
 } from '../theme/paperLibrary';
@@ -77,6 +78,19 @@ function loadExtraQuoteFont(
       subsets: ['vietnamese', 'latin'] as Array<'vietnamese' | 'latin'>,
     };
 
+    if (fontId === 'bvp') {
+      const norm = loadBeVietnamProFont('normal', opts);
+      const ital = loadBeVietnamProFont('italic', italicOpts);
+      return {
+        fontFamily: norm.fontFamily,
+        waitUntilDone: async () => {
+          await Promise.all([
+            norm.waitUntilDone().catch(() => undefined),
+            ital.waitUntilDone().catch(() => undefined),
+          ]);
+        },
+      };
+    }
     if (fontId === 'may') {
       const mod = await import('@remotion/google-fonts/IBMPlexMono');
       const norm = mod.loadFont('normal', opts);
@@ -134,12 +148,16 @@ function loadExtraQuoteFont(
   return promise;
 }
 
-function buildQuoteFontStack(
+export function buildQuoteFontStack(
   fontId: QuoteFontId,
   resolvedFamily?: string
 ): string {
   const quoteFam = (fam: string) =>
     fam.includes('"') || fam.includes("'") ? fam : `"${fam}"`;
+  if (fontId === 'bvp') {
+    const f = quoteFam(resolvedFamily || beVietnamProFontFamily);
+    return `${f}, "Be Vietnam Pro", system-ui, sans-serif`;
+  }
   if (fontId === 'may') {
     const f = quoteFam(resolvedFamily || 'IBM Plex Mono');
     return `${f}, "IBM Plex Mono", monospace`;
@@ -587,6 +605,7 @@ function estimateBottomBlockHeightPx(params: {
 }
 
 export interface ComputedQuoteTypographyLayout {
+  requestedFontSize: number;
   quoteFontSize: number;
   lineHeight: number;
   rowGapPx: number;
@@ -597,6 +616,7 @@ export interface ComputedQuoteTypographyLayout {
   totalVisualLines: number;
   estimatedBlockHeightPx: number;
   exceedsBottomCeiling: boolean;
+  overflowBottomPx: number;
 }
 
 export function computeQuoteTypographyLayout(params: {
@@ -608,6 +628,7 @@ export function computeQuoteTypographyLayout(params: {
   }>;
   isPoem: boolean;
   fontSizeScale?: number;
+  keepFontSize?: boolean;
   hasAuthor: boolean;
   typographyMaxWidth: number;
   maxAllowedHeight: number;
@@ -618,6 +639,7 @@ export function computeQuoteTypographyLayout(params: {
     segments,
     isPoem,
     fontSizeScale,
+    keepFontSize = false,
     hasAuthor,
     typographyMaxWidth,
     maxAllowedHeight,
@@ -629,19 +651,20 @@ export function computeQuoteTypographyLayout(params: {
 
   const effectiveScale = Math.max(0.88, Math.min(1.15, fontSizeScale ?? 1.0));
   const activeMinFontSize = isPoem ? poemMinFontSize : typography.minFontSize;
-  let qFontSize = Math.max(
-    activeMinFontSize,
-    Math.min(
-      typography.maxFontSize,
-      Math.round(typography.baseFontSize * effectiveScale)
-    )
-  );
+  const requestedFontSize = Math.round(typography.baseFontSize * effectiveScale);
+  let qFontSize = keepFontSize
+    ? requestedFontSize
+    : Math.max(
+        activeMinFontSize,
+        Math.min(typography.maxFontSize, requestedFontSize)
+      );
   let lHeight = 1.52;
   let rGapPx = 16;
   let sMarginTop = 34;
 
   // TF4 #3 / TQ7: Với Thơ (POEM), đo bề rộng thật theo đúng weight đang dùng,
   // nếu dòng dài nhất tràn khối thì co ĐỀU cả khối chữ xuống tới sàn thơ (38px ở cu/500, 40px ở 500s40).
+  // TQ17: Khi keepFontSize=true (TN_CHU_CO=giu), bỏ bước co cỡ để giữ nguyên cỡ yêu cầu, câu dài tự xuống dòng + thụt lề 1em.
   const poemFitWidthPx = Math.max(100, typographyMaxWidth - 6);
   const measureMaxLineWidthAt = (fontSize: number): number => {
     let maxW = 0;
@@ -662,7 +685,7 @@ export function computeQuoteTypographyLayout(params: {
     return maxW;
   };
 
-  if (isPoem) {
+  if (isPoem && !keepFontSize) {
     while (
       qFontSize > poemMinFontSize &&
       measureMaxLineWidthAt(qFontSize) > poemFitWidthPx
@@ -700,26 +723,28 @@ export function computeQuoteTypographyLayout(params: {
     }
   }
 
-  // Tầng B: Chỉ khi trích dẫn văn học siêu dài vẫn vượt trần mới giảm từng 1px tới sàn tuyệt đối
-  while (
-    qFontSize > activeMinFontSize &&
-    estimateBottomBlockHeightPx({
-      segments,
-      quoteFontSize: qFontSize,
-      fontFamily: serifStack,
-      bodyWeight,
-      boldWeight,
-      lineHeight: lHeight,
-      rowGapPx: rGapPx,
-      maxTextWidthPx: typographyMaxWidth,
-      isPoem,
-      hasAuthor,
-      authorFontSize: aFontSize,
-      sealMarginTop: sMarginTop,
-    }) > maxAllowedHeight
-  ) {
-    qFontSize -= 1;
-    aFontSize = Math.max(22, Math.round(qFontSize * 0.66));
+  // Tầng B: Chỉ khi trích dẫn văn học siêu dài vẫn vượt trần mới giảm từng 1px tới sàn tuyệt đối (bỏ qua nếu keepFontSize=true)
+  if (!keepFontSize) {
+    while (
+      qFontSize > activeMinFontSize &&
+      estimateBottomBlockHeightPx({
+        segments,
+        quoteFontSize: qFontSize,
+        fontFamily: serifStack,
+        bodyWeight,
+        boldWeight,
+        lineHeight: lHeight,
+        rowGapPx: rGapPx,
+        maxTextWidthPx: typographyMaxWidth,
+        isPoem,
+        hasAuthor,
+        authorFontSize: aFontSize,
+        sealMarginTop: sMarginTop,
+      }) > maxAllowedHeight
+    ) {
+      qFontSize -= 1;
+      aFontSize = Math.max(22, Math.round(qFontSize * 0.66));
+    }
   }
 
   const pOverflows = segments.map((seg) => {
@@ -772,6 +797,7 @@ export function computeQuoteTypographyLayout(params: {
   });
 
   return {
+    requestedFontSize,
     quoteFontSize: qFontSize,
     lineHeight: lHeight,
     rowGapPx: rGapPx,
@@ -785,6 +811,10 @@ export function computeQuoteTypographyLayout(params: {
     ),
     estimatedBlockHeightPx,
     exceedsBottomCeiling: estimatedBlockHeightPx > maxAllowedHeight,
+    overflowBottomPx: Math.max(
+      0,
+      Math.ceil(estimatedBlockHeightPx - maxAllowedHeight)
+    ),
   };
 }
 
@@ -806,6 +836,7 @@ export const AdaptiveTypography: React.FC<{
   const frame = useCurrentFrame();
   const [fontMeasureTick, setFontMeasureTick] = useState(0);
   const activeQuoteFont = normalizeQuoteFont(props.quoteFont);
+  const keepFontSize = normalizeQuoteSizeMode(props.quoteSizeMode) === 'giu';
   const [loadedExtraFamily, setLoadedExtraFamily] = useState<
     Partial<Record<QuoteFontId, string>>
   >({});
@@ -933,6 +964,7 @@ export const AdaptiveTypography: React.FC<{
         segments: sync.segmentTimings,
         isPoem,
         fontSizeScale: props.fontSizeScale,
+        keepFontSize,
         hasAuthor,
         typographyMaxWidth: activeGeo.typographyMaxWidth,
         maxAllowedHeight,
@@ -944,6 +976,7 @@ export const AdaptiveTypography: React.FC<{
       segmentsLayoutKey,
       isPoem,
       props.fontSizeScale,
+      keepFontSize,
       hasAuthor,
       activeGeo.typographyMaxWidth,
       maxAllowedHeight,
@@ -1059,7 +1092,7 @@ export const AdaptiveTypography: React.FC<{
         paddingTop: 4,
         paddingBottom: 4,
         boxSizing: 'border-box',
-        overflow: 'hidden',
+        overflow: keepFontSize ? 'visible' : 'hidden',
       }}
     >
       {/* Đệm đàn hồi phía trên theo Archetype layout để giữ liên kết sân khấu */}

@@ -1589,6 +1589,50 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 
 - Chọn mực/chữ theo từng tấm tự động; font của header riêng; mực lem theo chuyển động; chữ đậm hơn khi nền sáng; ghi tấm/mực/chữ vào Chén để không phụ thuộc hash.
 
+---
+
+## TQ17 — Font `Be Vietnam Pro` (`bvp`) + Công tắc **Giữ cỡ chữ** (`TN_CHU_CO=giu`) + Đo cỡ chữ thực tế toàn Tủ Chén
+
+- **Thay đổi hành vi: Mặc định TẮT** (cả `TN_CHU_FONT` mặc định `cu` = `Noto Serif` và `TN_CHU_CO` mặc định `co` = co vừa khung; khi tắt hoàn toàn **bit-exact** như trước TQ17).
+
+### 1. Đã làm gì
+
+- **Thêm họ chữ `bvp` ("Be Vietnam Pro (sans tròn)") vào `TN_CHU_FONT` (nối dài TQ16)**:
+  - Mở rộng [paperLibrary.ts](file:///Volumes/Data/Quotes/src/theme/paperLibrary.ts) thêm `bvp` (`QUOTE_FONT_VALUES` / `QUOTE_FONT_META` / `normalizeQuoteFont`, giá trị lạ rơi về `'cu'`).
+  - Trong [AdaptiveTypography.tsx](file:///Volumes/Data/Quotes/src/components/AdaptiveTypography.tsx): `loadExtraQuoteFont('bvp')` tải lazy `@remotion/google-fonts/BeVietnamPro` subset `vietnamese`, `latin` với `normal` (`400/500/600/700`) và **nghiêng thật (`italic` `400/500/600`)**, giữ cặp đậm `400` thân / `600` chữ đỏ, khung chữ `X=[116..848]`, sàn `38px` (khi tắt `giu`), nhịp đọc, sân khấu và lớp nền/`TN_MUC`.
+- **Thêm công tắc "Giữ cỡ chữ" — `TN_CHU_CO=co|giu` (mặc định `co`, áp dụng cho mọi font)**:
+  - Mở rộng [paperLibrary.ts](file:///Volumes/Data/Quotes/src/theme/paperLibrary.ts) (`QUOTE_SIZE_MODE_VALUES`, `normalizeQuoteSizeMode`), [videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts) (`quoteSizeMode?`), và `computeQuoteTypographyLayout({ ..., keepFontSize })` trong [AdaptiveTypography.tsx](file:///Volumes/Data/Quotes/src/components/AdaptiveTypography.tsx).
+  - Khi `keepFontSize = true`: giữ đúng `requestedFontSize = Math.round(42 × clamp(fontSizeScale ?? 1, 0.88, 1.15))`, bỏ vòng co thơ về sàn `38px` và bỏ Tầng B (giảm cỡ chữ theo trần đáy), **vẫn giữ Tầng A** (co nhẹ khoảng thưa dọc `rowGap`/`sealMarginTop`/`lineHeight`) và tự xuống dòng bình thường (câu thơ tràn giữ thụt dòng nối `1em`). Nếu vượt trần đáy `y=1538` (`overflowBottomPx > 0`), **không tự co / không chặn xuất** — chỉ ghi cảnh báo `[chu-co-giu]` ở log server và hiện thẻ nhắc vàng ở Studio UI.
+- **Studio UI & API Render (`PaperTestPanel` + `renderQueueService`)**:
+  - Mở rộng [PaperTestPanel.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/PaperTestPanel.tsx) và [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx): thêm nút **"Be Vietnam Pro (sans tròn)"** trong hàng `Kiểu chữ`, hàng `Cỡ chữ` với nút bật/tắt **"Giữ cỡ chữ (không co)"**, dòng nhắc vàng `"Chén này vượt vùng an toàn X px, cỡ chữ đang giữ"` khi tràn đáy, xem trước và xoá sạch ở `"Về như hiện tại"`.
+  - Mở rộng [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts): đọc `TN_CHU_CO`, `paperOverride.co`, nối hậu tố `-fbvp` / `-cgiu` & dòng log `[nen-thu]` (`font=bvp`, `co=giu`) **chỉ khi bật**, và cập nhật dòng `19` & `29` trong [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md).
+
+### 2. Trả lời câu hỏi chủ kênh: Cỡ chữ yêu cầu vs thực tế (đo trong Chromium thật)
+
+- **Khi `TN_CHU_CO` TẮT (mặc định `co`)**, cỡ chữ `42px` (hoặc `Math.round(42 × fontSizeScale)`) **CHỈ LÀ CỠ KHỞI ĐIỂM**, không phải cỡ cố định: nếu một dòng thơ dài tràn bề rộng chữ `704px` hoặc cả khối cao hơn trần đáy `maxAllowedHeight`, engine tự co `1px/bước` xuống tối đa tới sàn **`38px`** (chi tiết từng Chén xem [bang-co-chu.md](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ17-bvp/bang-co-chu.md) và [bang-co-chu.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ17-bvp/bang-co-chu.json)).
+- **Thống kê trên 30 Chén chính (`quote-001..032`) và toàn bộ 32 Chén trong `data/cups/` (`quote-001..034`)**:
+  - **Số Chén bị co dưới `cu` (`Noto Serif`)**: **`12/30`** ở dải `quote-001..032` (`quote-007, 008, 009, 012, 015, 021, 022, 023, 024, 025, 029, 030`), cộng thêm `quote-034` thành **`13/32`** tổng kho.
+  - **Số Chén bị co dưới `bvp` (`Be Vietnam Pro`)**: **`14/30`** ở dải `quote-001..032` (`quote-007, 008, 009, 012, 015, 021, 022, 023, 024, 026, 029, 030, 031, 032`), cộng thêm `quote-034` thành **`15/32`** tổng kho.
+  - **Khác biệt `bvp` so với `cu`**: **`0/30` Chén** (`0/32` toàn kho) bị `bvp` co nhiều hơn `cu` từ `>= 2px` (**< 5 Chén — an toàn**; mức lệch tối đa chỉ `1px`: `quote-021, 026, 029, 031, 032` nhỏ hơn `1px`, trong khi `quote-025, 030` ở `bvp` lại lớn hơn `1px`).
+  - **Top 3 Chén bị co nhiều nhất**: `quote-008` (`req=44px` → `38px`, `-6px`), `quote-007` (`req=42px` → `38px`, `-4px`), `quote-009` (`req=42px` → `38px`, `-4px`) — ngang hạng `42 → 38px` còn `022, 023, 034` và `021` ở `bvp`.
+  - **Khi bật `TN_CHU_CO=giu`**: toàn bộ `32/32` Chén giữ đúng cỡ yêu cầu (`39..44px`), **`0` Chén vượt trần đáy `y=1538`** (`overflowBottomPx = 0`).
+
+### 3. Bằng chứng thực tế (`qa-artifacts-ci/TQ17-bvp/`)
+
+- **Bit-exact mặc định TẮT (`quote-032`, `f=600`)**: `baseline-before-c32-f600.png` và `baseline-after-c32-f600.png` cùng `sha256 = a2a10ca88a0077e9b15c205d80d985db274d94d589278311863a8a26e94f971a`, **`diffPx = 0`**.
+- **So sánh `cu` vs `bvp` trên `ts:g5`**: [so-sanh-cu-vs-bvp-g5.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ17-bvp/so-sanh-cu-vs-bvp-g5.png) (Chén `32` `42px → 41px`, Chén `04` văn xuôi dài nhất giữ `44px`, Chén `07` thơ dài đều `38px` — đủ dấu tiếng Việt, `italic` thật, không sứt nét).
+- **So sánh `co` mặc định vs `giu` không co (3 Chén co nhiều nhất)**: [so-sanh-giu-vs-co-3-chen.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ17-bvp/so-sanh-giu-vs-co-3-chen.png) (`quote-008` `38 → 44px`, `quote-007` `38 → 42px`, `quote-009` `38 → 42px` — câu dài xuống dòng gọn, thụt lề `1em`, không đè chữ/cạnh).
+- **Đo rung chữ 3 giây (`180` khung `f=520..699` @ `60fps`, ngưỡng `<= 0.02px`)**: `bvp` trên `ts:g5` Chén `32` đạt `L1` **`σ_y = 0.000066 px`** (đạt tuyệt đối).
+- **Xuất MP4 thật Chén 32 (`ts:g5`, `bvp`, hồ sơ `base` + nén TikTok `~2.5 Mbps`)**:
+  - Gốc `base`: [che32-ts-g5-fbvp.mp4](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ17-bvp/che32-ts-g5-fbvp.mp4) (`7.71 MB`, `4934.9 kbps`, `H.264 High L4.2`, `1080×1920`, `60fps`).
+  - Nén TikTok `-b:v 2500k`: [che32-ts-g5-fbvp-tiktok2500k.mp4](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ17-bvp/che32-ts-g5-fbvp-tiktok2500k.mp4) (`3.89 MB`, `2487.0 kbps`), ảnh trích tại `pivotFrame` ở [che32-ts-g5-fbvp-tiktok2500k-pivot.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ17-bvp/che32-ts-g5-fbvp-tiktok2500k-pivot.png).
+- **Kiểm tra tự động**: `npm run typecheck` (`0` lỗi), `npm run ui:build` (`3.13s`), `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`43/43` unit checks** gồm unit check `TQ16+TQ17`).
+
+### 4. ĐỀ XUẤT (không làm, mặc định TẮT)
+
+- Mở thêm ngưỡng cảnh báo vàng ngay ở `85%` chiều cao vùng chữ cho câu thơ nhiều dòng; hoặc thêm preset cỡ chữ nhỏ hơn (`36px`) dành riêng cho nền `may` nếu muốn giữ 1 dòng không ngắt.
+
+
 
 
 

@@ -1359,44 +1359,99 @@ async function runGate2() {
     })
   );
 
-  // 4h3. TQ16 Unit Tests: Parse TN_MUC & TN_CHU_FONT (mặc định tắt/cu, giá trị lạ -> off/cu, TN_MUC chỉ áp khi nền là ts*, hậu tố & log chỉ gắn khi bật)
-  const { normalizePaperInk, normalizeQuoteFont } = await import('../src/theme/paperLibrary.ts');
-  const tq16Def = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, undefined, undefined);
-  const tq16InkNheOnP5 = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'p5', undefined, undefined, 'nhe', 'may');
-  const tq16InkVuaOnTs = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts', 'n3', 'am', 'vua', 'sach');
-  const tq16InvalidVals = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, 'dam_dac', 'courier_prime');
+  // 4h3. TQ16 + TQ17 Unit Tests: Parse TN_MUC, TN_CHU_FONT (bvp) & TN_CHU_CO (giu), mặc định off/cu/co, giá trị lạ rơi về mặc định, hậu tố & log chỉ gắn khi bật, và computeQuoteTypographyLayout keepFontSize
+  const { normalizePaperInk, normalizeQuoteFont, normalizeQuoteSizeMode } = await import('../src/theme/paperLibrary.ts');
+  const { computeQuoteTypographyLayout, buildQuoteFontStack } = await import('../src/components/AdaptiveTypography.tsx');
+  const { resolveQuoteTextStyleConfig } = await import('../src/theme/palettes.ts');
+  const tq16Def = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, undefined, undefined, undefined);
+  const tq16InkNheOnP5 = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'p5', undefined, undefined, 'nhe', 'may', undefined);
+  const tq16InkVuaOnTs = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts', 'n3', 'am', 'vua', 'sach', undefined);
+  const tq16InvalidVals = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, 'dam_dac', 'courier_prime', 'phong_to');
+  const tq17BvpGiu = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, 'off', 'bvp', 'giu');
   const tq16SuffixOff = formatPaperOverrideSuffix(tq16Def, 'quote-032');
-  const tq16CfgActive = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts', undefined, undefined, 'nhe', 'may');
+  const tq16CfgActive = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts', undefined, undefined, 'nhe', 'may', undefined);
   const tq16SuffixActive = formatPaperOverrideSuffix(tq16CfgActive, 'quote-030');
   const tq16LogActive = formatPaperOverrideLogLine(tq16CfgActive, 'quote-030');
+  const tq17SuffixBvpGiu = formatPaperOverrideSuffix(tq17BvpGiu, 'quote-032');
+  const tq17LogBvpGiu = formatPaperOverrideLogLine(tq17BvpGiu, 'quote-032');
+  const tq17WarNoirOverride = resolvePaperBgWithOverride('WARM_NOIR', { font: 'bvp', co: 'giu' });
+  const tq17WarNoirDefault = resolvePaperBgWithOverride('WARM_NOIR', { texture: 'ts:g5' });
+  const longPoemSegs = [
+    { text: 'Người ta thường đợi một câu nói thật vừa vặn trước khi bước đi', containsPivot: false, pivotCharStartIndex: -1, pivotCharEndIndex: -1 },
+    { text: 'Nhưng chiếc đồng hồ trên tường vẫn **chỉ** lặng lẽ quay đều từng vòng', containsPivot: true, pivotCharStartIndex: 31, pivotCharEndIndex: 34 },
+  ];
+  const layoutShrink = computeQuoteTypographyLayout({
+    segments: longPoemSegs,
+    isPoem: true,
+    fontSizeScale: 1,
+    keepFontSize: false,
+    hasAuthor: true,
+    typographyMaxWidth: 710,
+    maxAllowedHeight: 676,
+    serifStack: buildQuoteFontStack('bvp'),
+    textStyle: resolveQuoteTextStyleConfig('cu'),
+  });
+  const layoutGiu = computeQuoteTypographyLayout({
+    segments: longPoemSegs,
+    isPoem: true,
+    fontSizeScale: 1,
+    keepFontSize: true,
+    hasAuthor: true,
+    typographyMaxWidth: 710,
+    maxAllowedHeight: 676,
+    serifStack: buildQuoteFontStack('bvp'),
+    textStyle: resolveQuoteTextStyleConfig('cu'),
+  });
   assertCheck(
     unitChecks,
-    'TQ16 TN_MUC + TN_CHU_FONT: mặc định off/cu, giá trị lạ rơi về off/cu, TN_MUC chỉ áp khi ts*, hậu tố & log chỉ ghi -m*/-f* khi bật',
+    'TQ16+TQ17 TN_MUC + TN_CHU_FONT(bvp) + TN_CHU_CO(giu): mặc định off/cu/co, giữ nguyên cỡ 42px khi bật giu, hậu tố -fbvp/-cgiu & log co=giu chỉ gắn khi bật',
     normalizePaperInk('nhe') === 'nhe' &&
       normalizePaperInk('VUA') === 'vua' &&
       normalizePaperInk('khong_hop_le') === 'off' &&
+      normalizeQuoteFont('bvp') === 'bvp' &&
+      normalizeQuoteFont('BVP') === 'bvp' &&
       normalizeQuoteFont('may') === 'may' &&
       normalizeQuoteFont('BAO') === 'bao' &&
       normalizeQuoteFont('special_elite') === 'cu' &&
+      normalizeQuoteSizeMode(undefined) === 'co' &&
+      normalizeQuoteSizeMode('giu') === 'giu' &&
+      normalizeQuoteSizeMode('GIU') === 'giu' &&
+      normalizeQuoteSizeMode('khong_ro') === 'co' &&
       tq16Def.paperInk === 'off' &&
       tq16Def.quoteFont === 'cu' &&
+      tq16Def.quoteSizeMode === 'co' &&
       tq16InkNheOnP5.paperInk === 'off' &&
       tq16InkNheOnP5.quoteFont === 'may' &&
       tq16InkVuaOnTs.paperInk === 'vua' &&
       tq16InkVuaOnTs.quoteFont === 'sach' &&
       tq16InvalidVals.paperInk === 'off' &&
       tq16InvalidVals.quoteFont === 'cu' &&
+      tq16InvalidVals.quoteSizeMode === 'co' &&
+      tq17BvpGiu.quoteFont === 'bvp' &&
+      tq17BvpGiu.quoteSizeMode === 'giu' &&
       tq16SuffixOff === '-ts-g5-off-xam' &&
       tq16SuffixActive === '-ts-g5-off-xam-mnhe-fmay' &&
-      tq16LogActive.includes('[nen-thu] ts-g5 · off · xam · muc=nhe · font=may'),
+      tq16LogActive.includes('[nen-thu] ts-g5 · off · xam · muc=nhe · font=may') &&
+      tq17SuffixBvpGiu === '-ts-g5-off-xam-fbvp-cgiu' &&
+      tq17LogBvpGiu.includes('[nen-thu] ts-g5 · off · xam · font=bvp · co=giu') &&
+      tq17WarNoirOverride.appliedOverride === true &&
+      tq17WarNoirOverride.paperCfg.quoteFont === 'bvp' &&
+      tq17WarNoirOverride.paperCfg.quoteSizeMode === 'giu' &&
+      tq17WarNoirDefault.appliedOverride === false &&
+      layoutShrink.quoteFontSize === 38 &&
+      layoutGiu.requestedFontSize === 42 &&
+      layoutGiu.quoteFontSize === 42 &&
+      layoutGiu.poemLineOverflows.some(Boolean),
     JSON.stringify({
       tq16Def,
-      tq16InkNheOnP5,
-      tq16InkVuaOnTs,
       tq16InvalidVals,
+      tq17BvpGiu,
       tq16SuffixOff,
       tq16SuffixActive,
-      tq16LogActive,
+      tq17SuffixBvpGiu,
+      tq17LogBvpGiu,
+      layoutShrinkSize: layoutShrink.quoteFontSize,
+      layoutGiuSize: layoutGiu.quoteFontSize,
     })
   );
 

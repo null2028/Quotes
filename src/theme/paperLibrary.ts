@@ -65,9 +65,9 @@ export const PAPER_INK_META: Record<PaperInkMode, { label: string }> = {
 };
 
 /**
- * TQ16 (27/11): Thử kiểu chữ quote (`cu` = Noto Serif hiện tại, mặc định).
+ * TQ16 + TQ17 (27/11): Thử kiểu chữ quote (`cu` = Noto Serif hiện tại, mặc định; `bvp` = Be Vietnam Pro sans tròn).
  */
-export const QUOTE_FONT_VALUES = ['cu', 'may', 'dan', 'sach', 'bao'] as const;
+export const QUOTE_FONT_VALUES = ['cu', 'bvp', 'may', 'dan', 'sach', 'bao'] as const;
 export type QuoteFontId = (typeof QUOTE_FONT_VALUES)[number];
 
 export const QUOTE_FONT_META: Record<
@@ -75,11 +75,18 @@ export const QUOTE_FONT_META: Record<
   { label: string; family: string; desc: string }
 > = {
   cu: { label: 'Như hiện tại', family: 'Noto Serif', desc: 'mặc định' },
+  bvp: { label: 'Be Vietnam Pro (sans tròn)', family: 'Be Vietnam Pro', desc: 'sans tròn' },
   may: { label: 'Máy chữ', family: 'IBM Plex Mono', desc: 'máy chữ' },
   dan: { label: 'In tấm', family: 'Roboto Slab', desc: 'chữ in tấm, dày' },
   sach: { label: 'Sách in', family: 'Literata', desc: 'sách in' },
   bao: { label: 'Ấn phẩm báo', family: 'Newsreader', desc: 'ấn phẩm báo' },
 };
+
+/**
+ * TQ17 (27/11): Công tắc giữ cỡ chữ (`co` = co vừa khung như hiện tại, mặc định; `giu` = giữ đúng 42px × scale, không co).
+ */
+export const QUOTE_SIZE_MODE_VALUES = ['co', 'giu'] as const;
+export type QuoteSizeMode = (typeof QUOTE_SIZE_MODE_VALUES)[number];
 
 export function normalizePaperInk(raw: string | undefined): PaperInkMode {
   const norm = (raw ?? '').trim().toLowerCase();
@@ -92,6 +99,7 @@ export function normalizePaperInk(raw: string | undefined): PaperInkMode {
 export function normalizeQuoteFont(raw: string | undefined): QuoteFontId {
   const norm = (raw ?? '').trim().toLowerCase();
   if (
+    norm === 'bvp' ||
     norm === 'may' ||
     norm === 'dan' ||
     norm === 'sach' ||
@@ -100,6 +108,11 @@ export function normalizeQuoteFont(raw: string | undefined): QuoteFontId {
     return norm;
   }
   return 'cu';
+}
+
+export function normalizeQuoteSizeMode(raw: string | undefined): QuoteSizeMode {
+  const norm = (raw ?? '').trim().toLowerCase();
+  return norm === 'giu' ? 'giu' : 'co';
 }
 
 export function hashPaperSeed(jobId: string): number {

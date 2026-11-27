@@ -43,7 +43,12 @@ import {
   isTsPaperTexture,
   normalizePaperInk,
   normalizeQuoteFont,
+  normalizeQuoteSizeMode,
 } from '../../../src/theme/paperLibrary';
+import {
+  buildQuoteFontStack,
+  computeQuoteTypographyLayout,
+} from '../../../src/components/AdaptiveTypography';
 import { QuoteVideoComposition } from '../../../src/compositions/QuoteVideoComposition';
 import {
   auditVietnameseSyllables,
@@ -54,7 +59,7 @@ import {
   resolveVisualDNA,
 } from '../../../src/engine/visualDnaResolver';
 import { resolveStageScript } from '../../../src/stage/stageScriptRegistry';
-import { LAYOUT_TOKENS } from '../../../src/theme/palettes';
+import { LAYOUT_TOKENS, resolveQuoteTextStyleConfig } from '../../../src/theme/palettes';
 import {
   GIO_DANG_LABELS,
   KIEU_MOI_LABELS,
@@ -285,14 +290,62 @@ export const LivePhonePreview: React.FC<Props> = ({
     paperEnvNen
   );
 
+  const [fontLoadTick, setFontLoadTick] = useState(0);
+  useEffect(() => {
+    if (typeof document === 'undefined' || !('fonts' in document)) return;
+    const onDone = () => setFontLoadTick((t) => t + 1);
+    document.fonts.addEventListener?.('loadingdone', onDone);
+    void document.fonts.ready.then(onDone);
+    return () => {
+      document.fonts.removeEventListener?.('loadingdone', onDone);
+    };
+  }, [activePaperTest.font]);
+
+  const keepSizeOverflowPx = useMemo(() => {
+    const sizeMode = normalizeQuoteSizeMode(activePaperTest.co);
+    if (sizeMode !== 'giu') return 0;
+    const fontId = normalizeQuoteFont(activePaperTest.font);
+    const serifStack = buildQuoteFontStack(fontId);
+    const textStyle = resolveQuoteTextStyleConfig(cup.props.quoteTextStyle);
+    const maxAllowedHeight = layoutGeo.typographyMaxBottom - layoutGeo.typographyTop;
+    const res = computeQuoteTypographyLayout({
+      segments: sync.segmentTimings,
+      isPoem: cup.props.textFormat === 'POEM',
+      fontSizeScale: cup.props.fontSizeScale,
+      keepFontSize: true,
+      hasAuthor: (cup.props.author ?? '').trim().length > 0,
+      typographyMaxWidth: layoutGeo.typographyMaxWidth,
+      maxAllowedHeight,
+      serifStack,
+      textStyle,
+    });
+    return res.overflowBottomPx;
+  }, [
+    activePaperTest.co,
+    activePaperTest.font,
+    cup.props.author,
+    cup.props.fontSizeScale,
+    cup.props.quoteTextStyle,
+    cup.props.textFormat,
+    fontLoadTick,
+    layoutGeo.typographyMaxBottom,
+    layoutGeo.typographyMaxWidth,
+    layoutGeo.typographyTop,
+    sync.segmentTimings,
+  ]);
+
   const playerInputProps = useMemo<VideoInputProps>(() => {
     if (!isPaperTestActive) {
       return cup.props;
     }
     const fontId = normalizeQuoteFont(activePaperTest.font);
+    const sizeMode = normalizeQuoteSizeMode(activePaperTest.co);
     const fontExtra = fontId !== 'cu' ? { quoteFont: fontId } : {};
+    const sizeExtra = sizeMode === 'giu' ? { quoteSizeMode: 'giu' as const } : {};
     if (!paperEligible) {
-      return fontId !== 'cu' ? { ...cup.props, ...fontExtra } : cup.props;
+      return fontId !== 'cu' || sizeMode === 'giu'
+        ? { ...cup.props, ...fontExtra, ...sizeExtra }
+        : cup.props;
     }
     const isTsTex = isTsPaperTexture(activePaperTest.texture);
     const inkMode = isTsTex ? normalizePaperInk(activePaperTest.muc) : 'off';
@@ -309,6 +362,7 @@ export const LivePhonePreview: React.FC<Props> = ({
         : {}),
       ...(inkMode !== 'off' ? { paperInk: inkMode } : {}),
       ...fontExtra,
+      ...sizeExtra,
     };
   }, [cup.props, isPaperTestActive, paperEligible, activePaperTest]);
 
@@ -853,6 +907,7 @@ export const LivePhonePreview: React.FC<Props> = ({
             value={activePaperTest}
             cupId={cup.props.id}
             isEligible={paperEligible}
+            keepSizeOverflowPx={keepSizeOverflowPx}
             onChange={onChangePaperTest}
             onReset={onResetPaperTest}
           />
