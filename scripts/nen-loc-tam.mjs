@@ -33,18 +33,24 @@ const QUOTE_BOX = { x1: 116, y1: 862, x2: 848, y2: 1538 };
 const INK_RGB = [46, 42, 38]; // #2E2A26
 const RED_RGB = [200, 67, 43]; // #C8432B
 
-// Ngưỡng gợi ý khởi đầu (theo specs TQ15a — không tự chỉnh trong script)
+// Ngưỡng TQ15b (công cụ lọc 3 mức: Đạt / Cần xem / Loại)
 const THRESHOLDS = {
-  crMucMin: 7.0,
-  crDoMin: 4.0,
-  stageEdgeMaxPct: 6.0,
+  crMucOkMin: 4.5,
+  crMucWarnMin: 3.0,
+  crDoOkMin: 2.5,
+  crDoWarnMin: 1.5,
   stageMedMin: 200.0,
   darkRatioMaxPct: 35.0,
   bandWidthMinPx: 150.0,
   brightMedMax: 235.0,
-  brBrightMin: 0.82,
+  brightCornerExcessMaxPct: 25.0,
+  brBrightOkMin: 0.82,
+  brBrightWarnMin: 0.8,
   shadowRatioSunMax: 0.9,
-  h264LevelsMin: 30,
+  h264FlatOkMaxPct: 35.0,
+  h264FlatWarnMaxPct: 45.0,
+  h264LevelsOkMin: 20,
+  h264LevelsFailLt: 15,
   tagDarkMinPct: 25.0,
 };
 
@@ -52,10 +58,10 @@ function printUsage() {
   console.log(
     [
       'Cách dùng:',
-      '  node scripts/nen-loc-tam.mjs <thư-mục-hoặc-png>... [--ref <png>]... [--out <thư-mục-xuất>]',
+      '  node scripts/nen-loc-tam.mjs <thư-mục-hoặc-png>... [--ref <png>]... [--out <thư-mục-xuất>] [--md-name <tên.md>] [--json-name <tên.json>] [--no-thumb] [--no-cards]',
       '',
-      'Ví dụ:',
-      '  node scripts/nen-loc-tam.mjs docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3 docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4 --ref public/nen-giay/paper-remotion/p5.png --ref public/nen-giay/paper-remotion/min-giua.png --out qa-artifacts-ci/TQ15a-loc-tam',
+      'Ví dụ (TQ15b):',
+      '  node scripts/nen-loc-tam.mjs docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3 docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4 --out qa-artifacts-ci/TQ15a-loc-tam',
     ].join('\n')
   );
 }
@@ -64,6 +70,10 @@ function parseArgs(argv) {
   const inputs = [];
   const refs = [];
   let outDir = path.join(ROOT, 'qa-artifacts-ci/TQ15a-loc-tam');
+  let mdName = 'bang-tong.md';
+  let jsonName = 'bang-tong.json';
+  let writeThumb = true;
+  let writeCards = true;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -82,6 +92,22 @@ function parseArgs(argv) {
       outDir = path.resolve(ROOT, next);
     } else if (arg.startsWith('--out=')) {
       outDir = path.resolve(ROOT, arg.slice('--out='.length));
+    } else if (arg === '--md-name') {
+      const next = argv[++i];
+      if (!next) throw new Error('Thiếu tên file sau --md-name');
+      mdName = next;
+    } else if (arg.startsWith('--md-name=')) {
+      mdName = arg.slice('--md-name='.length);
+    } else if (arg === '--json-name') {
+      const next = argv[++i];
+      if (!next) throw new Error('Thiếu tên file sau --json-name');
+      jsonName = next;
+    } else if (arg.startsWith('--json-name=')) {
+      jsonName = arg.slice('--json-name='.length);
+    } else if (arg === '--no-thumb') {
+      writeThumb = false;
+    } else if (arg === '--no-cards') {
+      writeCards = false;
     } else if (arg.startsWith('-')) {
       throw new Error(`Tham số không hợp lệ: ${arg}`);
     } else {
@@ -89,7 +115,7 @@ function parseArgs(argv) {
     }
   }
 
-  return { inputs, refs, outDir };
+  return { inputs, refs, outDir, mdName, jsonName, writeThumb, writeCards };
 }
 
 function collectItems(inputs, refs) {
@@ -560,14 +586,21 @@ function analyzeImage(item, tmpDir) {
   stageEdges.sort((a, b) => a - b);
   const stageP99EdgePct = stageEdges[Math.floor(0.99 * (stageEdges.length - 1))] ?? stageMaxEdgePct;
 
-  // 4 & 6. Med whole image (Choi) + Ti_le_toi
+  // 4 & 6. Med whole image (Choi) + Chói cục bộ (p99.5) + Ti_le_toi
   const medAll = percentileFloat(Y, 0.5);
+  const brightP995 = percentileFloat(Y, 0.995);
+  const brightCornerExcessPct = ((brightP995 / Math.max(1, medAll)) - 1) * 100;
   const darkCut = 0.75 * medAll;
   let darkCount = 0;
   for (let i = 0; i < N; i++) {
     if (Y[i] < darkCut) darkCount++;
   }
   const darkRatioPct = (darkCount / N) * 100;
+
+  // Also record linear L99.5 vs L50 in JSON for threshold diagnostics
+  const Lmed = percentileFloat(Lrel, 0.5);
+  const Lp995 = percentileFloat(Lrel, 0.995);
+  const brightCornerLinPct = ((Lp995 / Math.max(1e-6, Lmed)) - 1) * 100;
 
   // 5 & 8. Dai_sang_qua_chu & Ti_le_bong on Yblur6
   const p10Blur6 = percentileFloat(Yblur6, 0.1);
@@ -624,42 +657,78 @@ function analyzeImage(item, tmpDir) {
   if (fs.existsSync(tmpMp4)) fs.unlinkSync(tmpMp4);
   const h264Stats = measureH264Box(decodedRgb, h264Box);
 
+  // 3-level evaluation per metric: 'ok' | 'warn' | 'fail' | 'info'
+  const statuses = {
+    crMuc:
+      crMuc >= THRESHOLDS.crMucOkMin
+        ? 'ok'
+        : crMuc >= THRESHOLDS.crMucWarnMin
+          ? 'warn'
+          : 'fail',
+    crDo:
+      crDo >= THRESHOLDS.crDoOkMin
+        ? 'ok'
+        : crDo >= THRESHOLDS.crDoWarnMin
+          ? 'warn'
+          : 'fail',
+    // Êm_sân_khấu: cạnh bóng chỉ ghi nhận (info), chỉ trung vị >= 200 mới xét đạt/cần xem
+    emSanKhau: stageMed >= THRESHOLDS.stageMedMin ? 'ok' : 'warn',
+    tiLeToi: darkRatioPct <= THRESHOLDS.darkRatioMaxPct ? 'ok' : 'fail',
+    daiSangQuaChu: bandWidthPx >= THRESHOLDS.bandWidthMinPx ? 'ok' : 'warn',
+    choi: medAll <= THRESHOLDS.brightMedMax ? 'ok' : 'fail',
+    choiCucBo: 'info',
+    brSang:
+      brBright >= THRESHOLDS.brBrightOkMin
+        ? 'ok'
+        : brBright >= THRESHOLDS.brBrightWarnMin
+          ? 'warn'
+          : 'fail',
+    tiLeBong: 'info',
+    h264:
+      h264Stats.flatPct > THRESHOLDS.h264FlatWarnMaxPct ||
+      h264Stats.uniqueLumaLevels < THRESHOLDS.h264LevelsFailLt
+        ? 'fail'
+        : h264Stats.flatPct <= THRESHOLDS.h264FlatOkMaxPct &&
+            h264Stats.uniqueLumaLevels >= THRESHOLDS.h264LevelsOkMin
+          ? 'ok'
+          : 'warn',
+  };
+
   const checks = {
-    crMuc: crMuc >= THRESHOLDS.crMucMin,
-    crDo: crDo >= THRESHOLDS.crDoMin,
-    emSanKhauEdge: stageMaxEdgePct <= THRESHOLDS.stageEdgeMaxPct,
+    crMuc: statuses.crMuc === 'ok',
+    crDo: statuses.crDo === 'ok',
     emSanKhauMed: stageMed >= THRESHOLDS.stageMedMin,
-    emSanKhau: stageMaxEdgePct <= THRESHOLDS.stageEdgeMaxPct && stageMed >= THRESHOLDS.stageMedMin,
-    tiLeToi: darkRatioPct <= THRESHOLDS.darkRatioMaxPct,
-    daiSangQuaChu: bandWidthPx >= THRESHOLDS.bandWidthMinPx,
-    choi: medAll <= THRESHOLDS.brightMedMax,
-    brSang: brBright >= THRESHOLDS.brBrightMin,
-    h264: h264Stats.uniqueLumaLevels >= THRESHOLDS.h264LevelsMin,
+    emSanKhau: statuses.emSanKhau === 'ok',
+    tiLeToi: statuses.tiLeToi === 'ok',
+    daiSangQuaChu: statuses.daiSangQuaChu === 'ok',
+    choi: statuses.choi === 'ok',
+    brSang: statuses.brSang === 'ok',
+    h264: statuses.h264 === 'ok',
   };
 
   const tags = [];
   if (shadowRatio > THRESHOLDS.shadowRatioSunMax) tags.push('yên');
   if (darkRatioPct > THRESHOLDS.tagDarkMinPct) tags.push('tối');
+  if (brightCornerExcessPct > THRESHOLDS.brightCornerExcessMaxPct) tags.push('chói-góc');
 
-  const criticalFails = [];
-  if (!checks.crMuc) criticalFails.push('CR_mực');
-  if (!checks.crDo) criticalFails.push('CR_đỏ');
-  if (!checks.h264) criticalFails.push('H264');
-
-  const allFails = [];
-  if (!checks.crMuc) allFails.push('CR_mực');
-  if (!checks.crDo) allFails.push('CR_đỏ');
-  if (!checks.emSanKhau) allFails.push('Êm_sân_khấu');
-  if (!checks.tiLeToi) allFails.push('Tỉ_lệ_tối');
-  if (!checks.daiSangQuaChu) allFails.push('Dải_sáng_qua_chữ');
-  if (!checks.choi) allFails.push('Chói');
-  if (!checks.brSang) allFails.push('B/R_sáng');
-  if (!checks.h264) allFails.push('H264');
+  const scoredKeys = [
+    ['crMuc', 'CR_mực'],
+    ['crDo', 'CR_đỏ'],
+    ['emSanKhau', 'Êm_sân_khấu(tv)'],
+    ['tiLeToi', 'Tỉ_lệ_tối'],
+    ['daiSangQuaChu', 'Dải_sáng_qua_chữ'],
+    ['choi', 'Chói'],
+    ['brSang', 'B/R_sáng'],
+    ['h264', 'H264'],
+  ];
+  const failMetrics = scoredKeys.filter(([k]) => statuses[k] === 'fail').map(([, label]) => label);
+  const warnMetrics = scoredKeys.filter(([k]) => statuses[k] === 'warn').map(([, label]) => label);
+  const failedMetrics = [...failMetrics, ...warnMetrics];
 
   let verdict = 'Đạt';
-  if (criticalFails.length > 0 || allFails.length >= 3) {
+  if (failMetrics.length > 0) {
     verdict = 'Loại';
-  } else if (allFails.length >= 1) {
+  } else if (warnMetrics.length > 0) {
     verdict = 'Cần xem';
   }
 
@@ -677,6 +746,9 @@ function analyzeImage(item, tmpDir) {
       maxHorizRunPx,
       brightQuotePct: Number(brightQuotePct.toFixed(1)),
       brightMed: Number(medAll.toFixed(1)),
+      brightP995: Number(brightP995.toFixed(1)),
+      brightCornerExcessPct: Number(brightCornerExcessPct.toFixed(1)),
+      brightCornerLinPct: Number(brightCornerLinPct.toFixed(1)),
       brBright: Number(brBright.toFixed(3)),
       shadowRatio: Number(shadowRatio.toFixed(3)),
       shadowNote: shadowRatio <= THRESHOLDS.shadowRatioSunMax ? 'có nắng nhìn thấy' : 'tấm yên',
@@ -684,8 +756,11 @@ function analyzeImage(item, tmpDir) {
       h264FlatPct: h264Stats.flatPct,
       h264Box,
     },
+    statuses,
     checks,
-    failedMetrics: allFails,
+    failMetrics,
+    warnMetrics,
+    failedMetrics,
     tags,
     verdict,
     rgb,
@@ -816,14 +891,21 @@ function verdictStyle(verdict) {
   return { bg: '#FCE4E1', fg: '#9A251B', border: '#E18E86' };
 }
 
+function statusStyle(status) {
+  if (status === 'ok') return { bg: '#E1F3E8', fg: '#17663A', txt: 'ĐẠT', sym: '✓' };
+  if (status === 'warn') return { bg: '#FFF1DC', fg: '#8A5300', txt: 'XEM', sym: '⚠' };
+  if (status === 'fail') return { bg: '#FCE4E1', fg: '#B3261E', txt: 'LOẠI', sym: '✗' };
+  return { bg: '#EDE8DF', fg: '#5D564E', txt: 'GHI', sym: '·' };
+}
+
 function renderReportCard(res, outPath) {
   const scale = 1 / 3;
   const imgW = Math.round(W * scale); // 360
   const imgH = Math.round(H * scale); // 640
   const pad = 20;
   const panelX = pad + imgW + 22;
-  const panelW = 520;
-  const cw = panelX + panelW + pad; // 922
+  const panelW = 540;
+  const cw = panelX + panelW + pad; // 942
   const ch = imgH + pad * 2; // 680
 
   const canvas = createCanvas(cw, ch, [247, 243, 236]);
@@ -835,46 +917,35 @@ function renderReportCard(res, outPath) {
   const sh = (h) => (h * scale).toFixed(1);
 
   const m = res.metrics;
-  const c = res.checks;
+  const st = res.statuses;
   const vs = verdictStyle(res.verdict);
   const tagsStr = res.tags.length > 0 ? res.tags.join(', ') : 'không';
 
   const rows = [
-    ['1. CR_mực (p2 #2E2A26)', `${m.crMuc}:1`, '≥ 7:1', c.crMuc],
-    ['2. CR_đỏ (p2 #C8432B)', `${m.crDo}:1`, '≥ 4:1', c.crDo],
-    [
-      '3. Êm_sân_khấu (cạnh / tv)',
-      `${m.stageMaxEdgePct}% / ${m.stageMed}`,
-      '≤ 6% / ≥ 200',
-      c.emSanKhau,
-    ],
-    ['4. Tỉ_lệ_tối (<75% tv)', `${m.darkRatioPct}%`, '≤ 35%', c.tiLeToi],
-    [
-      '5. Dải_sáng_qua_chữ',
-      `${m.bandWidthPx}px (x:${m.maxHorizRunPx})`,
-      '≥ 150px',
-      c.daiSangQuaChu,
-    ],
-    ['6. Chói (trung vị)', `${m.brightMed}`, '≤ 235', c.choi],
-    ['7. B/R_sáng (≥ p90)', `${m.brBright}`, '≥ 0.82', c.brSang],
-    ['8. Tỉ_lệ_bóng', `${m.shadowRatio} (${m.shadowNote})`, '≤ 0.90 nắng', true, true],
-    ['9. H264 CRF 19 (mức / flat)', `${m.h264Levels} mức / ${m.h264FlatPct}%`, '≥ 30 mức', c.h264],
+    ['1. CR_mực (p2 #2E2A26)', `${m.crMuc}:1`, '≥4.5 (xem≥3)', st.crMuc],
+    ['2. CR_đỏ (p2 #C8432B)', `${m.crDo}:1`, '≥2.5 (xem≥1.5)', st.crDo],
+    ['3. Êm_sân_khấu (cạnh / tv)', `${m.stageMaxEdgePct}% / ${m.stageMed}`, 'tv ≥ 200', st.emSanKhau],
+    ['4. Tỉ_lệ_tối (<75% tv)', `${m.darkRatioPct}%`, '≤ 35%', st.tiLeToi],
+    ['5. Dải_sáng_qua_chữ', `${m.bandWidthPx}px (x:${m.maxHorizRunPx})`, '≥ 150px', st.daiSangQuaChu],
+    ['6. Chói (trung vị)', `${m.brightMed}`, '≤ 235', st.choi],
+    ['6b. Chói_cục_bộ (p99.5)', `${m.brightP995} (+${m.brightCornerExcessPct}%)`, 'nhãn >+25%', st.choiCucBo],
+    ['7. B/R_sáng (≥ p90)', `${m.brBright}`, '≥0.82 (xem≥0.80)', st.brSang],
+    ['8. Tỉ_lệ_bóng', `${m.shadowRatio} (${m.shadowNote})`, '≤ 0.90 nắng', st.tiLeBong],
+    ['9. H264 CRF 19 (mức / flat)', `${m.h264Levels} mức / ${m.h264FlatPct}%`, '≥20m & ≤35%', st.h264],
   ];
 
   const rowSvg = rows
-    .map(([label, val, thr, ok, infoOnly], idx) => {
-      const ry = 148 + idx * 52;
+    .map(([label, val, thr, status], idx) => {
+      const ry = 144 + idx * 50;
       const rowBg = idx % 2 === 0 ? '#FFFFFF' : '#FBF9F5';
-      const statusFill = infoOnly ? '#5D564E' : ok ? '#17663A' : '#B3261E';
-      const statusTxt = infoOnly ? 'INFO' : ok ? 'ĐẠT' : 'LỖI';
-      const pillBg = infoOnly ? '#EDE8DF' : ok ? '#E1F3E8' : '#FCE4E1';
+      const ss = statusStyle(status);
       return `
-        <rect x="${panelX}" y="${ry}" width="${panelW}" height="44" rx="8" fill="${rowBg}" stroke="#E6DFD3"/>
-        <text x="${panelX + 14}" y="${ry + 27}" font-size="14" font-weight="600" fill="#2E2A26">${escapeXml(label)}</text>
-        <text x="${panelX + 345}" y="${ry + 27}" text-anchor="end" font-size="14" font-weight="700" fill="#1F1C19">${escapeXml(val)}</text>
-        <text x="${panelX + 440}" y="${ry + 27}" text-anchor="end" font-size="12" fill="#736A60">${escapeXml(thr)}</text>
-        <rect x="${panelX + 452}" y="${ry + 10}" width="56" height="24" rx="12" fill="${pillBg}"/>
-        <text x="${panelX + 480}" y="${ry + 26}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${statusFill}">${statusTxt}</text>
+        <rect x="${panelX}" y="${ry}" width="${panelW}" height="43" rx="8" fill="${rowBg}" stroke="#E6DFD3"/>
+        <text x="${panelX + 12}" y="${ry + 26}" font-size="13.5" font-weight="600" fill="#2E2A26">${escapeXml(label)}</text>
+        <text x="${panelX + 356}" y="${ry + 26}" text-anchor="end" font-size="13.5" font-weight="700" fill="#1F1C19">${escapeXml(val)}</text>
+        <text x="${panelX + 462}" y="${ry + 26}" text-anchor="end" font-size="11.5" fill="#736A60">${escapeXml(thr)}</text>
+        <rect x="${panelX + 472}" y="${ry + 9}" width="58" height="24" rx="12" fill="${ss.bg}"/>
+        <text x="${panelX + 501}" y="${ry + 25}" text-anchor="middle" font-size="11" font-weight="700" fill="${ss.fg}">${ss.txt}</text>
       `;
     })
     .join('\n');
@@ -898,19 +969,19 @@ function renderReportCard(res, outPath) {
     <text x="${Number(sx(m.h264Box.x)) + 5}" y="${Number(sy(m.h264Box.y)) + 14}" font-size="10" font-weight="700" fill="#FFFFFF">H264 300×300</text>
 
     <!-- Right card header -->
-    <text x="${panelX}" y="48" font-size="22" font-weight="700" fill="#2E2A26">${escapeXml(res.item.stem)}</text>
-    <text x="${panelX}" y="72" font-size="13" fill="#6E655B">Nhóm: ${escapeXml(res.item.group)} · Ảnh gốc: ${res.origSize.width}×${res.origSize.height} · Nhãn: ${escapeXml(tagsStr)}</text>
+    <text x="${panelX}" y="46" font-size="22" font-weight="700" fill="#2E2A26">${escapeXml(res.item.stem)}</text>
+    <text x="${panelX}" y="70" font-size="13" fill="#6E655B">Nhóm: ${escapeXml(res.item.group)} · Ảnh gốc: ${res.origSize.width}×${res.origSize.height} · Nhãn: ${escapeXml(tagsStr)}</text>
 
-    <rect x="${panelX + panelW - 122}" y="26" width="122" height="34" rx="17" fill="${vs.bg}" stroke="${vs.border}" stroke-width="1.5"/>
-    <text x="${panelX + panelW - 61}" y="48" text-anchor="middle" font-size="15" font-weight="700" fill="${vs.fg}">${escapeXml(res.verdict)}</text>
+    <rect x="${panelX + panelW - 122}" y="24" width="122" height="34" rx="17" fill="${vs.bg}" stroke="${vs.border}" stroke-width="1.5"/>
+    <text x="${panelX + panelW - 61}" y="46" text-anchor="middle" font-size="15" font-weight="700" fill="${vs.fg}">${escapeXml(res.verdict)}</text>
 
-    <text x="${panelX}" y="102" font-size="12.5" fill="#5D564E">Quote (p2): L=${m.crMuc}:1 ink / ${m.crDo}:1 đỏ · Sân khấu p99 cạnh: ${m.stageP99EdgePct}% · Vùng sáng quote: ${m.brightQuotePct}%</text>
-    <line x1="${panelX}" y1="118" x2="${panelX + panelW}" y2="118" stroke="#DDD5C8" stroke-width="1"/>
+    <text x="${panelX}" y="98" font-size="12.5" fill="#5D564E">Quote (p2): ${m.crMuc}:1 mực / ${m.crDo}:1 đỏ · Cạnh SK p99: ${m.stageP99EdgePct}% · P99.5 góc: +${m.brightCornerExcessPct}%</text>
+    <line x1="${panelX}" y1="114" x2="${panelX + panelW}" y2="114" stroke="#DDD5C8" stroke-width="1"/>
 
-    <text x="${panelX + 14}" y="138" font-size="11.5" font-weight="700" fill="#736A60">CHỈ SỐ</text>
-    <text x="${panelX + 345}" y="138" text-anchor="end" font-size="11.5" font-weight="700" fill="#736A60">GIÁ TRỊ ĐO</text>
-    <text x="${panelX + 440}" y="138" text-anchor="end" font-size="11.5" font-weight="700" fill="#736A60">NGƯỠNG</text>
-    <text x="${panelX + 480}" y="138" text-anchor="middle" font-size="11.5" font-weight="700" fill="#736A60">KQ</text>
+    <text x="${panelX + 12}" y="134" font-size="11.5" font-weight="700" fill="#736A60">CHỈ SỐ</text>
+    <text x="${panelX + 356}" y="134" text-anchor="end" font-size="11.5" font-weight="700" fill="#736A60">GIÁ TRỊ ĐO</text>
+    <text x="${panelX + 462}" y="134" text-anchor="end" font-size="11.5" font-weight="700" fill="#736A60">NGƯỠNG</text>
+    <text x="${panelX + 501}" y="134" text-anchor="middle" font-size="11.5" font-weight="700" fill="#736A60">KQ</text>
 
     ${rowSvg}
   </svg>`;
@@ -998,10 +1069,14 @@ function renderThumbnailGrid(results, outPath) {
       const tagsTxt = res.tags.length > 0 ? `[${res.tags.join(',')}]` : '';
       const imgY = y + labelTopH;
       const botY = imgY + thumbH;
-      const rawFails =
-        res.failedMetrics.length > 0 ? `Lỗi(${res.failedMetrics.length}): ${res.failedMetrics.join(', ')}` : 'Đủ 8/8 chỉ số';
+      const summaryParts = [];
+      if (res.failMetrics.length > 0) summaryParts.push(`Loại: ${res.failMetrics.join(',')}`);
+      if (res.warnMetrics.length > 0) summaryParts.push(`Xem: ${res.warnMetrics.join(',')}`);
+      const rawFails = summaryParts.length > 0 ? summaryParts.join(' · ') : 'Đạt 8/8 chỉ số';
       const maxLen = 33;
       const failsTxt = rawFails.length > maxLen ? `${rawFails.slice(0, maxLen - 1)}…` : rawFails;
+      const botColor =
+        res.failMetrics.length > 0 ? '#9A251B' : res.warnMetrics.length > 0 ? '#8A5300' : '#17663A';
       return `
         <rect x="${x}" y="${y}" width="${thumbW}" height="${cardH}" rx="8" fill="none" stroke="#CFC6B8" stroke-width="1.2"/>
         <rect x="${x}" y="${y}" width="${thumbW}" height="${labelTopH}" rx="8" fill="#FFFFFF"/>
@@ -1012,14 +1087,14 @@ function renderThumbnailGrid(results, outPath) {
 
         <rect x="${x}" y="${botY}" width="${thumbW}" height="${labelBotH}" rx="8" fill="#FFFFFF"/>
         <rect x="${x}" y="${botY}" width="${thumbW}" height="8" fill="#FFFFFF"/>
-        <text x="${x + 9}" y="${botY + 17}" font-size="11" font-weight="600" fill="#2E2A26">CR ${m.crMuc}/${m.crDo} · cạnh ${m.stageMaxEdgePct}% · B/R ${m.brBright} · H264 ${m.h264Levels}</text>
-        <text x="${x + 9}" y="${botY + 35}" font-size="11" fill="${res.failedMetrics.length > 0 ? '#9A251B' : '#17663A'}">${escapeXml(failsTxt)} ${escapeXml(tagsTxt)}</text>
+        <text x="${x + 9}" y="${botY + 17}" font-size="11" font-weight="600" fill="#2E2A26">CR ${m.crMuc}/${m.crDo} · B/R ${m.brBright} · H264 ${m.h264Levels}/${m.h264FlatPct}%</text>
+        <text x="${x + 9}" y="${botY + 35}" font-size="11" fill="${botColor}">${escapeXml(failsTxt)} ${escapeXml(tagsTxt)}</text>
       `;
     })
     .join('\n');
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${gridW}" height="${gridH}" viewBox="0 0 ${gridW} ${gridH}" font-family="Helvetica Neue, Arial, sans-serif">
-    <text x="${padX}" y="34" font-size="21" font-weight="700" fill="#2E2A26">TQ15a — Lưới thumbnail 1/4 (270×480) · ${results.length} tấm</text>
+    <text x="${padX}" y="34" font-size="21" font-weight="700" fill="#2E2A26">TQ15b — Lưới thumbnail 1/4 (270×480) · ${results.length} tấm</text>
     <text x="${gridW - padX}" y="34" text-anchor="end" font-size="14" font-weight="600" fill="#4A433C">Đạt: ${countOk} · Cần xem: ${countWarn} · Loại: ${countNo}</text>
     <line x1="${padX}" y1="48" x2="${gridW - padX}" y2="48" stroke="#C8BFB2" stroke-width="1.2"/>
     ${bannerSvg}
@@ -1030,27 +1105,32 @@ function renderThumbnailGrid(results, outPath) {
   encodeRgb24ToPng(canvas.buf, gridW, gridH, outPath);
 }
 
-function buildMarkdownTable(results) {
-  const mark = (ok) => (ok ? '✓' : '✗');
+function buildMarkdownTable(results, includeCardLink = true) {
+  const mark = (status) => {
+    if (status === 'ok') return '✓';
+    if (status === 'warn') return '⚠';
+    if (status === 'fail') return '✗';
+    return '·';
+  };
   const lines = [
-    '# TQ15a — Bảng tổng lọc tấm nền giấy',
+    '# TQ15b — Bảng tổng lọc tấm nền giấy (ngưỡng mới)',
     '',
     `- Tổng số tấm: **${results.length}** (Đạt: **${results.filter((r) => r.verdict === 'Đạt').length}**, Cần xem: **${results.filter((r) => r.verdict === 'Cần xem').length}**, Loại: **${results.filter((r) => r.verdict === 'Loại').length}**)`,
-    '- Ngưỡng gợi ý khởi đầu: `CR_mực ≥ 7.0`, `CR_đỏ ≥ 4.0`, `Êm_sân_khấu (cạnh ≤ 6%, tv ≥ 200)`, `Tỉ_lệ_tối ≤ 35%`, `Dải_sáng_qua_chữ ≥ 150px`, `Chói ≤ 235`, `B/R_sáng ≥ 0.82`, `Tỉ_lệ_bóng ≤ 0.90 (thông tin)`, `H264 ≥ 30 mức`.',
-    '- Nhãn thư viện (không tính đạt/không): `yên` (`Tỉ_lệ_bóng > 0.90`), `tối` (`Tỉ_lệ_tối > 25%`).',
-    '- Kết luận gợi ý: `Đạt` (8/8 chỉ số đạt), `Cần xem` (không lỗi chí mạng CR/H264, rớt 1–2 chỉ số phụ), `Loại` (rớt ≥1 chỉ số chí mạng CR/H264 hoặc ≥3 chỉ số).',
+    '- Ngưỡng 3 mức: `CR_mực` (≥4.5 / xem 3.0–4.5 / <3.0), `CR_đỏ` (≥2.5 / xem 1.5–2.5 / <1.5), `Êm_sân_khấu` (**cạnh chỉ ghi nhận**, `tv ≥ 200`), `Tỉ_lệ_tối` (≤35% / >35% loại), `Dải_sáng_qua_chữ` (≥150px), `Chói` (≤235) + `Chói_cục_bộ` (`p99.5`, >+25% so trung vị gắn `chói-góc`), `B/R_sáng` (≥0.82 / xem 0.80–0.82 / <0.80), `H264` (`flat ≤35% & mức≥20` / xem `flat 35–45%` hoặc `mức 15–19` / loại `flat >45%` hoặc `mức <15`).',
+    '- Nhãn thư viện: `yên` (`p10/p90 > 0.90`), `tối` (`Tỉ_lệ_tối > 25%`), `chói-góc` (`p99.5 > 1.25 × trung vị`).',
+    '- Kết luận 3 mức: **`Đạt`** (0 lỗi, 0 cảnh báo) · **`Cần xem`** (0 loại, ≥1 cảnh báo `⚠`) · **`Loại`** (≥1 lỗi `✗`).',
     '',
-    '| Nhóm | Tấm | 1. CR_mực | 2. CR_đỏ | 3. Êm_sân_khấu (cạnh / tv) | 4. Tỉ_lệ_tối | 5. Dải_sáng_qua_chữ | 6. Chói | 7. B/R_sáng | 8. Tỉ_lệ_bóng | 9. H264 (mức / flat%) | Nhãn | Kết luận gợi ý | Ảnh chi tiết |',
-    '| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |',
+    `| Nhóm | Tấm | 1. CR_mực | 2. CR_đỏ | 3. Êm_sân_khấu (cạnh ghi chú / tv) | 4. Tỉ_lệ_tối | 5. Dải_sáng_qua_chữ | 6. Chói (tv) | 6b. Chói_cục_bộ (p99.5) | 7. B/R_sáng | 8. Tỉ_lệ_bóng | 9. H264 (mức / flat%) | Nhãn | Kết luận |${includeCardLink ? ' Ảnh chi tiết |' : ''}`,
+    `| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |${includeCardLink ? ' :--- |' : ''}`,
   ];
 
   for (const r of results) {
     const m = r.metrics;
-    const c = r.checks;
+    const s = r.statuses;
     const tags = r.tags.length > 0 ? r.tags.join(', ') : '—';
     const cardName = `${r.item.stem}-bao-cao.png`;
     lines.push(
-      `| ${r.item.group} | \`${r.item.stem}\` | ${m.crMuc} ${mark(c.crMuc)} | ${m.crDo} ${mark(c.crDo)} | ${m.stageMaxEdgePct}% / ${m.stageMed} ${mark(c.emSanKhau)} | ${m.darkRatioPct}% ${mark(c.tiLeToi)} | ${m.bandWidthPx}px (x:${m.maxHorizRunPx}) ${mark(c.daiSangQuaChu)} | ${m.brightMed} ${mark(c.choi)} | ${m.brBright} ${mark(c.brSang)} | ${m.shadowRatio} (${m.shadowNote}) | ${m.h264Levels} / ${m.h264FlatPct}% ${mark(c.h264)} | ${tags} | **${r.verdict}** | [${cardName}](./${cardName}) |`
+      `| ${r.item.group} | \`${r.item.stem}\` | ${m.crMuc} ${mark(s.crMuc)} | ${m.crDo} ${mark(s.crDo)} | ${m.stageMaxEdgePct}% / ${m.stageMed} ${mark(s.emSanKhau)} | ${m.darkRatioPct}% ${mark(s.tiLeToi)} | ${m.bandWidthPx}px (x:${m.maxHorizRunPx}) ${mark(s.daiSangQuaChu)} | ${m.brightMed} ${mark(s.choi)} | ${m.brightP995} (+${m.brightCornerExcessPct}%) | ${m.brBright} ${mark(s.brSang)} | ${m.shadowRatio} (${m.shadowNote}) | ${m.h264Levels} / ${m.h264FlatPct}% ${mark(s.h264)} | ${tags} | **${r.verdict}** |${includeCardLink ? ` [${cardName}](./${cardName}) |` : ''}`
     );
   }
   lines.push('');
@@ -1058,7 +1138,9 @@ function buildMarkdownTable(results) {
 }
 
 function main() {
-  const { inputs, refs, outDir } = parseArgs(process.argv.slice(2));
+  const { inputs, refs, outDir, mdName, jsonName, writeThumb, writeCards } = parseArgs(
+    process.argv.slice(2)
+  );
   if (inputs.length === 0 && refs.length === 0) {
     printUsage();
     process.exit(1);
@@ -1077,12 +1159,14 @@ function main() {
   try {
     for (const item of items) {
       const res = analyzeImage(item, tmpDir);
-      const cardPath = path.join(outDir, `${item.stem}-bao-cao.png`);
-      renderReportCard(res, cardPath);
+      if (writeCards) {
+        const cardPath = path.join(outDir, `${item.stem}-bao-cao.png`);
+        renderReportCard(res, cardPath);
+      }
       results.push(res);
       const m = res.metrics;
       console.log(
-        `  [${item.group}] ${item.stem.padEnd(18)} => ${res.verdict.padEnd(7)} | CR=${m.crMuc}/${m.crDo} | stage=${m.stageMaxEdgePct}%/${m.stageMed} | dark=${m.darkRatioPct}% | band=${m.bandWidthPx}px | med=${m.brightMed} | B/R=${m.brBright} | p10/p90=${m.shadowRatio} | H264=${m.h264Levels}(${m.h264FlatPct}%) | tags=[${res.tags.join(',')}]`
+        `  [${item.group}] ${item.stem.padEnd(18)} => ${res.verdict.padEnd(7)} | CR=${m.crMuc}/${m.crDo} | stage=${m.stageMaxEdgePct}%/${m.stageMed} | med=${m.brightMed} p99.5=${m.brightP995}(+${m.brightCornerExcessPct}%) | B/R=${m.brBright} | H264=${m.h264Levels}(${m.h264FlatPct}%) | tags=[${res.tags.join(',')}]`
       );
     }
   } finally {
@@ -1090,12 +1174,14 @@ function main() {
   }
 
   const thumbPath = path.join(outDir, 'tam-thumb.png');
-  renderThumbnailGrid(results, thumbPath);
+  if (writeThumb) {
+    renderThumbnailGrid(results, thumbPath);
+  }
 
-  const mdPath = path.join(outDir, 'bang-tong.md');
-  fs.writeFileSync(mdPath, buildMarkdownTable(results), 'utf8');
+  const mdPath = path.join(outDir, mdName);
+  fs.writeFileSync(mdPath, buildMarkdownTable(results, writeCards), 'utf8');
 
-  const jsonPath = path.join(outDir, 'bang-tong.json');
+  const jsonPath = path.join(outDir, jsonName);
   const jsonPayload = {
     generatedAt: new Date().toISOString(),
     thresholds: THRESHOLDS,
@@ -1108,16 +1194,21 @@ function main() {
       relPath: r.item.relPath,
       origSize: r.origSize,
       metrics: r.metrics,
+      statuses: r.statuses,
       checks: r.checks,
+      failMetrics: r.failMetrics,
+      warnMetrics: r.warnMetrics,
       failedMetrics: r.failedMetrics,
       tags: r.tags,
       verdict: r.verdict,
-      reportCard: `${r.item.stem}-bao-cao.png`,
+      reportCard: writeCards ? `${r.item.stem}-bao-cao.png` : null,
     })),
   };
   fs.writeFileSync(jsonPath, JSON.stringify(jsonPayload, null, 2), 'utf8');
 
-  console.log(`\nĐã xuất:\n  - ${mdPath}\n  - ${jsonPath}\n  - ${thumbPath}\n  - ${results.length} ảnh *-bao-cao.png`);
+  console.log(
+    `\nĐã xuất:\n  - ${mdPath}\n  - ${jsonPath}${writeThumb ? `\n  - ${thumbPath}` : ''}${writeCards ? `\n  - ${results.length} ảnh *-bao-cao.png` : ''}`
+  );
 }
 
 main();

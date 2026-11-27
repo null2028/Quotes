@@ -1418,3 +1418,71 @@ Theo bộ ngưỡng gợi ý khởi đầu (không tự chỉnh ngưỡng trong 
 3. **`B/R_sáng ≥ 0.82` hơi khắt khe với nắng ấm tự nhiên**: máy bắt rất đúng **`H3-den-ban` (`0.640`)** vàng đậm quá tay, nhưng lại loại sát nút **`H2-khe-hep` (`0.810`)** và **`H1` (`0.807`)** vốn ấm dịu vừa mắt. **Đề xuất**: hạ nhẹ xuống **`≥ 0.78–0.80`**.
 4. **`H264 ≥ 30 mức` & nhận diện `yên` hoạt động đúng hướng**: tách rõ `min-giua` mịn bệt (`19 mức / 58.5% flat`) khỏi các tấm có thớ giấy tốt (`31–42 mức / 15–25% flat`); `G4` (`25 mức / 30%`) và `H1` (`27 mức / 30.2%`) sát dưới ngưỡng nên cân nhắc ngưỡng **`≥ 26–28 mức`** kèm **`flat ≤ 35%`**. Nhãn `yên` (`p10/p90 > 0.90`) khớp mắt `100%` (`H1`, `H4`, `p5`, `min-giua`).
 
+---
+
+## TQ15b — Chỉnh nhẹ tấm nền GPT + Lọc lại theo ngưỡng mới
+
+- **Thay đổi hành vi: Không (công cụ thử)** — không đụng `src/`, `server/`, `studio-ui/`, `data/`, `public/`, không ghi đè ảnh gốc trong `thu-vien-ung-vien/`; chỉ cập nhật [nen-loc-tam.mjs](file:///Volumes/Data/Quotes/scripts/nen-loc-tam.mjs), thêm [nen-chinh-tam.mjs](file:///Volumes/Data/Quotes/scripts/nen-chinh-tam.mjs) và composition preview `TQ15bPaperCupPreview` trong [tq10-paper-lab.tsx](file:///Volumes/Data/Quotes/scripts/tq10-paper-lab.tsx).
+
+### 1. Cách chạy một lệnh (2 script)
+
+```bash
+# Việc 1 — Lọc lại thư viện vong-3 + vong-4 theo ngưỡng mới (bỏ p5 & min-giua):
+node scripts/nen-loc-tam.mjs \
+  docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3 \
+  docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4 \
+  --out qa-artifacts-ci/TQ15a-loc-tam
+
+# Việc 2 — Chỉnh lp (σ≈40px, giữ nguyên thớ chi_tiet), tạo 10 biến thể + thumb 1/4 + ghép Chén 32:
+node scripts/nen-chinh-tam.mjs --batch-tq15b
+
+# Lọc lại 10 biến thể đã chỉnh:
+node scripts/nen-loc-tam.mjs qa-artifacts-ci/TQ15b-chinh/*-{nhe,manh}.png \
+  --out qa-artifacts-ci/TQ15b-chinh \
+  --md-name bang-loc-bien-the.md --json-name bang-loc-bien-the.json --no-thumb --no-cards
+```
+
+### 2. Đường dẫn đầu ra
+
+- Bảng tổng mới 12 tấm gốc: [bang-tong.md](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15a-loc-tam/bang-tong.md) · [bang-tong.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15a-loc-tam/bang-tong.json) · [tam-thumb.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15a-loc-tam/tam-thumb.png)
+- Trước / sau trên khung Chén 32 (`Gốc · Nhẹ · Mạnh`): [truoc-sau-tren-khung-che32.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15b-chinh/truoc-sau-tren-khung-che32.png)
+- Thumbnail `1/4` (`270×480`) 10 biến thể: [thumb.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15b-chinh/thumb.png)
+- Bảng lọc 10 biến thể: [bang-loc-bien-the.md](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15b-chinh/bang-loc-bien-the.md) · [bang-loc-bien-the.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15b-chinh/bang-loc-bien-the.json)
+
+### 3. Bảng tổng mới (`vong-3` + `vong-4`, 12 tấm)
+
+Theo ngưỡng TQ15b (`CR_mực ≥ 4.5 / xem 3–4.5`, `CR_đỏ ≥ 2.5 / xem 1.5–2.5`, cạnh sân khấu chỉ ghi nhận, `Chói_cục_bộ p99.5` gắn `chói-góc` khi vượt trung vị `>+25%`, `B/R ≥ 0.82 / xem 0.80–0.82`, `H264 flat ≤ 35% & mức ≥ 20`):
+
+- **4 `Đạt`**: **`G4-mot-vet`**, **`G5-chieu-muon`**, **`H4-suong-som`** (`yên`), **`H5-manh-thua`**.
+- **6 `Cần xem`**: **`G1-khung-cua`** (`CR_đỏ = 1.75 ⚠`), **`G2-canh-cua-he`** (`CR_đỏ = 1.79 ⚠`, nhãn `chói-góc` `+30.6%`), **`G3-rem-mong`** (`CR_đỏ = 1.87 ⚠`), **`H6-kinh-mo`** (`CR_đỏ = 2.24 ⚠`), **`H1-goc-cham`** (`B/R_sáng = 0.807 ⚠`, nhãn `yên`), **`H2-khe-hep`** (`B/R_sáng = 0.810 ⚠`).
+  - *Ghi nhận về `Chói_cục_bộ (p99.5)`*: `H1` đạt `242.7` trên trung vị sáng `220.9` (`+9.9%` sRGB luma / `+23.8%` linear), chưa vượt mốc `+25%`, nên không tự gắn nhãn `chói-góc` (khác với `G2` `+30.6%` do nền trung vị tối hơn `185.3`).
+- **2 `Loại`**: **`G6-som-gat`** (`CR_mực = 2.80 ✗`, `CR_đỏ = 1.04 ✗`, `Tỉ_lệ_tối = 39% ✗`, nhãn `tối, chói-góc`) và **`H3-den-ban`** (`B/R_sáng = 0.640 ✗`).
+
+### 4. Nhận xét bằng mắt trung thực trên 10 biến thể (`Chén 32`)
+
+Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch ở cả 10 biến thể: **thớ giấy sắc nguyên vẹn** (`H264 27–46 mức, flat ≤ 29.7%`) và **giữ tông màu ổn định** (`B/R_sáng` lệch tối đa `0.002`, không ngả cam/hồng). Đánh giá từng tấm trên [truoc-sau-tren-khung-che32.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15b-chinh/truoc-sau-tren-khung-che32.png):
+
+- **`H1-goc-cham`** (`yên`):
+  - **Nhẹ (`αh=0.60`)**: Đạt cân bằng đẹp nhất — góc chói trên-phải dịu xuống rõ (`p99.5`: `242.7 → 235.5`), mảng sáng vẫn ấm và có chiều sâu, chữ đen + đỏ đọc rõ.
+  - **Mạnh (`αh=0.40`)**: Hết chói hẳn (`p99.5 = 232.2`), nhưng phần trên-phải hơi **hụt rạng / mất sức sống** so với Nhẹ.
+- **`H2-khe-hep`**:
+  - **Nhẹ (`αh=0.85, αs=0.85`)**: Đẹp tự nhiên — khe nắng dưới vẫn giữ hình khối nhưng độ gắt dịu xuống nhẹ, đọc chữ êm (`CR` `8.52 / 2.93`).
+  - **Mạnh (`αh=0.70, αs=0.70`)**: Độ tương phản đọc tốt hơn chút (`8.80 / 3.02`) nhưng dải khe nắng bắt đầu mờ nhạt, hơi phẳng hơn bản Nhẹ.
+- **`G1-khung-cua`**:
+  - **Nhẹ (`αs=0.88, σm=14`)**: Bóng khung bớt đen hơn rõ (`CR` `5.10 → 5.44`, `Tỉ_lệ_tối` `3.2% → 0.8%`), đường khung chữ thập vẫn rành mạch, chữ trên bóng đọc dễ hơn mà vẫn thật.
+  - **Mạnh (`αs=0.78, σm=28`)**: Bóng nhạt thêm (`CR` `5.80 / 1.99`, `Tỉ_lệ_tối` `0.1%`), thanh ngang/dọc vẫn đọc ra nhưng mép khung nhoè hơi bồng bềnh thiếu cảm giác kính cửa sổ bằng mức Nhẹ.
+- **`G2-canh-cua-he`**:
+  - **Nhẹ (`αs=0.88, σm=14`)**: Vẫn giữ rõ mảng cửa hé, bóng đỡ gắt hơn nhẹ (`CR` `5.20 → 5.42`), nhưng nửa dưới vùng quote vẫn hơi tối quanh chữ đỏ.
+  - **Mạnh (`αs=0.78, σm=28`)**: Vẫn nhận ra mảng cửa hé, mép mềm hơn (`CR = 5.62`) nhưng phần tối bên dưới trông hơi **xám/bùn nhẹ** do nền gốc vốn tối (`tv = 185.3`, vẫn còn nhãn `chói-góc +29.6%`).
+- **`H6-kinh-mo`**:
+  - **Nhẹ (`αh=0.88`)**: Giảm sáng đỉnh góc trên-phải vừa khéo (`p99.5`: `242.0 → 237.9`), các mảng kính mờ giữ nguyên cấu trúc rất dễ chịu.
+  - **Mạnh (`αh=0.75`)**: Đỡ chói hơn nữa (`233.5`) nhưng phần nắng hơi xỉn độ rạng; vùng tối quote không sáng lên (`CR` giữ nguyên `6.52 / 2.24`) vì chỉ nén nhánh sáng `αh`.
+
+*(Cả 10 biến thể trong [bang-loc-bien-the.md](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ15b-chinh/bang-loc-bien-the.md) đều vào nhóm `Cần xem` vì giữ đúng ngưỡng gợi ý `B/R ≥ 0.82` cho `H1`/`H2` (`0.809–0.810`) và `CR_đỏ ≥ 2.5` cho `G1`/`G2`/`H6` (`1.86–2.24`)).*
+
+### 5. ĐỀ XUẤT (mặc định TẮT, không tự làm)
+
+1. Cách chỉnh tách `lp (σ≈40px)` giữ nguyên `chi_tiet` cho kết quả rất tốt ở **mức Nhẹ** cho `H1`, `H2`, `G1`, `H6`. Khi tích hợp vào thư viện `TN_NEN_TAM`, nên **đóng gói tham số riêng cho từng tấm** (ví dụ bảng cấu hình per-sheet `{ ah, as, sm }` trong thư viện nền, hoặc xuất sẵn bản đã chỉnh nhẹ đã chốt) thay vì bắt GPT vẽ lại.
+2. Khi dùng `H1-goc-cham-nhe`, `H2-khe-hep-nhe`, `G1-khung-cua-nhe`, `H6-kinh-mo-nhe` cùng bộ chuẩn `G4`, `G5`, `H4`: giữ mặc định tắt cho đến khi chủ kênh chốt xong vòng thử giao diện.
+
+

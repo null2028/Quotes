@@ -2333,6 +2333,74 @@ export const TQ14LabScene: React.FC<TQ14LabProps> = ({ variantId, cupProps }) =>
   );
 };
 
+interface TQ15bPaperCupPreviewProps {
+  cupProps: VideoInputProps;
+  paperUrl: string;
+}
+
+const TQ15bPaperCupPreviewScene: React.FC<TQ15bPaperCupPreviewProps> = ({
+  cupProps,
+  paperUrl,
+}) => {
+  loadBeVietnamProFont();
+  const frame = useCurrentFrame();
+  const { durationInFrames, fps } = useVideoConfig();
+
+  const sync = computeTimelineSync(cupProps, LAYOUT_TOKENS.fps);
+  const basePalette =
+    THEME_PALETTES[cupProps.themeId || 'MINIMAL_LIGHT'] ||
+    THEME_PALETTES.MINIMAL_LIGHT;
+  const visualDNA = resolveVisualDNA(cupProps);
+  const layoutGeo = resolveLayoutGeometry(visualDNA);
+
+  const typographyPalette = {
+    ...basePalette,
+    inkPrimary: '#2A2622',
+    inkSecondary: '#5A5149',
+    accentText: '#C8432B',
+  };
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#E8D6C0' }}>
+      <Img
+        src={paperUrl}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: LAYOUT_TOKENS.width,
+          height: LAYOUT_TOKENS.height,
+          objectFit: 'cover',
+          pointerEvents: 'none',
+        }}
+      />
+      <AbsoluteFill style={{ mixBlendMode: 'multiply' }}>
+        <TQ10cHeader
+          cupProps={cupProps}
+          frame={frame}
+          durationInFrames={durationInFrames}
+          fps={fps}
+          sync={sync}
+          palette={typographyPalette}
+        />
+        <AdaptiveTypography
+          props={cupProps}
+          sync={sync}
+          palette={typographyPalette}
+          visualDNA={visualDNA}
+          layoutGeo={layoutGeo}
+        />
+      </AbsoluteFill>
+      <MotionStageRouter
+        props={cupProps}
+        sync={sync}
+        palette={basePalette}
+        visualDNA={visualDNA}
+        layoutGeo={layoutGeo}
+      />
+    </AbsoluteFill>
+  );
+};
+
 const TQ10LabRoot: React.FC = () => {
   return (
     <>
@@ -2445,6 +2513,26 @@ const TQ10LabRoot: React.FC = () => {
         defaultProps={{
           variantId: 'E2',
           cupProps: {} as VideoInputProps,
+        }}
+      />
+      <Composition
+        id="TQ15bPaperCupPreview"
+        component={TQ15bPaperCupPreviewScene as React.FC<Record<string, unknown>>}
+        durationInFrames={750}
+        fps={60}
+        width={1080}
+        height={1920}
+        calculateMetadata={({ props }) => {
+          const p = props as unknown as TQ15bPaperCupPreviewProps;
+          if (!p?.cupProps?.segments) {
+            return { durationInFrames: 750, fps: 60 };
+          }
+          const sync = computeTimelineSync(p.cupProps, LAYOUT_TOKENS.fps);
+          return { durationInFrames: sync.durationInFrames, fps: sync.fps };
+        }}
+        defaultProps={{
+          cupProps: {} as VideoInputProps,
+          paperUrl: '',
         }}
       />
       <Composition
