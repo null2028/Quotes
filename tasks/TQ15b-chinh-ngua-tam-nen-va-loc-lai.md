@@ -6,6 +6,8 @@ Ngày 27/11. Vai: Gemini. Công cụ thử: **không sửa `src/`, `server/`, `s
 
 - `H1`: ổn, chỉ là góc sáng hơi chói. → giảm độ chói của góc.
 - `H2`: giảm cường độ sáng chắc là ổn.
+- `H6`: giảm sáng một chút là được.
+- `G4`, `G5`, `H4`: ổn, **không chỉnh**; chỉ đo và giữ nguyên làm tấm chuẩn của thư viện.
 - `G1`, `G2`: làm bớt gắt đi chắc được.
 - **Không sợ bóng hắt vào vùng sân khấu.** Vì vậy "cạnh bóng trong vùng sân khấu" **không còn là chỉ số loại tấm**; chỉ in ra làm ghi chú.
 - `p5` là nền kiểu cũ, "không có nét gì cả": **bỏ khỏi bảng lọc** (không in hàng `p5`, cũng không dùng làm đối chiếu). `min-giua` cũng bỏ.
@@ -44,6 +46,7 @@ Tạo các biến thể sau (mỗi tấm hai mức: **nhẹ** và **mạnh**), l
 | `H2-khe-hep` | `αh=0.85, αs=0.85` | `αh=0.70, αs=0.70` | giảm cường độ nắng khe |
 | `G1-khung-cua` | `σm=14, αs=0.88` | `σm=28, αs=0.78` | bớt gắt, vẫn thấy hình khung |
 | `G2-canh-cua-he` | `σm=14, αs=0.88` | `σm=28, αs=0.78` | bớt gắt, vẫn thấy mảng cửa hé |
+| `H6-kinh-mo` | `αh=0.88` | `αh=0.75` | giảm sáng một chút (chủ kênh: "H6 giảm sáng 1 chút là được"), giữ các mảng kính mờ |
 
 Mặc định cố gắng giữ B/R (không để tấm ngả cam/hồng). Nếu một mức làm tấm "bẹt/xám đục", ghi rõ.
 
