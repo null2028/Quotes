@@ -307,9 +307,12 @@ async function runGate2() {
 
   assertCheck(
     unitChecks,
-    'swissGrid đạt chuẩn Safe Đa Kênh TF4 X=[116..848], Y=[180..1540] & Lưới 3:4 (headerTop >= 240, stageLeft = 132)',
-    LAYOUT_TOKENS.swissGrid.marginLeft >= 116 &&
-      LAYOUT_TOKENS.swissGrid.marginLeft + LAYOUT_TOKENS.swissGrid.quoteBlockWidth <= 848 &&
+    'swissGrid đạt chuẩn Safe Đa Kênh SL1 X=[104..862] (rộng 758, chữ 736), Y=[180..1540] & Lưới 3:4 (headerTop >= 240, stageLeft = 132)',
+    LAYOUT_TOKENS.swissGrid.marginLeft === 104 &&
+      LAYOUT_TOKENS.swissGrid.typographyRight === 862 &&
+      LAYOUT_TOKENS.swissGrid.quoteBlockWidth === 758 &&
+      LAYOUT_TOKENS.swissGrid.typographyMaxWidth === 736 &&
+      LAYOUT_TOKENS.swissGrid.marginLeft + LAYOUT_TOKENS.swissGrid.quoteBlockWidth <= 862 &&
       LAYOUT_TOKENS.swissGrid.headerTop >= 240 &&
       LAYOUT_TOKENS.swissGrid.typographyMaxBottom <= 1540 &&
       LAYOUT_TOKENS.swissGrid.stageLeft === 132,
@@ -775,8 +778,8 @@ async function runGate2() {
       geo.brushOrientation === 'VERTICAL_BRUSH' &&
       geo.typographyTop >= 342 &&
       geo.typographyMaxBottom <= 1538 &&
-      geo.typographyLeft >= 116 &&
-      geo.typographyLeft + geo.quoteBlockWidth <= 848 &&
+      geo.typographyLeft >= LAYOUT_TOKENS.swissGrid.marginLeft &&
+      geo.typographyLeft + geo.quoteBlockWidth <= LAYOUT_TOKENS.swissGrid.typographyRight &&
       geo.stageTop >= 342 &&
       stageBottom <= 1538 &&
       noVerticalOverlap
@@ -1390,7 +1393,7 @@ async function runGate2() {
     fontSizeScale: 1,
     keepFontSize: false,
     hasAuthor: true,
-    typographyMaxWidth: 710,
+    typographyMaxWidth: LAYOUT_TOKENS.swissGrid.typographyMaxWidth,
     maxAllowedHeight: 676,
     serifStack: buildQuoteFontStack('bvp'),
     textStyle: resolveQuoteTextStyleConfig('cu'),
@@ -1401,7 +1404,7 @@ async function runGate2() {
     fontSizeScale: 1,
     keepFontSize: true,
     hasAuthor: true,
-    typographyMaxWidth: 710,
+    typographyMaxWidth: LAYOUT_TOKENS.swissGrid.typographyMaxWidth,
     maxAllowedHeight: 676,
     serifStack: buildQuoteFontStack('bvp'),
     textStyle: resolveQuoteTextStyleConfig('cu'),
@@ -1448,7 +1451,8 @@ async function runGate2() {
       tq17WarNoirOverride.paperCfg.quoteFont === 'bvp' &&
       tq17WarNoirOverride.paperCfg.quoteSizeMode === 'giu' &&
       tq17WarNoirDefault.appliedOverride === false &&
-      layoutShrink.quoteFontSize === 38 &&
+      layoutShrink.quoteFontSize === 39 &&
+      layoutShrink.quoteFontSize >= 38 &&
       layoutGiu.requestedFontSize === 42 &&
       layoutGiu.quoteFontSize === 42 &&
       layoutGiu.poemLineOverflows.some(Boolean),

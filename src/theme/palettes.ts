@@ -77,43 +77,51 @@ export function isDarkThemePalette(themeId?: string): boolean {
   return lum < 0.25;
 }
 
+// SL1: Nguồn chân lý duy nhất cho vùng an toàn khối chữ Safe Đa Kênh X=[104..862] (mép iPhone 9:19.5=97, icon TikTok ~876)
+const QUOTE_SAFE_LEFT = 104;
+const QUOTE_SAFE_RIGHT_X = 862;
+const QUOTE_BLOCK_WIDTH = QUOTE_SAFE_RIGHT_X - QUOTE_SAFE_LEFT; // 758px
+const QUOTE_RAIL_OFFSET_PX = 22;
+
 export const LAYOUT_TOKENS = {
   width: 1080,
   height: 1920,
   fps: 60,
   strokeWidth: 3.1,
-  // Hệ Tọa Độ Chuẩn Thực Chiến Studio (Safe Đa Kênh X=[116,848], Y=[180,1540] VÀ Lưới Profile 3:4 Y=[240,1680]):
+  // Hệ Tọa Độ Chuẩn Thực Chiến Studio (Safe Đa Kênh X=[104,862], Y=[180,1540] VÀ Lưới Profile 3:4 Y=[240,1680]):
   // - Header (x = 132..948, y = 268..320): Đối xứng lề trái = lề phải = 132px (rộng 816px), thẳng trục hoàn toàn với Sân khấu.
   // - Stage giữ tâm chuẩn khung 9:16 (x = 132..948, rộng 816px × cao 490px, y = 342..832) — giữ nguyên.
-  // - Khối Quote + • TRÀ NGUỘI (TF4): nới nhẹ X=[116..848] (732px, trong vùng thấy 9:19.5 X=97..983 & né cột nút phải X>=850), Y=[862..1538], chữ rộng 710px.
+  // - Khối Quote + • TRÀ NGUỘI (SL1): X=[104..862] (758px, trong vùng thấy 9:19.5 X=97..983 & né cột nút phải X>=876), Y=[862..1538], chữ rộng 736px.
   swissGrid: {
     iphoneCropX: 54,
     safeTop: 268,
     safeBottom: 382,
-    safeLeft: 116,
-    safeRight: 232,
-    contentWidth: 732,          // Khối chữ khóa chuẩn trong Safe Đa Kênh [116..848]
-    quoteBlockWidth: 732,       // 116 + 732 = 848 (< 850, không chạm cột nút phải TikTok)
-    marginLeft: 116,            // Cách mép xén iPhone 9:19.5 (97px) 19px
-    marginRightTop: 132,        // Cân bằng lề phải Header = lề trái = 132px
-    marginRightBottom: 232,
-    headerLeft: 132,            // Header đối xứng tâm X=[132..948] (132 + 816 + 132 = 1080)
+    safeLeft: QUOTE_SAFE_LEFT,
+    safeRight: 1080 - QUOTE_SAFE_RIGHT_X,
+    contentWidth: QUOTE_BLOCK_WIDTH,          // Khối chữ khóa chuẩn trong Safe Đa Kênh [104..862]
+    quoteBlockWidth: QUOTE_BLOCK_WIDTH,       // 104 + 758 = 862 (< 876, né cột nút phải TikTok)
+    marginLeft: QUOTE_SAFE_LEFT,              // Cách mép xén iPhone 9:19.5 (97px) 7px
+    marginRightTop: 132,                      // Cân bằng lề phải Header = lề trái = 132px
+    marginRightBottom: 1080 - QUOTE_SAFE_RIGHT_X,
+    headerLeft: 132,                          // Header đối xứng tâm X=[132..948] (132 + 816 + 132 = 1080)
     headerWidth: 816,
-    headerTop: 268,             // (>= 240 của lưới 3:4 + 28px lề an toàn)
+    headerTop: 268,                           // (>= 240 của lưới 3:4 + 28px lề an toàn)
     headerHeight: 52,
-    stageLeft: 132,             // Stage 816px giữ đối xứng tâm X=540 (132 + 816 + 132 = 1080)
-    stageTop: 342,              // Y = 342..832 (490px)
+    stageLeft: 132,                           // Stage 816px giữ đối xứng tâm X=540 (132 + 816 + 132 = 1080)
+    stageTop: 342,                            // Y = 342..832 (490px)
     stageWidth: 816,
     stageHeight: 490,
-    typographyTop: 862,         // Neo 3 (Khối Quote + Tác giả + • TRÀ NGUỘI): 862..1538 (676px)
-    typographyMaxBottom: 1538,  // Trần đáy khóa chặt trong Safe Zone Y <= 1540px
-    typographyMaxWidth: 710,    // 732px trừ 22px rãnh cọ đọc dọc -> 710px
+    typographyTop: 862,                       // Neo 3 (Khối Quote + Tác giả + • TRÀ NGUỘI): 862..1538 (676px)
+    typographyRight: QUOTE_SAFE_RIGHT_X,      // Mép phải khối chữ (862px)
+    typographyMaxBottom: 1538,                // Trần đáy khóa chặt trong Safe Zone Y <= 1540px
+    typographyMaxWidth: QUOTE_BLOCK_WIDTH - QUOTE_RAIL_OFFSET_PX, // 758 - 22 = 736px
   },
   typography: {
     baseFontSize: 42,           // Cỡ chữ chuẩn mới rõ nét toàn kênh (42px ở 1.00x)
     minFontSize: 38,            // Sàn khóa cứng tối thiểu khi trích dẫn văn học cực dài chạm đáy y = 1538px
     maxFontSize: 48,            // Trần khóa cứng tối đa khi tinh chỉnh thủ công (tới 1.15x)
-    railOffsetPx: 22,           // Khoảng cách từ nét cọ Đỏ Chu Sa tới mép chữ
+    maxPoemShrinkRatio: 0.06,   // SL1: Thu đều cả bài tối đa ~6% trước khi gãy dòng (vẫn kẹp >= minFontSize 38px)
+    railOffsetPx: QUOTE_RAIL_OFFSET_PX, // Khoảng cách từ nét cọ Đỏ Chu Sa tới mép chữ
   },
 } as const;
 

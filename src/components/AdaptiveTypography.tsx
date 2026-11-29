@@ -662,8 +662,8 @@ export function computeQuoteTypographyLayout(params: {
   let rGapPx = 16;
   let sMarginTop = 34;
 
-  // TF4 #3 / TQ7: Với Thơ (POEM), đo bề rộng thật theo đúng weight đang dùng,
-  // nếu dòng dài nhất tràn khối thì co ĐỀU cả khối chữ xuống tới sàn thơ (38px ở cu/500, 40px ở 500s40).
+  // SL1: Thu đều cả bài tối đa ~6% (không xuống dưới sàn poemMinFontSize 38px/40px);
+  // nếu vẫn không vừa thì gãy dòng + thụt lề 1em như hiện tại.
   // TQ17: Khi keepFontSize=true (TN_CHU_CO=giu), bỏ bước co cỡ để giữ nguyên cỡ yêu cầu, câu dài tự xuống dòng + thụt lề 1em.
   const poemFitWidthPx = Math.max(100, typographyMaxWidth - 6);
   const measureMaxLineWidthAt = (fontSize: number): number => {
@@ -686,8 +686,12 @@ export function computeQuoteTypographyLayout(params: {
   };
 
   if (isPoem && !keepFontSize) {
+    const poemCapFloor = Math.max(
+      poemMinFontSize,
+      Math.round(qFontSize * (1 - typography.maxPoemShrinkRatio))
+    );
     while (
-      qFontSize > poemMinFontSize &&
+      qFontSize > poemCapFloor &&
       measureMaxLineWidthAt(qFontSize) > poemFitWidthPx
     ) {
       qFontSize -= 1;
@@ -843,6 +847,15 @@ export const AdaptiveTypography: React.FC<{
 
   useEffect(() => {
     let active = true;
+    const fontSet = typeof document !== 'undefined' ? document.fonts : undefined;
+    const onFontsDone = () => {
+      if (active) {
+        setFontMeasureTick((t) => t + 1);
+      }
+    };
+    fontSet?.addEventListener?.('loadingdone', onFontsDone);
+    void fontSet?.ready?.then(onFontsDone);
+
     if (activeQuoteFont === 'cu') {
       const handle = delayRender('AdaptiveTypography:waitNotoSerif');
       Promise.all([
@@ -856,6 +869,7 @@ export const AdaptiveTypography: React.FC<{
       });
       return () => {
         active = false;
+        fontSet?.removeEventListener?.('loadingdone', onFontsDone);
         continueRender(handle);
       };
     }
@@ -879,6 +893,7 @@ export const AdaptiveTypography: React.FC<{
 
     return () => {
       active = false;
+      fontSet?.removeEventListener?.('loadingdone', onFontsDone);
       continueRender(handle);
     };
   }, [activeQuoteFont]);

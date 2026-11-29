@@ -573,8 +573,9 @@ export const LivePhonePreview: React.FC<Props> = ({
 
   // Tỷ lệ phần trăm chính xác bên trong khung chuẩn 9:16 (1080 × 1920 px):
   // - Dải xén mép iPhone 9:19.5 full-height: 97px / 1080px = 8.98% mỗi bên (vùng thấy X=[97..983])
-  // - Vùng an toàn Đa kênh (Organic, TF4): X=[116..848] (left 10.74%, right 21.48%), Y=[180..1550] (top 9.38%, bottom 19.27%)
+  // - Vùng an toàn Đa kênh (Organic, SL1): X=[104..862] từ LAYOUT_TOKENS.swissGrid, Y=[180..1550] (top 9.38%, bottom 19.27%)
   // - Vùng an toàn Shop / Spark Ads: X=[217..803] (left 20.09%, right 25.65%), Y=[240..1260] (top 12.50%, bottom 34.38%)
+  const sg = LAYOUT_TOKENS.swissGrid;
   const safeBoxStyle =
     safeZoneMode === 'shop'
       ? {
@@ -584,8 +585,8 @@ export const LivePhonePreview: React.FC<Props> = ({
           bottom: '34.38%',
         }
       : {
-          left: '10.74%',
-          right: '21.48%',
+          left: `${((sg.marginLeft / LAYOUT_TOKENS.width) * 100).toFixed(2)}%`,
+          right: `${((sg.marginRightBottom / LAYOUT_TOKENS.width) * 100).toFixed(2)}%`,
           top: '9.38%',
           bottom: '19.27%',
         };
@@ -623,7 +624,7 @@ export const LivePhonePreview: React.FC<Props> = ({
                   ? 'bg-tea-accent text-white'
                   : 'text-tea-muted hover:text-tea-ink'
               }`}
-              title="Vùng an toàn Đa kênh (TikTok · Reels · Shorts): X=[116,848], Y=[180,1550], trừ 97px mép màn hình 9:19.5"
+              title={`Vùng an toàn Đa kênh (TikTok · Reels · Shorts): X=[${sg.marginLeft},${sg.typographyRight}], Y=[180,1550], né mép xén 97px & cột nút phải (~876px)`}
             >
               <Scan className="w-2.5 h-2.5" />
               Đa Kênh
@@ -760,7 +761,7 @@ export const LivePhonePreview: React.FC<Props> = ({
                 </span>
               </div>
 
-              {/* 2. Khung chữ nhật Safe Zone chuẩn (Đa kênh X=[116,848] Y=[180,1550] hoặc Shop X=[217,803] Y=[240,1260]) */}
+              {/* 2. Khung chữ nhật Safe Zone chuẩn (Đa kênh X=[104,862] từ LAYOUT_TOKENS.swissGrid Y=[180,1550] hoặc Shop X=[217,803] Y=[240,1260]) */}
               <div
                 style={safeBoxStyle}
                 className={`absolute border border-dashed rounded-sm ${
@@ -778,7 +779,7 @@ export const LivePhonePreview: React.FC<Props> = ({
                 >
                   {safeZoneMode === 'shop'
                     ? 'SHOP SAFE · X[217..803] · Y[240..1260]'
-                    : `SAFE ĐA KÊNH · X[116..848] · ${resolvedDna.layout}`}
+                    : `SAFE ĐA KÊNH · X[${sg.marginLeft}..${sg.typographyRight}] · ${resolvedDna.layout}`}
                 </span>
               </div>
 
@@ -803,10 +804,10 @@ export const LivePhonePreview: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* 4. Cột nút tương tác phải TikTok (X=848..983px -> right 8.98%, width 12.50%) */}
+              {/* 4. Cột nút tương tác phải TikTok (X=862..983px, icon bắt đầu từ ~876px -> right 8.98%, width 11.20%) */}
               <div
                 style={{
-                  width: '12.50%',
+                  width: `${(((983 - sg.typographyRight) / LAYOUT_TOKENS.width) * 100).toFixed(2)}%`,
                   right: '8.98%',
                   top: '44%',
                   bottom: safeZoneMode === 'shop' ? '34.38%' : '19.27%',
