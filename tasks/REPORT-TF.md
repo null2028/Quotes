@@ -1913,3 +1913,41 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
   - Vùng cắt `3:4` & `1:1`: [bia-vung-cat-34-11.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ26-bia/bia-vung-cat-34-11.png)
   - Studio UI ô chọn Kiểu bìa: [studio-kieu-bia.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ26-bia/studio-kieu-bia.png)
 - **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 PASS, Gate 2 PASS gồm test TQ26 `4h7`), và `npm run bia -- quote-032`.
+
+## TQ27 — Thu nhỏ tiêu đề bìa "Nhãn hộp trà" (`76px / 68px / sàn 56px`, chỉ đổi hằng số)
+
+### 1. Đã làm gì
+
+- **Hằng số `COVER_NHAN_LAYOUT.title` ([coverLayout.ts](file:///Volumes/Data/Quotes/src/theme/coverLayout.ts))**:
+  - Tiêu đề 1 dòng: `104px → 76px` (`Noto Serif 500`, giãn `0.04em`, tâm `y=1115`, vừa `<= 800px`).
+  - Tiêu đề 2 dòng cân: `92px → 68px`, tâm `y=1075` & `1155` (cách dòng `80px`, giữ cân quanh `y=1115`).
+  - Sàn co chữ: `80px → 56px` (vượt sàn vẫn chỉ cảnh báo vàng, không chặn).
+  - Không thay đổi khung, `CHÉN XX`, `TRÀ NGUỘI`, cửa sổ hình, chân nhân vật `y=960`, nền, `coverStyle='lon'` hay render video thường.
+- **Đồng bộ test & tài liệu**: cập nhật unit test `4h7` trong [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs) và dòng `#20` + `"Thay đổi hành vi"` trong [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ27-bia/`)
+
+- **Bit-exact video thường (`coverMode=false`, `f=600`) & Đối chứng `'lon'` ([tq27-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ27-bia/tq27-summary.json))**:
+  - Video Chén `19` & Chén `32` `f=600`: **`diffPx = 0 / 2,073,600`**.
+  - `coverStyle='lon'` Chén `17`: `sha256 = 2bd2e605...` khớp TQ25 (**`diffPx = 0 / 2,073,600`**).
+  - `coverStyle='lon'` Chén `32`: ở lượt gọi thứ 2 nối tiếp trong `tq27-verify.mjs` lệch `9 / 2,073,600` pixel (`shaAfter = c38726c0...`) tại hàng ngang `x=518..526, y=915` (mép đỉnh dấu sắc `É` trong `"CHÉN 32"` trồi `4px` trên `cupLabel.top=919` — do Chromium Skia subpixel glyph raster jitter khi gọi liên tiếp; ở lượt chạy đơn lập `run1` khớp đúng `e1fc670e...` `diffPx = 0`).
+
+- **Bảng 8 mẫu `nhan` TQ27 (không tiêu đề nào chạm cửa sổ hình `y<=985` hay nét kẻ `y=1300`)**:
+
+| Chén | Nền thật | Cỡ chữ · Số dòng | Vùng chữ `y0..y1` (khoảng trống trên/dưới) | Chân `footY` | Tương phản | Cảnh báo |
+| :--- | :--- | :--- | :--- | ---: | ---: | :--- |
+| `quote-015` | `MINIMAL_DARK / gradient (NONE)` | `76px` · 1 dòng (`KHỎE TƯNG`) | `1075..1155` (`90px` / `145px`) | `960px` | `8.32:1` | `0` |
+| `quote-017` | `MINIMAL_LIGHT / ts:g1` | `76px` · 1 dòng (`CẬP NHẬT`) | `1075..1155` (`90px` / `145px`) | `960px` | `9.22:1` | `0` |
+| `quote-019` | `MINIMAL_LIGHT / ts:g3` | `76px` · 1 dòng (`ĐIỀU KỲ DIỆU`) | `1075..1155` (`90px` / `145px`) | `960px` | `8.51:1` | `0` |
+| `quote-021` | `MINIMAL_LIGHT / ts:h1 (lật)` | `76px` · 1 dòng (`CÂU DẶN`) | `1075..1155` (`90px` / `145px`) | `960px` | `9.33:1` | `0` |
+| `quote-032` | `MINIMAL_LIGHT / ts:h1 (lật)` | `76px` · 1 dòng (`GHÉ QUA`) | `1075..1155` (`90px` / `145px`) | `960px` | `9.33:1` | `0` |
+| `quote-011` | `MINIMAL_DARK / WARM_LANTERN` | `76px` · 1 dòng (`GẤP ĐÔI`) | `1075..1155` (`90px` / `145px`) | `960px` | `8.5:1` | `0` |
+| `quote-008` | `WARM_NOIR / WARM_LANTERN` | `76px` · 1 dòng (`CHIẾC Ô`) | `1075..1155` (`90px` / `145px`) | `960px` | `13.31:1` | `0` |
+| `quote-032` (thử) | `MINIMAL_LIGHT / ts:h1 (lật)` | `68px` · 2 dòng (`KHỎE TƯNG / CÔNG VIỆC`) | `1039..1191` (`54px` / `109px`) | `960px` | `9.32:1` | `0` |
+
+- **Ca tiêu đề rất dài**: co xuống sàn `56px` kèm cảnh báo vàng `Tiêu đề quá dài ngay cả ở cỡ chữ sàn 56px (1822.2px > 800px).` (không chặn).
+- **Ảnh kiểm tra trực quan**:
+  - Lưới 8 ô `125×167`: [luoi-8-o-125x167.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ27-bia/luoi-8-o-125x167.png)
+  - 8 bìa phóng 2×: [bia-8-chen-2x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ27-bia/bia-8-chen-2x.png)
+  - Lớp phủ `3:4` & `1:1`: [bia-vung-cat-34-11.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ27-bia/bia-vung-cat-34-11.png)
+- **Kiểm tra tự động**: `npm run typecheck` và `npm run qa:ci` **PASS** (`47/47` unit tests gồm `4h7`).

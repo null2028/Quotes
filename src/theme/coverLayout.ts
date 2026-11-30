@@ -96,11 +96,11 @@ export const COVER_NHAN_LAYOUT = {
     maxScale: 1.42,
   },
   title: {
-    singleLineFontSize: 104,
+    singleLineFontSize: 76,
     singleLineCenterY: 1115,
-    twoLineStartFontSize: 92,
-    twoLineCenterYs: [1085, 1185] as const,
-    minFontSize: 80,
+    twoLineStartFontSize: 68,
+    twoLineCenterYs: [1075, 1155] as const,
+    minFontSize: 56,
     fontStep: 2,
     fontWeight: 500,
     letterSpacing: '0.04em',
@@ -378,6 +378,10 @@ export function layoutNhanTitleLines(
     };
   };
 
+  const twoLineGapY =
+    COVER_NHAN_LAYOUT.title.twoLineCenterYs[1] -
+    COVER_NHAN_LAYOUT.title.twoLineCenterYs[0];
+
   for (let fs = twoLineStartFontSize; fs >= minFontSize; fs -= fontStep) {
     const split = splitBalanced(fs);
     if (split.maxWidthPx <= maxWidth) {
@@ -387,7 +391,7 @@ export function layoutNhanTitleLines(
         fontSize: fs,
         lineHeightPx: lh,
         maxLineWidthPx: Number(split.maxWidthPx.toFixed(1)),
-        blockHeightPx: split.lines.length > 1 ? 100 + lh : lh,
+        blockHeightPx: split.lines.length > 1 ? twoLineGapY + lh : lh,
         overflowedFloor: false,
       };
     }
@@ -400,7 +404,7 @@ export function layoutNhanTitleLines(
     fontSize: minFontSize,
     lineHeightPx: lh,
     maxLineWidthPx: Number(floorSplit.maxWidthPx.toFixed(1)),
-    blockHeightPx: floorSplit.lines.length > 1 ? 100 + lh : lh,
+    blockHeightPx: floorSplit.lines.length > 1 ? twoLineGapY + lh : lh,
     overflowedFloor: floorSplit.maxWidthPx > maxWidth,
   };
 }
