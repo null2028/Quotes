@@ -14,8 +14,11 @@ import {
   validateCoverLayout,
 } from '../src/theme/coverLayout';
 import {
+  formatQuoteBlockAlignLogLine,
   formatQuoteTextStyleLogLine,
   isDarkThemePalette,
+  normalizeQuoteBlockAlign,
+  type QuoteBlockAlignMode,
   QuoteTextStyleConfig,
   resolveQuoteTextStyleConfig,
   THEME_PALETTES,
@@ -336,6 +339,15 @@ export function resolveGrainBoost(
     return 1;
   }
   return Math.min(5, parsed);
+}
+
+/**
+ * TQ30: Đọc biến môi trường `TN_KHOI=cu|ngang|ngang+khe` (mặc định `cu`).
+ */
+export function resolveQuoteBlockAlignEnv(
+  rawEnv: string | undefined = process.env.TN_KHOI
+): QuoteBlockAlignMode {
+  return normalizeQuoteBlockAlign(rawEnv);
 }
 
 export interface PaperBgConfig {
@@ -766,6 +778,10 @@ async function processRenderQueue(): Promise<void> {
         }
         const textStyleCfg = resolveQuoteTextStyleEnv();
         console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
+        const quoteBlockAlign = resolveQuoteBlockAlignEnv();
+        if (quoteBlockAlign !== 'cu') {
+          console.log(formatQuoteBlockAlignLogLine(quoteBlockAlign, normalizedProps.id));
+        }
         warnKeepSizeOverflowIfNeeded(
           normalizedProps,
           syncInfo,
@@ -797,6 +813,7 @@ async function processRenderQueue(): Promise<void> {
           ...(paperCfg.quoteSizeMode === 'giu'
             ? { quoteSizeMode: 'giu' as const }
             : {}),
+          ...(quoteBlockAlign !== 'cu' ? { quoteBlockAlign } : {}),
           ...(textStyleCfg.mode !== 'cu'
             ? { quoteTextStyle: textStyleCfg.mode }
             : {}),
@@ -1043,6 +1060,7 @@ async function processRenderQueue(): Promise<void> {
             ...(paperCfg.quoteSizeMode === 'giu'
               ? { quoteSizeMode: paperCfg.quoteSizeMode }
               : {}),
+            ...(quoteBlockAlign !== 'cu' ? { quoteBlockAlign } : {}),
             grainSource: paperCfg.paperMode
               ? 'static-paper-png'
               : 'engine-feTurbulence',
@@ -1148,6 +1166,7 @@ export async function renderCupWithProfileToFile(params: {
   outVideoPath: string;
   outMetaPath?: string;
   bgmOverride?: Partial<VideoInputProps['bgm']>;
+  quoteBlockAlign?: QuoteBlockAlignMode;
 }): Promise<{
   videoPath: string;
   encodingSpec: Record<string, unknown>;
@@ -1226,6 +1245,10 @@ export async function renderCupWithProfileToFile(params: {
   }
   const textStyleCfg = resolveQuoteTextStyleEnv();
   console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
+  const quoteBlockAlign = params.quoteBlockAlign ?? resolveQuoteBlockAlignEnv();
+  if (quoteBlockAlign !== 'cu') {
+    console.log(formatQuoteBlockAlignLogLine(quoteBlockAlign, normalizedProps.id));
+  }
   warnKeepSizeOverflowIfNeeded(
     normalizedProps,
     syncInfo,
@@ -1257,6 +1280,7 @@ export async function renderCupWithProfileToFile(params: {
     ...(paperCfg.quoteSizeMode === 'giu'
       ? { quoteSizeMode: 'giu' as const }
       : {}),
+    ...(quoteBlockAlign !== 'cu' ? { quoteBlockAlign } : {}),
     ...(textStyleCfg.mode !== 'cu'
       ? { quoteTextStyle: textStyleCfg.mode }
       : {}),
@@ -1406,6 +1430,7 @@ export async function renderCupWithProfileToFile(params: {
     ...(paperCfg.quoteSizeMode === 'giu'
       ? { quoteSizeMode: paperCfg.quoteSizeMode }
       : {}),
+    ...(quoteBlockAlign !== 'cu' ? { quoteBlockAlign } : {}),
     grainSource: paperCfg.paperMode
       ? 'static-paper-png'
       : 'engine-feTurbulence',

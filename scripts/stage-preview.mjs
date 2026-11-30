@@ -40,10 +40,14 @@ import { evaluateMotionState } from '../src/engine/motionPhysics.ts';
 import {
   LAYOUT_TOKENS,
   THEME_PALETTES,
+  computeQuoteBlockPlacement,
+  formatQuoteBlockAlignLogLine,
   formatQuoteTextStyleLogLine,
+  normalizeQuoteBlockAlign,
   resolveQuoteTextStyleConfig,
 } from '../src/theme/palettes.ts';
 import {
+  isLegacyPublishedCupId,
   resolveLayoutGeometry,
   resolveVisualDNA,
 } from '../src/engine/visualDnaResolver.ts';
@@ -1198,8 +1202,8 @@ function renderStudioMatchedFrameSvg({
   );
   const lineHeightPx = Math.round(quoteFontSize * 1.48);
   const rowGapPx = 18;
-  const textX = geo.typographyLeft + LAYOUT_TOKENS.typography.railOffsetPx;
   const maxTextW = geo.typographyMaxWidth || 788;
+  const railOffsetPx = LAYOUT_TOKENS.typography.railOffsetPx;
 
   const isPivotActive = frame >= timeline.pivotFrame;
   const fadeFrames = Math.max(1, timeline.fadeDurationFrames ?? Math.round(0.95 * fps));
@@ -1209,16 +1213,67 @@ function renderStudioMatchedFrameSvg({
     const u = Math.max(0, Math.min(1, (frame - startF) / fadeFrames));
     return useEaseOutCubic ? 1 - Math.pow(1 - u, 3) : u;
   };
-  const blockTopY = geo.typographyTop + Math.round(geo.topSpacerMaxPx || 145);
+
+  // TQ30: Wrap trước toàn khối để đo W & chiều cao khi bật TN_KHOI=ngang|ngang+khe
+  const wrappedSegments = lines.map((lineText, lIdx) => {
+    const seg = segs[lIdx];
+    const wrappedLines = wrapQuoteSegmentForSvg(seg?.text ?? lineText, seg, maxTextW, quoteFontSize);
+    return { seg, wrappedLines };
+  });
+  let maxVisualLineWidthPx = 0;
+  let totalVisualLines = 0;
+  for (const ws of wrappedSegments) {
+    for (const wl of ws.wrappedLines) {
+      const w = Math.min(maxTextW, estimateGeorgiaTextWidth(wl.text, quoteFontSize));
+      if (w > maxVisualLineWidthPx) maxVisualLineWidthPx = w;
+      totalVisualLines += 1;
+    }
+  }
+  const estimatedBlockHeightPx =
+    8 +
+    totalVisualLines * lineHeightPx +
+    Math.max(0, wrappedSegments.length - 1) * rowGapPx +
+    34 +
+    28;
+  const requestedBlockAlign = normalizeQuoteBlockAlign(
+    resolvedCupProps.quoteBlockAlign ?? process.env.TN_KHOI
+  );
+  const isEligibleBlockAlign =
+    requestedBlockAlign !== 'cu' &&
+    vdna.layout === 'CLASSIC_TOP_STAGE' &&
+    geo.typographyLeft === LAYOUT_TOKENS.swissGrid.marginLeft &&
+    !isLegacyPublishedCupId(resolvedCupProps.id);
+  const effectiveBlockAlign = isEligibleBlockAlign ? requestedBlockAlign : 'cu';
+  const blockPlacement = computeQuoteBlockPlacement({
+    mode: effectiveBlockAlign,
+    isEligible: isEligibleBlockAlign,
+    maxVisualLineWidthPx,
+    railOffsetPx,
+    marginLeft: LAYOUT_TOKENS.swissGrid.marginLeft,
+    typographyRight: LAYOUT_TOKENS.swissGrid.typographyRight,
+    quoteBlockWidth: geo.quoteBlockWidth,
+    stageTop: geo.stageTop,
+    stageHeight: geo.stageHeight,
+    typographyTop: geo.typographyTop,
+    typographyMaxBottom: geo.typographyMaxBottom,
+    estimatedBlockHeightPx,
+  });
+
+  const barX =
+    effectiveBlockAlign === 'cu' ? geo.typographyLeft : blockPlacement.left;
+  const textX = barX + railOffsetPx;
+  const blockTopY =
+    effectiveBlockAlign === 'ngang+khe'
+      ? blockPlacement.firstLineTop
+      : geo.typographyTop + Math.round(geo.topSpacerMaxPx || 145);
   let curY = blockTopY;
   const textEls = [];
   let visibleBlockBottom = blockTopY;
   let anyVisibleLine = false;
 
-  for (let lIdx = 0; lIdx < lines.length; lIdx++) {
-    const seg = segs[lIdx];
+  for (let lIdx = 0; lIdx < wrappedSegments.length; lIdx++) {
+    const { seg, wrappedLines } = wrappedSegments[lIdx];
     const st = seg?.startFrame ?? lIdx * 90;
-    const wrappedLines = wrapQuoteSegmentForSvg(seg?.text ?? lines[lIdx], seg, maxTextW, quoteFontSize);
     const lineOp = evalRevealOp(st);
     const hasSplitChunks = Boolean(seg?.chunks && seg.chunks.length > 1);
     const chunkCtx = hasSplitChunks
@@ -1289,7 +1344,7 @@ function renderStudioMatchedFrameSvg({
     </g>
     ${
       barHeight > 0
-        ? `<rect x="${geo.typographyLeft}" y="${blockTopY + 4}" width="4.5" height="${barHeight}" rx="2" fill="${palette.accentText}" opacity="0.88"/>`
+        ? `<rect x="${barX}" y="${blockTopY + 4}" width="4.5" height="${barHeight}" rx="2" fill="${palette.accentText}" opacity="0.88"/>`
         : ''
     }
     ${textEls.join('\n')}
@@ -1448,6 +1503,11 @@ function renderSixFramePreview(
   const dwellOverrideSec = resolveDwellOverrideSec(process.env.TN_DUOI);
   console.log(formatDwellLogLine(process.env.TN_DUOI));
   console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
+  const quoteBlockAlign = normalizeQuoteBlockAlign(process.env.TN_KHOI);
+  if (quoteBlockAlign !== 'cu') {
+    console.log(formatQuoteBlockAlignLogLine(quoteBlockAlign, resolvedCupProps.id));
+    resolvedCupProps.quoteBlockAlign = quoteBlockAlign;
+  }
   resolvedCupProps.dwellOverrideSec =
     dwellOverrideSec === undefined ? 'cu' : dwellOverrideSec;
 

@@ -2027,3 +2027,33 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
   - Lưới 8 ô `125×167`: [luoi-8-o-125x167.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ29-bia/luoi-8-o-125x167.png)
   - 8 bìa phóng 2×: [bia-8-chen-2x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ29-bia/bia-8-chen-2x.png)
 - **Kiểm tra tự động**: `npm run typecheck` và `npm run qa:ci` **PASS** (`47/47` unit tests gồm `4h7`).
+
+## TQ30 — Căn khối chữ theo bề rộng thật `W` & khe dọc cố định (`TN_KHOI=cu|ngang|ngang+khe`)
+
+### 1. Đã làm gì
+
+- **Công tắc mới `TN_KHOI=cu|ngang|ngang+khe` (mặc định `cu`, bit-exact 100%)**:
+  - [palettes.ts](file:///Volumes/Data/Quotes/src/theme/palettes.ts): thêm `QUOTE_BLOCK_ALIGN_VALUES`, `QUOTE_BLOCK_TARGET_CENTER_X = 540`, `QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX = 110`, `QUOTE_BLOCK_STAGE_GAP_MIN_PX = 40`, `normalizeQuoteBlockAlign`, `formatQuoteBlockAlignLogLine`, và `computeQuoteBlockPlacement`.
+  - [videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts): thêm trường tùy chọn `quoteBlockAlign`.
+  - [AdaptiveTypography.tsx](file:///Volumes/Data/Quotes/src/components/AdaptiveTypography.tsx): tách `measureWrappedVisualMetrics` đo `maxVisualLineWidthPx` một lần tất định trong `computeQuoteTypographyLayout` (khóa theo `(segments, font)` không đổi suốt reveal); gắn nhánh **`ngang`** (`left = clamp(540 - W/2, 80, 880 - W)`, trượt mượt khi `W >= 680`) và **`ngang+khe`** (bỏ `topSpacerFlexGrow`, chốt mép trên dòng đầu = `stageBottom + 110 = 942px`, ưu tiên thu khe tối thiểu `40px` khi chạm trần `1538px` trước khi co cỡ chữ). Chỉ áp cho `CLASSIC_TOP_STAGE` có `typographyLeft === 80` và bỏ qua 7 Chén cũ (`quote-001..007`).
+  - [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts) & [stage-preview.mjs](file:///Volumes/Data/Quotes/scripts/stage-preview.mjs): nối `TN_KHOI` vào `renderInputProps`, log `[khoi-chu]` + `metadata.json` (chỉ khi `!== 'cu'`), và đồng bộ preview `npm run preview`.
+- **Tài liệu & đề xuất**: cập nhật dòng `#19` + `"Thay đổi hành vi"` ở [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md); ghi nhận 2 đề xuất hậu TQ30 ở [DE-XUAT.md](file:///Volumes/Data/Quotes/docs/DE-XUAT.md) (`#12` cân dòng mồ côi khi `> 778px`, `#13` thử tâm ngang `x ≈ 482` TikTok safe-zone — tắt mặc định, chưa làm); thêm unit test `4h8` ở [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ30-khoi/`)
+
+- **Bit-exact khi KHÔNG đặt `TN_KHOI`** ([tq30-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ30-khoi/tq30-summary.json)):
+  - `quote-019` (`f=600` vs `TQ24/before-c19-f600.png`): `shaMatch = true`, **`diffPx = 0 / 2,073,600`**.
+  - `quote-032` (`f=600` vs `TQ24/before-c32-f600.png`): `shaMatch = true`, **`diffPx = 0 / 2,073,600`**.
+- **Bảng đo 5 Chén × 3 chế độ** (đo tại khung hiện đủ chữ, từ pixel thật Remotion/Chromium):
+
+| Chén | Ghi chú | `cu` (`L..R`, `top`, `khe`) | `W` thực | `ngang` (`L..R`, `top`, `khe`) | `ngang+khe` (`L..R`, `top`, `bottom`, `khe`) |
+| :--- | :--- | :--- | ---: | :--- | :--- |
+| `quote-017` (*Cập nhật*) | Ngắn, 4 dòng | `80..608`, `top=998`, `khe=166` | `528px` | `276..804`, `top=998`, `khe=166` | `276..804`, `top=942`, `bottom=1321`, `khe=110` |
+| `quote-010` (*Người nhà*) | Ngắn, 4 dòng | `80..622`, `top=1001`, `khe=169` | `542px` | `269..811`, `top=1001`, `khe=169` | `269..811`, `top=942`, `bottom=1315`, `khe=110` |
+| `quote-032` (*Ghé qua*) | Vừa (`>= 680`) | `80..803`, `top=1011`, `khe=179` | `723px` | `157..880`, `top=1011`, `khe=179` | `157..880`, `top=942`, `bottom=1236`, `khe=110` |
+| `quote-023` (*Góc nghiêng*) | Dài (`>= 680`) | `80..872`, `top=1001`, `khe=169` | `792px` | `88..880`, `top=1001`, `khe=169` | `88..880`, `top=942`, `bottom=1315`, `khe=110` |
+| `quote-007` (*Chấm công*) | Legacy `001–007` | `80..880`, `top=1009`, `khe=177` | `800px` | **Giữ `cu`** (`diffPx = 0`) | **Giữ `cu`** (`diffPx = 0`) |
+
+- **Ảnh ghép 5 Chén × 3 cột**: [so-sanh-5-chen-cu-ngang-khe.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ30-khoi/so-sanh-5-chen-cu-ngang-khe.png) — 100% không tràn `x > 880`, không chạm đáy `1538`, không đè sân khấu/nhân vật.
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS**.
+

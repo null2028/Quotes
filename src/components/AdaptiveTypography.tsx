@@ -18,6 +18,10 @@ import {
   ThemePalette,
   LAYOUT_TOKENS,
   QuoteTextStyleConfig,
+  QUOTE_BLOCK_STAGE_GAP_MIN_PX,
+  type QuoteBlockAlignMode,
+  computeQuoteBlockPlacement,
+  normalizeQuoteBlockAlign,
   resolveQuoteTextStyleConfig,
 } from '../theme/palettes';
 import {
@@ -28,6 +32,7 @@ import {
 } from '../theme/paperLibrary';
 import { VideoInputProps } from '../schemas/videoSchema';
 import {
+  isLegacyPublishedCupId,
   LayoutGeometry,
   ResolvedVisualDNA,
   resolveLayoutGeometry,
@@ -463,7 +468,12 @@ function measureStyledLineWidthPx(params: MeasureStyledLineParams): number {
  * Đếm chính xác số dòng thị giác khi xuống dòng theo từ bằng độ rộng thật của font.
  * Hỗ trợ thụt lề dòng nối (`hangingIndentPx`, VD 1em cho dòng thơ tràn ở sàn cỡ chữ).
  */
-function countWrappedVisualLines(params: {
+interface WrappedVisualMetrics {
+  lineCount: number;
+  maxVisualLineWidthPx: number;
+}
+
+function measureWrappedVisualMetrics(params: {
   rawText: string;
   maxWidthPx: number;
   fontSize: number;
@@ -474,7 +484,7 @@ function countWrappedVisualLines(params: {
   pivotStart?: number;
   pivotEnd?: number;
   hangingIndentPx?: number;
-}): number {
+}): WrappedVisualMetrics {
   const {
     rawText,
     maxWidthPx,
@@ -488,7 +498,7 @@ function countWrappedVisualLines(params: {
     hangingIndentPx = 0,
   } = params;
   const clean = stripInlineMarkdown(rawText).trim();
-  if (clean.length === 0) return 0;
+  if (clean.length === 0) return { lineCount: 0, maxVisualLineWidthPx: 0 };
 
   const fullWidth = measureStyledLineWidthPx({
     rawText,
@@ -500,7 +510,9 @@ function countWrappedVisualLines(params: {
     pivotStart,
     pivotEnd,
   });
-  if (fullWidth <= maxWidthPx) return 1;
+  if (fullWidth <= maxWidthPx) {
+    return { lineCount: 1, maxVisualLineWidthPx: fullWidth };
+  }
 
   // Khi có đậm/pivot, cộng nhẹ biên an toàn theo tỷ lệ đậm thật của cả dòng
   const plainFullWidth = measureTextRunWidthPx(
@@ -516,12 +528,26 @@ function countWrappedVisualLines(params: {
   const tokens = clean.split(/(\s+)/).filter((t) => t.length > 0);
   let lineCount = 1;
   let currentLineText = '';
+  let maxVisualLineWidthPx = 0;
 
   const limitForLine = (lineNum: number) =>
     Math.max(
       fontSize * 3,
       lineNum === 1 ? maxWidthPx : maxWidthPx - hangingIndentPx
     );
+
+  const recordLineWidth = (lineText: string, lineNum: number) => {
+    const trimmed = lineText.trimEnd();
+    if (!trimmed) return;
+    const rawW =
+      measureTextRunWidthPx(trimmed, fontSize, fontFamily, bodyWeight, false) *
+      styleFactor;
+    const indent = lineNum >= 2 ? hangingIndentPx : 0;
+    const visualW = Math.min(maxWidthPx, rawW + indent);
+    if (visualW > maxVisualLineWidthPx) {
+      maxVisualLineWidthPx = visualW;
+    }
+  };
 
   for (const tok of tokens) {
     const isSpace = /^\s+$/.test(tok);
@@ -531,13 +557,34 @@ function countWrappedVisualLines(params: {
       measureTextRunWidthPx(candidate, fontSize, fontFamily, bodyWeight, false) *
       styleFactor;
     if (currentLineText && !isSpace && candidateWidth > limitForLine(lineCount)) {
+      recordLineWidth(currentLineText, lineCount);
       lineCount += 1;
       currentLineText = tok;
     } else {
       currentLineText = candidate;
     }
   }
-  return Math.max(1, lineCount);
+  recordLineWidth(currentLineText, lineCount);
+
+  return {
+    lineCount: Math.max(1, lineCount),
+    maxVisualLineWidthPx,
+  };
+}
+
+function countWrappedVisualLines(params: {
+  rawText: string;
+  maxWidthPx: number;
+  fontSize: number;
+  fontFamily: string;
+  bodyWeight: number;
+  boldWeight: number;
+  containsPivot?: boolean;
+  pivotStart?: number;
+  pivotEnd?: number;
+  hangingIndentPx?: number;
+}): number {
+  return measureWrappedVisualMetrics(params).lineCount;
 }
 
 function estimateBottomBlockHeightPx(params: {
@@ -617,6 +664,7 @@ export interface ComputedQuoteTypographyLayout {
   poemLineOverflows: boolean[];
   lineWeights: number[];
   totalVisualLines: number;
+  maxVisualLineWidthPx: number;
   estimatedBlockHeightPx: number;
   exceedsBottomCeiling: boolean;
   overflowBottomPx: number;
@@ -771,10 +819,10 @@ export function computeQuoteTypographyLayout(params: {
     );
   });
 
+  let maxVisualLineWidthPx = 0;
   const weights = segments.map((seg, idx) => {
     if (stripInlineMarkdown(seg.text).trim().length === 0) return 0;
-    if (isPoem && !pOverflows[idx]) return 1;
-    return countWrappedVisualLines({
+    const metrics = measureWrappedVisualMetrics({
       rawText: seg.text,
       maxWidthPx: typographyMaxWidth,
       fontSize: qFontSize,
@@ -786,6 +834,11 @@ export function computeQuoteTypographyLayout(params: {
       pivotEnd: seg.pivotCharEndIndex,
       hangingIndentPx: isPoem && pOverflows[idx] ? qFontSize : 0,
     });
+    if (metrics.maxVisualLineWidthPx > maxVisualLineWidthPx) {
+      maxVisualLineWidthPx = metrics.maxVisualLineWidthPx;
+    }
+    if (isPoem && !pOverflows[idx]) return 1;
+    return metrics.lineCount;
   });
 
   const estimatedBlockHeightPx = estimateBottomBlockHeightPx({
@@ -816,6 +869,7 @@ export function computeQuoteTypographyLayout(params: {
       1,
       weights.reduce((a, b) => a + b, 0)
     ),
+    maxVisualLineWidthPx,
     estimatedBlockHeightPx,
     exceedsBottomCeiling: estimatedBlockHeightPx > maxAllowedHeight,
     overflowBottomPx: Math.max(
@@ -966,8 +1020,26 @@ export const AdaptiveTypography: React.FC<{
       : `— ${rawAuthor}`
     : '';
 
+  const activeLayout =
+    visualDNA?.layout ?? props.visualDNA?.layout ?? 'CLASSIC_TOP_STAGE';
+  const requestedBlockAlign = normalizeQuoteBlockAlign(props.quoteBlockAlign);
+  const isEligibleForBlockAlign =
+    requestedBlockAlign !== 'cu' &&
+    activeLayout === 'CLASSIC_TOP_STAGE' &&
+    activeGeo.typographyLeft === LAYOUT_TOKENS.swissGrid.marginLeft &&
+    !isLegacyPublishedCupId(props.id);
+  const effectiveBlockAlign: QuoteBlockAlignMode = isEligibleForBlockAlign
+    ? requestedBlockAlign
+    : 'cu';
+
   const maxAllowedHeight =
-    activeGeo.typographyMaxBottom - activeGeo.typographyTop;
+    effectiveBlockAlign === 'ngang+khe'
+      ? activeGeo.typographyMaxBottom -
+        (activeGeo.stageTop +
+          activeGeo.stageHeight +
+          QUOTE_BLOCK_STAGE_GAP_MIN_PX -
+          4)
+      : activeGeo.typographyMaxBottom - activeGeo.typographyTop;
 
   const textStyle = resolveQuoteTextStyleConfig(props.quoteTextStyle);
 
@@ -1100,15 +1172,45 @@ export const AdaptiveTypography: React.FC<{
     interpolate(rawSealProgress, [0, 1], [8, 0]) - typoLoopBlend * 2;
 
   const railToTextOffsetPx = typography.railOffsetPx;
+  const blockPlacement = computeQuoteBlockPlacement({
+    mode: effectiveBlockAlign,
+    isEligible: isEligibleForBlockAlign,
+    maxVisualLineWidthPx: computedLayout.maxVisualLineWidthPx,
+    railOffsetPx: railToTextOffsetPx,
+    marginLeft: LAYOUT_TOKENS.swissGrid.marginLeft,
+    typographyRight: LAYOUT_TOKENS.swissGrid.typographyRight,
+    quoteBlockWidth: activeGeo.quoteBlockWidth,
+    stageTop: activeGeo.stageTop,
+    stageHeight: activeGeo.stageHeight,
+    typographyTop: activeGeo.typographyTop,
+    typographyMaxBottom: activeGeo.typographyMaxBottom,
+    estimatedBlockHeightPx: computedLayout.estimatedBlockHeightPx,
+  });
+  const containerTop =
+    effectiveBlockAlign === 'cu'
+      ? activeGeo.typographyTop
+      : blockPlacement.containerTop;
+  const containerLeft =
+    effectiveBlockAlign === 'cu'
+      ? activeGeo.typographyLeft
+      : blockPlacement.left;
+  const containerWidth =
+    effectiveBlockAlign === 'cu'
+      ? activeGeo.quoteBlockWidth
+      : blockPlacement.containerWidthPx;
+  const containerHeight =
+    effectiveBlockAlign === 'cu'
+      ? maxAllowedHeight
+      : blockPlacement.maxAllowedHeight;
 
   return (
     <div
       style={{
         position: 'absolute',
-        top: activeGeo.typographyTop,
-        left: activeGeo.typographyLeft,
-        width: activeGeo.quoteBlockWidth,
-        height: maxAllowedHeight,
+        top: containerTop,
+        left: containerLeft,
+        width: containerWidth,
+        height: containerHeight,
         display: 'flex',
         flexDirection: 'column',
         paddingTop: 4,
@@ -1117,15 +1219,17 @@ export const AdaptiveTypography: React.FC<{
         overflow: keepFontSize ? 'visible' : 'hidden',
       }}
     >
-      {/* Đệm đàn hồi phía trên theo Archetype layout để giữ liên kết sân khấu */}
-      <div
-        style={{
-          flexGrow: activeGeo.topSpacerFlexGrow,
-          flexShrink: 1,
-          flexBasis: 0,
-          maxHeight: activeGeo.topSpacerMaxPx,
-        }}
-      />
+      {/* Đệm đàn hồi phía trên theo Archetype layout để giữ liên kết sân khấu (bỏ khi ngang+khe chốt khe dưới sân khấu) */}
+      {blockPlacement.useFlexTopSpacer && (
+        <div
+          style={{
+            flexGrow: activeGeo.topSpacerFlexGrow,
+            flexShrink: 1,
+            flexBasis: 0,
+            maxHeight: activeGeo.topSpacerMaxPx,
+          }}
+        />
+      )}
 
       {/* Nguyên khối [Quote + Tác giả + • TRÀ NGUỘI] tự cân bằng trên–dưới mượt mà, cố định chiều cao từ 0.0s */}
       <div

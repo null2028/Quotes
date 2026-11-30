@@ -1760,6 +1760,132 @@ async function runGate2() {
     })
   );
 
+  // 4h8. TQ30 Unit Tests: normalizeQuoteBlockAlign, resolveQuoteBlockAlignEnv & computeQuoteBlockPlacement (ngang quanh 540 kẹp [80..880], chuyển mượt W>=680, ngang+khe 110->40 trước co chữ, bỏ qua non-CLASSIC / legacy)
+  const {
+    QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX,
+    QUOTE_BLOCK_STAGE_GAP_MIN_PX,
+    computeQuoteBlockPlacement,
+    normalizeQuoteBlockAlign,
+  } = await import('../src/theme/palettes.ts');
+  const { resolveQuoteBlockAlignEnv } = await import('../server/renderQueueService.ts');
+  const tq30GeometryOpts = {
+    marginLeft: 80,
+    typographyRight: 880,
+    quoteBlockWidth: 800,
+    stageTop: 342,
+    stageHeight: 490,
+    typographyTop: 862,
+    typographyMaxBottom: 1538,
+  };
+  const tq30CuDef = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'cu',
+    isEligible: true,
+    maxVisualLineWidthPx: 380,
+    estimatedBlockHeightPx: 320,
+  });
+  const tq30ShortNgang = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'ngang',
+    isEligible: true,
+    maxVisualLineWidthPx: 378, // W = 378 + 22 = 400 (< 680) => left = 540 - 200 = 340, right = 740
+    estimatedBlockHeightPx: 320,
+  });
+  const tq30Edge680 = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'ngang',
+    isEligible: true,
+    maxVisualLineWidthPx: 658, // W = 680 => left = 200, right = 880
+    estimatedBlockHeightPx: 320,
+  });
+  const tq30Wide740 = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'ngang',
+    isEligible: true,
+    maxVisualLineWidthPx: 718, // W = 740 (>= 680) => right neo 880, left = 140
+    estimatedBlockHeightPx: 320,
+  });
+  const tq30Full800 = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'ngang',
+    isEligible: true,
+    maxVisualLineWidthPx: 778, // W = 800 => left = 80, right = 880
+    estimatedBlockHeightPx: 320,
+  });
+  const tq30KheNormal = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'ngang+khe',
+    isEligible: true,
+    maxVisualLineWidthPx: 378,
+    estimatedBlockHeightPx: 350, // <= 1538 - (832 + 110 - 4) = 600 => gap giữ nguyên 110px
+  });
+  const tq30KheShrink70 = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'ngang+khe',
+    isEligible: true,
+    maxVisualLineWidthPx: 500,
+    estimatedBlockHeightPx: 640, // tràn 40px so với 600 => khe co từ 110 xuống 70 (>= 40) trước khi co chữ
+  });
+  const tq30KheClamp40 = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'ngang+khe',
+    isEligible: true,
+    maxVisualLineWidthPx: 500,
+    estimatedBlockHeightPx: 720, // vượt cả mức khe 40 => khe khóa ở 40px (firstLineTop = 872)
+  });
+  const tq30Ineligible = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'ngang+khe',
+    isEligible: false, // 7 Chén cũ hoặc layout khác CLASSIC_TOP_STAGE => rơi về cu
+    maxVisualLineWidthPx: 380,
+    estimatedBlockHeightPx: 320,
+  });
+  assertCheck(
+    unitChecks,
+    'TQ30 TN_KHOI=cu|ngang|ngang+khe: mặc định cu, ngang tâm 540 kẹp [80..880], chuyển mượt W>=680, khe 110->40, bỏ qua non-eligible',
+    normalizeQuoteBlockAlign(undefined) === 'cu' &&
+      normalizeQuoteBlockAlign('invalid') === 'cu' &&
+      normalizeQuoteBlockAlign('ngang') === 'ngang' &&
+      normalizeQuoteBlockAlign('ngang+khe') === 'ngang+khe' &&
+      resolveQuoteBlockAlignEnv(undefined) === 'cu' &&
+      resolveQuoteBlockAlignEnv('ngang+khe') === 'ngang+khe' &&
+      QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX === 110 &&
+      QUOTE_BLOCK_STAGE_GAP_MIN_PX === 40 &&
+      tq30CuDef.appliedMode === 'cu' &&
+      tq30CuDef.left === 80 &&
+      tq30CuDef.useFlexTopSpacer === true &&
+      tq30ShortNgang.appliedMode === 'ngang' &&
+      tq30ShortNgang.blockWidthPx === 400 &&
+      tq30ShortNgang.left === 340 &&
+      tq30ShortNgang.left + tq30ShortNgang.blockWidthPx === 740 &&
+      tq30Edge680.left === 200 &&
+      tq30Edge680.left + tq30Edge680.blockWidthPx === 880 &&
+      tq30Wide740.left === 140 &&
+      tq30Wide740.left + tq30Wide740.blockWidthPx === 880 &&
+      tq30Full800.left === 80 &&
+      tq30Full800.left + tq30Full800.blockWidthPx === 880 &&
+      tq30KheNormal.stageGapPx === 110 &&
+      tq30KheNormal.firstLineTop === 942 &&
+      tq30KheNormal.useFlexTopSpacer === false &&
+      tq30KheShrink70.stageGapPx === 70 &&
+      tq30KheShrink70.firstLineTop === 902 &&
+      tq30KheClamp40.stageGapPx === 40 &&
+      tq30KheClamp40.firstLineTop === 872 &&
+      tq30Ineligible.appliedMode === 'cu' &&
+      tq30Ineligible.left === 80 &&
+      tq30Ineligible.useFlexTopSpacer === true,
+    JSON.stringify({
+      tq30ShortNgang,
+      tq30Edge680,
+      tq30Wide740,
+      tq30Full800,
+      tq30KheNormal,
+      tq30KheShrink70,
+      tq30KheClamp40,
+      tq30Ineligible,
+    })
+  );
+
   // 4i. TQ9 Unit Tests: resolveQuoteTextStyleEnv (không đặt/cu/giá trị lạ -> 400/600 sàn 38px; TN_CHU=500 -> 500/700 sàn 38px; 500s40 -> 500/700 sàn 40px)
   const { resolveQuoteTextStyleEnv } = await import('../server/renderQueueService.ts');
   const tq9Def = resolveQuoteTextStyleEnv(undefined);

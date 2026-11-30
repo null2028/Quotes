@@ -178,3 +178,145 @@ export function formatQuoteTextStyleLogLine(rawMode?: string): string {
   }
   return `Chữ: TN_CHU=${cfg.mode} (${cfg.bodyWeight}/${cfg.boldWeight} sàn ${cfg.poemMinFontSize}px)`;
 }
+
+// TQ30: Căn khối chữ ngang theo bề rộng thực W (quanh tâm x=540, kẹp [80..880]) & chốt khe dọc dưới sân khấu
+export const QUOTE_BLOCK_ALIGN_VALUES = ['cu', 'ngang', 'ngang+khe'] as const;
+export type QuoteBlockAlignMode = (typeof QUOTE_BLOCK_ALIGN_VALUES)[number];
+
+export const QUOTE_BLOCK_TARGET_CENTER_X = 540;
+export const QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX = 110;
+export const QUOTE_BLOCK_STAGE_GAP_MIN_PX = 40;
+const QUOTE_CONTAINER_PADDING_TOP_PX = 4;
+
+export function normalizeQuoteBlockAlign(
+  rawMode?: string | null
+): QuoteBlockAlignMode {
+  const norm = (rawMode ?? '').trim().toLowerCase();
+  if (norm === 'ngang') return 'ngang';
+  if (norm === 'ngang+khe') return 'ngang+khe';
+  return 'cu';
+}
+
+export function formatQuoteBlockAlignLogLine(
+  mode: QuoteBlockAlignMode,
+  cupId: string
+): string {
+  return `[khoi-chu] TN_KHOI=${mode} (cup ${cupId})`;
+}
+
+export interface QuoteBlockPlacementParams {
+  mode: QuoteBlockAlignMode;
+  isEligible: boolean;
+  maxVisualLineWidthPx: number;
+  railOffsetPx?: number;
+  marginLeft?: number;
+  typographyRight?: number;
+  quoteBlockWidth?: number;
+  stageTop?: number;
+  stageHeight?: number;
+  typographyTop?: number;
+  typographyMaxBottom?: number;
+  estimatedBlockHeightPx: number;
+}
+
+export interface QuoteBlockPlacementResult {
+  appliedMode: QuoteBlockAlignMode;
+  blockWidthPx: number;
+  containerWidthPx: number;
+  left: number;
+  containerTop: number;
+  firstLineTop: number;
+  maxAllowedHeight: number;
+  stageGapPx: number | null;
+  useFlexTopSpacer: boolean;
+}
+
+export function computeQuoteBlockPlacement(
+  params: QuoteBlockPlacementParams
+): QuoteBlockPlacementResult {
+  const {
+    mode,
+    isEligible,
+    maxVisualLineWidthPx,
+    railOffsetPx = LAYOUT_TOKENS.typography.railOffsetPx,
+    marginLeft = LAYOUT_TOKENS.swissGrid.marginLeft,
+    typographyRight = LAYOUT_TOKENS.swissGrid.typographyRight,
+    quoteBlockWidth = LAYOUT_TOKENS.swissGrid.quoteBlockWidth,
+    stageTop = LAYOUT_TOKENS.swissGrid.stageTop,
+    stageHeight = LAYOUT_TOKENS.swissGrid.stageHeight,
+    typographyTop = LAYOUT_TOKENS.swissGrid.typographyTop,
+    typographyMaxBottom = LAYOUT_TOKENS.swissGrid.typographyMaxBottom,
+    estimatedBlockHeightPx,
+  } = params;
+
+  const defaultMaxAllowedHeight = typographyMaxBottom - typographyTop;
+  if (mode === 'cu' || !isEligible) {
+    return {
+      appliedMode: 'cu',
+      blockWidthPx: quoteBlockWidth,
+      containerWidthPx: quoteBlockWidth,
+      left: marginLeft,
+      containerTop: typographyTop,
+      firstLineTop: typographyTop,
+      maxAllowedHeight: defaultMaxAllowedHeight,
+      stageGapPx: null,
+      useFlexTopSpacer: true,
+    };
+  }
+
+  const blockWidthPx = Math.min(
+    quoteBlockWidth,
+    Math.max(railOffsetPx, Math.ceil(maxVisualLineWidthPx) + railOffsetPx)
+  );
+  const unclampedLeft = QUOTE_BLOCK_TARGET_CENTER_X - blockWidthPx / 2;
+  const maxLeft = Math.max(marginLeft, typographyRight - blockWidthPx);
+  const left = Math.round(Math.max(marginLeft, Math.min(maxLeft, unclampedLeft)));
+  // Giữ bề rộng vùng chứa tới đúng mép phải cho phép (880) để không bẻ gãy dòng sớm nếu sai lệch font ~1px,
+  // trong khi mép phải chữ luôn bị khóa <= typographyRight.
+  const containerWidthPx = Math.min(
+    quoteBlockWidth,
+    Math.max(blockWidthPx, typographyRight - left)
+  );
+
+  if (mode === 'ngang') {
+    return {
+      appliedMode: 'ngang',
+      blockWidthPx,
+      containerWidthPx,
+      left,
+      containerTop: typographyTop,
+      firstLineTop: typographyTop,
+      maxAllowedHeight: defaultMaxAllowedHeight,
+      stageGapPx: null,
+      useFlexTopSpacer: true,
+    };
+  }
+
+  // mode === 'ngang+khe': mép trên dòng chữ đầu tiên cách đáy sân khấu mặc định 110px (tối thiểu 40px trước khi co chữ)
+  const stageBottom = stageTop + stageHeight;
+  const availAtDefault =
+    typographyMaxBottom -
+    (stageBottom + QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX - QUOTE_CONTAINER_PADDING_TOP_PX);
+  const overflowAtDefault = Math.max(0, estimatedBlockHeightPx - availAtDefault);
+  const stageGapPx =
+    overflowAtDefault <= 0
+      ? QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX
+      : Math.max(
+          QUOTE_BLOCK_STAGE_GAP_MIN_PX,
+          QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX - Math.ceil(overflowAtDefault)
+        );
+  const firstLineTop = stageBottom + stageGapPx;
+  const containerTop = firstLineTop - QUOTE_CONTAINER_PADDING_TOP_PX;
+
+  return {
+    appliedMode: 'ngang+khe',
+    blockWidthPx,
+    containerWidthPx,
+    left,
+    containerTop,
+    firstLineTop,
+    maxAllowedHeight: typographyMaxBottom - containerTop,
+    stageGapPx,
+    useFlexTopSpacer: false,
+  };
+}
