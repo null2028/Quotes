@@ -1504,10 +1504,8 @@ function renderSixFramePreview(
   console.log(formatDwellLogLine(process.env.TN_DUOI));
   console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
   const quoteBlockAlign = normalizeQuoteBlockAlign(process.env.TN_KHOI);
-  if (quoteBlockAlign !== 'cu') {
-    console.log(formatQuoteBlockAlignLogLine(quoteBlockAlign, resolvedCupProps.id));
-    resolvedCupProps.quoteBlockAlign = quoteBlockAlign;
-  }
+  console.log(formatQuoteBlockAlignLogLine(quoteBlockAlign, resolvedCupProps.id));
+  resolvedCupProps.quoteBlockAlign = quoteBlockAlign;
   resolvedCupProps.dwellOverrideSec =
     dwellOverrideSec === undefined ? 'cu' : dwellOverrideSec;
 

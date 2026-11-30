@@ -179,9 +179,10 @@ export function formatQuoteTextStyleLogLine(rawMode?: string): string {
   return `Chữ: TN_CHU=${cfg.mode} (${cfg.bodyWeight}/${cfg.boldWeight} sàn ${cfg.poemMinFontSize}px)`;
 }
 
-// TQ30 + TQ31: Căn khối chữ ngang theo bề rộng thực W (quanh tâm vùng chữ x=480 = (80+880)/2, kẹp [80..880]) & chốt khe dọc dưới sân khấu
+// TQ30 + TQ31 + TQ32: Căn khối chữ ngang theo bề rộng thực W (tâm vùng chữ x=480 = (80+880)/2, kẹp [80..880]); TQ32 chốt mặc định 'ngang' ('cu' quay lại hành vi trước TQ30, 'ngang+khe' tắt mặc định)
 export const QUOTE_BLOCK_ALIGN_VALUES = ['cu', 'ngang', 'ngang+khe'] as const;
 export type QuoteBlockAlignMode = (typeof QUOTE_BLOCK_ALIGN_VALUES)[number];
+export const DEFAULT_QUOTE_BLOCK_ALIGN: QuoteBlockAlignMode = 'ngang';
 
 export const QUOTE_BLOCK_TARGET_CENTER_X =
   (LAYOUT_TOKENS.swissGrid.marginLeft + LAYOUT_TOKENS.swissGrid.typographyRight) /
@@ -194,9 +195,9 @@ export function normalizeQuoteBlockAlign(
   rawMode?: string | null
 ): QuoteBlockAlignMode {
   const norm = (rawMode ?? '').trim().toLowerCase();
-  if (norm === 'ngang') return 'ngang';
+  if (norm === 'cu') return 'cu';
   if (norm === 'ngang+khe') return 'ngang+khe';
-  return 'cu';
+  return DEFAULT_QUOTE_BLOCK_ALIGN;
 }
 
 export function formatQuoteBlockAlignLogLine(

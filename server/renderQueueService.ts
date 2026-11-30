@@ -342,7 +342,7 @@ export function resolveGrainBoost(
 }
 
 /**
- * TQ30: Đọc biến môi trường `TN_KHOI=cu|ngang|ngang+khe` (mặc định `cu`).
+ * TQ30 + TQ32: Đọc biến môi trường `TN_KHOI=ngang|cu|ngang+khe` (mặc định `ngang` tâm x=480; đặt `TN_KHOI=cu` để quay lại trước TQ30).
  */
 export function resolveQuoteBlockAlignEnv(
   rawEnv: string | undefined = process.env.TN_KHOI
@@ -779,9 +779,7 @@ async function processRenderQueue(): Promise<void> {
         const textStyleCfg = resolveQuoteTextStyleEnv();
         console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
         const quoteBlockAlign = resolveQuoteBlockAlignEnv();
-        if (quoteBlockAlign !== 'cu') {
-          console.log(formatQuoteBlockAlignLogLine(quoteBlockAlign, normalizedProps.id));
-        }
+        console.log(formatQuoteBlockAlignLogLine(quoteBlockAlign, normalizedProps.id));
         warnKeepSizeOverflowIfNeeded(
           normalizedProps,
           syncInfo,
@@ -813,7 +811,7 @@ async function processRenderQueue(): Promise<void> {
           ...(paperCfg.quoteSizeMode === 'giu'
             ? { quoteSizeMode: 'giu' as const }
             : {}),
-          ...(quoteBlockAlign !== 'cu' ? { quoteBlockAlign } : {}),
+          quoteBlockAlign,
           ...(textStyleCfg.mode !== 'cu'
             ? { quoteTextStyle: textStyleCfg.mode }
             : {}),
@@ -1060,7 +1058,7 @@ async function processRenderQueue(): Promise<void> {
             ...(paperCfg.quoteSizeMode === 'giu'
               ? { quoteSizeMode: paperCfg.quoteSizeMode }
               : {}),
-            ...(quoteBlockAlign !== 'cu' ? { quoteBlockAlign } : {}),
+            quoteBlockAlign,
             grainSource: paperCfg.paperMode
               ? 'static-paper-png'
               : 'engine-feTurbulence',
@@ -1246,9 +1244,7 @@ export async function renderCupWithProfileToFile(params: {
   const textStyleCfg = resolveQuoteTextStyleEnv();
   console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
   const quoteBlockAlign = params.quoteBlockAlign ?? resolveQuoteBlockAlignEnv();
-  if (quoteBlockAlign !== 'cu') {
-    console.log(formatQuoteBlockAlignLogLine(quoteBlockAlign, normalizedProps.id));
-  }
+  console.log(formatQuoteBlockAlignLogLine(quoteBlockAlign, normalizedProps.id));
   warnKeepSizeOverflowIfNeeded(
     normalizedProps,
     syncInfo,
@@ -1280,7 +1276,7 @@ export async function renderCupWithProfileToFile(params: {
     ...(paperCfg.quoteSizeMode === 'giu'
       ? { quoteSizeMode: 'giu' as const }
       : {}),
-    ...(quoteBlockAlign !== 'cu' ? { quoteBlockAlign } : {}),
+    quoteBlockAlign,
     ...(textStyleCfg.mode !== 'cu'
       ? { quoteTextStyle: textStyleCfg.mode }
       : {}),
@@ -1430,7 +1426,7 @@ export async function renderCupWithProfileToFile(params: {
     ...(paperCfg.quoteSizeMode === 'giu'
       ? { quoteSizeMode: paperCfg.quoteSizeMode }
       : {}),
-    ...(quoteBlockAlign !== 'cu' ? { quoteBlockAlign } : {}),
+    quoteBlockAlign,
     grainSource: paperCfg.paperMode
       ? 'static-paper-png'
       : 'engine-feTurbulence',

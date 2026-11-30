@@ -2086,4 +2086,36 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 - **Thay đổi hành vi**: chỉ đổi tâm mục tiêu của `TN_KHOI=ngang`/`ngang+khe` từ `540` về `480` (mặc định `cu` vẫn tắt hoàn toàn).
 - **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`48/48` PASS** gồm `4h8`) và `npx tsx scripts/tq31-verify.mjs` đều **PASS**.
 
+## TQ32 — Chốt `TN_KHOI=ngang` (tâm `x = 480`) làm MẶC ĐỊNH
+
+### 1. Đã làm gì
+
+- **Chuyển mặc định `normalizeQuoteBlockAlign` sang `'ngang'`** ([palettes.ts](file:///Volumes/Data/Quotes/src/theme/palettes.ts#L181-L202), [videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts#L176)):
+  - Thêm `DEFAULT_QUOTE_BLOCK_ALIGN = 'ngang'`; khi không đặt `TN_KHOI`, rỗng hoặc giá trị lạ → trả về `'ngang'` (tâm vùng chữ `x = 480 = (80+880)/2`, kẹp `[80..880]`).
+  - Đặt **`TN_KHOI=cu`** quay lại hành vi lề trái trước TQ30 (bit-exact); `TN_KHOI=ngang+khe` giữ nguyên tắt mặc định.
+  - Giữ nguyên miễn trừ: 7 Chén legacy `quote-001..007`, layout khác `CLASSIC_TOP_STAGE`, và `coverMode`.
+- **Nối đồng nhất + log + `metadata.json`** ([renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts#L345-L1435), [stage-preview.mjs](file:///Volumes/Data/Quotes/scripts/stage-preview.mjs#L1506-L1509)):
+  - Luôn truyền `quoteBlockAlign` vào `renderInputProps` (kể cả khi `TN_KHOI=cu`), luôn in `[khoi-chu]` và luôn ghi `encodingSpec.quoteBlockAlign` vào `metadata.json` (kể cả mặc định `'ngang'`).
+- **Tài liệu & kiểm thử**: cập nhật dòng `#19` + `#29` tại [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md#L69-L79) và unit test `4h8` tại [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs#L1791-L1921).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ32-khoi/`)
+
+- **Đối chứng Chén `19` & `32` (`f=600`, [tq32-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ32-khoi/tq32-summary.json))**:
+  - **`quote-019` (`f=600`)**: không đặt `TN_KHOI` khớp **`TN_KHOI=ngang`** bit-exact (**`diffPx = 0 / 2,073,600`**, `encodingSpec.quoteBlockAlign = "ngang"`); **`TN_KHOI=cu`** khớp **`TQ24/before-c19-f600.png`** bit-exact (**`diffPx = 0 / 2,073,600`**); mặc định vs `cu` khác **`35,560` px** chỉ trong vùng chữ (`bbox = X:[82..777], Y:[971..1267]`, trên `y < 832` = **`0` px**).
+  - **`quote-032` (`f=600`)**: không đặt `TN_KHOI` khớp **`TN_KHOI=ngang`** bit-exact (**`diffPx = 0 / 2,073,600`**, `encodingSpec.quoteBlockAlign = "ngang"`); **`TN_KHOI=cu`** khớp **`TQ24/before-c32-f600.png`** bit-exact (**`diffPx = 0 / 2,073,600`**); mặc định vs `cu` khác **`35,949` px** chỉ trong vùng chữ (`bbox = X:[82..840], Y:[1017..1292]`, trên `y < 832` = **`0` px**).
+- **Bảng 5 Chén (`cu` vs mặc định không đặt `TN_KHOI` → `ngang` tâm `480`)**:
+
+| Chén | Ghi chú | `W` thực | `TN_KHOI=cu` (`L..R`, tâm) | Mặc định mới (`L..R`, tâm) | `diffPx` |
+| :--- | :--- | ---: | :--- | :--- | ---: |
+| `quote-017` | Ngắn | `528px` | `80..608` (tâm `344`) | **`216..744`** (tâm **`480`**) | `39,806` |
+| `quote-010` | Ngắn | `542px` | `80..622` (tâm `351`) | **`209..751`** (tâm **`480`**) | `40,480` |
+| `quote-032` | Vừa | `722px` | `80..802` (tâm `441`) | **`119..841`** (tâm **`480`**) | `35,949` |
+| `quote-023` | Dài | `792px` | `80..872` (tâm `476`) | **`84..876`** (tâm **`480`**) | `52,258` |
+| `quote-007` | Legacy `001–007` | `800px` | `80..880` (tâm `480`) | **Giữ `cu` `80..880`** (tâm `480`) | **`0`** |
+
+- **Ảnh đối chứng**: [so-sanh-c19-c32-mac-dinh-vs-cu.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ32-khoi/so-sanh-c19-c32-mac-dinh-vs-cu.png).
+- **Thay đổi hành vi**: **video xuất lại từ nay có khối chữ dịch ngang (`ngang`, tâm `x=480`); video đã xuất không đổi** (đặt `TN_KHOI=cu` để quay lại hành vi trước TQ30; 7 Chén cũ `001..007`, layout khác `CLASSIC_TOP_STAGE` và `coverMode` không đổi).
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`48/48` PASS** gồm `4h8`) và `npx tsx scripts/tq32-verify.mjs` đều **PASS**.
+
+
 

@@ -1760,8 +1760,9 @@ async function runGate2() {
     })
   );
 
-  // 4h8. TQ30 + TQ31 Unit Tests: normalizeQuoteBlockAlign, resolveQuoteBlockAlignEnv & computeQuoteBlockPlacement (ngang quanh tâm vùng chữ x=480 = (80+880)/2 kẹp [80..880], W=800->left=80, ngang+khe 110->40 trước co chữ, bỏ qua non-CLASSIC / legacy)
+  // 4h8. TQ30–TQ32 Unit Tests: normalizeQuoteBlockAlign, resolveQuoteBlockAlignEnv (mặc định mới 'ngang', TN_KHOI=cu quay lại) & computeQuoteBlockPlacement (tâm x=480 = (80+880)/2 kẹp [80..880], W=800->left=80, ngang+khe 110->40 trước co chữ, bỏ qua non-CLASSIC / legacy)
   const {
+    DEFAULT_QUOTE_BLOCK_ALIGN,
     QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX,
     QUOTE_BLOCK_STAGE_GAP_MIN_PX,
     QUOTE_BLOCK_TARGET_CENTER_X,
@@ -1836,19 +1837,24 @@ async function runGate2() {
   });
   const tq30Ineligible = computeQuoteBlockPlacement({
     ...tq30GeometryOpts,
-    mode: 'ngang+khe',
+    mode: 'ngang',
     isEligible: false, // 7 Chén cũ hoặc layout khác CLASSIC_TOP_STAGE => rơi về cu
     maxVisualLineWidthPx: 380,
     estimatedBlockHeightPx: 320,
   });
   assertCheck(
     unitChecks,
-    'TQ30+TQ31 TN_KHOI=cu|ngang|ngang+khe: mặc định cu, ngang tâm 480=(80+880)/2 (W=528->216..744, W=800->80..880), khe 110->40, bỏ qua non-eligible',
-    normalizeQuoteBlockAlign(undefined) === 'cu' &&
-      normalizeQuoteBlockAlign('invalid') === 'cu' &&
+    'TQ30–TQ32 TN_KHOI=ngang (mặc định, tâm 480) | cu (quay lại) | ngang+khe: không đặt/rỗng/lạ -> ngang, cu -> cu, kẹp [80..880], bỏ qua non-eligible',
+    DEFAULT_QUOTE_BLOCK_ALIGN === 'ngang' &&
+      normalizeQuoteBlockAlign(undefined) === 'ngang' &&
+      normalizeQuoteBlockAlign('') === 'ngang' &&
+      normalizeQuoteBlockAlign('invalid') === 'ngang' &&
+      normalizeQuoteBlockAlign('cu') === 'cu' &&
       normalizeQuoteBlockAlign('ngang') === 'ngang' &&
       normalizeQuoteBlockAlign('ngang+khe') === 'ngang+khe' &&
-      resolveQuoteBlockAlignEnv(undefined) === 'cu' &&
+      resolveQuoteBlockAlignEnv(undefined) === 'ngang' &&
+      resolveQuoteBlockAlignEnv('') === 'ngang' &&
+      resolveQuoteBlockAlignEnv('cu') === 'cu' &&
       resolveQuoteBlockAlignEnv('ngang+khe') === 'ngang+khe' &&
       QUOTE_BLOCK_TARGET_CENTER_X === 480 &&
       QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX === 110 &&

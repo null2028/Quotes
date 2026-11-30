@@ -173,7 +173,7 @@ export const VideoInputSchema = z.object({
   paperInk: z.enum(PAPER_INK_VALUES).optional(),
   quoteFont: z.enum(QUOTE_FONT_VALUES).optional(),
   quoteSizeMode: z.enum(QUOTE_SIZE_MODE_VALUES).optional(),
-  /** TQ30: Căn khối chữ theo bề rộng thực W & khe dọc dưới sân khấu (`TN_KHOI=cu|ngang|ngang+khe`), mặc định `cu` */
+  /** TQ30 + TQ32: Căn khối chữ theo bề rộng thực W & khe dọc dưới sân khấu (`TN_KHOI=ngang|cu|ngang+khe`), TQ32 chốt mặc định `ngang` (`cu` để quay lại bản cũ) */
   quoteBlockAlign: z.enum(QUOTE_BLOCK_ALIGN_VALUES).optional(),
   /** TQ7: Công tắc thử độ đậm chữ quote & sàn cỡ thơ (truyền từ TN_CHU=cu|500|500s40 khi render, mặc định undefined = 'cu') */
   quoteTextStyle: z.enum(['cu', '500', '500s40']).optional(),
