@@ -1768,6 +1768,31 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 
 - Nhãn `"gợi ý lưu trữ"` cho bản `_Vn` cũ khi Chén đã chuyển sang bản mới; khi Gemini sửa cảnh thì ghi đè cùng ID thay vì tạo `_Vn+1`; tên hiển thị tiếng Việt cho cảnh.
 
+---
+
+## TQ23 — Lưu trữ đợt hai: mọi cảnh chưa Chén nào dùng
+
+- **Thay đổi hành vi**: Không (chỉ dữ liệu; không thêm cơ chế mới và không sửa code engine).
+- **Trạng thái dữ liệu & git**: Đã sao lưu bản trước vào `qa-artifacts-ci/TQ23-luu-tru-2/truoc/`, chạy `npx tsx scripts/kho-canh-luu-tru.mjs --file qa-artifacts-ci/TQ23-luu-tru-2/danh-sach.txt --apply` **MỘT lần** trên đĩa; **KHÔNG `git add data/` / KHÔNG commit `data/**`** (chỉ commit `tasks/REPORT-TF.md`).
+
+### 1. Đã làm gì
+
+- Lọc toàn bộ cảnh trong `data/stage-scripts.json` có `findReferencesForScenes` trả về rỗng (`0` tham chiếu từ `data/cups/*.json`, `docs/goi-mau/*.json`, `.agents/skills/**`, `scripts/qa-gates-ci.mjs`, `scripts/*`), ghi [danh-sach.txt](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ23-luu-tru-2/danh-sach.txt) gồm đúng **`132`** `sceneId`.
+- Sao lưu `data/stage-scripts.json` (`170` cảnh) và `data/stage-scripts-archive.json` (`23` cảnh) vào `qa-artifacts-ci/TQ23-luu-tru-2/truoc/`, chạy `--dry-run` (132/132 đủ điều kiện, 0 từ chối) rồi `--apply` một lần.
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ23-luu-tru-2/`)
+
+- **Trước / Sau đợt hai** ([tq23-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ23-luu-tru-2/tq23-summary.json)):
+  - **Trước TQ23**: kho chính `170` cảnh (`1,293,797 bytes`), kho lưu trữ `23` cảnh (`182,576 bytes`), tổng `193` cảnh.
+  - **Sau TQ23**: kho chính **`38`** cảnh (`313,937 bytes`, gồm `33` cảnh `SCRIPT_*` được `data/cups/*.json` dùng + `5` cảnh tham chiếu bởi script/skill), kho lưu trữ **`155`** cảnh (`1,162,436 bytes`), tổng = **`193`** cảnh (không mất cảnh nào).
+  - **Toàn vẹn nội dung**: `sha256` của toàn bộ **`132/132`** cảnh vừa chuyển khớp `truoc/stage-scripts.json`, và **`193/193`** cảnh khớp bản gốc `TQ22/before-snapshot.json`.
+- **Phân giải cảnh của Chén**: **`35/35 OK`** (`36` file trong `data/cups/*.json` được quét, toàn bộ `35` cảnh duy nhất đều phân giải được).
+- **Bit-exact sau TQ23**:
+  - Chén `19` (`tu_do`, `f=600`): [after-c19-f600.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ23-luu-tru-2/after-c19-f600.png), `sha256 = dcacfb24e5941de6730592b4b665a0ecb182b752a0d4e895bafbd7463e794a00`, **`diffPx = 0 / 2,073,600`**.
+  - Chén `32` (`f=600`): [after-c32-f600.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ23-luu-tru-2/after-c32-f600.png), `sha256 = facc39228ee82cc4e6ed016143c97348195df57d9a58d10a4423d890c28fa3d6`, **`diffPx = 0 / 2,073,600`**.
+- **Kiểm tra tự động**: `npm run typecheck` và `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`44/44`** unit checks).
+
+
 
 
 
