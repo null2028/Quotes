@@ -41,6 +41,10 @@ import {
   getAudioMasterFileName,
   synthesizeCupAudioByMode,
 } from '../src/engine/foleyEngine';
+import {
+  buildCupAudioWavWithMusic,
+  sanitizeMusicTrackFileName,
+} from './nhacNenService';
 import { validateAndNormalizeVideoProps } from '../src/automation/validator';
 import { resolveCupCaption } from '../src/automation/captionBuilder';
 import { formatCupBaseFileName } from '../src/automation/fileNaming';
@@ -89,7 +93,7 @@ interface FfmpegBinaryResolution {
   env: NodeJS.ProcessEnv;
 }
 
-function resolveRemotionFfmpegBinaries(): FfmpegBinaryResolution {
+export function resolveRemotionFfmpegBinaries(): FfmpegBinaryResolution {
   const compositorDir = path.resolve(
     PROJECT_ROOT,
     `node_modules/@remotion/compositor-${process.platform}-${process.arch}`
@@ -115,6 +119,87 @@ function resolveRemotionFfmpegBinaries(): FfmpegBinaryResolution {
 
 export function buildTraNguoiCaption(id: string, props: VideoInputProps): string {
   return resolveCupCaption(id, props);
+}
+
+export function resolveCupExportFileName(
+  cupNumberOrId: string,
+  title: string | undefined,
+  options?: { paperSuffix?: string; hasMusicTrack?: boolean }
+): string {
+  const cupBaseName = formatCupBaseFileName(cupNumberOrId, title);
+  const paperSuffix = options?.paperSuffix ?? '';
+  const musicSuffix = options?.hasMusicTrack ? ' (nhac)' : '';
+  return `${cupBaseName}${paperSuffix}${musicSuffix}.mp4`;
+}
+
+function prepareCupAudioAsset(params: {
+  timelineProps: VideoInputProps;
+  syncInfo: ReturnType<typeof computeTimelineSync>;
+}) {
+  const { timelineProps, syncInfo } = params;
+  const audioResult = synthesizeCupAudioByMode(timelineProps, syncInfo);
+  const audioFileName = getAudioMasterFileName(
+    timelineProps.id,
+    audioResult.audioMode
+  );
+  const rawTrackFile = timelineProps.bgm?.trackFile?.trim();
+
+  if (!rawTrackFile) {
+    const audioBitrate: '96k' | '128k' =
+      audioResult.audioMode === 'TIKTOK_SILENT' ? '96k' : '128k';
+    return {
+      audioResult,
+      audioFileName,
+      wavBuf: Buffer.from(audioResult.wavBytes),
+      hasMusicTrack: false,
+      audioBitrate,
+      resolvedTrackMeta: null as null | {
+        trackFile: string;
+        trackStartSec: number;
+        trackGainDb: number;
+        trackMode: 'MIX' | 'ONLY';
+      },
+    };
+  }
+
+  const safeTrackFile = sanitizeMusicTrackFileName(rawTrackFile);
+  const trackStartSec = Math.max(0, Number(timelineProps.bgm?.trackStartSec ?? 0) || 0);
+  const trackGainDb = Number.isFinite(timelineProps.bgm?.trackGainDb)
+    ? Number(timelineProps.bgm?.trackGainDb)
+    : -18;
+  const trackMode = timelineProps.bgm?.trackMode ?? 'MIX';
+  const durationSec = syncInfo.durationInFrames / syncInfo.fps;
+
+  const { ffmpegBin, ffprobeBin, env } = resolveRemotionFfmpegBinaries();
+  const wavBuf = buildCupAudioWavWithMusic({
+    foleyWavBytes: audioResult.wavBytes,
+    durationSec,
+    audioMode: audioResult.audioMode,
+    bgm: {
+      trackFile: safeTrackFile,
+      trackStartSec,
+      trackGainDb,
+      trackMode,
+    },
+    ffmpegBin,
+    ffprobeBin,
+    env,
+  });
+
+  const audioBitrate: '192k' = '192k';
+  return {
+    audioResult,
+    audioFileName,
+    wavBuf,
+    hasMusicTrack: true,
+    audioBitrate,
+    resolvedTrackMeta: {
+      trackFile: safeTrackFile,
+      trackStartSec,
+      trackGainDb,
+      trackMode,
+    },
+  };
 }
 
 export function prepareCupPropsForRender(props: VideoInputProps): VideoInputProps {
@@ -617,14 +702,17 @@ async function processRenderQueue(): Promise<void> {
         const syncInfo = computeTimelineSync(timelineProps);
         const syllableInfo = auditVietnameseSyllables(normalizedProps.segments);
 
-        // Tổng hợp Audio theo 1 trong 3 chế độ (mặc định Mode 2 PIVOT_ACCENT với dither -55 dBFS siêu nhẹ)
-        const audioResult = synthesizeCupAudioByMode(timelineProps, syncInfo);
-        const audioFileName = getAudioMasterFileName(
-          normalizedProps.id,
-          audioResult.audioMode
-        );
+        // Tổng hợp Audio theo 1 trong 3 chế độ + trộn/phát nhạc nền tuỳ chọn (TQ24, mặc định TẮT)
+        const preparedAudio = prepareCupAudioAsset({ timelineProps, syncInfo });
+        const {
+          audioResult,
+          audioFileName,
+          wavBuf,
+          hasMusicTrack,
+          audioBitrate,
+          resolvedTrackMeta,
+        } = preparedAudio;
         const resolvedFoleyPivotStyle = audioResult.pivotStyle;
-        const wavBuf = Buffer.from(audioResult.wavBytes);
 
         fs.mkdirSync(PUBLIC_AUDIO_DIR, { recursive: true });
         fs.writeFileSync(path.resolve(PUBLIC_AUDIO_DIR, audioFileName), wavBuf);
@@ -715,9 +803,14 @@ async function processRenderQueue(): Promise<void> {
           normalizedProps.title
         );
 
-        const videoFileName = appliedOverride
-          ? `${cupBaseName}${formatPaperOverrideSuffix(paperCfg, normalizedProps.id)}.mp4`
-          : `${cupBaseName}.mp4`;
+        const paperSuffix = appliedOverride
+          ? formatPaperOverrideSuffix(paperCfg, normalizedProps.id)
+          : '';
+        const videoFileName = resolveCupExportFileName(
+          target.cupNumber || normalizedProps.id,
+          normalizedProps.title,
+          { paperSuffix, hasMusicTrack }
+        );
 
         const videoOutPath = path.resolve(jobOutDir, videoFileName);
         const rawRenderTmpPath = path.resolve(jobOutDir, '.raw-render.mp4');
@@ -748,7 +841,7 @@ async function processRenderQueue(): Promise<void> {
           gopSize: composition.fps,
           colorSpace: 'bt709',
           audioCodec: 'aac',
-          audioBitrate: audioResult.audioMode === 'TIKTOK_SILENT' ? '96k' : '128k',
+          audioBitrate,
           sampleRate: 48000,
           enforceAudioTrack: true,
           ffmpegOverride: ({ args }) => {
@@ -824,8 +917,8 @@ async function processRenderQueue(): Promise<void> {
           fs.renameSync(rawRenderTmpPath, videoOutPath);
         }
 
-        // Dọn các file cover PNG hoặc SEO MP4 dư trong thư mục jobOutDir (chỉ khi xuất chuẩn, không xoá bản chính khi xuất thử nền)
-        if (!appliedOverride) {
+        // Dọn các file cover PNG hoặc SEO MP4 dư trong thư mục jobOutDir (chỉ khi xuất chuẩn sạch, không xoá bản chính khi xuất thử nền hoặc xuất kèm nhạc)
+        if (!appliedOverride && !hasMusicTrack) {
           for (const existingFile of fs.readdirSync(jobOutDir)) {
             if (
               existingFile !== videoFileName &&
@@ -889,9 +982,9 @@ async function processRenderQueue(): Promise<void> {
             x264Preset: exportCfg.x264Preset,
             colorSpace: 'bt709',
             videoBitrate: `CRF ${targetCrf} (max ${maxRateStr}, buf ${bufSizeStr})`,
-            audio: `aac-${audioResult.audioMode === 'TIKTOK_SILENT' ? '96k' : '128k'}-48khz`,
+            audio: `aac-${audioBitrate}-48khz`,
             loudnessTarget:
-              audioResult.audioMode === 'FOLEY_MASTER'
+              audioResult.audioMode === 'FOLEY_MASTER' || hasMusicTrack
                 ? '-14.0 LUFS (-1.5 dBTP)'
                 : audioResult.audioMode === 'PIVOT_ACCENT'
                   ? '-55 dBFS dither + Pivot Hit'
@@ -899,6 +992,14 @@ async function processRenderQueue(): Promise<void> {
             audioMode: audioResult.audioMode,
             foleyPivotStyle: resolvedFoleyPivotStyle,
             foleyMasterWav: audioFileName,
+            ...(resolvedTrackMeta
+              ? {
+                  trackFile: resolvedTrackMeta.trackFile,
+                  trackStartSec: resolvedTrackMeta.trackStartSec,
+                  trackGainDb: resolvedTrackMeta.trackGainDb,
+                  trackMode: resolvedTrackMeta.trackMode,
+                }
+              : {}),
             backgroundMode: paperCfg.paperMode
               ? 'paper-static'
               : 'gradient-grain',
@@ -1006,6 +1107,7 @@ export async function renderCupWithProfileToFile(params: {
   cupId: string;
   outVideoPath: string;
   outMetaPath?: string;
+  bgmOverride?: Partial<VideoInputProps['bgm']>;
 }): Promise<{
   videoPath: string;
   encodingSpec: Record<string, unknown>;
@@ -1024,9 +1126,17 @@ export async function renderCupWithProfileToFile(params: {
     });
   }
 
-  const hydratedProps = hydrateFreshStageScriptForRender(
-    VideoInputSchema.parse(target.props)
-  );
+  const parsedRaw = VideoInputSchema.parse(target.props);
+  const mergedBgmProps: VideoInputProps = params.bgmOverride
+    ? {
+        ...parsedRaw,
+        bgm: {
+          ...parsedRaw.bgm,
+          ...params.bgmOverride,
+        },
+      }
+    : parsedRaw;
+  const hydratedProps = hydrateFreshStageScriptForRender(mergedBgmProps);
   const normalizedProps = validateAndNormalizeVideoProps(hydratedProps);
   const dwellOverrideSec = resolveDwellOverrideEnv();
   console.log(formatDwellLogLine(process.env.TN_DUOI));
@@ -1037,12 +1147,14 @@ export async function renderCupWithProfileToFile(params: {
     dwellOverrideSec: dwellProp,
   };
   const syncInfo = computeTimelineSync(timelineProps);
-  const audioResult = synthesizeCupAudioByMode(timelineProps, syncInfo);
-  const audioFileName = getAudioMasterFileName(
-    normalizedProps.id,
-    audioResult.audioMode
-  );
-  const wavBuf = Buffer.from(audioResult.wavBytes);
+  const {
+    audioResult,
+    audioFileName,
+    wavBuf,
+    hasMusicTrack,
+    audioBitrate,
+    resolvedTrackMeta,
+  } = prepareCupAudioAsset({ timelineProps, syncInfo });
 
   fs.mkdirSync(PUBLIC_AUDIO_DIR, { recursive: true });
   fs.writeFileSync(path.resolve(PUBLIC_AUDIO_DIR, audioFileName), wavBuf);
@@ -1144,7 +1256,7 @@ export async function renderCupWithProfileToFile(params: {
     gopSize: composition.fps,
     colorSpace: 'bt709',
     audioCodec: 'aac',
-    audioBitrate: audioResult.audioMode === 'TIKTOK_SILENT' ? '96k' : '128k',
+    audioBitrate,
     sampleRate: 48000,
     enforceAudioTrack: true,
     ffmpegOverride: ({ args }) => {
@@ -1214,8 +1326,16 @@ export async function renderCupWithProfileToFile(params: {
     x264Preset: exportCfg.x264Preset,
     colorSpace: 'bt709',
     videoBitrate: `CRF ${exportCfg.crf} (max ${exportCfg.maxRateStr}, buf ${exportCfg.bufSizeStr})`,
-    audio: `aac-${audioResult.audioMode === 'TIKTOK_SILENT' ? '96k' : '128k'}-48khz`,
+    audio: `aac-${audioBitrate}-48khz`,
     audioMode: audioResult.audioMode,
+    ...(hasMusicTrack && resolvedTrackMeta
+      ? {
+          trackFile: resolvedTrackMeta.trackFile,
+          trackStartSec: resolvedTrackMeta.trackStartSec,
+          trackGainDb: resolvedTrackMeta.trackGainDb,
+          trackMode: resolvedTrackMeta.trackMode,
+        }
+      : {}),
     backgroundMode: paperCfg.paperMode ? 'paper-static' : 'gradient-grain',
     ...(paperCfg.paperMode
       ? {

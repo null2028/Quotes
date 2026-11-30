@@ -3,6 +3,7 @@ import {
   CauDaChotMeta,
   CupBundleImport,
   CupRecord,
+  MusicTrackMeta,
   SceneCodeResponse,
   StageScriptResponse,
   VaultSceneMeta,
@@ -262,6 +263,25 @@ export const studioApi = {
         method: 'DELETE',
       }
     ),
+
+  getMusicTracks: () =>
+    requestJson<{ tracks: MusicTrackMeta[] }>('/api/nhac-nen'),
+
+  uploadMusicTrack: async (file: File) => {
+    const url = `/api/nhac-nen?filename=${encodeURIComponent(file.name)}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-File-Name': encodeURIComponent(file.name),
+      },
+      body: file,
+    });
+    return parseApiResponse<{ track: MusicTrackMeta; tracks: MusicTrackMeta[] }>(
+      res,
+      url
+    );
+  },
 
   shutdownStudio: () =>
     requestJson<{ ok: boolean; message: string }>('/api/system/shutdown', {

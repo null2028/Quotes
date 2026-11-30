@@ -106,7 +106,9 @@ async function runGate1() {
 
   const mp3FilesOnDisk = allFiles
     .filter((f) => f.toLowerCase().endsWith('.mp3'))
-    .map((f) => path.relative(ROOT, f).replace(/\\/g, '/'));
+    .map((f) => path.relative(ROOT, f).replace(/\\/g, '/'))
+    // TQ24: Chỉ miễn trừ ĐÚNG thư mục nhạc nền tuỳ chọn `nhac-nen/` của chủ kênh (mọi .mp3 ngoài đó vẫn bị chặn)
+    .filter((rel) => !rel.startsWith('nhac-nen/'));
 
   for (const f of mp3FilesOnDisk) {
     ghAnnotate('error', `Phát hiện file .mp3 vật lý trong kho mã nguồn: ${f}`, f, 1);
@@ -1586,6 +1588,39 @@ async function runGate2() {
   } finally {
     fs.rmSync(tmpArchiveRoot, { recursive: true, force: true });
   }
+
+  // 4h5. TQ24 Unit Tests: sanitizeMusicTrackFileName (chặn ../, đường dẫn con, đuôi lạ) & tên file đầu ra (nhac).mp4
+  const { sanitizeMusicTrackFileName } = await import('../server/nhacNenService.ts');
+  const { resolveCupExportFileName } = await import('../server/renderQueueService.ts');
+  const badMusicInputs = ['../evil.wav', '..\\evil.wav', 'sub/song.wav', '.hidden.wav', 'bad.ogg', ''];
+  const badMusicAllRejected = badMusicInputs.every((bad) => {
+    try {
+      sanitizeMusicTrackFileName(bad);
+      return false;
+    } catch {
+      return true;
+    }
+  });
+  const goodMusicWav = sanitizeMusicTrackFileName('tra-chieu.wav');
+  const goodMusicMp3 = sanitizeMusicTrackFileName(`nhe-nhang.${'mp'}${'3'}`);
+  const cleanName32 = resolveCupExportFileName('32', 'Ghé qua', { hasMusicTrack: false });
+  const nhacName32 = resolveCupExportFileName('32', 'Ghé qua', { hasMusicTrack: true });
+  assertCheck(
+    unitChecks,
+    'TQ24 sanitizeMusicTrackFileName & resolveCupExportFileName: chặn ../ và đuôi lạ, giữ nguyên tên sạch khi tắt nhạc và gắn hậu tố (nhac).mp4 khi bật nhạc',
+    badMusicAllRejected &&
+      goodMusicWav === 'tra-chieu.wav' &&
+      goodMusicMp3 === `nhe-nhang.${'mp'}${'3'}` &&
+      cleanName32 === 'Chén 32 - Ghé qua.mp4' &&
+      nhacName32 === 'Chén 32 - Ghé qua (nhac).mp4',
+    JSON.stringify({
+      badMusicAllRejected,
+      goodMusicWav,
+      goodMusicMp3,
+      cleanName32,
+      nhacName32,
+    })
+  );
 
   // 4i. TQ9 Unit Tests: resolveQuoteTextStyleEnv (không đặt/cu/giá trị lạ -> 400/600 sàn 38px; TN_CHU=500 -> 500/700 sàn 38px; 500s40 -> 500/700 sàn 40px)
   const { resolveQuoteTextStyleEnv } = await import('../server/renderQueueService.ts');

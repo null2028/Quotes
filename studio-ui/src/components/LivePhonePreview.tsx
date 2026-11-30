@@ -225,12 +225,16 @@ export const LivePhonePreview: React.FC<Props> = ({
     sync.durationInFrames / LAYOUT_TOKENS.fps
   ).toFixed(1);
   const activeAudioMode = cup.props.bgm?.audioMode ?? 'PIVOT_ACCENT';
-  const audioOverlayLabel =
+  const activeTrackFile = cup.props.bgm?.trackFile?.trim();
+  const baseAudioOverlayLabel =
     activeAudioMode === 'TIKTOK_SILENT'
       ? '🔇 Silent AAC · Nhạc kho TikTok'
       : activeAudioMode === 'FOLEY_MASTER'
         ? '♫ Foley Master -14.0 LUFS'
         : '🎯 Nền -55dBFS + Điểm Pivot';
+  const audioOverlayLabel = activeTrackFile
+    ? `${baseAudioOverlayLabel} · ♪ ${activeTrackFile}`
+    : baseAudioOverlayLabel;
 
   const handleJumpToCoverFrame = () => {
     playerRef.current?.pause();

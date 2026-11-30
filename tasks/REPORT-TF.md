@@ -1792,6 +1792,38 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
   - Chén `32` (`f=600`): [after-c32-f600.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ23-luu-tru-2/after-c32-f600.png), `sha256 = facc39228ee82cc4e6ed016143c97348195df57d9a58d10a4423d890c28fa3d6`, **`diffPx = 0 / 2,073,600`**.
 - **Kiểm tra tự động**: `npm run typecheck` và `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`44/44`** unit checks).
 
+---
+
+## TQ24 — Mang lại "chọn file nhạc nền" (tuỳ chọn, mặc định TẮT)
+
+- **Thay đổi hành vi: Mặc định TẮT (tuỳ chọn mới)** — mở rộng đối tượng `bgm` hiện có với `trackFile?`, `trackStartSec?` (`0`), `trackGainDb?` (`-18`), `trackMode?` (`MIX | ONLY`). Khi không chọn nhạc (`trackFile` trống/không đặt), video khung hình và audio giữ **bit-exact** 100% như trước (bản sạch TikTok không đổi).
+
+### 1. Đã làm gì
+
+- **Thư mục nhạc & Gate 1**: thêm `nhac-nen/` vào [.gitignore](file:///Volumes/Data/Quotes/.gitignore) (hỗ trợ `mp3`, `wav`, `m4a`; không commit file nhạc). Trong [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs), Gate 1 **chỉ miễn trừ duy nhất** thư mục gốc `nhac-nen/` khỏi kiểm tra `.mp3` vật lý — mọi file `.mp3` đặt ngoài `nhac-nen/` vẫn bị Gate 1 chặn lỗi.
+- **Schema & Backend ([videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts), [nhacNenService.ts](file:///Volumes/Data/Quotes/server/nhacNenService.ts), [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts), [index.ts](file:///Volumes/Data/Quotes/server/index.ts))**:
+  - `GET /api/nhac-nen` (liệt kê tên, dung lượng, thời lượng qua `ffprobe`), `POST /api/nhac-nen` (tải lên tối đa `30 MB`, ghi nguyên tử, chặn `..`/`/`/`\`/tên ẩn/đuôi lạ), `GET /api/nhac-nen/file/:fileName` (phục vụ nghe thử trong Studio).
+  - Khi render Chén có `trackFile`: `buildCupAudioWavWithMusic()` cắt từ `trackStartSec` đủ độ dài video (không tự lặp — báo lỗi ngay nếu thiếu), chuẩn hoá tuyến tính 2-pass `loudnorm` về `-14 LUFS / -1.5 dBTP` bằng ffmpeg, áp `fade-in 0.4s` / `fade-out 1.2s`, cộng `trackGainDb`, trộn 48kHz stereo PCM với foley nếu `MIX` (hoặc `ONLY`), giới hạn đỉnh `-1.5 dBTP`, xuất ra đúng 1 file WAV trong `public/audio/`. Remotion giữ 1 đường phát duy nhất, encode AAC `192k`, xuất ra `videos/Chén XX - Tên (nhac).mp4` (không đè bản sạch, không vào `videos/seo-master/`) và ghi `trackFile`, `trackStartSec`, `trackGainDb`, `trackMode` vào `metadata.json`.
+- **Preview & Studio UI ([BgmController.tsx](file:///Volumes/Data/Quotes/src/components/BgmController.tsx), [StoryDirectorDesk.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/StoryDirectorDesk.tsx), [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx), [api.ts](file:///Volumes/Data/Quotes/studio-ui/src/api.ts), [types.ts](file:///Volumes/Data/Quotes/studio-ui/src/types.ts))**:
+  - Thêm cụm **"Nhạc nền tuỳ chọn"** ngay cạnh 3 chế độ âm thanh: chọn file trong `nhac-nen/`, nút **"Tải file lên"**, nút **"Không dùng nhạc"**, chọn `MIX`/`ONLY`, ô `Bắt đầu (s)` và thanh trượt `Âm lượng nhạc (dB)` mặc định `-18 dB`; nghe thử đồng bộ cùng preview trình duyệt.
+- **Tài liệu**: cập nhật dòng `#21` của [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ24-nhac-nen/`)
+
+- **Bit-exact Chén không chọn nhạc (`tq24-summary.json`)** — [tq24-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ24-nhac-nen/tq24-summary.json):
+  - Chén `19` (sạch): khung `f=600` `sha256 = aeb88ae7574bfe83b9080287713958274a2ee352f95aba574c50cc450f93c8ce`, **`diffPx = 0`**; audio PCM decoded `sha256 = 12a73f1e5c2c4ce4ee94bed1c25022b7ab8d00a977c719781b27ab8c574b0aee`, **`audioPcmMatch = true`**.
+  - Chén `32` (sạch): khung `f=600` `sha256 = 31c703476c5142fa91af5d197491852754e44eb1fe23b931e4ed4059c8f1c2da`, **`diffPx = 0`**; audio PCM decoded `sha256 = 6df8f42d93a35478400fbafa9f5d4036280f120c374b18d9e197e3e2798ea132`, **`audioPcmMatch = true`**.
+- **Render thật Chén 32 có nhạc tự sinh bằng ffmpeg (`_tq24-test-pad-25s.wav` 25s, không bản quyền)**:
+  - Bản **`ONLY @ 0 dB`**: [Chén 32 - Ghé qua (only-0db-nhac).mp4](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ24-nhac-nen/Ch%C3%A9n%2032%20-%20Gh%C3%A9%20qua%20(only-0db-nhac).mp4) — `ffprobe`: `aac`, `2 channels`, `48000 Hz`, `bit_rate = 189380 bps`; `loudnorm`: integrated **`-14.42 LUFS`** (`≈ -14`), true peak **`-13.08 dBTP`** (`≤ -1 dBTP`); năng lượng fade: `0..0.15s = -29.39 dB` → `2..4s = -16.11 dB` → `0.15s cuối = -39.01 dB`.
+  - Bản **`MIX @ -18 dB` (tên hậu tố chuẩn)**: [Chén 32 - Ghé qua (nhac).mp4](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ24-nhac-nen/Ch%C3%A9n%2032%20-%20Gh%C3%A9%20qua%20(nhac).mp4) — `ffprobe`: `aac`, `2 channels`, `48000 Hz`, `bit_rate = 189547 bps`; [c32-music-mix-metadata.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ24-nhac-nen/c32-music-mix-metadata.json) ghi đủ `"trackFile": "_tq24-test-pad-25s.wav"`, `"trackStartSec": 1`, `"trackGainDb": -18`, `"trackMode": "MIX"`.
+- **Chốt chặn an toàn**:
+  - File ngắn `3s` (`_tq24-short-3s.wav` cho video `12.00s`) → báo lỗi: `File nhạc "_tq24-short-3s.wav" từ mốc 0.0s chỉ còn 3.00s, ngắn hơn độ dài video cần (12.00s). Không tự lặp — hãy chọn đoạn sớm hơn hoặc file dài hơn.`
+  - Đường dẫn `../evil.wav`, `..\evil.wav`, `sub/track.wav`, `.hidden.wav`, `bad.exe` → đều bị `sanitizeMusicTrackFileName` từ chối.
+  - Gate 1 thử đặt file `.mp3` ngoài `nhac-nen/` → **FAIL** (`exit 1`); đặt file `.mp3` trong `nhac-nen/` → **PASS** (`exit 0`); đã xoá các file thử sau khi chạy xong.
+- **Ảnh chụp Studio UI**: [studio-nhac-nen-panel.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ24-nhac-nen/studio-nhac-nen-panel.png).
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build` (`2.62s`), và `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`45/45`** unit checks gồm test TQ24 `4h5`).
+
+
 
 
 

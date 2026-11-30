@@ -21,8 +21,15 @@ import {
   enqueueCupsForRender,
   invalidateRemotionBundleCache,
   buildTraNguoiCaption,
+  resolveRemotionFfmpegBinaries,
   CupRecord,
 } from './renderQueueService';
+import {
+  listMusicTracks,
+  MAX_MUSIC_UPLOAD_BYTES,
+  resolveMusicTrackAbsolutePath,
+  saveUploadedMusicTrack,
+} from './nhacNenService';
 import { VideoInputSchema } from '../src/schemas/videoSchema';
 import { heuristicFallbackMapper } from '../src/automation/semanticMapper';
 import { ensureValidPivotSubstring } from '../src/automation/validator';
@@ -661,6 +668,55 @@ export function createStudioApiApp() {
       console.error('[Auto-Render DropBox] Lỗi xử lý file trigger:', err);
     }
   }, 1500);
+
+  // Nhạc nền tuỳ chọn (TQ24 — thư mục nhac-nen/ tại gốc dự án, mặc định TẮT)
+  app.get('/api/nhac-nen', (_req, res) => {
+    try {
+      const { ffprobeBin, env } = resolveRemotionFfmpegBinaries();
+      res.json({ tracks: listMusicTracks(ffprobeBin, env) });
+    } catch (err: unknown) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
+
+  app.post(
+    '/api/nhac-nen',
+    express.raw({ type: '*/*', limit: `${Math.ceil(MAX_MUSIC_UPLOAD_BYTES / (1024 * 1024)) + 2}mb` }),
+    (req, res) => {
+      try {
+        const rawHeaderName = req.header('x-file-name');
+        const rawQueryName =
+          typeof req.query.filename === 'string' ? req.query.filename : '';
+        const encodedName = rawQueryName || (rawHeaderName ? decodeURIComponent(rawHeaderName) : '');
+        const bodyBuf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+        const { ffprobeBin, env } = resolveRemotionFfmpegBinaries();
+        const track = saveUploadedMusicTrack(encodedName, bodyBuf, ffprobeBin, env);
+        const tracks = listMusicTracks(ffprobeBin, env);
+        res.json({ track, tracks });
+      } catch (err: unknown) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  app.get('/api/nhac-nen/file/:fileName', (req, res) => {
+    try {
+      const { absPath } = resolveMusicTrackAbsolutePath(req.params.fileName);
+      if (!fs.existsSync(absPath)) {
+        res.status(404).json({ error: 'Không tìm thấy file nhạc nền.' });
+        return;
+      }
+      res.sendFile(absPath);
+    } catch (err: unknown) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
 
   return app;
 }

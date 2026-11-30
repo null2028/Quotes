@@ -39,6 +39,10 @@ export const AudioModeEnum = z.enum([
   'FOLEY_MASTER',
 ]);
 
+export const MusicTrackModeEnum = z.enum(['MIX', 'ONLY']);
+
+export type MusicTrackMode = z.infer<typeof MusicTrackModeEnum>;
+
 export const DurationModeEnum = z.enum(['FIXED', 'AUTO_SEED']);
 
 export const FoleyPivotStyleEnum = z.enum([
@@ -189,6 +193,11 @@ export const VideoInputSchema = z.object({
     .object({
       audioMode: AudioModeEnum.catch('PIVOT_ACCENT').default('PIVOT_ACCENT'),
       foleyPivotStyle: FoleyPivotStyleEnum.catch('AUTO').default('AUTO'),
+      // TQ24: Nhạc nền tuỳ chọn (mặc định TẮT hoàn toàn khi bỏ trống trackFile)
+      trackFile: z.string().min(1).optional(),
+      trackStartSec: z.number().min(0).optional(),
+      trackGainDb: z.number().min(-40).max(6).optional(),
+      trackMode: MusicTrackModeEnum.optional(),
     })
     .default({
       audioMode: 'PIVOT_ACCENT',

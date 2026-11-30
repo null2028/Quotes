@@ -30,3 +30,8 @@ _luu-tru/
 # File chạy máy của Studio (không lưu git)
 data/studio-desktop.log*
 data/studio-runtime.json
+data/tiktok-cookies.txt
+data/*cookies*.txt
+
+# Thư mục nhạc nền tuỳ chọn của chủ kênh (TQ24 — không commit git)
+nhac-nen/

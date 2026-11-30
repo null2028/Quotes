@@ -229,3 +229,10 @@ export interface AirtableWorkspaceCache {
   tables: AirtableTableCache[];
   lastBridgeReceipt?: AirtableBridgeReceipt;
 }
+
+export interface MusicTrackMeta {
+  fileName: string;
+  sizeBytes: number;
+  durationSec: number | null;
+  url: string;
+}

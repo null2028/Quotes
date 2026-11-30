@@ -26,13 +26,18 @@ import {
   ArrowUpRight,
   Copy,
   Archive,
+  Music,
+  Upload,
+  RefreshCw,
 } from 'lucide-react';
 import {
   CupRecord,
+  MusicTrackMeta,
   SceneCodeResponse,
   StageScriptResponse,
   VaultSceneMeta,
 } from '../types';
+import { studioApi } from '../api';
 import {
   AudioMode,
   DurationMode,
@@ -200,6 +205,30 @@ export const StoryDirectorDesk: React.FC<Props> = ({
   useEffect(() => {
     setDragFontPx(null);
   }, [cup.id]);
+
+  // TQ24: Danh sách nhạc nền tuỳ chọn trong nhac-nen/ (mặc định TẮT)
+  const [musicTracks, setMusicTracks] = useState<MusicTrackMeta[]>([]);
+  const [loadingMusicTracks, setLoadingMusicTracks] = useState(false);
+  const [uploadingMusic, setUploadingMusic] = useState(false);
+  const [musicError, setMusicError] = useState<string | null>(null);
+  const musicUploadInputRef = useRef<HTMLInputElement | null>(null);
+
+  const refreshMusicTracks = async () => {
+    setLoadingMusicTracks(true);
+    try {
+      const res = await studioApi.getMusicTracks();
+      setMusicTracks(res.tracks);
+      setMusicError(null);
+    } catch (err) {
+      setMusicError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoadingMusicTracks(false);
+    }
+  };
+
+  useEffect(() => {
+    void refreshMusicTracks();
+  }, []);
 
   const [isScriptOpen, setIsScriptOpen] = useState(false);
   const [isCreatingBlankScript, setIsCreatingBlankScript] = useState(false);
@@ -2888,6 +2917,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                     onUpdateProps({
                       ...props,
                       bgm: {
+                        ...props.bgm,
                         audioMode: m.id,
                         foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
                       },
@@ -2934,6 +2964,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                         onUpdateProps({
                           ...props,
                           bgm: {
+                            ...props.bgm,
                             audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
                             foleyPivotStyle: st.id,
                           },
@@ -2976,6 +3007,269 @@ export const StoryDirectorDesk: React.FC<Props> = ({
 
           <div className="text-[10.5px] text-tea-muted bg-tea-bg/45 rounded-lg px-2.5 py-1.5 border border-tea-border/60">
             Xuất MP4 Constrained CRF (~2.5–4.0 MB, sạch metadata `Lavf`). Chế độ <strong>Mode 2 (Pivot Accent)</strong> giữ 1 nhịp chạm Đỏ Chu Sa rõ nét ngay cả khi lót nhạc kho TikTok/Reels.
+          </div>
+
+          {/* TQ24: Chọn file nhạc nền tuỳ chọn (Shorts / Reels — mặc định TẮT) */}
+          <div
+            data-testid="bgm-music-panel"
+            className="pt-2.5 border-t border-tea-border/70 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[11.5px] font-bold text-tea-ink">
+                <Music className="w-3.5 h-3.5 text-tea-accent" />
+                Nhạc nền tuỳ chọn (YouTube Shorts · Instagram · mặc định TẮT)
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  ref={musicUploadInputRef}
+                  type="file"
+                  accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    setUploadingMusic(true);
+                    setMusicError(null);
+                    try {
+                      const res = await studioApi.uploadMusicTrack(file);
+                      setMusicTracks(res.tracks);
+                      onUpdateProps({
+                        ...props,
+                        bgm: {
+                          audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
+                          foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
+                          trackFile: res.track.fileName,
+                          trackStartSec: props.bgm?.trackStartSec ?? 0,
+                          trackGainDb: props.bgm?.trackGainDb ?? -18,
+                          trackMode: props.bgm?.trackMode ?? 'MIX',
+                        },
+                      });
+                    } catch (err) {
+                      setMusicError(err instanceof Error ? err.message : String(err));
+                    } finally {
+                      setUploadingMusic(false);
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={uploadingMusic}
+                  onClick={() => musicUploadInputRef.current?.click()}
+                  className="px-2.5 py-1 rounded-lg border border-tea-border bg-white text-[11px] font-semibold text-tea-ink hover:border-tea-accent flex items-center gap-1 disabled:opacity-50"
+                >
+                  {uploadingMusic ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Upload className="w-3 h-3" />
+                  )}
+                  Tải file lên
+                </button>
+                <button
+                  type="button"
+                  disabled={loadingMusicTracks}
+                  onClick={() => void refreshMusicTracks()}
+                  className="p-1.5 rounded-lg border border-tea-border bg-white text-tea-muted hover:text-tea-ink"
+                  title="Quét lại thư mục nhac-nen/"
+                >
+                  <RefreshCw
+                    className={`w-3 h-3 ${loadingMusicTracks ? 'animate-spin' : ''}`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                data-testid="bgm-track-select"
+                value={props.bgm?.trackFile ?? ''}
+                onChange={(e) => {
+                  const chosen = e.target.value;
+                  if (!chosen) {
+                    const {
+                      trackFile: _omitF,
+                      trackStartSec: _omitS,
+                      trackGainDb: _omitG,
+                      trackMode: _omitM,
+                      ...restBgm
+                    } = props.bgm ?? {
+                      audioMode: 'PIVOT_ACCENT',
+                      foleyPivotStyle: 'AUTO',
+                    };
+                    onUpdateProps({ ...props, bgm: restBgm });
+                    return;
+                  }
+                  onUpdateProps({
+                    ...props,
+                    bgm: {
+                      audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
+                      foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
+                      trackFile: chosen,
+                      trackStartSec: props.bgm?.trackStartSec ?? 0,
+                      trackGainDb: props.bgm?.trackGainDb ?? -18,
+                      trackMode: props.bgm?.trackMode ?? 'MIX',
+                    },
+                  });
+                }}
+                className="flex-1 min-w-[220px] text-xs px-2.5 py-1.5 rounded-lg border border-tea-border bg-white text-tea-ink focus:outline-none focus:border-tea-accent"
+              >
+                <option value="">-- Không dùng nhạc (mặc định sạch TikTok) --</option>
+                {musicTracks.map((t) => (
+                  <option key={t.fileName} value={t.fileName}>
+                    {t.fileName} (
+                    {t.durationSec !== null ? `${t.durationSec.toFixed(1)}s` : '?s'})
+                  </option>
+                ))}
+                {props.bgm?.trackFile &&
+                  !musicTracks.some((t) => t.fileName === props.bgm?.trackFile) && (
+                    <option value={props.bgm.trackFile}>
+                      {props.bgm.trackFile} (chưa thấy trong nhac-nen/)
+                    </option>
+                  )}
+              </select>
+
+              {props.bgm?.trackFile && (
+                <button
+                  type="button"
+                  data-testid="bgm-track-clear"
+                  onClick={() => {
+                    const {
+                      trackFile: _omitF,
+                      trackStartSec: _omitS,
+                      trackGainDb: _omitG,
+                      trackMode: _omitM,
+                      ...restBgm
+                    } = props.bgm ?? {
+                      audioMode: 'PIVOT_ACCENT',
+                      foleyPivotStyle: 'AUTO',
+                    };
+                    onUpdateProps({ ...props, bgm: restBgm });
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg border border-tea-border bg-tea-bg/60 text-[11px] font-semibold text-tea-ink hover:bg-tea-edge"
+                >
+                  Không dùng nhạc
+                </button>
+              )}
+            </div>
+
+            {props.bgm?.trackFile && (() => {
+              const curTrackMeta = musicTracks.find(
+                (t) => t.fileName === props.bgm?.trackFile
+              );
+              const curStart = props.bgm?.trackStartSec ?? 0;
+              const curGain = props.bgm?.trackGainDb ?? -18;
+              const curTrackMode = props.bgm?.trackMode ?? 'MIX';
+              const availDur =
+                curTrackMeta?.durationSec !== null &&
+                curTrackMeta?.durationSec !== undefined
+                  ? curTrackMeta.durationSec - curStart
+                  : null;
+              const isShort = availDur !== null && availDur < totalDurSec - 0.05;
+
+              return (
+                <div className="p-2.5 rounded-lg bg-amber-50/60 border border-amber-500/30 space-y-2 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-semibold text-tea-muted">Chế độ:</span>
+                      {(['MIX', 'ONLY'] as const).map((tm) => (
+                        <button
+                          key={tm}
+                          type="button"
+                          onClick={() =>
+                            onUpdateProps({
+                              ...props,
+                              bgm: {
+                                ...props.bgm,
+                                audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
+                                foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
+                                trackMode: tm,
+                              },
+                            })
+                          }
+                          className={`px-2 py-0.5 rounded-md font-semibold border ${
+                            curTrackMode === tm
+                              ? 'border-tea-accent bg-tea-accent text-white'
+                              : 'border-tea-border bg-white text-tea-ink'
+                          }`}
+                        >
+                          {tm === 'MIX' ? 'MIX (Nhạc + Foley)' : 'ONLY (Chỉ nhạc)'}
+                        </button>
+                      ))}
+                    </div>
+
+                    <label className="flex items-center gap-1.5 text-tea-ink">
+                      <span className="font-semibold text-tea-muted">Bắt đầu (s):</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={0.5}
+                        value={curStart}
+                        onChange={(e) =>
+                          onUpdateProps({
+                            ...props,
+                            bgm: {
+                              ...props.bgm,
+                              audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
+                              foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
+                              trackStartSec: Math.max(
+                                0,
+                                Number.parseFloat(e.target.value) || 0
+                              ),
+                            },
+                          })
+                        }
+                        className="w-16 px-1.5 py-0.5 rounded border border-tea-border bg-white text-xs font-mono"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-tea-muted shrink-0">
+                      Âm lượng nhạc:
+                    </span>
+                    <input
+                      type="range"
+                      min={-36}
+                      max={0}
+                      step={1}
+                      value={curGain}
+                      onChange={(e) =>
+                        onUpdateProps({
+                          ...props,
+                          bgm: {
+                            ...props.bgm,
+                            audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
+                            foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
+                            trackGainDb: Number(e.target.value),
+                          },
+                        })
+                      }
+                      className="flex-1 accent-tea-accent"
+                    />
+                    <span className="w-14 text-right font-mono font-semibold text-tea-ink">
+                      {curGain} dB
+                    </span>
+                  </div>
+
+                  <div className="text-[10.5px] text-tea-muted flex flex-wrap items-center justify-between gap-1">
+                    <span>
+                      Xuất riêng ra <code>(nhac).mp4</code> (192k AAC · fade vào 0.4s / ra 1.2s, không đè bản sạch).
+                    </span>
+                    {isShort && availDur !== null && (
+                      <span className="text-red-700 font-semibold">
+                        ⚠️ Thiếu độ dài ({availDur.toFixed(1)}s &lt; {totalDurSec.toFixed(1)}s cần)!
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {musicError && (
+              <div className="text-[11px] text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1">
+                {musicError}
+              </div>
+            )}
           </div>
         </div>
       </section>
