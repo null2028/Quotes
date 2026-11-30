@@ -1870,3 +1870,46 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
   - Chồng khung an toàn `3:4` & `1:1`: [bia-vung-cat-34-11.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ25-bia/bia-vung-cat-34-11.png)
   - Nút **"Xuất bìa"** trên Studio UI: [studio-nut-xuat-bia.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ25-bia/studio-nut-xuat-bia.png)
 - **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS** `46/46` unit tests gồm test TQ25 `4h6`), và `npm run bia -- quote-032`.
+
+## TQ26 — Kiểu bìa "Nhãn hộp trà" (`coverStyle: 'nhan' | 'lon'`, mặc định `'nhan'`)
+
+### 1. Đã làm gì
+
+- **Schema & Engine bố cục bìa ([videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts), [coverLayout.ts](file:///Volumes/Data/Quotes/src/theme/coverLayout.ts))**:
+  - Thêm `coverStyle?: 'nhan' | 'lon'` (mặc định `'nhan'` khi Xuất bìa; `'lon'` giữ nguyên TQ25). Video thường (`coverMode=false`) giữ nguyên 100%.
+  - Gom hằng số `COVER_NHAN_LAYOUT` trong `coverLayout.ts`: khung nhãn `x80..1000, y470..1450` (`920×980`, viền ngoài `3px`, viền trong `1px` lùi `16px`, sáng `#3C342E` / tối lấy `palette.inkPrimary`), `CHÉN XX` (`Be Vietnam Pro 600, 52px, 0.18em, tâm y=566`, **không** chấm đỏ), cửa sổ hình `x120..960 × y640..985` cắt ở mép với chân nhân vật cố định `y=960` và tỉ lệ phóng `s = min(1.42, 800 / bềRộngNộiDungCảnh)` căn tâm `x=540`, tiêu đề **VIẾT HOA** (`toLocaleUpperCase('vi')`, `Noto Serif 500` hoặc theo `TN_CHU_FONT`, giãn `0.04em`, 1 dòng `104px @ y=1115` nếu vừa `800px`, ngược lại tách 2 dòng cân `92px @ y=1085 / 1185` và co tới sàn `80px`), nét kẻ `y=1300` (`x450..630, 2px`), và `• TRÀ NGUỘI` (`Be Vietnam Pro 500, 28px, 0.36em, y=1355` + chấm đỏ `12px` bên trái cách `14px`).
+- **Pipeline render & Đo tương phản ([MotionStageRouter.tsx](file:///Volumes/Data/Quotes/src/components/MotionStageRouter.tsx), [CoverOverlay.tsx](file:///Volumes/Data/Quotes/src/components/CoverOverlay.tsx), [QuoteVideoComposition.tsx](file:///Volumes/Data/Quotes/src/compositions/QuoteVideoComposition.tsx), [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts))**:
+  - Giữ đúng nền thực tế của chính từng Chén (`ts:<id>`, lật `paperFlipX`, gradient `MINIMAL_DARK`/`WARM_NOIR`, ánh sáng gobo/bóng cửa sổ), KHÔNG cố định một tấm chung.
+  - `renderCupCoverToFile` truyền `coverStyle` (mặc định `'nhan'`), đo tương phản WCAG 2.1 vùng tiêu đề trên PNG xuất thực (`measureTitleContrastOnPng`), chỉ phát **cảnh báo vàng** nếu tương phản `< 4.5:1`, tiêu đề tràn sàn `80px` hoặc `coverFrame >= pivotFrame`; cập nhật `coverStyle` & `coverContrastRatio` vào `metadata.json`.
+- **Studio UI, CLI & Tài liệu ([index.ts](file:///Volumes/Data/Quotes/server/index.ts), [xuat-bia.mjs](file:///Volumes/Data/Quotes/scripts/xuat-bia.mjs), [api.ts](file:///Volumes/Data/Quotes/studio-ui/src/api.ts), [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx), [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md), [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs))**:
+  - Thêm ô chọn **"Kiểu bìa"** (`Nhãn hộp trà` / `Tiêu đề lớn`) cạnh nút **"Xuất bìa"**, `--style=nhan|lon` cho `npm run bia`, cập nhật dòng `#20` của `BAN-DO-HE-THONG.md` và thêm test TQ26 `4h7` vào `qa-gates-ci.mjs`.
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ26-bia/`)
+
+- **Bit-exact video thường (`coverMode=false`, `f=600`) & Tương thích `'lon'` TQ25 ([tq26-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ26-bia/tq26-summary.json))**:
+  - Video Chén `19` (`quote-019`) & `32` (`quote-032`) `f=600`: **`diffPx = 0 / 2,073,600`**.
+  - Xuất lại `coverStyle='lon'` Chén `17`: `sha256 = 2bd2e605...` khớp tuyệt đối TQ25 (`diffPx = 0`).
+  - Xuất lại `coverStyle='lon'` Chén `32`: `sha256 = e1fc670e...` khớp tuyệt đối TQ25 (`diffPx = 0`).
+- **Bảng 8 mẫu kiểu `"nhãn hộp trà"` (`nhan`, chân nhân vật `footY = 960px`, khung `80..1000 / 470..1450`)**:
+
+| Chén | Nền thật | Tiêu đề (VIẾT HOA) | Cỡ chữ · Số dòng | Chân `footY` | Tương phản | Cảnh báo |
+| :--- | :--- | :--- | :--- | ---: | ---: | :--- |
+| `quote-015` | `MINIMAL_DARK / gradient (NONE)` | `KHỎE TƯNG` | `104px` · 1 dòng | `960px` | `8.3:1` | `0` |
+| `quote-017` | `MINIMAL_LIGHT / ts:g1` | `CẬP NHẬT` | `104px` · 1 dòng | `960px` | `8.94:1` | `0` |
+| `quote-019` | `MINIMAL_LIGHT / ts:g3` | `ĐIỀU KỲ DIỆU` | `104px` · 1 dòng | `960px` | `8.65:1` | `0` |
+| `quote-021` | `MINIMAL_LIGHT / ts:h1 (lật)` | `CÂU DẶN` | `104px` · 1 dòng | `960px` | `9.32:1` | `0` |
+| `quote-032` | `MINIMAL_LIGHT / ts:h1 (lật)` | `GHÉ QUA` | `104px` · 1 dòng | `960px` | `9.32:1` | `0` |
+| `quote-011` | `MINIMAL_DARK / WARM_LANTERN` | `GẤP ĐÔI` | `104px` · 1 dòng | `960px` | `8.47:1` | `0` |
+| `quote-008` | `WARM_NOIR / WARM_LANTERN` | `CHIẾC Ô` | `104px` · 1 dòng | `960px` | `13.37:1` | `0` |
+| `quote-032` (thử) | `MINIMAL_LIGHT / ts:h1 (lật)` | `KHỎE TƯNG / CÔNG VIỆC` | `92px` · 2 dòng | `960px` | `9.3:1` | `0` |
+
+- **Ca rìa**:
+  - Tiêu đề rất dài -> co xuống sàn `80px` + cảnh báo vàng: `Tiêu đề quá dài ngay cả ở cỡ chữ sàn 80px (2603.2px > 800px).` (không chặn).
+  - `coverFrame=460f >= pivotFrame=460f` -> cảnh báo vàng (không chặn).
+  - Tiêu đề rỗng -> chặn cứng `400`.
+- **Ảnh kiểm tra**:
+  - Lưới 8 ô `125×167`: [luoi-8-o-125x167.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ26-bia/luoi-8-o-125x167.png)
+  - 8 bìa phóng 2×: [bia-8-chen-2x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ26-bia/bia-8-chen-2x.png)
+  - Vùng cắt `3:4` & `1:1`: [bia-vung-cat-34-11.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ26-bia/bia-vung-cat-34-11.png)
+  - Studio UI ô chọn Kiểu bìa: [studio-kieu-bia.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ26-bia/studio-kieu-bia.png)
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 PASS, Gate 2 PASS gồm test TQ26 `4h7`), và `npm run bia -- quote-032`.

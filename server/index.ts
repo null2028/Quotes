@@ -496,8 +496,13 @@ export function createStudioApiApp() {
         typeof req.body?.quoteFontOverride === 'string'
           ? req.body.quoteFontOverride
           : undefined;
+      const coverStyle =
+        req.body?.coverStyle === 'lon' || req.body?.coverStyle === 'nhan'
+          ? req.body.coverStyle
+          : undefined;
       const result = await renderCupCoverToFile({
         cupId: req.params.id,
+        ...(coverStyle !== undefined ? { coverStyle } : {}),
         ...(coverFrame !== undefined ? { coverFrame } : {}),
         ...(titleOverride !== undefined ? { titleOverride } : {}),
         ...(quoteFontOverride !== undefined

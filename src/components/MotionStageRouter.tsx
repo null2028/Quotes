@@ -70,12 +70,19 @@ export const MotionStageRouter: React.FC<{
       activeVisualDNA.brushOrientation
     );
 
-  return (
+  const isNhanClipMode = Boolean(coverStageOverride?.clipWindow);
+  const clipW = coverStageOverride?.clipWindow;
+
+  const stageElement = (
     <div
       style={{
         position: 'absolute',
-        top: coverStageOverride ? coverStageOverride.containerTop : activeGeo.stageTop,
-        left: coverStageOverride ? coverStageOverride.containerLeft : activeGeo.stageLeft,
+        top: coverStageOverride
+          ? coverStageOverride.containerTop - (clipW ? clipW.top : 0)
+          : activeGeo.stageTop,
+        left: coverStageOverride
+          ? coverStageOverride.containerLeft - (clipW ? clipW.left : 0)
+          : activeGeo.stageLeft,
         width: coverStageOverride ? coverStageOverride.containerWidth : activeGeo.stageWidth,
         height: coverStageOverride ? coverStageOverride.containerHeight : activeGeo.stageHeight,
         display: 'flex',
@@ -129,18 +136,24 @@ export const MotionStageRouter: React.FC<{
         /* Tương thích ngược 100% với 12 cảnh gốc & cảnh CUSTOM_*.tsx */
         <div
           style={{
-            transform: `scale(${
-              coverStageOverride
-                ? evaluatedState.cameraScale * coverStageOverride.scale
-                : evaluatedState.cameraScale
-            }) translateY(${evaluatedState.cameraPanY}px)`,
+            transform:
+              coverStageOverride && coverStageOverride.footScreenY !== undefined
+                ? `scale(${coverStageOverride.scale})`
+                : `scale(${
+                    coverStageOverride
+                      ? evaluatedState.cameraScale * coverStageOverride.scale
+                      : evaluatedState.cameraScale
+                  }) translateY(${evaluatedState.cameraPanY}px)`,
             transformOrigin: 'center center',
             willChange: 'transform',
           }}
         >
           <div
             style={{
-              transform: `translate(${tuning.offsetX}px, ${tuning.offsetY}px) scale(${tuning.scale})`,
+              transform:
+                coverStageOverride && coverStageOverride.footScreenY !== undefined
+                  ? 'none'
+                  : `translate(${tuning.offsetX}px, ${tuning.offsetY}px) scale(${tuning.scale})`,
               transformOrigin: '50% 62.5%',
               willChange: 'transform',
             }}
@@ -159,4 +172,24 @@ export const MotionStageRouter: React.FC<{
       )}
     </div>
   );
+
+  if (isNhanClipMode && clipW) {
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: clipW.left,
+          top: clipW.top,
+          width: clipW.width,
+          height: clipW.height,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+        }}
+      >
+        {stageElement}
+      </div>
+    );
+  }
+
+  return stageElement;
 };

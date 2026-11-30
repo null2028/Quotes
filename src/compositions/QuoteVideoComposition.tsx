@@ -30,7 +30,7 @@ import { MotionStageRouter } from '../components/MotionStageRouter';
 import { AdaptiveTypography } from '../components/AdaptiveTypography';
 import { BgmController } from '../components/BgmController';
 import { CoverOverlay } from '../components/CoverOverlay';
-import { computeCoverLayout } from '../theme/coverLayout';
+import { computeCoverLayout, normalizeCoverStyle } from '../theme/coverLayout';
 
 const CoverCompositionView: React.FC<{
   props: VideoInputProps;
@@ -61,6 +61,7 @@ const CoverCompositionView: React.FC<{
     visualDNA,
     coverFrame: frame,
     quoteFontId: normalizeQuoteFont(props.quoteFont),
+    coverStyle: normalizeCoverStyle(props.coverStyle),
   });
 
   return (

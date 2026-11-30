@@ -6,11 +6,18 @@ async function main() {
   const args = process.argv.slice(2);
   let cupId = '';
   let coverFrame;
+  let coverStyle;
   let titleOverride;
   let quoteFontOverride;
 
   for (const arg of args) {
-    if (arg.startsWith('--frame=')) {
+    if (arg.startsWith('--style=')) {
+      const s = arg.slice('--style='.length);
+      if (s !== 'nhan' && s !== 'lon') {
+        throw new Error(`--style không hợp lệ: ${s} (chấp nhận: nhan | lon)`);
+      }
+      coverStyle = s;
+    } else if (arg.startsWith('--frame=')) {
       const n = Number(arg.slice('--frame='.length));
       if (!Number.isFinite(n) || n < 0) {
         throw new Error(`--frame không hợp lệ: ${arg}`);
@@ -33,20 +40,21 @@ async function main() {
 
   if (!cupId) {
     console.error(
-      'Cách dùng: npm run bia -- <cupId> [--frame=<so>] [--title="..."] [--font=cu|bvp|may|dan|sach|bao]'
+      'Cách dùng: npm run bia -- <cupId> [--style=nhan|lon] [--frame=<so>] [--title="..."] [--font=cu|bvp|may|dan|sach|bao]'
     );
     process.exit(1);
   }
 
   const res = await renderCupCoverToFile({
     cupId,
+    ...(coverStyle !== undefined ? { coverStyle } : {}),
     ...(coverFrame !== undefined ? { coverFrame } : {}),
     ...(titleOverride !== undefined ? { titleOverride } : {}),
     ...(quoteFontOverride !== undefined ? { quoteFontOverride } : {}),
   });
 
   console.log(
-    `[xuat-bia] Đã xuất ${res.coverFile} (${res.coverFrame}f / pivot ${res.pivotFrame}f)`
+    `[xuat-bia] Đã xuất ${res.coverFile} [style=${res.coverStyle}] (${res.coverFrame}f / pivot ${res.pivotFrame}f${typeof res.contrastRatio === 'number' ? `, contrast=${res.contrastRatio}:1` : ''}${typeof res.footScreenY === 'number' ? `, footY=${res.footScreenY}px` : ''})`
   );
   console.log(`  - output:     ${res.pngPath}`);
   console.log(`  - videos/bia: ${res.videosBiaPath}`);

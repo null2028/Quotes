@@ -1654,6 +1654,7 @@ async function runGate2() {
     visualDNA: tq25Dna,
     coverFrame: tq25DefFrame.frame,
     quoteFontId: 'cu',
+    coverStyle: 'lon',
   });
   const tq25EmptyVal = validateCoverLayout(tq25EmptyLayout, tq25DefFrame);
   const tq25LongLayout = computeCoverLayout({
@@ -1667,6 +1668,7 @@ async function runGate2() {
     visualDNA: tq25Dna,
     coverFrame: tq25LateFrame.frame,
     quoteFontId: 'cu',
+    coverStyle: 'lon',
   });
   const tq25LongVal = validateCoverLayout(tq25LongLayout, tq25LateFrame);
   assertCheck(
@@ -1691,6 +1693,69 @@ async function runGate2() {
       lateFrame: tq25LateFrame,
       emptyVal: tq25EmptyVal,
       longVal: tq25LongVal,
+    })
+  );
+
+  // 4h7. TQ26 Unit Tests: coverStyle='nhan' (mặc định nhãn hộp trà, chữ viết hoa, footScreenY=960, khung 80..1000 / 470..1450, cảnh báo tương phản < 4.5)
+  const {
+    COVER_NHAN_LAYOUT,
+    DEFAULT_COVER_STYLE,
+    layoutNhanTitleLines,
+    normalizeCoverStyle,
+  } = await import('../src/theme/coverLayout.ts');
+  const tq26OneLine = layoutNhanTitleLines('Điều kỳ diệu', 'cu');
+  const tq26TwoLines = layoutNhanTitleLines('Khỏe tưng công việc', 'cu');
+  const tq26VeryLong = layoutNhanTitleLines(
+    'Một buổi chiều ngồi uống chén trà nguội ngắt bên hiên nhà nghe tiếng mưa rơi tí tách suốt cả ngày dài',
+    'cu'
+  );
+  const tq26NhanDefaultLayout = computeCoverLayout({
+    props: tq25Parsed,
+    sync: tq25Sync,
+    script: null,
+    visualDNA: tq25Dna,
+    coverFrame: tq25DefFrame.frame,
+    quoteFontId: 'cu',
+  });
+  const tq26LonExplicitLayout = computeCoverLayout({
+    props: tq25Parsed,
+    sync: tq25Sync,
+    script: null,
+    visualDNA: tq25Dna,
+    coverFrame: tq25DefFrame.frame,
+    quoteFontId: 'cu',
+    coverStyle: 'lon',
+  });
+  const tq26LowContrastVal = validateCoverLayout(tq26NhanDefaultLayout, tq25DefFrame, 3.8);
+  assertCheck(
+    unitChecks,
+    'TQ26 nhan layout: mặc định nhan, ĐIỀU KỲ DIỆU 1 dòng @104, KHỎE TƯNG CÔNG VIỆC 2 dòng @92, footY=960, cảnh báo tương phản <4.5',
+    DEFAULT_COVER_STYLE === 'nhan' &&
+      normalizeCoverStyle(undefined) === 'nhan' &&
+      normalizeCoverStyle('lon') === 'lon' &&
+      tq26OneLine.lines.length === 1 &&
+      tq26OneLine.lines[0] === 'ĐIỀU KỲ DIỆU' &&
+      tq26OneLine.fontSize === 104 &&
+      tq26TwoLines.lines.length === 2 &&
+      tq26TwoLines.fontSize === 92 &&
+      tq26VeryLong.fontSize === COVER_NHAN_LAYOUT.title.minFontSize &&
+      tq26VeryLong.overflowedFloor === true &&
+      tq26NhanDefaultLayout.style === 'nhan' &&
+      tq26NhanDefaultLayout.footScreenY === 960 &&
+      tq26NhanDefaultLayout.nhanFrame?.left === 80 &&
+      tq26NhanDefaultLayout.nhanFrame?.right === 1000 &&
+      tq26NhanDefaultLayout.nhanFrame?.top === 470 &&
+      tq26NhanDefaultLayout.nhanFrame?.bottom === 1450 &&
+      tq26LonExplicitLayout.style === 'lon' &&
+      tq26LowContrastVal.valid === true &&
+      tq26LowContrastVal.warnings.some((w) => w.includes('3.80:1')),
+    JSON.stringify({
+      tq26OneLine,
+      tq26TwoLines,
+      tq26VeryLong,
+      footScreenY: tq26NhanDefaultLayout.footScreenY,
+      nhanFrame: tq26NhanDefaultLayout.nhanFrame,
+      lowContrastWarnings: tq26LowContrastVal.warnings,
     })
   );
 

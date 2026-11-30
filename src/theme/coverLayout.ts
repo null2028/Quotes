@@ -9,6 +9,13 @@ import { evaluateStageScriptAtFrame } from '../stage/trackCompiler';
 import { LAYOUT_TOKENS, THEME_PALETTES } from './palettes';
 import { QuoteFontId } from './paperLibrary';
 
+export type CoverStyleId = 'nhan' | 'lon';
+export const DEFAULT_COVER_STYLE: CoverStyleId = 'nhan';
+
+export function normalizeCoverStyle(raw?: unknown): CoverStyleId {
+  return raw === 'lon' ? 'lon' : 'nhan';
+}
+
 export const COVER_LAYOUT = {
   canvasWidth: 1080,
   canvasHeight: 1920,
@@ -54,6 +61,71 @@ export const COVER_LAYOUT = {
   },
 } as const;
 
+/**
+ * TQ26: Hằng số cố định cho kiểu bìa mặc định "nhãn hộp trà" (`coverStyle = 'nhan'`).
+ */
+export const COVER_NHAN_LAYOUT = {
+  frame: {
+    left: 80,
+    right: 1000,
+    top: 470,
+    bottom: 1450,
+    width: 920,
+    height: 980,
+    outerStroke: 3,
+    innerInset: 16,
+    innerStroke: 1,
+    lightInk: '#3C342E',
+  },
+  cupLabel: {
+    fontSize: 52,
+    fontWeight: 600,
+    letterSpacing: '0.18em',
+    centerY: 566,
+    height: 62,
+  },
+  stageWindow: {
+    left: 120,
+    right: 960,
+    top: 640,
+    bottom: 985,
+    width: 840,
+    height: 345,
+    footTargetY: 960,
+    maxContentWidth: 800,
+    maxScale: 1.42,
+  },
+  title: {
+    singleLineFontSize: 104,
+    singleLineCenterY: 1115,
+    twoLineStartFontSize: 92,
+    twoLineCenterYs: [1085, 1185] as const,
+    minFontSize: 80,
+    fontStep: 2,
+    fontWeight: 500,
+    letterSpacing: '0.04em',
+    letterSpacingEm: 0.04,
+    lineHeight: 1.14,
+    maxWidth: 800,
+  },
+  divider: {
+    y: 1300,
+    left: 450,
+    right: 630,
+    width: 180,
+    height: 2,
+  },
+  brand: {
+    fontSize: 28,
+    fontWeight: 500,
+    letterSpacing: '0.36em',
+    centerY: 1355,
+    dotDiameter: 12,
+    dotGap: 14,
+  },
+  minContrastRatio: 4.5,
+} as const;
+
 export interface RectBBox {
   x0: number;
   y0: number;
@@ -86,13 +158,48 @@ export interface CoverStageOverride {
   containerHeight: number;
   worldBBox: RectBBox;
   screenBBox: RectBBox;
+  clipWindow?: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  };
+  footScreenY?: number;
 }
 
 export interface ComputedCoverLayout {
+  style: CoverStyleId;
   canvasWidth: number;
   canvasHeight: number;
   issueNumber: string;
   titleText: string;
+  brandText: string;
+  footScreenY?: number;
+  nhanFrame?: {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    width: number;
+    height: number;
+    outerStroke: number;
+    innerInset: number;
+    innerStroke: number;
+  };
+  divider?: {
+    left: number;
+    right: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+  brand?: {
+    text: string;
+    centerY: number;
+    fontSize: number;
+    dotDiameter: number;
+    dotGap: number;
+  };
   stage: CoverStageOverride;
   cupLabel: {
     text: string;
@@ -101,6 +208,7 @@ export interface ComputedCoverLayout {
     width: number;
     height: number;
     fontSize: number;
+    centerY?: number;
     bbox: RectBBox;
   };
   title: {
@@ -113,6 +221,7 @@ export interface ComputedCoverLayout {
     lineHeightPx: number;
     maxLineWidthPx: number;
     overflowedFloor: boolean;
+    lineCenterYs?: number[];
     bbox: RectBBox;
   };
   safeZone34: typeof COVER_LAYOUT.safeZone34;
@@ -159,11 +268,13 @@ export function resolveCoverFrame(
 export function estimateCoverTextWidthPx(
   text: string,
   fontSize: number,
-  fontId: QuoteFontId = 'cu'
+  fontId: QuoteFontId = 'cu',
+  letterSpacingEm = 0
 ): number {
   const factor = fontId === 'may' ? 1.12 : fontId === 'bvp' ? 1.03 : 1.0;
   let w = 0;
-  for (const ch of String(text)) {
+  const chars = Array.from(String(text));
+  for (const ch of chars) {
     if (ch === ' ') w += fontSize * 0.28;
     else if ('iIlj1!|.,:;'.includes(ch)) w += fontSize * 0.30;
     else if ('ft r'.includes(ch)) w += fontSize * 0.42;
@@ -172,7 +283,126 @@ export function estimateCoverTextWidthPx(
     else if (ch === ch.toUpperCase() && ch !== ch.toLowerCase()) w += fontSize * 0.70;
     else w += fontSize * 0.56;
   }
-  return w * factor;
+  const trackingPx =
+    letterSpacingEm > 0 && chars.length > 1
+      ? (chars.length - 1) * letterSpacingEm * fontSize
+      : 0;
+  return w * factor + trackingPx;
+}
+
+/**
+ * TQ26: Chia dòng tiêu đề viết hoa theo quy tắc nhãn hộp trà:
+ * - Ở 104px vừa <= 800px -> 1 dòng tâm y=1115.
+ * - Nếu > 800px -> chia 2 dòng cân ở 92px (tâm 1085 / 1185), co dần về sàn 80px.
+ */
+export function layoutNhanTitleLines(
+  rawTitle: string,
+  fontId: QuoteFontId = 'cu'
+): CoverTitleLayoutResult {
+  const upperTitle = String(rawTitle ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleUpperCase('vi');
+  if (!upperTitle) {
+    const fallbackLh = Math.round(
+      COVER_NHAN_LAYOUT.title.singleLineFontSize * COVER_NHAN_LAYOUT.title.lineHeight
+    );
+    return {
+      lines: [],
+      fontSize: COVER_NHAN_LAYOUT.title.singleLineFontSize,
+      lineHeightPx: fallbackLh,
+      maxLineWidthPx: 0,
+      blockHeightPx: 0,
+      overflowedFloor: false,
+    };
+  }
+
+  const {
+    singleLineFontSize,
+    twoLineStartFontSize,
+    minFontSize,
+    fontStep,
+    letterSpacingEm,
+    lineHeight,
+    maxWidth,
+  } = COVER_NHAN_LAYOUT.title;
+
+  const singleW = estimateCoverTextWidthPx(
+    upperTitle,
+    singleLineFontSize,
+    fontId,
+    letterSpacingEm
+  );
+  if (singleW <= maxWidth) {
+    const lh = Math.round(singleLineFontSize * lineHeight);
+    return {
+      lines: [upperTitle],
+      fontSize: singleLineFontSize,
+      lineHeightPx: lh,
+      maxLineWidthPx: Number(singleW.toFixed(1)),
+      blockHeightPx: lh,
+      overflowedFloor: false,
+    };
+  }
+
+  const words = upperTitle.split(' ').filter(Boolean);
+  const splitBalanced = (
+    fs: number
+  ): { lines: string[]; maxWidthPx: number } => {
+    if (words.length <= 1) {
+      return {
+        lines: [upperTitle],
+        maxWidthPx: estimateCoverTextWidthPx(upperTitle, fs, fontId, letterSpacingEm),
+      };
+    }
+    let bestIdx = 1;
+    let bestScore = Infinity;
+    let bestMaxW = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const l1 = words.slice(0, i).join(' ');
+      const l2 = words.slice(i).join(' ');
+      const w1 = estimateCoverTextWidthPx(l1, fs, fontId, letterSpacingEm);
+      const w2 = estimateCoverTextWidthPx(l2, fs, fontId, letterSpacingEm);
+      const maxW = Math.max(w1, w2);
+      // Ưu tiên bề rộng tối đa nhỏ hơn; đồng thời cân bằng độ dài ký tự hai dòng
+      const score = maxW + Math.abs(w1 - w2) * 0.12;
+      if (score < bestScore) {
+        bestScore = score;
+        bestMaxW = maxW;
+        bestIdx = i;
+      }
+    }
+    return {
+      lines: [words.slice(0, bestIdx).join(' '), words.slice(bestIdx).join(' ')],
+      maxWidthPx: bestMaxW,
+    };
+  };
+
+  for (let fs = twoLineStartFontSize; fs >= minFontSize; fs -= fontStep) {
+    const split = splitBalanced(fs);
+    if (split.maxWidthPx <= maxWidth) {
+      const lh = Math.round(fs * lineHeight);
+      return {
+        lines: split.lines,
+        fontSize: fs,
+        lineHeightPx: lh,
+        maxLineWidthPx: Number(split.maxWidthPx.toFixed(1)),
+        blockHeightPx: split.lines.length > 1 ? 100 + lh : lh,
+        overflowedFloor: false,
+      };
+    }
+  }
+
+  const floorSplit = splitBalanced(minFontSize);
+  const lh = Math.round(minFontSize * lineHeight);
+  return {
+    lines: floorSplit.lines,
+    fontSize: minFontSize,
+    lineHeightPx: lh,
+    maxLineWidthPx: Number(floorSplit.maxWidthPx.toFixed(1)),
+    blockHeightPx: floorSplit.lines.length > 1 ? 100 + lh : lh,
+    overflowedFloor: floorSplit.maxWidthPx > maxWidth,
+  };
 }
 
 export function layoutCoverTitleLines(
@@ -342,7 +572,36 @@ export function estimateStageWorldBBoxAtFrame(
   }
 }
 
-export function computeCoverLayout(params: {
+export function estimateStageFootWorldYAtFrame(
+  script: StageScript | null,
+  frame: number,
+  sync: TimelineSyncResult,
+  visualDNA: ResolvedVisualDNA
+): number {
+  const fallbackGroundY = 348;
+  if (!script) return fallbackGroundY;
+
+  try {
+    const compiled = evaluateStageScriptAtFrame(
+      script,
+      frame,
+      sync,
+      THEME_PALETTES.MINIMAL_LIGHT,
+      visualDNA
+    );
+    const visibleActors = compiled.actors.filter((a) => a.opacity > 0.03);
+    const primary =
+      visibleActors.find((a) => a.id === 'hero') ?? visibleActors[0];
+    if (primary && Number.isFinite(primary.groundY)) {
+      return primary.groundY;
+    }
+    return getTerrainPoint(compiled.terrain, 270).y;
+  } catch {
+    return fallbackGroundY;
+  }
+}
+
+function computeNhanCoverLayout(params: {
   props: VideoInputProps;
   sync: TimelineSyncResult;
   script: StageScript | null;
@@ -350,6 +609,247 @@ export function computeCoverLayout(params: {
   coverFrame: number;
   quoteFontId: QuoteFontId;
 }): ComputedCoverLayout {
+  const { props, sync, script, visualDNA, coverFrame, quoteFontId } = params;
+  const numMatch = (props.id || '01').match(/\d+/);
+  const issueNumber = numMatch ? numMatch[0].slice(-2).padStart(2, '0') : '01';
+  const titleText = String(props.title ?? '').trim();
+  const brandText = String(props.brandText ?? 'TRÀ NGUỘI')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleUpperCase('vi') || 'TRÀ NGUỘI';
+
+  const titleLayout = layoutNhanTitleLines(titleText, quoteFontId);
+  const worldBBox: RectBBox = script
+    ? estimateStageWorldBBoxAtFrame(script, coverFrame, sync, visualDNA)
+    : { x0: 155, y0: 255, x1: 385, y1: 356 };
+  const footWorldY = estimateStageFootWorldYAtFrame(
+    script,
+    coverFrame,
+    sync,
+    visualDNA
+  );
+
+  const worldW = Math.max(80, worldBBox.x1 - worldBBox.x0);
+  const vbX = 62;
+  const vbY = 126;
+  const vbW = 416;
+  const vbH = 250;
+
+  let clampedScale: number;
+  let pxPerUnit: number;
+  let containerWidth: number;
+  let containerHeight: number;
+  let containerLeft: number;
+  let containerTop: number;
+  let screenBBox: RectBBox;
+  let footScreenY: number;
+
+  if (script) {
+    const basePxPerUnit = Math.min(
+      LAYOUT_TOKENS.swissGrid.stageWidth / vbW,
+      LAYOUT_TOKENS.swissGrid.stageHeight / vbH
+    );
+    const baseContentWidthPx = worldW * basePxPerUnit;
+    const maxScaleByWidth =
+      COVER_NHAN_LAYOUT.stageWindow.maxContentWidth / baseContentWidthPx;
+    clampedScale = Number(
+      Math.max(
+        0.5,
+        Math.min(COVER_NHAN_LAYOUT.stageWindow.maxScale, maxScaleByWidth)
+      ).toFixed(3)
+    );
+    pxPerUnit = basePxPerUnit * clampedScale;
+    containerWidth = Math.round(vbW * pxPerUnit);
+    containerHeight = Math.round(vbH * pxPerUnit);
+
+    const worldCenterX = (worldBBox.x0 + worldBBox.x1) / 2;
+    containerLeft = Math.round(
+      COVER_LAYOUT.canvasWidth / 2 - (worldCenterX - vbX) * pxPerUnit
+    );
+    containerTop = Math.round(
+      COVER_NHAN_LAYOUT.stageWindow.footTargetY - (footWorldY - vbY) * pxPerUnit
+    );
+    footScreenY = Math.round(
+      containerTop + (footWorldY - vbY) * pxPerUnit
+    );
+    screenBBox = {
+      x0: Math.round(containerLeft + (worldBBox.x0 - vbX) * pxPerUnit),
+      y0: Math.round(containerTop + (worldBBox.y0 - vbY) * pxPerUnit),
+      x1: Math.round(containerLeft + (worldBBox.x1 - vbX) * pxPerUnit),
+      y1: Math.round(containerTop + (worldBBox.y1 - vbY) * pxPerUnit),
+    };
+  } else {
+    // Legacy TSX scenes (vd: CustomTanLaiGapDoiScene 552x498 viewBox='62 126 416 250')
+    containerWidth = 552;
+    containerHeight = 498;
+    const svgScale = containerWidth / vbW;
+    const offsetYInSvg = (containerHeight - vbH * svgScale) / 2;
+    const baseContentWidthPx = worldW * svgScale;
+    const maxScaleByWidth =
+      COVER_NHAN_LAYOUT.stageWindow.maxContentWidth / baseContentWidthPx;
+    clampedScale = Number(
+      Math.max(
+        0.5,
+        Math.min(COVER_NHAN_LAYOUT.stageWindow.maxScale, maxScaleByWidth)
+      ).toFixed(3)
+    );
+    pxPerUnit = svgScale * clampedScale;
+
+    const unscaledCenterX = ((worldBBox.x0 + worldBBox.x1) / 2 - vbX) * svgScale;
+    containerLeft = Math.round(
+      COVER_LAYOUT.canvasWidth / 2 -
+        containerWidth / 2 -
+        (unscaledCenterX - containerWidth / 2) * clampedScale
+    );
+    const unscaledFootY = offsetYInSvg + (footWorldY - vbY) * svgScale;
+    const deltaFootFromCenterY = unscaledFootY - containerHeight / 2;
+    containerTop = Math.round(
+      COVER_NHAN_LAYOUT.stageWindow.footTargetY -
+        containerHeight / 2 -
+        deltaFootFromCenterY * clampedScale
+    );
+    footScreenY = Math.round(
+      containerTop + containerHeight / 2 + deltaFootFromCenterY * clampedScale
+    );
+    const mapLegacyPoint = (wx: number, wy: number) => {
+      const ux = (wx - vbX) * svgScale;
+      const uy = offsetYInSvg + (wy - vbY) * svgScale;
+      return {
+        x: Math.round(
+          containerLeft + containerWidth / 2 + (ux - containerWidth / 2) * clampedScale
+        ),
+        y: Math.round(
+          containerTop + containerHeight / 2 + (uy - containerHeight / 2) * clampedScale
+        ),
+      };
+    };
+    const p0 = mapLegacyPoint(worldBBox.x0, worldBBox.y0);
+    const p1 = mapLegacyPoint(worldBBox.x1, worldBBox.y1);
+    screenBBox = { x0: p0.x, y0: p0.y, x1: p1.x, y1: p1.y };
+  }
+
+  const lineCenterYs =
+    titleLayout.lines.length <= 1
+      ? [COVER_NHAN_LAYOUT.title.singleLineCenterY]
+      : [...COVER_NHAN_LAYOUT.title.twoLineCenterYs];
+  const halfTitleH = Math.round((titleLayout.fontSize * 1.05) / 2);
+  const firstLineTop = lineCenterYs[0] - halfTitleH;
+  const lastLineBottom = lineCenterYs[lineCenterYs.length - 1] + halfTitleH;
+  const actualTitleW = Math.min(
+    COVER_NHAN_LAYOUT.title.maxWidth,
+    titleLayout.maxLineWidthPx
+  );
+  const titleX0 = Math.round((COVER_LAYOUT.canvasWidth - actualTitleW) / 2);
+
+  const cupLabelHalfH = Math.round(COVER_NHAN_LAYOUT.cupLabel.height / 2);
+  const cupLabelTop = COVER_NHAN_LAYOUT.cupLabel.centerY - cupLabelHalfH;
+  const cupLabelWidth = 520;
+  const cupLabelLeft = Math.round((COVER_LAYOUT.canvasWidth - cupLabelWidth) / 2);
+
+  return {
+    style: 'nhan',
+    canvasWidth: COVER_LAYOUT.canvasWidth,
+    canvasHeight: COVER_LAYOUT.canvasHeight,
+    issueNumber,
+    titleText,
+    brandText,
+    footScreenY,
+    nhanFrame: {
+      left: COVER_NHAN_LAYOUT.frame.left,
+      right: COVER_NHAN_LAYOUT.frame.right,
+      top: COVER_NHAN_LAYOUT.frame.top,
+      bottom: COVER_NHAN_LAYOUT.frame.bottom,
+      width: COVER_NHAN_LAYOUT.frame.width,
+      height: COVER_NHAN_LAYOUT.frame.height,
+      outerStroke: COVER_NHAN_LAYOUT.frame.outerStroke,
+      innerInset: COVER_NHAN_LAYOUT.frame.innerInset,
+      innerStroke: COVER_NHAN_LAYOUT.frame.innerStroke,
+    },
+    divider: {
+      left: COVER_NHAN_LAYOUT.divider.left,
+      right: COVER_NHAN_LAYOUT.divider.right,
+      y: COVER_NHAN_LAYOUT.divider.y,
+      width: COVER_NHAN_LAYOUT.divider.width,
+      height: COVER_NHAN_LAYOUT.divider.height,
+    },
+    brand: {
+      text: brandText,
+      centerY: COVER_NHAN_LAYOUT.brand.centerY,
+      fontSize: COVER_NHAN_LAYOUT.brand.fontSize,
+      dotDiameter: COVER_NHAN_LAYOUT.brand.dotDiameter,
+      dotGap: COVER_NHAN_LAYOUT.brand.dotGap,
+    },
+    stage: {
+      scale: clampedScale,
+      pxPerUnit,
+      containerLeft,
+      containerTop,
+      containerWidth,
+      containerHeight,
+      worldBBox,
+      screenBBox,
+      clipWindow: {
+        left: COVER_NHAN_LAYOUT.stageWindow.left,
+        top: COVER_NHAN_LAYOUT.stageWindow.top,
+        width: COVER_NHAN_LAYOUT.stageWindow.width,
+        height: COVER_NHAN_LAYOUT.stageWindow.height,
+      },
+      footScreenY,
+    },
+    cupLabel: {
+      text: `CHÉN ${issueNumber}`,
+      top: cupLabelTop,
+      left: cupLabelLeft,
+      width: cupLabelWidth,
+      height: COVER_NHAN_LAYOUT.cupLabel.height,
+      fontSize: COVER_NHAN_LAYOUT.cupLabel.fontSize,
+      centerY: COVER_NHAN_LAYOUT.cupLabel.centerY,
+      bbox: {
+        x0: cupLabelLeft,
+        y0: cupLabelTop,
+        x1: cupLabelLeft + cupLabelWidth,
+        y1: cupLabelTop + COVER_NHAN_LAYOUT.cupLabel.height,
+      },
+    },
+    title: {
+      lines: titleLayout.lines,
+      top: firstLineTop,
+      left: Math.round((COVER_LAYOUT.canvasWidth - COVER_NHAN_LAYOUT.title.maxWidth) / 2),
+      width: COVER_NHAN_LAYOUT.title.maxWidth,
+      height: lastLineBottom - firstLineTop,
+      fontSize: titleLayout.fontSize,
+      lineHeightPx: titleLayout.lineHeightPx,
+      maxLineWidthPx: titleLayout.maxLineWidthPx,
+      overflowedFloor: titleLayout.overflowedFloor,
+      lineCenterYs,
+      bbox: {
+        x0: titleX0,
+        y0: firstLineTop,
+        x1: titleX0 + actualTitleW,
+        y1: lastLineBottom,
+      },
+    },
+    safeZone34: COVER_LAYOUT.safeZone34,
+    safeZone11: COVER_LAYOUT.safeZone11,
+  };
+}
+
+export function computeCoverLayout(params: {
+  props: VideoInputProps;
+  sync: TimelineSyncResult;
+  script: StageScript | null;
+  visualDNA: ResolvedVisualDNA;
+  coverFrame: number;
+  quoteFontId: QuoteFontId;
+  coverStyle?: CoverStyleId;
+}): ComputedCoverLayout {
+  const activeStyle = normalizeCoverStyle(
+    params.coverStyle ?? params.props.coverStyle
+  );
+  if (activeStyle === 'nhan') {
+    return computeNhanCoverLayout(params);
+  }
+
   const { props, sync, script, visualDNA, coverFrame, quoteFontId } = params;
   const numMatch = (props.id || '01').match(/\d+/);
   const issueNumber = numMatch ? numMatch[0].slice(-2).padStart(2, '0') : '01';
@@ -445,10 +945,12 @@ export function computeCoverLayout(params: {
   const titleX0 = Math.round((COVER_LAYOUT.canvasWidth - actualTitleW) / 2);
 
   return {
+    style: 'lon',
     canvasWidth: COVER_LAYOUT.canvasWidth,
     canvasHeight: COVER_LAYOUT.canvasHeight,
     issueNumber,
     titleText,
+    brandText: String(props.brandText ?? 'TRÀ NGUỘI'),
     stage: {
       scale: clampedScale,
       pxPerUnit,
@@ -497,7 +999,8 @@ export function computeCoverLayout(params: {
 
 export function validateCoverLayout(
   layout: ComputedCoverLayout,
-  coverFrameInfo: CoverFrameResolution
+  coverFrameInfo: CoverFrameResolution,
+  contrastRatio?: number
 ): CoverValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [...coverFrameInfo.warnings];
@@ -506,29 +1009,71 @@ export function validateCoverLayout(
     errors.push('Chén chưa có tiêu đề (props.title) — không thể xuất ảnh bìa.');
   }
 
-  const s = layout.stage.screenBBox;
   const z = layout.safeZone34;
-  if (s.x0 < z.left || s.x1 > z.right || s.y0 < z.top || s.y1 > z.bottom) {
-    errors.push(
-      `Khung bao hình cảnh (${s.x0}..${s.x1}, ${s.y0}..${s.y1}) vượt ngoài vùng an toàn (${z.left}..${z.right}, ${z.top}..${z.bottom}).`
-    );
-  }
-
+  const s = layout.stage.screenBBox;
   const t = layout.title.bbox;
-  if (t.x0 < z.left || t.x1 > z.right || t.y0 < z.top || t.y1 > z.bottom) {
-    errors.push(
-      `Tiêu đề (${t.x0}..${t.x1}, ${t.y0}..${t.y1}) vượt ngoài vùng an toàn (${z.left}..${z.right}, ${z.top}..${z.bottom}).`
-    );
-  }
 
-  if (layout.cupLabel.top < s.y1 || layout.title.top < layout.cupLabel.bbox.y1) {
-    errors.push('Chữ CHÉN XX / tiêu đề bị đè lên cụm hình cảnh.');
-  }
+  if (layout.style === 'nhan') {
+    const f = layout.nhanFrame ?? COVER_NHAN_LAYOUT.frame;
+    if (f.left < z.left || f.right > z.right || f.top < z.top || f.bottom > z.bottom) {
+      errors.push(
+        `Khung nhãn (${f.left}..${f.right}, ${f.top}..${f.bottom}) vượt ngoài vùng an toàn 3:4.`
+      );
+    }
+    const win = COVER_NHAN_LAYOUT.stageWindow;
+    if (s.x0 < win.left || s.x1 > win.right || s.y1 > win.bottom) {
+      errors.push(
+        `Hình cảnh (${s.x0}..${s.x1}, ${s.y0}..${s.y1}) lọt ngoài cửa sổ hình (${win.left}..${win.right}, ${win.top}..${win.bottom}).`
+      );
+    }
+    const innerRight = f.right - f.innerInset;
+    const innerLeft = f.left + f.innerInset;
+    if (t.y0 < win.bottom || t.y1 > COVER_NHAN_LAYOUT.divider.y) {
+      errors.push(
+        `Tiêu đề (${t.y0}..${t.y1}) đè lên cửa sổ hình hoặc đường kẻ.`
+      );
+    }
+    if (!layout.title.overflowedFloor && (t.x0 < innerLeft || t.x1 > innerRight)) {
+      errors.push(
+        `Tiêu đề (${t.x0}..${t.x1}) tràn ngang ra ngoài khung nhãn (${innerLeft}..${innerRight}).`
+      );
+    }
+    if (layout.title.overflowedFloor) {
+      warnings.push(
+        `Tiêu đề quá dài ngay cả ở cỡ chữ sàn ${layout.title.fontSize}px (${layout.title.maxLineWidthPx}px > ${COVER_NHAN_LAYOUT.title.maxWidth}px).`
+      );
+    }
+    if (
+      typeof contrastRatio === 'number' &&
+      Number.isFinite(contrastRatio) &&
+      contrastRatio < COVER_NHAN_LAYOUT.minContrastRatio
+    ) {
+      warnings.push(
+        `Tương phản tiêu đề/nền thấp (${contrastRatio.toFixed(2)}:1 < ${COVER_NHAN_LAYOUT.minContrastRatio}:1).`
+      );
+    }
+  } else {
+    if (s.x0 < z.left || s.x1 > z.right || s.y0 < z.top || s.y1 > z.bottom) {
+      errors.push(
+        `Khung bao hình cảnh (${s.x0}..${s.x1}, ${s.y0}..${s.y1}) vượt ngoài vùng an toàn (${z.left}..${z.right}, ${z.top}..${z.bottom}).`
+      );
+    }
 
-  if (layout.title.overflowedFloor) {
-    warnings.push(
-      `Tiêu đề quá dài ngay cả ở cỡ chữ sàn ${layout.title.fontSize}px (${layout.title.maxLineWidthPx}px > ${COVER_LAYOUT.title.maxWidth}px).`
-    );
+    if (t.x0 < z.left || t.x1 > z.right || t.y0 < z.top || t.y1 > z.bottom) {
+      errors.push(
+        `Tiêu đề (${t.x0}..${t.x1}, ${t.y0}..${t.y1}) vượt ngoài vùng an toàn (${z.left}..${z.right}, ${z.top}..${z.bottom}).`
+      );
+    }
+
+    if (layout.cupLabel.top < s.y1 || layout.title.top < layout.cupLabel.bbox.y1) {
+      errors.push('Chữ CHÉN XX / tiêu đề bị đè lên cụm hình cảnh.');
+    }
+
+    if (layout.title.overflowedFloor) {
+      warnings.push(
+        `Tiêu đề quá dài ngay cả ở cỡ chữ sàn ${layout.title.fontSize}px (${layout.title.maxLineWidthPx}px > ${COVER_LAYOUT.title.maxWidth}px).`
+      );
+    }
   }
 
   return {

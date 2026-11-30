@@ -219,11 +219,16 @@ export const studioApi = {
 
   exportCupCover: (
     cupId: string,
-    options?: { coverFrame?: number; titleOverride?: string }
+    options?: {
+      coverStyle?: 'nhan' | 'lon';
+      coverFrame?: number;
+      titleOverride?: string;
+    }
   ) =>
     requestJson<{
       ok: boolean;
       cupId: string;
+      coverStyle: 'nhan' | 'lon';
       coverFile: string;
       coverUrl: string;
       pngPath: string;
@@ -231,6 +236,8 @@ export const studioApi = {
       metadataPath: string;
       coverFrame: number;
       pivotFrame: number;
+      footScreenY?: number;
+      contrastRatio?: number;
       warnings: string[];
       layout: unknown;
     }>(`/api/cups/${encodeURIComponent(cupId)}/cover`, {

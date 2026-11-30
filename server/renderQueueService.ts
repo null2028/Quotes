@@ -7,6 +7,9 @@ import { VideoInputProps, VideoInputSchema } from '../src/schemas/videoSchema';
 import {
   computeCoverLayout,
   ComputedCoverLayout,
+  COVER_NHAN_LAYOUT,
+  CoverStyleId,
+  normalizeCoverStyle,
   resolveCoverFrame,
   validateCoverLayout,
 } from '../src/theme/coverLayout';
@@ -15,6 +18,7 @@ import {
   isDarkThemePalette,
   QuoteTextStyleConfig,
   resolveQuoteTextStyleConfig,
+  THEME_PALETTES,
 } from '../src/theme/palettes';
 import {
   PAPER_INK_VALUES,
@@ -1079,9 +1083,17 @@ async function processRenderQueue(): Promise<void> {
               (metadata as Record<string, unknown>).coverFile =
                 existingMeta.coverFile;
             }
+            if (typeof existingMeta.coverStyle === 'string') {
+              (metadata as Record<string, unknown>).coverStyle =
+                existingMeta.coverStyle;
+            }
             if (typeof existingMeta.coverFrame === 'number') {
               (metadata as Record<string, unknown>).coverFrame =
                 existingMeta.coverFrame;
+            }
+            if (typeof existingMeta.coverContrastRatio === 'number') {
+              (metadata as Record<string, unknown>).coverContrastRatio =
+                existingMeta.coverContrastRatio;
             }
             if (existingMeta.coverSafeZone !== undefined) {
               (metadata as Record<string, unknown>).coverSafeZone =
@@ -1434,12 +1446,75 @@ export async function renderCupWithProfileToFile(params: {
   };
 }
 
+function hexRelativeLuminance(hex: string): number {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return 0.05;
+  const toLin = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  const r = toLin(parseInt(clean.slice(0, 2), 16));
+  const g = toLin(parseInt(clean.slice(2, 4), 16));
+  const b = toLin(parseInt(clean.slice(4, 6), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function measureTitleContrastOnPng(
+  pngPath: string,
+  titleBBox: { x0: number; y0: number; x1: number; y1: number },
+  foregroundHex: string
+): number | undefined {
+  try {
+    const { ffmpegBin, env: ffEnv } = resolveRemotionFfmpegBinaries();
+    const rawRes = spawnSync(
+      ffmpegBin,
+      ['-v', 'error', '-i', pngPath, '-f', 'image2pipe', '-vcodec', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+      { env: ffEnv, maxBuffer: 1080 * 1920 * 3 + 2 * 1024 * 1024 }
+    );
+    const buf = rawRes.stdout as Buffer;
+    if (!Buffer.isBuffer(buf) || buf.length < 1080 * 1920 * 3) {
+      return undefined;
+    }
+
+    const fgLum = hexRelativeLuminance(foregroundHex);
+    const x0 = Math.max(0, Math.min(1079, Math.floor(titleBBox.x0)));
+    const x1 = Math.max(x0 + 1, Math.min(1080, Math.ceil(titleBBox.x1)));
+    const y0 = Math.max(0, Math.min(1919, Math.floor(titleBBox.y0)));
+    const y1 = Math.max(y0 + 1, Math.min(1920, Math.ceil(titleBBox.y1)));
+    const toLin = (v: number) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+
+    const lums: number[] = [];
+    for (let y = y0; y < y1; y += 3) {
+      for (let x = x0; x < x1; x += 3) {
+        const o = (y * 1080 + x) * 3;
+        lums.push(0.2126 * toLin(buf[o]) + 0.7152 * toLin(buf[o + 1]) + 0.0722 * toLin(buf[o + 2]));
+      }
+    }
+    if (lums.length === 0) return undefined;
+    lums.sort((a, b) => a - b);
+    // Loại trừ pixel nét chữ bằng cách lấy phần vị phía nền (sáng hơn nếu chữ tối, tối hơn nếu chữ sáng)
+    const pctIdx =
+      fgLum < 0.35
+        ? Math.min(lums.length - 1, Math.floor(lums.length * 0.65))
+        : Math.max(0, Math.floor(lums.length * 0.35));
+    const bgLum = lums[pctIdx];
+    const ratio = (Math.max(fgLum, bgLum) + 0.05) / (Math.min(fgLum, bgLum) + 0.05);
+    return Number(ratio.toFixed(2));
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * TQ25: Kết xuất Ảnh Bìa riêng (CHÉN XX + chấm đỏ + tiêu đề + hình cảnh) ra `chen-XX-bia.png`
- * tại `output/<cupId>/` và `videos/bia/`, cập nhật `metadata.json`.
+ * TQ25 + TQ26: Kết xuất Ảnh Bìa riêng (mặc định kiểu `'nhan'` nhãn hộp trà; hoặc `'lon'` TQ25)
+ * ra `chen-XX-bia.png` tại `output/<cupId>/` và `videos/bia/`, cập nhật `metadata.json`.
  */
 export async function renderCupCoverToFile(params: {
   cupId: string;
+  coverStyle?: CoverStyleId;
   coverFrame?: number;
   titleOverride?: string;
   quoteFontOverride?: QuoteFontId;
@@ -1447,6 +1522,7 @@ export async function renderCupCoverToFile(params: {
   forceRebuildBundle?: boolean;
 }): Promise<{
   cupId: string;
+  coverStyle: CoverStyleId;
   coverFile: string;
   coverUrl: string;
   pngPath: string;
@@ -1454,6 +1530,8 @@ export async function renderCupCoverToFile(params: {
   metadataPath: string;
   coverFrame: number;
   pivotFrame: number;
+  footScreenY?: number;
+  contrastRatio?: number;
   warnings: string[];
   layout: ComputedCoverLayout;
 }> {
@@ -1471,6 +1549,9 @@ export async function renderCupCoverToFile(params: {
   const dwellOverrideSec = resolveDwellOverrideEnv();
   const dwellProp: number | 'cu' =
     dwellOverrideSec === undefined ? 'cu' : dwellOverrideSec;
+  const activeCoverStyle = normalizeCoverStyle(
+    params.coverStyle ?? normalizedProps.coverStyle
+  );
 
   const effectiveProps: VideoInputProps = {
     ...normalizedProps,
@@ -1482,6 +1563,7 @@ export async function renderCupCoverToFile(params: {
       : {}),
     dwellOverrideSec: dwellProp,
     coverMode: true,
+    coverStyle: activeCoverStyle,
   };
 
   const syncInfo = computeTimelineSync(effectiveProps);
@@ -1519,11 +1601,12 @@ export async function renderCupCoverToFile(params: {
     visualDNA,
     coverFrame: coverFrameInfo.frame,
     quoteFontId: activeQuoteFont,
+    coverStyle: activeCoverStyle,
   });
 
-  const validation = validateCoverLayout(layout, coverFrameInfo);
-  if (!validation.valid) {
-    const err = new Error(validation.errors.join(' '));
+  const preValidation = validateCoverLayout(layout, coverFrameInfo);
+  if (!preValidation.valid) {
+    const err = new Error(preValidation.errors.join(' '));
     (err as { statusCode?: number }).statusCode = 400;
     throw err;
   }
@@ -1537,6 +1620,7 @@ export async function renderCupCoverToFile(params: {
   const renderInputProps: VideoInputProps = {
     ...effectiveProps,
     coverMode: true,
+    coverStyle: activeCoverStyle,
     coverFrame: coverFrameInfo.frame,
     ...(paperCfg.paperMode
       ? {
@@ -1596,6 +1680,34 @@ export async function renderCupCoverToFile(params: {
 
   fs.copyFileSync(pngPath, videosBiaPath);
 
+  const pal = THEME_PALETTES[effectiveProps.themeId] ?? THEME_PALETTES.MINIMAL_LIGHT;
+  const isDark = isDarkThemePalette(pal.id);
+  const isMepInk =
+    paperCfg.paperMode === 'giay' &&
+    paperCfg.paperInk === 'mep' &&
+    pal.id === 'MINIMAL_LIGHT';
+  const titleFgHex =
+    activeCoverStyle === 'nhan'
+      ? isDark
+        ? pal.inkPrimary
+        : isMepInk
+          ? '#211912'
+          : COVER_NHAN_LAYOUT.frame.lightInk
+      : isMepInk && pal.id === 'MINIMAL_LIGHT'
+        ? '#211912'
+        : pal.inkPrimary;
+  const contrastRatio = measureTitleContrastOnPng(
+    pngPath,
+    layout.title.bbox,
+    titleFgHex
+  );
+  const finalValidation = validateCoverLayout(layout, coverFrameInfo, contrastRatio);
+  if (finalValidation.warnings.length > 0) {
+    for (const w of finalValidation.warnings) {
+      console.warn(`[xuat-bia:${effectiveProps.id}] ${w}`);
+    }
+  }
+
   const metaOutPath = path.resolve(jobOutDir, 'metadata.json');
   let existingMeta: Record<string, unknown> = {};
   if (fs.existsSync(metaOutPath)) {
@@ -1615,8 +1727,12 @@ export async function renderCupCoverToFile(params: {
     ...existingMeta,
     id: effectiveProps.id,
     title: layout.titleText,
+    coverStyle: activeCoverStyle,
     coverFile,
     coverFrame: coverFrameInfo.frame,
+    ...(typeof contrastRatio === 'number'
+      ? { coverContrastRatio: contrastRatio }
+      : {}),
     coverSafeZone,
   };
   fs.writeFileSync(
@@ -1627,6 +1743,7 @@ export async function renderCupCoverToFile(params: {
 
   return {
     cupId: effectiveProps.id,
+    coverStyle: activeCoverStyle,
     coverFile,
     coverUrl: `/output/${effectiveProps.id}/${encodeURIComponent(coverFile)}?v=${Date.now()}`,
     pngPath,
@@ -1634,7 +1751,11 @@ export async function renderCupCoverToFile(params: {
     metadataPath: metaOutPath,
     coverFrame: coverFrameInfo.frame,
     pivotFrame: coverFrameInfo.pivotFrame,
-    warnings: validation.warnings,
+    ...(typeof layout.footScreenY === 'number'
+      ? { footScreenY: layout.footScreenY }
+      : {}),
+    ...(typeof contrastRatio === 'number' ? { contrastRatio } : {}),
+    warnings: finalValidation.warnings,
     layout,
   };
 }

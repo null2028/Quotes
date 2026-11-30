@@ -204,9 +204,10 @@ export const VideoInputSchema = z.object({
       foleyPivotStyle: 'AUTO',
     }),
   brandText: z.string().default('TRÀ NGUỘI'),
-  // TQ25: Chế độ xuất ảnh bìa thumbnail (mặc định TẮT, không ảnh hưởng render video)
+  // TQ25 + TQ26: Chế độ xuất ảnh bìa thumbnail (mặc định TẮT, không ảnh hưởng render video)
   coverMode: z.boolean().optional(),
   coverFrame: z.number().min(0).optional(),
+  coverStyle: z.enum(['nhan', 'lon']).optional(),
 });
 
 export type VideoInputProps = z.infer<typeof VideoInputSchema>;

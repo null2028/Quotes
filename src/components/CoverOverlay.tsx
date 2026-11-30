@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { AbsoluteFill, continueRender, delayRender } from 'remotion';
-import { ThemePalette } from '../theme/palettes';
-import { ComputedCoverLayout, COVER_LAYOUT } from '../theme/coverLayout';
+import { isDarkThemePalette, ThemePalette } from '../theme/palettes';
+import {
+  ComputedCoverLayout,
+  COVER_LAYOUT,
+  COVER_NHAN_LAYOUT,
+} from '../theme/coverLayout';
 import { normalizeQuoteFont, QuoteFontId } from '../theme/paperLibrary';
 import {
   beVietnamProFontFamily,
@@ -21,9 +25,10 @@ export interface CoverOverlayProps {
 }
 
 /**
- * TQ25: Lớp chữ tối giản dành riêng cho chế độ Ảnh Bìa (`coverMode`).
- * Chỉ hiển thị "CHÉN XX" + chấm đỏ nhỏ + `props.title` (tối đa 2 dòng cân),
- * tuyệt đối không hiện nội dung thơ, con dấu "• TRÀ NGUỘI" hay header cũ.
+ * TQ25 + TQ26: Lớp phủ Ảnh Bìa hỗ trợ 2 kiểu:
+ * - `'nhan'` (mặc định TQ26): Nhãn hộp trà (`x80..1000`, `y470..1450`), viền đôi 3px/1px, CHÉN XX không chấm đỏ,
+ *   tiêu đề VIẾT HOA, nét kẻ `y=1300`, `• TRÀ NGUỘI` kèm chấm đỏ 12px bên trái.
+ * - `'lon'` (TQ25): Tiêu đề lớn tự do không khung, giữ bit-exact với TQ25.
  */
 export const CoverOverlay: React.FC<CoverOverlayProps> = ({
   layout,
@@ -81,6 +86,185 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
       : loadedExtraFamily[activeQuoteFont]
   );
 
+  const isDark = isDarkThemePalette(palette.id);
+
+  if (layout.style === 'nhan') {
+    const f = layout.nhanFrame ?? COVER_NHAN_LAYOUT.frame;
+    const labelColor = isDark
+      ? palette.inkPrimary
+      : COVER_NHAN_LAYOUT.frame.lightInk;
+    const titleColor = isDark
+      ? palette.inkPrimary
+      : isMepInk
+        ? '#211912'
+        : COVER_NHAN_LAYOUT.frame.lightInk;
+    const dotColor = isDark
+      ? palette.accentText || palette.accent
+      : palette.accent;
+    const div = layout.divider ?? COVER_NHAN_LAYOUT.divider;
+    const brand = layout.brand ?? {
+      text: layout.brandText || 'TRÀ NGUỘI',
+      centerY: COVER_NHAN_LAYOUT.brand.centerY,
+      fontSize: COVER_NHAN_LAYOUT.brand.fontSize,
+      dotDiameter: COVER_NHAN_LAYOUT.brand.dotDiameter,
+      dotGap: COVER_NHAN_LAYOUT.brand.dotGap,
+    };
+    const centerYs = layout.title.lineCenterYs ?? [
+      COVER_NHAN_LAYOUT.title.singleLineCenterY,
+    ];
+
+    return (
+      <AbsoluteFill
+        style={{
+          pointerEvents: 'none',
+          mixBlendMode: !isDark && isTsPaper ? 'multiply' : 'normal',
+        }}
+      >
+        {/* Khung ngoài 3px (x80..1000, y470..1450) */}
+        <div
+          style={{
+            position: 'absolute',
+            left: f.left,
+            top: f.top,
+            width: f.width,
+            height: f.height,
+            border: `${f.outerStroke}px solid ${labelColor}`,
+            boxSizing: 'border-box',
+          }}
+        >
+          {/* Viền trong 1px cách vào 16px */}
+          <div
+            style={{
+              position: 'absolute',
+              left: f.innerInset - f.outerStroke,
+              top: f.innerInset - f.outerStroke,
+              right: f.innerInset - f.outerStroke,
+              bottom: f.innerInset - f.outerStroke,
+              border: `${f.innerStroke}px solid ${labelColor}`,
+              opacity: 0.72,
+              boxSizing: 'border-box',
+            }}
+          />
+        </div>
+
+        {/* Hàng số Chén: CHÉN XX — Be Vietnam Pro 600, 52px, 0.18em, tâm y=566, KHÔNG chấm đỏ */}
+        <div
+          style={{
+            position: 'absolute',
+            top: layout.cupLabel.centerY ?? COVER_NHAN_LAYOUT.cupLabel.centerY,
+            left: 0,
+            width: layout.canvasWidth,
+            transform: 'translateY(-50%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontFamily: labelFontStack,
+            fontWeight: COVER_NHAN_LAYOUT.cupLabel.fontWeight,
+            fontSize: layout.cupLabel.fontSize,
+            lineHeight: 1,
+            letterSpacing: COVER_NHAN_LAYOUT.cupLabel.letterSpacing,
+            paddingLeft: COVER_NHAN_LAYOUT.cupLabel.letterSpacing,
+            color: labelColor,
+            textTransform: 'uppercase',
+            userSelect: 'none',
+          }}
+        >
+          {layout.cupLabel.text}
+        </div>
+
+        {/* Tiêu đề VIẾT HOA — Noto Serif (hoặc TN_CHU_FONT) trọng 500, giãn 0.04em */}
+        {layout.title.lines.map((line, idx) => (
+          <div
+            key={idx}
+            style={{
+              position: 'absolute',
+              top: centerYs[idx] ?? centerYs[0],
+              left: 0,
+              width: layout.canvasWidth,
+              transform: 'translateY(-50%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: titleFontStack,
+              fontSize: layout.title.fontSize,
+              fontWeight: COVER_NHAN_LAYOUT.title.fontWeight,
+              lineHeight: 1.05,
+              letterSpacing: COVER_NHAN_LAYOUT.title.letterSpacing,
+              paddingLeft: COVER_NHAN_LAYOUT.title.letterSpacing,
+              color: titleColor,
+              whiteSpace: 'nowrap',
+              textAlign: 'center',
+            }}
+          >
+            {line}
+          </div>
+        ))}
+
+        {/* Nét kẻ mảnh y=1300, x=450..630 (180x2px) */}
+        <div
+          style={{
+            position: 'absolute',
+            left: div.left,
+            top: div.y,
+            width: div.width,
+            height: div.height,
+            backgroundColor: labelColor,
+            opacity: 0.78,
+          }}
+        />
+
+        {/* Dòng • TRÀ NGUỘI (chấm đỏ 12px bên trái, cách 14px) tại tâm y=1355 */}
+        <div
+          style={{
+            position: 'absolute',
+            top: brand.centerY,
+            left: 0,
+            width: layout.canvasWidth,
+            transform: 'translateY(-50%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            userSelect: 'none',
+          }}
+        >
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: brand.dotGap,
+            }}
+          >
+            <span
+              aria-hidden="true"
+              style={{
+                width: brand.dotDiameter,
+                height: brand.dotDiameter,
+                borderRadius: '50%',
+                backgroundColor: dotColor,
+                flexShrink: 0,
+              }}
+            />
+            <span
+              style={{
+                fontFamily: labelFontStack,
+                fontWeight: COVER_NHAN_LAYOUT.brand.fontWeight,
+                fontSize: brand.fontSize,
+                lineHeight: 1,
+                letterSpacing: COVER_NHAN_LAYOUT.brand.letterSpacing,
+                marginRight: `-${COVER_NHAN_LAYOUT.brand.letterSpacing}`,
+                color: labelColor,
+                textTransform: 'uppercase',
+              }}
+            >
+              {brand.text}
+            </span>
+          </div>
+        </div>
+      </AbsoluteFill>
+    );
+  }
+
+  // Kiểu 'lon' (TQ25 bit-exact)
   const inkColor =
     isMepInk && palette.id === 'MINIMAL_LIGHT' ? '#211912' : palette.inkPrimary;
 

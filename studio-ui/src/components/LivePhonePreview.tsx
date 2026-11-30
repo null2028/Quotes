@@ -261,12 +261,16 @@ export const LivePhonePreview: React.FC<Props> = ({
   const [restoringScene, setRestoringScene] = useState(false);
   const [exportingCover, setExportingCover] = useState(false);
   const [coverExportResult, setCoverExportResult] = useState<{
+    coverStyle: 'nhan' | 'lon';
     coverFile: string;
     coverUrl: string;
     coverFrame: number;
+    contrastRatio?: number;
     warnings: string[];
   } | null>(null);
   const [coverExportError, setCoverExportError] = useState<string | null>(null);
+  const activeCoverStyle: 'nhan' | 'lon' =
+    cup.props.coverStyle === 'lon' ? 'lon' : 'nhan';
   const isActiveSceneArchived = Boolean(
     activeSceneId &&
       archivedScenes.some((s) => s.sceneId === activeSceneId)
@@ -1799,44 +1803,77 @@ export const LivePhonePreview: React.FC<Props> = ({
           )}
         </button>
 
-        <button
-          type="button"
-          data-testid="export-cover-btn"
-          disabled={exportingCover || isActiveSceneArchived}
-          onClick={async () => {
-            setExportingCover(true);
-            setCoverExportError(null);
-            try {
-              const res = await studioApi.exportCupCover(cup.id);
-              setCoverExportResult({
-                coverFile: res.coverFile,
-                coverUrl: res.coverUrl,
-                coverFrame: res.coverFrame,
-                warnings: res.warnings || [],
-              });
-            } catch (err: unknown) {
-              setCoverExportError(
-                err instanceof Error ? err.message : String(err)
-              );
-            } finally {
-              setExportingCover(false);
-            }
-          }}
-          className="w-full py-2 px-3 rounded-xl border border-tea-accent/60 bg-white text-tea-accent text-[12px] font-semibold flex items-center justify-center gap-2 hover:bg-tea-accent/10 transition disabled:opacity-60"
-          title="Xuất ảnh bìa PNG riêng (chen-XX-bia.png) chứa CHÉN XX + tiêu đề + hình cảnh"
-        >
-          {exportingCover ? (
-            <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              Đang xuất ảnh bìa...
-            </>
-          ) : (
-            <>
-              <Camera className="w-3.5 h-3.5" />
-              Xuất bìa
-            </>
-          )}
-        </button>
+        <div className="flex items-stretch gap-1.5">
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-tea-border bg-white text-[11px] shrink-0">
+            <label
+              htmlFor="cover-style-select"
+              className="text-tea-muted font-medium whitespace-nowrap"
+            >
+              Kiểu bìa
+            </label>
+            <select
+              id="cover-style-select"
+              data-testid="cover-style-select"
+              value={activeCoverStyle}
+              disabled={exportingCover}
+              onChange={(e) => {
+                const nextStyle: 'nhan' | 'lon' =
+                  e.target.value === 'lon' ? 'lon' : 'nhan';
+                onUpdateProps({
+                  ...cup.props,
+                  coverStyle: nextStyle,
+                });
+              }}
+              className="bg-transparent text-tea-ink font-semibold focus:outline-none cursor-pointer"
+            >
+              <option value="nhan">Nhãn hộp trà</option>
+              <option value="lon">Tiêu đề lớn</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            data-testid="export-cover-btn"
+            disabled={exportingCover || isActiveSceneArchived}
+            onClick={async () => {
+              setExportingCover(true);
+              setCoverExportError(null);
+              try {
+                const res = await studioApi.exportCupCover(cup.id, {
+                  coverStyle: activeCoverStyle,
+                });
+                setCoverExportResult({
+                  coverStyle: res.coverStyle,
+                  coverFile: res.coverFile,
+                  coverUrl: res.coverUrl,
+                  coverFrame: res.coverFrame,
+                  contrastRatio: res.contrastRatio,
+                  warnings: res.warnings || [],
+                });
+              } catch (err: unknown) {
+                setCoverExportError(
+                  err instanceof Error ? err.message : String(err)
+                );
+              } finally {
+                setExportingCover(false);
+              }
+            }}
+            className="flex-1 py-2 px-3 rounded-xl border border-tea-accent/60 bg-white text-tea-accent text-[12px] font-semibold flex items-center justify-center gap-1.5 hover:bg-tea-accent/10 transition disabled:opacity-60"
+            title="Xuất ảnh bìa PNG riêng (chen-XX-bia.png) — mặc định kiểu Nhãn hộp trà"
+          >
+            {exportingCover ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Đang xuất bìa...
+              </>
+            ) : (
+              <>
+                <Camera className="w-3.5 h-3.5" />
+                Xuất bìa
+              </>
+            )}
+          </button>
+        </div>
 
         {coverExportError && (
           <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/30 text-[11px] text-red-700">
