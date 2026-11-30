@@ -118,6 +118,9 @@ export const App: React.FC = () => {
   );
 
   const [vaultScenes, setVaultScenes] = useState<VaultSceneMeta[]>([]);
+  const [archivedVaultScenes, setArchivedVaultScenes] = useState<
+    VaultSceneMeta[]
+  >([]);
 
   const [isVaultOpen, setIsVaultOpen] = useState(false);
   const [isGeminiImportOpen, setIsGeminiImportOpen] = useState(false);
@@ -201,6 +204,7 @@ export const App: React.FC = () => {
         setActiveCupId((prev) => prev || pickDefaultActiveCupId(hydrated));
       }
       setVaultScenes(vaultRes.scenes);
+      setArchivedVaultScenes(vaultRes.archivedScenes ?? []);
       return hydrated;
     } catch {
       return null;
@@ -1395,6 +1399,7 @@ export const App: React.FC = () => {
             <StoryDirectorDesk
               cup={activeCup}
               vaultScenes={vaultScenes}
+              archivedScenes={archivedVaultScenes}
               onUpdateProps={handleUpdateActiveCupProps}
               onFetchStageScript={(sceneId) =>
                 studioApi.getStageScript(sceneId)
@@ -1417,6 +1422,35 @@ export const App: React.FC = () => {
                 setVaultScenes(res.scenes);
                 setCups(hydrateCupsWithLocalTrack(res.cups));
               }}
+              onArchiveStageScript={async (sceneId) => {
+                const res = await studioApi.archiveStageScript(sceneId);
+                setVaultScenes(res.scenes);
+                setArchivedVaultScenes(res.archivedScenes);
+              }}
+              onRestoreStageScript={async (sceneId) => {
+                const res = await studioApi.restoreStageScript(sceneId);
+                setVaultScenes(res.scenes);
+                setArchivedVaultScenes(res.archivedScenes);
+                try {
+                  const scriptRes = await studioApi.getStageScript(sceneId);
+                  if (
+                    (activeCup.props.motion.sceneId ||
+                      activeCup.props.motion.archetype) === sceneId
+                  ) {
+                    handleUpdateActiveCupProps({
+                      ...activeCup.props,
+                      motion: {
+                        ...activeCup.props.motion,
+                        sceneId,
+                        archetype: sceneId,
+                        stageScript: scriptRes.script,
+                      },
+                    });
+                  }
+                } catch {
+                  // ignore hydrate failure
+                }
+              }}
               onOpenCauGoc={handleOpenCauGocInKhoCau}
               onCopyCupQuote={(cup) => void handleCopyCupQuote(cup)}
             />
@@ -1424,6 +1458,31 @@ export const App: React.FC = () => {
             <LivePhonePreview
               cup={activeCup}
               recentCups={cups}
+              archivedScenes={archivedVaultScenes}
+              onRestoreStageScript={async (sceneId) => {
+                const res = await studioApi.restoreStageScript(sceneId);
+                setVaultScenes(res.scenes);
+                setArchivedVaultScenes(res.archivedScenes);
+                try {
+                  const scriptRes = await studioApi.getStageScript(sceneId);
+                  if (
+                    (activeCup.props.motion.sceneId ||
+                      activeCup.props.motion.archetype) === sceneId
+                  ) {
+                    handleUpdateActiveCupProps({
+                      ...activeCup.props,
+                      motion: {
+                        ...activeCup.props.motion,
+                        sceneId,
+                        archetype: sceneId,
+                        stageScript: scriptRes.script,
+                      },
+                    });
+                  }
+                } catch {
+                  // ignore hydrate failure
+                }
+              }}
               onUpdateProps={handleUpdateActiveCupProps}
               onRenderSingleCup={async (cupId) => {
                 setJustRenderedCupIds((prev) =>
@@ -1470,9 +1529,20 @@ export const App: React.FC = () => {
       <VaultExplorerModal
         isOpen={isVaultOpen}
         scenes={vaultScenes}
+        archivedScenes={archivedVaultScenes}
         activeSceneId={
           activeCup?.props.motion.sceneId || activeCup?.props.motion.archetype
         }
+        onArchiveStageScript={async (sceneId) => {
+          const res = await studioApi.archiveStageScript(sceneId);
+          setVaultScenes(res.scenes);
+          setArchivedVaultScenes(res.archivedScenes);
+        }}
+        onRestoreStageScript={async (sceneId) => {
+          const res = await studioApi.restoreStageScript(sceneId);
+          setVaultScenes(res.scenes);
+          setArchivedVaultScenes(res.archivedScenes);
+        }}
         onSelectScene={async (sceneId) => {
           if (!activeCup) return;
           if (sceneId.startsWith('SCRIPT_')) {

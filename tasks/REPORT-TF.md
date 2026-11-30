@@ -1722,6 +1722,53 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 
 - Trong 12 Chén `021..032`, hash `(hashPaperSeed >>> 9) % 7` tạo bước nhảy khiến `h1` lặp 4 lần (`021, 025, 029, 032`): nếu muốn tránh lặp trên ID liên tiếp ở đợt nâng cấp sau, có thể trộn thêm hàm băm (Murmur/FNV avalanche) sau bước tách bit — hiện giữ nguyên theo ràng buộc TQ21.
 
+---
+
+## TQ22 — Kho cảnh: "Lưu trữ" thay vì xoá (tách cảnh không dùng ra khỏi gói render)
+
+- **Thay đổi hành vi**:
+  - Tạo kho lưu trữ riêng `data/stage-scripts-archive.json` (cùng cấu trúc `{ [sceneId]: StageScript }`), tách biệt hoàn toàn khỏi [stageScriptRegistry.ts](file:///Volumes/Data/Quotes/src/stage/stageScriptRegistry.ts) và gói Remotion / Studio UI runtime — **kho chính (`data/stage-scripts.json`) chỉ còn chứa cảnh đang dùng + cảnh giữ lại; engine không còn thấy cảnh đã lưu trữ**.
+  - Nếu Chén tham chiếu một cảnh đang nằm trong Lưu trữ, Studio UI hiện cảnh báo rõ `"Cảnh X nằm trong Lưu trữ"` kèm nút **"Khôi phục"**, vô hiệu hóa nút xuất trên preview, và [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts) chặn render bằng thông báo rõ ràng (KHÔNG render im lặng ra cảnh trống).
+- **Trạng thái dữ liệu & git**: Đã chạy `npx tsx scripts/kho-canh-luu-tru.mjs --cu-co-ban-moi --apply` **MỘT lần** trên đĩa để thu thập bằng chứng; **KHÔNG commit `data/**`** (để Điều phối xem diff dữ liệu riêng).
+
+### 1. Đã làm gì
+
+- **Kho lưu trữ, ghi nguyên tử & chốt chặn tham chiếu ([sceneManagerService.ts](file:///Volumes/Data/Quotes/server/sceneManagerService.ts), [index.ts](file:///Volumes/Data/Quotes/server/index.ts), [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts))**:
+  - `writeJsonFileAtomic()` ghi ra file tạm `.tmp.<pid>.<ts>.<rand>` rồi `fs.renameSync()` để tránh hỏng JSON nếu ngắt giữa chừng; giữ nguyên văn từng entry (`loadRawStageScriptsFile` / `saveRawStageScriptsFileAtomic`), đồng bộ `data/vault-meta.json` và lọc entry `SCRIPT_*` mồ côi trong `loadVaultMeta()`.
+  - `findSceneReferences()` quét chính xác theo ranh giới từ `(?<![A-Za-z0-9_])id(?![A-Za-z0-9_])` (không khớp nhầm `SCRIPT_FOO` vào `SCRIPT_FOO_V2`) trên `data/cups/*.json` (bao gồm `scriptGoc`/`goiChenGoc`), `docs/goi-mau/*.json`, `.agents/skills/**`, `scripts/qa-gates-ci.mjs` và các script khác trong `scripts/`.
+  - `archiveStageScript` (ghi archive trước rồi mới rút khỏi kho chính) và `restoreStageScript` (ghi kho chính trước rồi mới rút khỏi archive), phục vụ qua `GET /api/vault`, `POST /api/stage-scripts/:sceneId/archive`, `POST /api/stage-scripts/:sceneId/restore`.
+  - `prepareCupPropsForRender` / `hydrateFreshStageScriptForRender` chặn render nếu `sceneId` đang nằm ở archive.
+- **Studio UI ([VaultExplorerModal.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/VaultExplorerModal.tsx), [StoryDirectorDesk.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/StoryDirectorDesk.tsx), [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx), [App.tsx](file:///Volumes/Data/Quotes/studio-ui/src/App.tsx), [api.ts](file:///Volumes/Data/Quotes/studio-ui/src/api.ts), [types.ts](file:///Volumes/Data/Quotes/studio-ui/src/types.ts))**:
+  - Mở rộng `VaultExplorerModal` với 2 tab `"Kho chính"` / `"Lưu trữ"`, nút **"Lưu trữ"** (chỉ hiện cho `origin === 'script'` chưa ai tham chiếu) và **"Khôi phục"**.
+  - `StoryDirectorDesk` và `LivePhonePreview` hiện cảnh báo `"Cảnh X nằm trong Lưu trữ"` kèm nút **"Khôi phục"** và khoá nút xuất khi cảnh đang nằm ở Lưu trữ.
+- **Script dọn & sinh tờ thumbnail ([kho-canh-luu-tru.mjs](file:///Volumes/Data/Quotes/scripts/kho-canh-luu-tru.mjs))**:
+  - Hỗ trợ `--dry-run` (mặc định), `--apply`, `--cu-co-ban-moi` (xuất [danh-sach-cu.md](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ22-kho-canh/danh-sach-cu.md)), `--id <a,b,c>`, `--file <txt>`, và `--thumbnails` (dựng 1 khung tại pivot bằng `@resvg/resvg-js`, không dùng Remotion, ~30 ô/tờ).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ22-kho-canh/`)
+
+- **Trước / Sau `--cu-co-ban-moi --apply`** ([tq22-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ22-kho-canh/tq22-summary.json) & [danh-sach-cu.md](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ22-kho-canh/danh-sach-cu.md)):
+  - Trước: `193` cảnh trong `data/stage-scripts.json` (`1,476,370 bytes`).
+  - Sau: kho chính **`170`** cảnh (`1,293,797 bytes`, giảm `182,573 bytes`) + kho lưu trữ **`23`** cảnh (`182,576 bytes`) = **`193`** cảnh (không mất cảnh nào; `sha256` từng cảnh trùng bản gốc **`193/193`**).
+  - *Giải thích số lượng (`23` so với dự kiến `22`)*: khi rà chính xác ranh giới từ, `SCRIPT_MAI_NHO_CHOI_DO_MAY_MUA` (V1) không bị `data/cups/quote-034.json` (dùng `_V2`) khớp nhầm theo tiền tố nên đủ điều kiện lưu trữ; còn 2 bản cũ đang được tham chiếu bị chốt chặn giữ lại là `SCRIPT_BIEN_BAN_HOP_HOA_TO_BUN_NONG` (`scripts/stage-audit.mjs`) và `SCRIPT_C22_PHO_MA_HIEN_CONG_DEN_LONG_V2` (`data/cups/quote-022.json`).
+  - Bundle Studio UI (`npm run ui:build`): giảm từ `2,222.25 kB` xuống `2,130.70 kB` (không import `stage-scripts-archive.json`).
+- **35 cảnh đang được Chén tham chiếu**: **`35/35 OK`** (quét `36` file Chén, tất cả vẫn phân giải đầy đủ sau `--apply`).
+- **Round trip (`SCRIPT_RUOU_MAY_DUYEN_DAU`)**: lưu trữ → xác minh `prepareCupPropsForRender` chặn render (`"Cảnh \"SCRIPT_RUOU_MAY_DUYEN_DAU\" đang nằm trong Lưu trữ..."`) → khôi phục → `sha256` trước = sau = `82e9ef3ce7f0e8b8c8938244a37338dd9247c7ac361157090a167fb47a55caea`.
+- **Chốt chặn tham chiếu**:
+  - Thử lưu trữ `SCRIPT_GOC_SAN_THU_BAY_HOA_NO_V4` → bị từ chối: `Không thể lưu trữ cảnh "SCRIPT_GOC_SAN_THU_BAY_HOA_NO_V4" vì đang được tham chiếu bởi: data/cups/quote-035.json`.
+  - Thử lưu trữ `SCRIPT_C19_NET_DAT_NAY_MAM` → bị từ chối: `Không thể lưu trữ cảnh "SCRIPT_C19_NET_DAT_NAY_MAM" vì đang được tham chiếu bởi: .agents/skills/dao-dien-tra-nguoi/references/c19.json, scripts/gen-stage-skill.mjs, scripts/stage-preview.mjs`.
+- **Bit-exact & `check-goi`**:
+  - Chén `19` (`tu_do`, `f=600`): `sha256 = dcacfb24e5941de6730592b4b665a0ecb182b752a0d4e895bafbd7463e794a00`, **`diffPx = 0 / 2,073,600`**.
+  - Chén `32` (`f=600`): `sha256 = facc39228ee82cc4e6ed016143c97348195df57d9a58d10a4423d890c28fa3d6`, **`diffPx = 0 / 2,073,600`**.
+  - `check-goi`: `docs/goi-mau/q001.json` → **✅ OK** (`14.5s · 870f · AUTO_SEED`); `data/stage-scripts.json SCRIPT_C19_NET_DAT_NAY_MAM` → **✅ QUA** (`0 lỗi chặn cứng, 1 cảnh báo vàng`).
+- **5 tờ thumbnail (`132` cảnh chưa tham chiếu còn lại trong kho chính, `0` lỗi dựng)** — [loi-dung-anh.md](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ22-kho-canh/loi-dung-anh.md):
+  - [to-1.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ22-kho-canh/to-1.png) (`30` ô) · [to-2.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ22-kho-canh/to-2.png) (`30` ô) · [to-3.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ22-kho-canh/to-3.png) (`30` ô) · [to-4.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ22-kho-canh/to-4.png) (`30` ô) · [to-5.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ22-kho-canh/to-5.png) (`12` ô).
+- **Kiểm tra tự động (sau `--apply`)**: `npm run typecheck`, `npm run ui:build` (`3.05s`), `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS **`44/44`** unit checks gồm unit test TQ22 mới `4h4` trong [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs)).
+
+### 3. ĐỀ XUẤT (không làm, mặc định TẮT)
+
+- Nhãn `"gợi ý lưu trữ"` cho bản `_Vn` cũ khi Chén đã chuyển sang bản mới; khi Gemini sửa cảnh thì ghi đè cùng ID thay vì tạo `_Vn+1`; tên hiển thị tiếng Việt cho cảnh.
+
+
 
 
 

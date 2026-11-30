@@ -1477,6 +1477,116 @@ async function runGate2() {
     })
   );
 
+  // 4h4. TQ22 Unit Tests: Kho cảnh Lưu trữ — chốt chặn tham chiếu (cup/goi-mau/skill/qa-ci), không khớp tiền tố _V2, cho phép lưu trữ & khôi phục nguyên văn
+  const osMod = await import('node:os');
+  const tmpArchiveRoot = fs.mkdtempSync(path.join(osMod.tmpdir(), 'tn-tq22-ci-'));
+  try {
+    fs.mkdirSync(path.join(tmpArchiveRoot, 'data/cups'), { recursive: true });
+    fs.mkdirSync(path.join(tmpArchiveRoot, 'docs/goi-mau'), { recursive: true });
+    fs.mkdirSync(path.join(tmpArchiveRoot, '.agents/skills/demo'), { recursive: true });
+    fs.mkdirSync(path.join(tmpArchiveRoot, 'scripts'), { recursive: true });
+
+    const samplePayload = (sid) => ({
+      sceneId: sid,
+      name: `Cảnh ${sid}`,
+      timeline: [{ at: 'start', duration: 1, target: 'hero', toX: 200 }],
+    });
+    fs.writeFileSync(
+      path.join(tmpArchiveRoot, 'data/stage-scripts.json'),
+      JSON.stringify(
+        {
+          SCRIPT_DEMO: samplePayload('SCRIPT_DEMO'),
+          SCRIPT_DEMO_V2: samplePayload('SCRIPT_DEMO_V2'),
+          SCRIPT_IN_GOI_MAU: samplePayload('SCRIPT_IN_GOI_MAU'),
+          SCRIPT_IN_SKILL: samplePayload('SCRIPT_IN_SKILL'),
+          SCRIPT_IN_QACI: samplePayload('SCRIPT_IN_QACI'),
+          SCRIPT_UNUSED: samplePayload('SCRIPT_UNUSED'),
+        },
+        null,
+        2
+      )
+    );
+    fs.writeFileSync(
+      path.join(tmpArchiveRoot, 'data/cups/quote-999.json'),
+      JSON.stringify({ props: { motion: { sceneId: 'SCRIPT_DEMO_V2' } }, scriptGoc: { id: 'SCRIPT_DEMO_V2' } })
+    );
+    fs.writeFileSync(
+      path.join(tmpArchiveRoot, 'docs/goi-mau/mau.json'),
+      JSON.stringify({ sceneId: 'SCRIPT_IN_GOI_MAU' })
+    );
+    fs.writeFileSync(
+      path.join(tmpArchiveRoot, '.agents/skills/demo/ref.md'),
+      'Reference SCENE: SCRIPT_IN_SKILL\n'
+    );
+    fs.writeFileSync(
+      path.join(tmpArchiveRoot, 'scripts/qa-gates-ci.mjs'),
+      "const ref = 'SCRIPT_IN_QACI';\n"
+    );
+
+    const {
+      archiveStageScript,
+      findSceneReferences,
+      isStageScriptArchived,
+      restoreStageScript,
+    } = await import('../server/sceneManagerService.ts');
+
+    const refsDemoV1 = findSceneReferences('SCRIPT_DEMO', tmpArchiveRoot);
+    const refsDemoV2 = findSceneReferences('SCRIPT_DEMO_V2', tmpArchiveRoot);
+    const refsGoiMau = findSceneReferences('SCRIPT_IN_GOI_MAU', tmpArchiveRoot);
+    const refsSkill = findSceneReferences('SCRIPT_IN_SKILL', tmpArchiveRoot);
+    const refsQaCi = findSceneReferences('SCRIPT_IN_QACI', tmpArchiveRoot);
+
+    let errRefCup = '';
+    try {
+      archiveStageScript('SCRIPT_DEMO_V2', { rootDir: tmpArchiveRoot });
+    } catch (e) {
+      errRefCup = e instanceof Error ? e.message : String(e);
+    }
+    let errRefQa = '';
+    try {
+      archiveStageScript('SCRIPT_IN_QACI', { rootDir: tmpArchiveRoot });
+    } catch (e) {
+      errRefQa = e instanceof Error ? e.message : String(e);
+    }
+
+    const archOk = archiveStageScript('SCRIPT_DEMO', { rootDir: tmpArchiveRoot });
+    const archivedStateMid = isStageScriptArchived('SCRIPT_DEMO', tmpArchiveRoot);
+    const restoreOk = restoreStageScript('SCRIPT_DEMO', { rootDir: tmpArchiveRoot });
+    const archivedStateAfter = isStageScriptArchived('SCRIPT_DEMO', tmpArchiveRoot);
+    const restoredMain = JSON.parse(
+      fs.readFileSync(path.join(tmpArchiveRoot, 'data/stage-scripts.json'), 'utf8')
+    );
+
+    assertCheck(
+      unitChecks,
+      'TQ22 Kho lưu trữ cảnh: chốt chặn tham chiếu (cup/goi-mau/skill/qa-ci), tách chính xác _V2 không khớp tiền tố V1, cho phép lưu trữ & khôi phục nguyên văn',
+      refsDemoV1.length === 0 &&
+        refsDemoV2.some((r) => r.source === 'data/cups/quote-999.json') &&
+        refsGoiMau.some((r) => r.category === 'goi-mau') &&
+        refsSkill.some((r) => r.category === 'skill') &&
+        refsQaCi.some((r) => r.category === 'qa-ci') &&
+        errRefCup.includes('quote-999.json') &&
+        errRefQa.includes('qa-gates-ci.mjs') &&
+        archOk.activeCount === 5 &&
+        archOk.archivedCount === 1 &&
+        archivedStateMid === true &&
+        restoreOk.activeCount === 6 &&
+        restoreOk.archivedCount === 0 &&
+        archivedStateAfter === false &&
+        JSON.stringify(restoredMain.SCRIPT_DEMO) === JSON.stringify(samplePayload('SCRIPT_DEMO')),
+      JSON.stringify({
+        refsDemoV1,
+        refsDemoV2,
+        errRefCup,
+        errRefQa,
+        archCounts: [archOk.activeCount, archOk.archivedCount],
+        restoreCounts: [restoreOk.activeCount, restoreOk.archivedCount],
+      })
+    );
+  } finally {
+    fs.rmSync(tmpArchiveRoot, { recursive: true, force: true });
+  }
+
   // 4i. TQ9 Unit Tests: resolveQuoteTextStyleEnv (không đặt/cu/giá trị lạ -> 400/600 sàn 38px; TN_CHU=500 -> 500/700 sàn 38px; 500s40 -> 500/700 sàn 40px)
   const { resolveQuoteTextStyleEnv } = await import('../server/renderQueueService.ts');
   const tq9Def = resolveQuoteTextStyleEnv(undefined);

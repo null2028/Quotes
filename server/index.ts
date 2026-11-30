@@ -3,14 +3,17 @@ import path from 'path';
 import express from 'express';
 import cors from 'cors';
 import {
-  loadVaultMeta,
-  getSceneCode,
-  upsertCustomSceneCode,
+  archiveStageScript,
   deleteCustomScene,
+  deleteStageScript,
+  getSceneCode,
+  loadArchivedStageScriptsMeta,
+  loadVaultMetaWithReferences,
+  restoreStageScript,
   importDirectorBundle,
   getStageScriptById,
+  upsertCustomSceneCode,
   upsertStageScript,
-  deleteStageScript,
 } from './sceneManagerService';
 import {
   loadCups,
@@ -114,7 +117,10 @@ export function createStudioApiApp() {
 
   // 2. Kho Cảnh & Quản lý Code Cảnh .tsx (Scene Manager)
   app.get('/api/vault', (_req, res) => {
-    res.json({ scenes: loadVaultMeta() });
+    res.json({
+      scenes: loadVaultMetaWithReferences(),
+      archivedScenes: loadArchivedStageScriptsMeta(),
+    });
   });
 
   app.get('/api/scenes/:sceneId/code', (req, res) => {
@@ -203,6 +209,30 @@ export function createStudioApiApp() {
   app.delete('/api/stage-scripts/:sceneId', (req, res) => {
     try {
       const result = deleteStageScript(req.params.sceneId);
+      invalidateRemotionBundleCache();
+      res.json(result);
+    } catch (err: unknown) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
+
+  app.post('/api/stage-scripts/:sceneId/archive', (req, res) => {
+    try {
+      const result = archiveStageScript(req.params.sceneId);
+      invalidateRemotionBundleCache();
+      res.json(result);
+    } catch (err: unknown) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
+
+  app.post('/api/stage-scripts/:sceneId/restore', (req, res) => {
+    try {
+      const result = restoreStageScript(req.params.sceneId);
       invalidateRemotionBundleCache();
       res.json(result);
     } catch (err: unknown) {

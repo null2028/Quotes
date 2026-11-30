@@ -114,6 +114,8 @@ export interface VaultSceneMeta {
   redProp: string;
   tags: string[];
   usageCount: number;
+  archived?: boolean;
+  referencedBy?: string[];
 }
 
 export interface StageScriptResponse {

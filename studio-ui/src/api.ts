@@ -43,7 +43,11 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const studioApi = {
-  getVault: () => requestJson<{ scenes: VaultSceneMeta[] }>('/api/vault'),
+  getVault: () =>
+    requestJson<{
+      scenes: VaultSceneMeta[];
+      archivedScenes?: VaultSceneMeta[];
+    }>('/api/vault'),
 
   getSceneCode: (sceneId: string) =>
     requestJson<SceneCodeResponse>(
@@ -77,6 +81,30 @@ export const studioApi = {
         method: 'DELETE',
       }
     ),
+
+  archiveStageScript: (sceneId: string) =>
+    requestJson<{
+      sceneId: string;
+      activeCount: number;
+      archivedCount: number;
+      scenes: VaultSceneMeta[];
+      archivedScenes: VaultSceneMeta[];
+      cups: CupRecord[];
+    }>(`/api/stage-scripts/${encodeURIComponent(sceneId)}/archive`, {
+      method: 'POST',
+    }),
+
+  restoreStageScript: (sceneId: string) =>
+    requestJson<{
+      sceneId: string;
+      activeCount: number;
+      archivedCount: number;
+      scenes: VaultSceneMeta[];
+      archivedScenes: VaultSceneMeta[];
+      cups: CupRecord[];
+    }>(`/api/stage-scripts/${encodeURIComponent(sceneId)}/restore`, {
+      method: 'POST',
+    }),
 
   getStageScript: (sceneId: string) =>
     requestJson<StageScriptResponse>(

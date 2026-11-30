@@ -68,6 +68,10 @@ export { loadCups, saveCups, updateCupInStore } from './cupStore';
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const STAGE_SCRIPTS_PATH = path.resolve(PROJECT_ROOT, 'data/stage-scripts.json');
+const STAGE_SCRIPTS_ARCHIVE_PATH = path.resolve(
+  PROJECT_ROOT,
+  'data/stage-scripts-archive.json'
+);
 const CUSTOM_PROPS_PATH = path.resolve(PROJECT_ROOT, 'data/custom-props.json');
 const PUBLIC_AUDIO_DIR = path.resolve(PROJECT_ROOT, 'public/audio');
 const OUTPUT_ROOT = path.resolve(PROJECT_ROOT, 'output');
@@ -113,19 +117,42 @@ export function buildTraNguoiCaption(id: string, props: VideoInputProps): string
   return resolveCupCaption(id, props);
 }
 
+export function prepareCupPropsForRender(props: VideoInputProps): VideoInputProps {
+  return hydrateFreshStageScriptForRender(props);
+}
+
 function hydrateFreshStageScriptForRender(props: VideoInputProps): VideoInputProps {
   const activeSceneId = props.motion.sceneId || props.motion.archetype;
   if (!activeSceneId || !activeSceneId.startsWith('SCRIPT_')) {
     return props;
   }
 
+  let scriptsMap: Record<string, StageScript> = {};
+  let archiveMap: Record<string, StageScript> = {};
   try {
-    const scriptsMap: Record<string, StageScript> = fs.existsSync(STAGE_SCRIPTS_PATH)
+    scriptsMap = fs.existsSync(STAGE_SCRIPTS_PATH)
       ? (JSON.parse(fs.readFileSync(STAGE_SCRIPTS_PATH, 'utf-8')) as Record<
           string,
           StageScript
         >)
       : {};
+    archiveMap = fs.existsSync(STAGE_SCRIPTS_ARCHIVE_PATH)
+      ? (JSON.parse(
+          fs.readFileSync(STAGE_SCRIPTS_ARCHIVE_PATH, 'utf-8')
+        ) as Record<string, StageScript>)
+      : {};
+  } catch {
+    return props;
+  }
+
+  // TQ22: Không được render im lặng nếu cảnh đang nằm trong Lưu trữ
+  if (!scriptsMap[activeSceneId] && archiveMap[activeSceneId]) {
+    throw new Error(
+      `Cảnh "${activeSceneId}" đang nằm trong Lưu trữ. Hãy khôi phục cảnh về kho chính trước khi xuất video.`
+    );
+  }
+
+  try {
     const customPropsMap: Record<string, CustomPropDefinition> = fs.existsSync(
       CUSTOM_PROPS_PATH
     )

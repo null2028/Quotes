@@ -37,6 +37,7 @@ import {
   CupRecord,
   PublishSlot,
   TnMetrics,
+  VaultSceneMeta,
 } from '../types';
 import { VideoInputProps } from '../../../src/schemas/videoSchema';
 import {
@@ -100,6 +101,8 @@ type SafeZoneMode = 'off' | 'organic' | 'profile34' | 'shop';
 interface Props {
   cup: CupRecord;
   recentCups?: CupRecord[];
+  archivedScenes?: VaultSceneMeta[];
+  onRestoreStageScript?: (sceneId: string) => Promise<void>;
   onUpdateProps: (nextProps: VideoInputProps) => void;
   onRenderSingleCup: (cupId: string) => Promise<void>;
   onOpenAirtableModal?: () => void;
@@ -120,6 +123,8 @@ interface Props {
 export const LivePhonePreview: React.FC<Props> = ({
   cup,
   recentCups = [],
+  archivedScenes = [],
+  onRestoreStageScript,
   onUpdateProps,
   onRenderSingleCup,
   onOpenAirtableModal,
@@ -242,6 +247,12 @@ export const LivePhonePreview: React.FC<Props> = ({
   const activeCaption = resolveCupCaption(cup.id, cup.props);
   const activeGioDang = cup.props.gioDang ?? cup.publishTrack?.gioDang;
   const activeKieuMoi = cup.props.kieuMoi ?? cup.publishTrack?.kieuMoi;
+
+  const [restoringScene, setRestoringScene] = useState(false);
+  const isActiveSceneArchived = Boolean(
+    activeSceneId &&
+      archivedScenes.some((s) => s.sceneId === activeSceneId)
+  );
 
   const recentPublishingHistory = useMemo(
     () => buildRecentPublishingHistory(recentCups, cup.id),
@@ -1722,9 +1733,37 @@ export const LivePhonePreview: React.FC<Props> = ({
 
       {/* Cụm nút Xuất MP4, Tải File Master SEO & Đồng bộ lên Tủ Chén Airtable */}
       <div className="space-y-2 pt-3 border-t border-tea-border mt-3">
+        {isActiveSceneArchived && (
+          <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-400 text-[11px] text-amber-900 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                Cảnh <strong>{activeSceneId}</strong> nằm trong Lưu trữ.
+              </span>
+            </div>
+            {onRestoreStageScript && activeSceneId && (
+              <button
+                type="button"
+                disabled={restoringScene}
+                onClick={async () => {
+                  setRestoringScene(true);
+                  try {
+                    await onRestoreStageScript(activeSceneId);
+                  } finally {
+                    setRestoringScene(false);
+                  }
+                }}
+                className="px-2 py-1 rounded bg-amber-600 text-white text-[10px] font-semibold hover:bg-amber-700 shrink-0 disabled:opacity-50"
+              >
+                {restoringScene ? 'Đang khôi phục...' : 'Khôi phục'}
+              </button>
+            )}
+          </div>
+        )}
+
         <button
           type="button"
-          disabled={isBusy}
+          disabled={isBusy || isActiveSceneArchived}
           onClick={() => void onRenderSingleCup(cup.id)}
           className="w-full py-2.5 px-4 rounded-xl bg-tea-accent text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-tea-accentHover shadow-sm transition disabled:opacity-60"
         >

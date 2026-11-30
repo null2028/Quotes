@@ -32,13 +32,14 @@
           ▼
     Render: Studio (`server/renderQueueService.ts`) / Remotion CLI (`npx remotion render`) / Director Preview (`npm run preview -- <file.json> [sceneId] [--out=...]`, `@resvg/resvg-js` đa nền tảng macOS & Linux arm64)
 
-[LUỒNG CŨ CHẠY SONG SONG]
+[LUỒNG CŨ CHẠY SONG SONG & KHO CẢNH (TQ22)]
   1. 51 StageScript đóng băng (`data/stage-scripts.json` + `LEGACY_SCENE_IDS` trong `src/stage/legacySceneIds.ts`):
      `resolveStageScript()` giữ `legacy: true`, đọc `data/custom-props.json`, bypass `validateStageScriptHard()`.
-  2. 12 cảnh React gốc + `CUSTOM_*.tsx` (`src/scenes/vaultIndex.ts`): khi `resolveStageScript()` trả `null`,
+  2. Kho lưu trữ cảnh (`data/stage-scripts-archive.json` — TQ22): chứa cảnh không dùng (chuyển nguyên văn từ `stage-scripts.json` qua `archiveStageScript` / `POST /api/stage-scripts/:sceneId/archive` hoặc `scripts/kho-canh-luu-tru.mjs` kèm chốt chặn tham chiếu). **Thay đổi hành vi**: `stageScriptRegistry.ts`, gói Remotion và Studio runtime chỉ nạp `data/stage-scripts.json` (kho chính chỉ còn cảnh đang dùng + cảnh giữ lại; engine không còn thấy cảnh đã lưu trữ và chặn render nếu Chén tham chiếu cảnh trong lưu trữ cho tới khi bấm Khôi phục).
+  3. 12 cảnh React gốc + `CUSTOM_*.tsx` (`src/scenes/vaultIndex.ts`): khi `resolveStageScript()` trả `null`,
      `MotionStageRouter` rẽ nhánh `else` bọc `cameraScale`/`cameraPanY` từ `motionPhysics.ts`.
-  3. 6 Archetype gốc (`src/archetypes/`): fallback khi không có `sceneId`/`stageScript`.
-  4. JSON Gemini cũ (`!isGoiChen`): `geminiBundleBridge.ts` chạy `sanitizeAndNormalizeCupBundle()` (kèm banner "Định dạng cũ").
+  4. 6 Archetype gốc (`src/archetypes/`): fallback khi không có `sceneId`/`stageScript`.
+  5. JSON Gemini cũ (`!isGoiChen`): `geminiBundleBridge.ts` chạy `sanitizeAndNormalizeCupBundle()` (kèm banner "Định dạng cũ").
 ```
 
 ---

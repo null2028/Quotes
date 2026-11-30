@@ -33,9 +33,18 @@ import {
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const VAULT_META_PATH = path.resolve(PROJECT_ROOT, 'data/vault-meta.json');
 const STAGE_SCRIPTS_PATH = path.resolve(PROJECT_ROOT, 'data/stage-scripts.json');
+const STAGE_SCRIPTS_ARCHIVE_PATH = path.resolve(
+  PROJECT_ROOT,
+  'data/stage-scripts-archive.json'
+);
 const CUSTOM_PROPS_PATH = path.resolve(PROJECT_ROOT, 'data/custom-props.json');
 const VAULT_INDEX_PATH = path.resolve(PROJECT_ROOT, 'src/scenes/vaultIndex.ts');
 const CUSTOM_SCENES_DIR = path.resolve(PROJECT_ROOT, 'src/scenes/custom');
+
+export interface SceneReferenceMatch {
+  source: string;
+  category: 'cup' | 'goi-mau' | 'skill' | 'qa-ci' | 'script';
+}
 
 export interface VaultSceneMeta {
   sceneId: string;
@@ -48,6 +57,183 @@ export interface VaultSceneMeta {
   redProp: string;
   tags: string[];
   usageCount: number;
+  archived?: boolean;
+  referencedBy?: string[];
+}
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function writeJsonFileAtomic(filePath: string, content: string): void {
+  const dir = path.dirname(filePath);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}.${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
+  fs.writeFileSync(tmpPath, content, 'utf-8');
+  fs.renameSync(tmpPath, filePath);
+}
+
+export function loadRawStageScriptsFile(
+  filePath: string
+): Record<string, unknown> {
+  if (!fs.existsSync(filePath)) return {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+    return {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveRawStageScriptsFileAtomic(
+  filePath: string,
+  map: Record<string, unknown>
+): void {
+  writeJsonFileAtomic(filePath, JSON.stringify(map, null, 2) + '\n');
+}
+
+function resolveDataPaths(rootDir: string = PROJECT_ROOT) {
+  return {
+    rootDir,
+    vaultMetaPath: path.resolve(rootDir, 'data/vault-meta.json'),
+    stageScriptsPath: path.resolve(rootDir, 'data/stage-scripts.json'),
+    stageScriptsArchivePath: path.resolve(
+      rootDir,
+      'data/stage-scripts-archive.json'
+    ),
+    cupsDir: path.resolve(rootDir, 'data/cups'),
+    goiMauDir: path.resolve(rootDir, 'docs/goi-mau'),
+    skillsDir: path.resolve(rootDir, '.agents/skills'),
+    qaGatesPath: path.resolve(rootDir, 'scripts/qa-gates-ci.mjs'),
+    scriptsDir: path.resolve(rootDir, 'scripts'),
+  };
+}
+
+function collectTextFilesRecursive(dirPath: string, extRe: RegExp): string[] {
+  if (!fs.existsSync(dirPath)) return [];
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    const full = path.join(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === '__pycache__') {
+        continue;
+      }
+      results.push(...collectTextFilesRecursive(full, extRe));
+    } else if (extRe.test(entry.name)) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+interface ScannedReferenceFile {
+  relPath: string;
+  category: SceneReferenceMatch['category'];
+  content: string;
+}
+
+function loadReferenceCorpus(rootDir: string = PROJECT_ROOT): ScannedReferenceFile[] {
+  const paths = resolveDataPaths(rootDir);
+  const corpus: ScannedReferenceFile[] = [];
+  const addFile = (
+    absPath: string,
+    category: SceneReferenceMatch['category']
+  ) => {
+    try {
+      const content = fs.readFileSync(absPath, 'utf-8');
+      corpus.push({
+        relPath: path.relative(rootDir, absPath).split(path.sep).join('/'),
+        category,
+        content,
+      });
+    } catch {
+      // ignore unreadable file
+    }
+  };
+
+  for (const f of collectTextFilesRecursive(paths.cupsDir, /\.json$/i)) {
+    addFile(f, 'cup');
+  }
+  for (const f of collectTextFilesRecursive(paths.goiMauDir, /\.json$/i)) {
+    addFile(f, 'goi-mau');
+  }
+  for (const f of collectTextFilesRecursive(
+    paths.skillsDir,
+    /\.(json|md|txt|py|mjs|ts|tsx|js)$/i
+  )) {
+    addFile(f, 'skill');
+  }
+  if (fs.existsSync(paths.qaGatesPath)) {
+    addFile(paths.qaGatesPath, 'qa-ci');
+  }
+  for (const f of collectTextFilesRecursive(
+    paths.scriptsDir,
+    /\.(mjs|ts|tsx|js|py|json|md|txt)$/i
+  )) {
+    const base = path.basename(f);
+    if (
+      base === 'qa-gates-ci.mjs' ||
+      base === 'kho-canh-luu-tru.mjs' ||
+      base === 'tq22-verify.mjs'
+    ) {
+      continue;
+    }
+    addFile(f, 'script');
+  }
+  return corpus;
+}
+
+function matchSceneReferencesInCorpus(
+  sceneId: string,
+  corpus: ScannedReferenceFile[]
+): SceneReferenceMatch[] {
+  const tokenRe = new RegExp(
+    `(?<![A-Za-z0-9_])${escapeRegExp(sceneId)}(?![A-Za-z0-9_])`
+  );
+  const matches: SceneReferenceMatch[] = [];
+  for (const file of corpus) {
+    if (tokenRe.test(file.content)) {
+      matches.push({ source: file.relPath, category: file.category });
+    }
+  }
+  return matches;
+}
+
+export function findSceneReferences(
+  sceneId: string,
+  rootDir: string = PROJECT_ROOT
+): SceneReferenceMatch[] {
+  if (!sceneId) return [];
+  const corpus = loadReferenceCorpus(rootDir);
+  return matchSceneReferencesInCorpus(sceneId, corpus);
+}
+
+export function findReferencesForScenes(
+  sceneIds: string[],
+  rootDir: string = PROJECT_ROOT
+): Map<string, SceneReferenceMatch[]> {
+  const corpus = loadReferenceCorpus(rootDir);
+  const out = new Map<string, SceneReferenceMatch[]>();
+  for (const sceneId of sceneIds) {
+    out.set(sceneId, matchSceneReferencesInCorpus(sceneId, corpus));
+  }
+  return out;
+}
+
+export function isStageScriptArchived(
+  sceneId: string,
+  rootDir: string = PROJECT_ROOT
+): boolean {
+  const { stageScriptsPath, stageScriptsArchivePath } = resolveDataPaths(rootDir);
+  const mainMap = loadRawStageScriptsFile(stageScriptsPath);
+  if (Object.prototype.hasOwnProperty.call(mainMap, sceneId)) return false;
+  const archiveMap = loadRawStageScriptsFile(stageScriptsArchivePath);
+  return Object.prototype.hasOwnProperty.call(archiveMap, sceneId);
 }
 
 export function loadStageScriptsMap(): Record<string, StageScript> {
@@ -97,47 +283,123 @@ export function saveCustomPropsMap(
   );
 }
 
-export function loadVaultMeta(): VaultSceneMeta[] {
-  const baseScenes: VaultSceneMeta[] = fs.existsSync(VAULT_META_PATH)
-    ? (JSON.parse(
-        fs.readFileSync(VAULT_META_PATH, 'utf-8')
-      ) as VaultSceneMeta[])
+function buildScriptSceneMeta(
+  sid: string,
+  rawScript: unknown,
+  opts?: { archived?: boolean; referencedBy?: string[] }
+): VaultSceneMeta {
+  const s =
+    rawScript && typeof rawScript === 'object'
+      ? (rawScript as Record<string, unknown>)
+      : {};
+  const str = (key: string): string | undefined =>
+    typeof s[key] === 'string' && String(s[key]).trim()
+      ? String(s[key]).trim()
+      : undefined;
+  const tags = Array.isArray(s.tags)
+    ? (s.tags as unknown[]).filter((x): x is string => typeof x === 'string')
+    : Array.isArray(s.tag)
+      ? (s.tag as unknown[]).filter((x): x is string => typeof x === 'string')
+      : ['script', 'v7'];
+
+  return {
+    sceneId: sid,
+    name: str('name') || sid,
+    category: 'TRAVELER',
+    origin: 'script',
+    act1:
+      str('act1') ||
+      str('description') ||
+      'Kịch bản sân khấu khai báo JSON (V7.0 StageScript)',
+    act2AtPivot:
+      str('act2AtPivot') || 'Chuyển hóa mượt tại điểm bẻ lái pivotWord',
+    act3Afterimage:
+      str('act3Afterimage') || 'Dư âm tĩnh lặng đến cuối video',
+    redProp: str('redProp') || 'Đạo cụ điểm nhấn Đỏ Gạch (#CE472E)',
+    tags,
+    usageCount: 1,
+    ...(opts?.archived ? { archived: true } : {}),
+    ...(opts?.referencedBy ? { referencedBy: opts.referencedBy } : {}),
+  };
+}
+
+export function loadVaultMeta(rootDir: string = PROJECT_ROOT): VaultSceneMeta[] {
+  const { vaultMetaPath, stageScriptsPath } = resolveDataPaths(rootDir);
+  const scriptsMap = loadRawStageScriptsFile(stageScriptsPath);
+  const rawBaseScenes: VaultSceneMeta[] = fs.existsSync(vaultMetaPath)
+    ? (JSON.parse(fs.readFileSync(vaultMetaPath, 'utf-8')) as VaultSceneMeta[])
     : [];
 
-  const scriptsMap = loadStageScriptsMap();
+  // Chỉ giữ entry SCRIPT_* trong vault-meta khi cảnh còn đang nằm ở file stage-scripts chính
+  const baseScenes = rawBaseScenes.filter((s) => {
+    if (s.origin === 'script' || s.sceneId.startsWith('SCRIPT_')) {
+      return Object.prototype.hasOwnProperty.call(scriptsMap, s.sceneId);
+    }
+    return true;
+  });
+
   const existingIds = new Set(baseScenes.map((s) => s.sceneId));
   const scriptMetas: VaultSceneMeta[] = [];
 
-  for (const [key, script] of Object.entries(scriptsMap)) {
-    const sid = script.sceneId || key;
+  for (const [key, rawEntry] of Object.entries(scriptsMap)) {
+    const rawObj =
+      rawEntry && typeof rawEntry === 'object'
+        ? (rawEntry as Record<string, unknown>)
+        : {};
+    const sid =
+      typeof rawObj.sceneId === 'string' && rawObj.sceneId.trim()
+        ? rawObj.sceneId.trim()
+        : key;
     if (existingIds.has(sid)) continue;
-    scriptMetas.push({
-      sceneId: sid,
-      name: script.name || sid,
-      category: 'TRAVELER',
-      origin: 'script',
-      act1:
-        script.act1 ||
-        script.description ||
-        'Kịch bản sân khấu khai báo JSON (V7.0 StageScript)',
-      act2AtPivot:
-        script.act2AtPivot ||
-        'Chuyển hóa mượt tại điểm bẻ lái pivotWord',
-      act3Afterimage:
-        script.act3Afterimage ||
-        'Dư âm tĩnh lặng đến cuối video',
-      redProp: script.redProp || 'Đạo cụ điểm nhấn Đỏ Gạch (#CE472E)',
-      tags: script.tags || ['script', 'v7'],
-      usageCount: 1,
-    });
+    scriptMetas.push(buildScriptSceneMeta(sid, rawEntry));
   }
 
   return [...scriptMetas, ...baseScenes];
 }
 
-export function saveVaultMeta(scenes: VaultSceneMeta[]): void {
-  fs.mkdirSync(path.dirname(VAULT_META_PATH), { recursive: true });
-  fs.writeFileSync(VAULT_META_PATH, JSON.stringify(scenes, null, 2), 'utf-8');
+export function loadVaultMetaWithReferences(
+  rootDir: string = PROJECT_ROOT
+): VaultSceneMeta[] {
+  const scenes = loadVaultMeta(rootDir);
+  const scriptIds = scenes
+    .filter((s) => s.origin === 'script' || s.sceneId.startsWith('SCRIPT_'))
+    .map((s) => s.sceneId);
+  const refMap = findReferencesForScenes(scriptIds, rootDir);
+  return scenes.map((s) => {
+    if (s.origin === 'script' || s.sceneId.startsWith('SCRIPT_')) {
+      return {
+        ...s,
+        referencedBy: (refMap.get(s.sceneId) ?? []).map((r) => r.source),
+      };
+    }
+    return s;
+  });
+}
+
+export function loadArchivedStageScriptsMeta(
+  rootDir: string = PROJECT_ROOT
+): VaultSceneMeta[] {
+  const { stageScriptsArchivePath } = resolveDataPaths(rootDir);
+  const archiveMap = loadRawStageScriptsFile(stageScriptsArchivePath);
+  const ids = Object.keys(archiveMap);
+  const refMap = findReferencesForScenes(ids, rootDir);
+  return ids.map((sid) =>
+    buildScriptSceneMeta(sid, archiveMap[sid], {
+      archived: true,
+      referencedBy: (refMap.get(sid) ?? []).map((r) => r.source),
+    })
+  );
+}
+
+export function saveVaultMeta(
+  scenes: VaultSceneMeta[],
+  rootDir: string = PROJECT_ROOT
+): void {
+  const targetPath =
+    rootDir === PROJECT_ROOT
+      ? VAULT_META_PATH
+      : resolveDataPaths(rootDir).vaultMetaPath;
+  writeJsonFileAtomic(targetPath, JSON.stringify(scenes, null, 2));
 }
 
 export function incrementSceneUsage(sceneId: string): void {
@@ -147,6 +409,130 @@ export function incrementSceneUsage(sceneId: string): void {
     target.usageCount = (target.usageCount || 0) + 1;
     saveVaultMeta(scenes);
   }
+}
+
+export interface ArchiveStageScriptResult {
+  sceneId: string;
+  activeCount: number;
+  archivedCount: number;
+  scenes: VaultSceneMeta[];
+  archivedScenes: VaultSceneMeta[];
+  cups: CupRecord[];
+}
+
+export function archiveStageScript(
+  sceneId: string,
+  options?: { rootDir?: string }
+): ArchiveStageScriptResult {
+  const rootDir = options?.rootDir ?? PROJECT_ROOT;
+  const {
+    vaultMetaPath,
+    stageScriptsPath,
+    stageScriptsArchivePath,
+  } = resolveDataPaths(rootDir);
+
+  const mainMap = loadRawStageScriptsFile(stageScriptsPath);
+  if (!Object.prototype.hasOwnProperty.call(mainMap, sceneId)) {
+    const archiveMapCheck = loadRawStageScriptsFile(stageScriptsArchivePath);
+    if (Object.prototype.hasOwnProperty.call(archiveMapCheck, sceneId)) {
+      throw new Error(`Cảnh "${sceneId}" đã nằm trong Kho lưu trữ.`);
+    }
+    throw new Error(`Không tìm thấy cảnh "${sceneId}" trong kho chính.`);
+  }
+
+  const refs = findSceneReferences(sceneId, rootDir);
+  if (refs.length > 0) {
+    const refList = refs.map((r) => r.source).join(', ');
+    throw new Error(
+      `Không thể lưu trữ cảnh "${sceneId}" vì đang được tham chiếu bởi: ${refList}`
+    );
+  }
+
+  const archiveMap = loadRawStageScriptsFile(stageScriptsArchivePath);
+  const nextArchive: Record<string, unknown> = {
+    ...archiveMap,
+    [sceneId]: mainMap[sceneId],
+  };
+  const nextMain: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(mainMap)) {
+    if (k !== sceneId) nextMain[k] = v;
+  }
+
+  // Ghi kho lưu trữ trước, rồi mới ghi file chính (đổi tên nguyên tử — không mất dữ liệu nếu ngắt giữa chừng)
+  saveRawStageScriptsFileAtomic(stageScriptsArchivePath, nextArchive);
+  saveRawStageScriptsFileAtomic(stageScriptsPath, nextMain);
+
+  if (fs.existsSync(vaultMetaPath)) {
+    const rawMeta = JSON.parse(
+      fs.readFileSync(vaultMetaPath, 'utf-8')
+    ) as VaultSceneMeta[];
+    const filteredMeta = rawMeta.filter((s) => s.sceneId !== sceneId);
+    if (filteredMeta.length !== rawMeta.length) {
+      saveVaultMeta(filteredMeta, rootDir);
+    }
+  }
+
+  return {
+    sceneId,
+    activeCount: Object.keys(nextMain).length,
+    archivedCount: Object.keys(nextArchive).length,
+    scenes: loadVaultMetaWithReferences(rootDir),
+    archivedScenes: loadArchivedStageScriptsMeta(rootDir),
+    cups: rootDir === PROJECT_ROOT ? loadCups() : [],
+  };
+}
+
+export function restoreStageScript(
+  sceneId: string,
+  options?: { rootDir?: string }
+): ArchiveStageScriptResult {
+  const rootDir = options?.rootDir ?? PROJECT_ROOT;
+  const {
+    vaultMetaPath,
+    stageScriptsPath,
+    stageScriptsArchivePath,
+  } = resolveDataPaths(rootDir);
+
+  const archiveMap = loadRawStageScriptsFile(stageScriptsArchivePath);
+  if (!Object.prototype.hasOwnProperty.call(archiveMap, sceneId)) {
+    throw new Error(
+      `Không tìm thấy cảnh "${sceneId}" trong Kho lưu trữ (${path.basename(STAGE_SCRIPTS_ARCHIVE_PATH)}).`
+    );
+  }
+
+  const mainMap = loadRawStageScriptsFile(stageScriptsPath);
+  const rawEntry = archiveMap[sceneId];
+  const nextMain: Record<string, unknown> = {
+    ...mainMap,
+    [sceneId]: rawEntry,
+  };
+  const nextArchive: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(archiveMap)) {
+    if (k !== sceneId) nextArchive[k] = v;
+  }
+
+  // Ghi file chính trước, rồi mới rút khỏi kho lưu trữ (đổi tên nguyên tử)
+  saveRawStageScriptsFileAtomic(stageScriptsPath, nextMain);
+  saveRawStageScriptsFileAtomic(stageScriptsArchivePath, nextArchive);
+
+  if (fs.existsSync(vaultMetaPath)) {
+    const rawMeta = JSON.parse(
+      fs.readFileSync(vaultMetaPath, 'utf-8')
+    ) as VaultSceneMeta[];
+    if (!rawMeta.some((s) => s.sceneId === sceneId)) {
+      rawMeta.unshift(buildScriptSceneMeta(sceneId, rawEntry));
+      saveVaultMeta(rawMeta, rootDir);
+    }
+  }
+
+  return {
+    sceneId,
+    activeCount: Object.keys(nextMain).length,
+    archivedCount: Object.keys(nextArchive).length,
+    scenes: loadVaultMetaWithReferences(rootDir),
+    archivedScenes: loadArchivedStageScriptsMeta(rootDir),
+    cups: rootDir === PROJECT_ROOT ? loadCups() : [],
+  };
 }
 
 export function normalizeCustomSceneId(rawId: string): string {
