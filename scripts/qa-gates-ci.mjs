@@ -1696,10 +1696,11 @@ async function runGate2() {
     })
   );
 
-  // 4h7. TQ26 + TQ27 + TQ28 Unit Tests: coverStyle='nhan' (chữ thanh nhã trọng 400: CHÉN XX 36px/0.24em, 1 dòng 68px @y=1115/0.05em, 2 dòng 62px @1081/1149, sàn 50px, TRÀ NGUỘI 22px/0.40em/10px, footY=960)
+  // 4h7. TQ26–TQ29 Unit Tests: coverStyle='nhan' (CHÉN XX 36px/300/0.24em, tiêu đề 400 1 dòng 68px @1115 / 2 dòng 62px @1081/1149 / sàn 50px, TRÀ NGUỘI 22px/300/0.40em + chấm 10px, footY=960)
   const {
     COVER_NHAN_LAYOUT,
     DEFAULT_COVER_STYLE,
+    estimateCoverTextWidthPx,
     layoutNhanTitleLines,
     normalizeCoverStyle,
   } = await import('../src/theme/coverLayout.ts');

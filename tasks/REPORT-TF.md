@@ -1992,3 +1992,38 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
   - So sánh cạnh nhau **TQ27 vs TQ28** (Chén 17 & Chén 08): [so-sanh-TQ27-vs-TQ28-c17-c08.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ28-bia/so-sanh-TQ27-vs-TQ28-c17-c08.png)
   - **Biến thể B (`Be Vietnam Pro` trọng `300`)** trên Chén 17 & Chén 08: [bien-the-B-300-c17-c08.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ28-bia/bien-the-B-300-c17-c08.png)
 - **Kiểm tra tự động**: `npm run typecheck` và `npm run qa:ci` **PASS** (`47/47` unit tests gồm `4h7`).
+
+## TQ29 — Chốt Biến thể B (trọng `300`) làm mặc định cho `"CHÉN XX"` & `"• TRÀ NGUỘI"`
+
+### 1. Đã làm gì
+
+- **Chuyển mặc định trọng `300` trên đường `nhan` ([coverLayout.ts](file:///Volumes/Data/Quotes/src/theme/coverLayout.ts), [CoverOverlay.tsx](file:///Volumes/Data/Quotes/src/components/CoverOverlay.tsx))**:
+  - `COVER_NHAN_LAYOUT.cupLabel.fontWeight` (`36px`, `0.24em`): `400` → **`300`**.
+  - `COVER_NHAN_LAYOUT.brand.fontWeight` (`22px`, `0.40em`, chấm `10px`/cách `12px`): `400` → **`300`**.
+  - `COVER_NHAN_LAYOUT.title.fontWeight`: giữ **`400`** (`68px` 1 dòng `@y=1115`, `62px` 2 dòng `@1081/1149`, sàn `50px`).
+  - `CoverOverlay`: `activeNhanLabelWeight = labelWeightOverride ?? COVER_NHAN_LAYOUT.cupLabel.fontWeight` mặc định nạp `Be Vietnam Pro 300` riêng cho nhánh `nhan` (vẫn hỗ trợ ghi đè `coverLabelWeight: 300 | 400`; đường `'lon'` và video thường không nạp thêm gì).
+  - `estimateCoverTextWidthPx`: cập nhật `weightFactor = 0.94` cho `fontWeight <= 300` (trọng `400`: `0.965`, `500+`: `1.0`).
+- **Đồng bộ kiểm thử & tài liệu**: cập nhật unit test `4h7` trong [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs) và dòng `#20` + `"Thay đổi hành vi"` trong [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ29-bia/`)
+
+- **Bit-exact ([tq29-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ29-bia/tq29-summary.json))**:
+  - Video thường (`coverMode=false`, `f=600`) Chén `19` & Chén `32`: **`diffPx = 0 / 2,073,600`**.
+  - `coverStyle='lon'` Chén `17`: `sha256 = 2bd2e605...` khớp TQ25 (**`diffPx = 0 / 2,073,600`**).
+- **Bảng 8 mẫu `nhan` TQ29 (nhãn/kênh trọng `300`, tiêu đề trọng `400`, chân `footY = 960px`, `0` cảnh báo)**:
+
+| Chén | Nền thật | Trọng `CHÉN XX` · `TRÀ NGUỘI` · `Tiêu đề` | Cỡ tiêu đề | Tương phản | Cảnh báo |
+| :--- | :--- | :---: | :--- | ---: | :--- |
+| `quote-015` | `MINIMAL_DARK / gradient (NONE)` | `300` · `300` · `400` | `68px` (1 dòng) | `8.36:1` | `0` |
+| `quote-017` | `MINIMAL_LIGHT / ts:g1` | `300` · `300` · `400` | `68px` (1 dòng) | `9.26:1` | `0` |
+| `quote-019` | `MINIMAL_LIGHT / ts:g3` | `300` · `300` · `400` | `68px` (1 dòng) | `8.5:1` | `0` |
+| `quote-021` | `MINIMAL_LIGHT / ts:h1 (lật)` | `300` · `300` · `400` | `68px` (1 dòng) | `9.33:1` | `0` |
+| `quote-032` | `MINIMAL_LIGHT / ts:h1 (lật)` | `300` · `300` · `400` | `68px` (1 dòng) | `9.34:1` | `0` |
+| `quote-011` | `MINIMAL_DARK / WARM_LANTERN` | `300` · `300` · `400` | `68px` (1 dòng) | `8.53:1` | `0` |
+| `quote-008` | `WARM_NOIR / WARM_LANTERN` | `300` · `300` · `400` | `68px` (1 dòng) | `13.25:1` | `0` |
+| `quote-032` (thử) | `MINIMAL_LIGHT / ts:h1 (lật)` | `300` · `300` · `400` | `62px` (2 dòng) | `9.33:1` | `0` |
+
+- **Ảnh kiểm tra trực quan** (`CHÉN XX` và `• TRÀ NGUỘI` vẫn đọc rõ trên ô `125px`):
+  - Lưới 8 ô `125×167`: [luoi-8-o-125x167.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ29-bia/luoi-8-o-125x167.png)
+  - 8 bìa phóng 2×: [bia-8-chen-2x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ29-bia/bia-8-chen-2x.png)
+- **Kiểm tra tự động**: `npm run typecheck` và `npm run qa:ci` **PASS** (`47/47` unit tests gồm `4h7`).

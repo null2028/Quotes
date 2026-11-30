@@ -72,7 +72,7 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
   >({});
   const [nhanLabelFamily, setNhanLabelFamily] = useState<string | null>(null);
   const activeNhanLabelWeight: 300 | 400 =
-    labelWeightOverride === 300 ? 300 : COVER_NHAN_LAYOUT.cupLabel.fontWeight;
+    labelWeightOverride ?? COVER_NHAN_LAYOUT.cupLabel.fontWeight;
   const isNhanStyle = layout.style === 'nhan';
 
   useEffect(() => {

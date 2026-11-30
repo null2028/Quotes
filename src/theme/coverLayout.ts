@@ -79,7 +79,7 @@ export const COVER_NHAN_LAYOUT = {
   },
   cupLabel: {
     fontSize: 36,
-    fontWeight: 400,
+    fontWeight: 300,
     letterSpacing: '0.24em',
     centerY: 566,
     height: 46,
@@ -117,7 +117,7 @@ export const COVER_NHAN_LAYOUT = {
   },
   brand: {
     fontSize: 22,
-    fontWeight: 400,
+    fontWeight: 300,
     letterSpacing: '0.40em',
     centerY: 1355,
     dotDiameter: 10,
@@ -273,8 +273,8 @@ export function estimateCoverTextWidthPx(
   fontWeight = 500
 ): number {
   const factor = fontId === 'may' ? 1.12 : fontId === 'bvp' ? 1.03 : 1.0;
-  // Trọng 400 mảnh hơn ~3.5% so với trọng 500/600 của Noto Serif
-  const weightFactor = fontWeight <= 400 ? 0.965 : 1.0;
+  // Trọng 300 mảnh hơn ~6% và trọng 400 mảnh hơn ~3.5% so với trọng 500/600
+  const weightFactor = fontWeight <= 300 ? 0.94 : fontWeight <= 400 ? 0.965 : 1.0;
   let w = 0;
   const chars = Array.from(String(text));
   for (const ch of chars) {
