@@ -55,6 +55,7 @@ import {
   computeTimelineSync,
 } from '../../../src/engine/timelineSync';
 import {
+  isLegacyPublishedCupId,
   resolveLayoutGeometry,
   resolveVisualDNA,
 } from '../../../src/engine/visualDnaResolver';
@@ -335,7 +336,24 @@ export const LivePhonePreview: React.FC<Props> = ({
   ]);
 
   const playerInputProps = useMemo<VideoInputProps>(() => {
+    const isLegacyCup = isLegacyPublishedCupId(cup.props.id);
     if (!isPaperTestActive) {
+      if (paperEligible && !isLegacyCup) {
+        return {
+          ...cup.props,
+          paperMode: 'giay',
+          paperStrength: cup.props.paperStrength ?? 0.6,
+          paperTexture: 'ts',
+        };
+      }
+      if (paperEligible && isLegacyCup) {
+        return {
+          ...cup.props,
+          paperMode: 'giay',
+          paperStrength: cup.props.paperStrength ?? 0.6,
+          paperTexture: 'p5',
+        };
+      }
       return cup.props;
     }
     const fontId = normalizeQuoteFont(activePaperTest.font);

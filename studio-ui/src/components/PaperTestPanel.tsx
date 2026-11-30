@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, RotateCcw, Sparkles } from 'lucide-react';
+import { isLegacyPublishedCupId } from '../../../src/engine/visualDnaResolver';
 import {
   PAPER_INK_VALUES,
   PAPER_INK_META,
@@ -44,7 +45,7 @@ export interface PaperTestOverridePayload {
 }
 
 export const DEFAULT_PAPER_TEST: PaperTestSelection = {
-  texture: 'p5',
+  texture: 'ts',
   light: 'off',
   tone: 'xam',
   muc: 'off',
@@ -66,10 +67,10 @@ const TONE_LABELS: Record<PaperTestTone, string> = {
   am: 'ấm',
 };
 
-const TEXTURE_OPTIONS: Array<{ value: 'p5' | 'min' | 'ts'; label: string }> = [
-  { value: 'p5', label: 'Như hiện tại' },
+const TEXTURE_OPTIONS: Array<{ value: 'ts' | 'p5' | 'min'; label: string }> = [
+  { value: 'ts', label: 'Như hiện tại' },
+  { value: 'p5', label: 'Nền cũ (p5)' },
   { value: 'min', label: 'Mịn' },
-  { value: 'ts', label: 'Thư viện (xoay vòng)' },
 ];
 
 const LIGHT_OPTIONS: Array<{ value: PaperTestLight; label: string }> = [
@@ -157,7 +158,7 @@ export function formatPaperTestBadge(
     parts.push(sel.texture === 'ts' ? `Thư viện → ${label}${flipTag}` : `${label}${flipTag}`);
     if (sel.muc !== 'off') parts.push(`mực ${PAPER_INK_META[sel.muc].label.toLowerCase()}`);
   } else {
-    const texLabel = sel.texture === 'min' ? 'mịn' : 'như hiện tại';
+    const texLabel = sel.texture === 'min' ? 'mịn' : 'nền cũ (p5)';
     parts.push(`${texLabel} · ${LIGHT_LABELS[sel.light]} · ${TONE_LABELS[sel.tone]}`);
   }
   if (sel.font !== 'cu') {
@@ -245,6 +246,8 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
 }) => {
   const isDefault = isPaperTestDefault(value);
   const isTsMode = isTsPaperTexture(value.texture);
+  const isLegacyCup = isLegacyPublishedCupId(cupId);
+  const resolvedTs = resolveTsLibrarySheet(value.texture, cupId);
   const [isOpen, setIsOpen] = useState<boolean>(!isDefault);
   const fileSuffixTag = resolvePaperTextureFileTag(value.texture, cupId);
   const effectiveLight = isTsMode ? 'off' : value.light;
@@ -327,7 +330,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
         </button>
       </div>
 
-      {!isDefault && (
+      {!isDefault ? (
         <div
           data-testid="paper-test-active-badge"
           className="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-[10px] font-bold text-amber-950 flex items-center justify-between gap-1.5"
@@ -337,6 +340,30 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
             -{fileSuffixTag}-{effectiveLight}-{effectiveTone}{suffixMuc}{suffixFont}{suffixCo}.mp4
           </span>
         </div>
+      ) : (
+        isEligible && (
+          <div
+            data-testid="paper-test-default-ts-badge"
+            className="px-2 py-1 rounded-lg bg-tea-bg/65 border border-tea-border/75 text-[10px] text-tea-muted flex items-center justify-between gap-1.5"
+          >
+            {isLegacyCup ? (
+              <span>Mặc định Chén cũ (001–007): nền cũ (p5)</span>
+            ) : resolvedTs ? (
+              <>
+                <span className="truncate">
+                  Mặc định thư viện:{' '}
+                  <strong className="text-tea-ink">
+                    {PAPER_LIBRARY_META[resolvedTs.sheetId].label}
+                    {resolvedTs.flipX ? ' · lật' : ''}
+                  </strong>
+                </span>
+                <span className="font-mono text-[9.5px] shrink-0 text-tea-ink">
+                  ts:{resolvedTs.sheetId}
+                </span>
+              </>
+            ) : null}
+          </div>
+        )
       )}
 
       {isOpen && (

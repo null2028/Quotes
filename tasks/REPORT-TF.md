@@ -1673,6 +1673,56 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 
 - Mực đọng ở đầu/cuối nét; nét hơi nghiêng ngẫu nhiên từng chữ (cảm giác viết tay); phông viết tay thật; mép mực lem theo chuyển động.
 
+---
+
+## TQ21 — Đưa thư viện nền giấy `ts` (7 tấm xoay vòng) làm mặc định cho `MINIMAL_LIGHT`
+
+- **Thay đổi hành vi: ĐỔI mặc định** — khi `TN_NEN` không truyền tay và theme là `MINIMAL_LIGHT` (hoặc rỗng), nền mặc định chuyển từ `p5` sang **`ts`** (xoay vòng 7 tấm thư viện `public/nen-giay/thu-vien/<id>.png` theo `index = (hashPaperSeed(jobId) >>> 9) % 7` + `paperFlipX`, `paperLight='off'`, `paperTone='xam'`).
+- **Ngoại lệ giữ cũ (bit-exact)**:
+  - **7 Chén cũ đã đăng (`quote-001..007`)** tiếp tục giữ mặc định `p5` bit-exact khi không truyền biến môi trường. Các Chén khác khi xuất lại không gắn cờ sẽ chuyển sang `ts`.
+  - **`MINIMAL_DARK` và `WARM_NOIR`** giữ nguyên nền cũ bit-exact (không áp nền giấy nếu không ép `TN_NEN=giay`).
+  - **Quay lại tức thì (rollback)**: truyền `TN_NEN_TAM=p5` (hoặc `p1`/`min`) để xuất về giấy cũ bit-exact, hoặc `TN_NEN=cu` để xuất về gradient/hạt cũ bit-exact.
+  - Các thử nghiệm **mực (`TN_MUC`)**, **kiểu chữ (`TN_CHU_FONT`)** và **giữ cỡ chữ (`TN_CHU_CO`)** giữ nguyên mặc định **TẮT** (`off` / `cu` / `co`).
+
+### 1. Đã làm gì
+
+- **Cơ chế mặc định server & ghi vết `metadata.json`**:
+  - [paperLibrary.ts](file:///Volumes/Data/Quotes/src/theme/paperLibrary.ts): mở rộng `normalizePaperTexture(raw, fallback = 'p5')` để caller truyền fallback `'ts'` cho nhánh `MINIMAL_LIGHT` không thuộc nhóm di sản.
+  - [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts):
+    - `resolvePaperBgConfig` & `resolvePaperBgWithOverride`: kiểm tra `isLegacyPublishedCupId(cupId)`. Nếu `TN_NEN` để trống và `MINIMAL_LIGHT`, chọn `paperTexture = 'ts'` khi `!isLegacyPublishedCupId(cupId)` (giữ `'p5'` cho `quote-001..007` và khi bật `TN_NEN=giay` trên nền tối).
+    - Khi render thực tế trong `processRenderQueue` và `renderCupWithProfileToFile`, giải `resolvePaperLibrarySelection(paperTexture, id)` và ghi trực tiếp vào `metadata.json` (`paperTexture: "ts:<id>"`, `paperLibrarySheet: "<id>"`, `paperFlipX: boolean`) kèm log `[nen-ts] <id> → ts:<id> (flipX=...)`.
+- **Studio UI ("Thử nền giấy" & Preview)**:
+  - [PaperTestPanel.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/PaperTestPanel.tsx): `DEFAULT_PAPER_TEST.texture = 'ts'`, cập nhật nhãn/nút hàng `Giấy` thành `Như hiện tại | Nền cũ (p5) | Mịn`, bổ sung huy hiệu `Mặc định thư viện` (`paper-test-default-ts-badge`) hiển thị đúng tấm `ts:<id>` + tên + trạng thái lật thực tế của Chén đang xem (hoặc `Nền cũ (p5) · Chén cũ giữ mặc định` cho `quote-001..007`), đồng bộ `formatPaperTestBadge`.
+  - [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx): khi `Thử nền giấy` ở mặc định, preview tự truyền `paperMode: 'giay', paperTexture: 'ts'` cho Chén `MINIMAL_LIGHT` hợp lệ (và `paperTexture: 'p5'` cho `quote-001..007`).
+- **Tài liệu & kiểm thử tự động**:
+  - Cập nhật dòng `#29` của [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md) (ghi rõ `ĐỔI mặc định`, nhóm ngoại lệ `quote-001..007`, các Chén khác xuất lại theo `ts`, lệnh quay lại `TN_NEN_TAM=p5`, và ghi chú treo dung lượng `ts` ≈ `+40%` chạm trần `max 5M` / `TQ19` tạm bỏ qua).
+  - Cập nhật unit test `4h` (`TQ6+TQ21`) trong [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs) và viết script xác minh [tq21-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq21-verify.mjs).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ21-ts-default/`)
+
+- **Bit-exact 5 trường hợp quay lại & giữ cũ (`f=600`, `2,073,600 px`)** — dữ liệu trong [tq21-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ21-ts-default/tq21-summary.json):
+
+| Trường hợp kiểm tra | `sha256` trước = `sha256` sau | `diffPx` |
+|---|---|---:|
+| `TN_NEN_TAM=p5` (Chén `32`) | `d6d0d0dbcee1735828ada511f42f62e5560c103041c731028836dbd817985491` | **`0`** |
+| `TN_NEN=cu` (Chén `32`) | `293b69e532f305782e2f1f9b41a49f141edcffb64a5fa5a63ce3f9375af4fb16` | **`0`** |
+| Chén cũ `quote-001` (mặc định không cờ) | `10414d049fbc5734b489800692a379749e1e90ab619f05405b1b2b6119a0c8df` | **`0`** |
+| `WARM_NOIR` `quote-008` (mặc định không cờ) | `4c429c652dc3530ffe06014ddab1975d9b94eeb6deb9ca2e1f31dc53a143f85f` | **`0`** |
+| `MINIMAL_DARK` `quote-011` (mặc định không cờ) | `ca645468c88a04e801d1fd65a189148f919e4eab673715ad320b2ff3c716b1c5` | **`0`** |
+
+- **Xuất thật mặc định Chén `32` (`MINIMAL_LIGHT`, không env)**:
+  - Khung mặc định mới [after-c32-default-ts-f600.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ21-ts-default/after-c32-default-ts-f600.png) dùng tấm **`ts:h1`** (`flipX=true`); MP4 xuất ra `6,953,184 bytes` (`~6.63 MiB`, `base`).
+  - [c32-default-metadata.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ21-ts-default/c32-default-metadata.json) ghi rõ `"paperTexture": "ts:h1"`, `"paperLibrarySheet": "h1"`, `"paperFlipX": true`.
+- **Lưới 12 Chén liên tiếp mặc định mới (`quote-021..032`)**: [12-chen-mac-dinh-ts.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ21-ts-default/12-chen-mac-dinh-ts.png)
+  - Phân bố tấm: `021: h1(lật)`, `022: g3`, `023: h5(lật)`, `024: h6`, `025: h1(lật)`, `026: g3`, `027: h5(lật)`, `028: g1`, `029: h1(lật)`, `030: g5(lật)`, `031: g4`, `032: h1(lật)` — **`7/7` tấm thư viện đều xuất hiện** (`missingSheets = []`; giữ nguyên công thức hash theo yêu cầu nên `h1` lặp 4 lần trên dải ID `021..032`).
+- **Ảnh chụp Studio UI ("Thử nền giấy" ở mặc định mới)**: [studio-paper-test-panel.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ21-ts-default/studio-paper-test-panel.png) — hiện huy hiệu `Mặc định thư viện: H1 góc chạm · lật` (`ts:h1`), nút `"Như hiện tại"` đang bật, nút `"Nền cũ (p5)"` đặt ngay cạnh để quay lại từng Chén.
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build` (`3.16s`), `npm run qa:ci` **PASS** (Gate 1 PASS, Gate 2 PASS `43/43` unit checks gồm test `TQ6+TQ21`).
+
+### 3. ĐỀ XUẤT (không làm, mặc định TẮT)
+
+- Trong 12 Chén `021..032`, hash `(hashPaperSeed >>> 9) % 7` tạo bước nhảy khiến `h1` lặp 4 lần (`021, 025, 029, 032`): nếu muốn tránh lặp trên ID liên tiếp ở đợt nâng cấp sau, có thể trộn thêm hàm băm (Murmur/FNV avalanche) sau bước tách bit — hiện giữ nguyên theo ràng buộc TQ21.
+
+
 
 
 

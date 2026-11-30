@@ -1280,20 +1280,28 @@ async function runGate2() {
     })
   );
 
-  // 4h. TQ6 Unit Tests: Nền giấy nhẹ mặc định CHỈ cho MINIMAL_LIGHT, giữ nền cũ cho MINIMAL_DARK/WARM_NOIR, TN_NEN=cu/giay và override strength/tam
+  // 4h. TQ6 + TQ21 Unit Tests: Nền thư viện `ts` mặc định cho MINIMAL_LIGHT (trừ 7 Chén cũ quote-001..007 giữ p5), TN_NEN_TAM=p5 về nền cũ, giữ nền cũ cho MINIMAL_DARK/WARM_NOIR, TN_NEN=cu/giay
   const { resolvePaperBgConfig } = await import('../server/renderQueueService.ts');
-  const tq6LightDef = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, undefined);
+  const tq6LightDef = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 'quote-032');
+  const tq21LegacyDef = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, 'quote-001');
+  const tq21BackToP5 = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'p5', undefined, undefined, undefined, undefined, undefined, 'quote-032');
   const tq6DarkDef = resolvePaperBgConfig('MINIMAL_DARK', undefined, undefined, undefined);
   const tq6NoirDef = resolvePaperBgConfig('WARM_NOIR', undefined, undefined, undefined);
-  const tq6ForceCu = resolvePaperBgConfig('MINIMAL_LIGHT', 'cu', undefined, undefined);
+  const tq6ForceCu = resolvePaperBgConfig('MINIMAL_LIGHT', 'cu', undefined, undefined, undefined, undefined, undefined, undefined, undefined, 'quote-032');
   const tq6ForceGiayNoir = resolvePaperBgConfig('WARM_NOIR', 'giay', undefined, undefined);
-  const tq6Override = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, '1.0', 'p1');
+  const tq6Override = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, '1.0', 'p1', undefined, undefined, undefined, undefined, undefined, 'quote-032');
   assertCheck(
     unitChecks,
-    'TQ6 resolvePaperBgConfig: mặc định giấy nhẹ (p5, 0.6) chỉ cho MINIMAL_LIGHT; MINIMAL_DARK & WARM_NOIR nền cũ; TN_NEN=cu ép cũ; TN_NEN=giay ép giấy',
+    'TQ6+TQ21 resolvePaperBgConfig: mặc định ts cho MINIMAL_LIGHT (trừ quote-001..007 giữ p5), TN_NEN_TAM=p5 về p5, MINIMAL_DARK & WARM_NOIR nền cũ, TN_NEN=cu/giay',
     tq6LightDef.paperMode === 'giay' &&
-      tq6LightDef.paperTexture === 'p5' &&
+      tq6LightDef.paperTexture === 'ts' &&
+      tq6LightDef.paperLight === 'off' &&
+      tq6LightDef.paperTone === 'xam' &&
       tq6LightDef.paperStrength === 0.6 &&
+      tq21LegacyDef.paperMode === 'giay' &&
+      tq21LegacyDef.paperTexture === 'p5' &&
+      tq21BackToP5.paperMode === 'giay' &&
+      tq21BackToP5.paperTexture === 'p5' &&
       tq6DarkDef.paperMode === undefined &&
       tq6NoirDef.paperMode === undefined &&
       tq6ForceCu.paperMode === undefined &&

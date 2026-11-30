@@ -145,13 +145,14 @@ export function isTsPaperTexture(
 }
 
 export function normalizePaperTexture(
-  raw: string | undefined
+  raw: string | undefined,
+  fallback: PaperTextureValue = 'p5'
 ): PaperTextureValue {
   const norm = (raw ?? '').trim().toLowerCase();
   if ((PAPER_TEXTURE_VALUES as readonly string[]).includes(norm)) {
     return norm as PaperTextureValue;
   }
-  return 'p5';
+  return fallback;
 }
 
 export function resolveTsLibrarySheet(

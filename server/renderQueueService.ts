@@ -51,6 +51,7 @@ import {
 } from '../src/stage/stageScriptSchema';
 import { incrementSceneUsage } from './sceneManagerService';
 import {
+  isLegacyPublishedCupId,
   resolveLayoutGeometry,
   resolveVisualDNA,
 } from '../src/engine/visualDnaResolver';
@@ -286,9 +287,21 @@ export function sanitizePaperOverride(
 
 export function resolvePaperBgWithOverride(
   themeId: string | undefined,
-  override?: PaperTestOverride
+  override?: PaperTestOverride,
+  cupId?: string
 ): { paperCfg: PaperBgConfig; appliedOverride: boolean } {
-  const base = resolvePaperBgConfig(themeId);
+  const base = resolvePaperBgConfig(
+    themeId,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    cupId
+  );
   if (!override) {
     return { paperCfg: base, appliedOverride: false };
   }
@@ -351,11 +364,12 @@ export function formatPaperOverrideLogLine(
 }
 
 /**
- * TQ6 + TQ11 + TQ15 + TQ16 + TQ17 + TQ18: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
- * (`p5` | `p1` | `min` | `ts` | `ts:<id>`) + đèn chéo tĩnh `TN_NEN_SANG` (`off` | `n3` | `n5`) + tông `TN_NEN_MAU` (`xam` | `giua` | `am`),
+ * TQ6 + TQ11 + TQ15 + TQ16 + TQ17 + TQ18 + TQ21: Đọc công tắc nền giấy tĩnh `TN_NEN` + độ đậm `TN_NEN_STRENGTH` + chọn tấm `TN_NEN_TAM`
+ * (`ts` mặc định cho `MINIMAL_LIGHT` trừ 7 Chén cũ `quote-001..007` giữ `p5`; đặt `TN_NEN_TAM=p5` để quay lại nền cũ, hoặc `p1` | `min` | `ts:<id>`)
+ * + đèn chéo tĩnh `TN_NEN_SANG` (`off` | `n3` | `n5`) + tông `TN_NEN_MAU` (`xam` | `giua` | `am`),
  * cùng mực thấm / mép thớ giấy `TN_MUC` (`off` | `nhe` | `vua` | `mep`, chỉ áp cho `ts*`), thử kiểu chữ `TN_CHU_FONT` (`cu` | `bvp` | `may` | `dan` | `sach` | `bao`)
  * & giữ cỡ chữ `TN_CHU_CO` (`co` | `giu`).
- * - Không đặt biến môi trường => giữ nguyên 100% hành vi mặc định TQ6 (`p5`, `0.6`, `off`, `xam`, `paperInk='off'`, `quoteFont='cu'`, `quoteSizeMode='co'`).
+ * - `MINIMAL_DARK` và `WARM_NOIR` mặc định giữ nguyên nền cũ (`paperMode=undefined`).
  */
 export function resolvePaperBgConfig(
   themeId?: string,
@@ -366,7 +380,8 @@ export function resolvePaperBgConfig(
   rawTone: string | undefined = process.env.TN_NEN_MAU,
   rawInk: string | undefined = process.env.TN_MUC,
   rawFont: string | undefined = process.env.TN_CHU_FONT,
-  rawSizeMode: string | undefined = process.env.TN_CHU_CO
+  rawSizeMode: string | undefined = process.env.TN_CHU_CO,
+  cupId?: string
 ): PaperBgConfig {
   const quoteFont = normalizeQuoteFont(rawFont);
   const quoteSizeMode = normalizeQuoteSizeMode(rawSizeMode);
@@ -411,7 +426,14 @@ export function resolvePaperBgConfig(
       paperStrength = Math.min(2, parsed);
     }
   }
-  const paperTexture = normalizePaperTexture(rawTexture);
+  const isLegacyCup = isLegacyPublishedCupId(cupId);
+  const rawTexTrimmed = (rawTexture ?? '').trim();
+  const defaultTexture: PaperTextureValue =
+    isMinimalLight && !isLegacyCup ? 'ts' : 'p5';
+  const paperTexture =
+    rawTexTrimmed === ''
+      ? defaultTexture
+      : normalizePaperTexture(rawTexTrimmed, 'p5');
   const isTs = isTsPaperTexture(paperTexture);
   const lightNorm = (rawLight ?? '').trim().toLowerCase();
   const paperLight: 'off' | 'n3' | 'n5' = isTs
@@ -601,8 +623,18 @@ async function processRenderQueue(): Promise<void> {
         const grainBoost = resolveGrainBoost();
         const { paperCfg, appliedOverride } = resolvePaperBgWithOverride(
           normalizedProps.themeId,
-          queuedPaperOverride
+          queuedPaperOverride,
+          normalizedProps.id
         );
+        const tsResolvedForLog =
+          paperCfg.paperMode === 'giay' && isTsPaperTexture(paperCfg.paperTexture)
+            ? resolveTsLibrarySheet(paperCfg.paperTexture, normalizedProps.id)
+            : null;
+        if (tsResolvedForLog) {
+          console.log(
+            `[nen-ts] ${normalizedProps.id} → ts:${tsResolvedForLog.sheetId} (flipX=${tsResolvedForLog.flipX})`
+          );
+        }
         if (appliedOverride) {
           console.log(formatPaperOverrideLogLine(paperCfg, normalizedProps.id));
         }
@@ -845,13 +877,13 @@ async function processRenderQueue(): Promise<void> {
               : 'gradient-grain',
             ...(paperCfg.paperMode
               ? {
-                  paperTexture: paperCfg.paperTexture,
-                  ...(isTsPaperTexture(paperCfg.paperTexture)
+                  paperTexture: tsResolvedForLog
+                    ? (`ts:${tsResolvedForLog.sheetId}` as const)
+                    : paperCfg.paperTexture,
+                  ...(tsResolvedForLog
                     ? {
-                        paperLibrarySheet: resolveTsLibrarySheet(
-                          paperCfg.paperTexture,
-                          normalizedProps.id
-                        )?.sheetId,
+                        paperLibrarySheet: tsResolvedForLog.sheetId,
+                        paperFlipX: tsResolvedForLog.flipX,
                       }
                     : {}),
                   paperStrength: paperCfg.paperStrength,
@@ -992,7 +1024,27 @@ export async function renderCupWithProfileToFile(params: {
   fs.writeFileSync(path.resolve(bundleAudioDir, audioFileName), wavBuf);
 
   const grainBoost = resolveGrainBoost();
-  const paperCfg = resolvePaperBgConfig(normalizedProps.themeId);
+  const paperCfg = resolvePaperBgConfig(
+    normalizedProps.themeId,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    normalizedProps.id
+  );
+  const tsResolvedForLog =
+    paperCfg.paperMode === 'giay' && isTsPaperTexture(paperCfg.paperTexture)
+      ? resolveTsLibrarySheet(paperCfg.paperTexture, normalizedProps.id)
+      : null;
+  if (tsResolvedForLog) {
+    console.log(
+      `[nen-ts] ${normalizedProps.id} → ts:${tsResolvedForLog.sheetId} (flipX=${tsResolvedForLog.flipX})`
+    );
+  }
   const textStyleCfg = resolveQuoteTextStyleEnv();
   console.log(formatQuoteTextStyleLogLine(process.env.TN_CHU));
   warnKeepSizeOverflowIfNeeded(
@@ -1140,13 +1192,13 @@ export async function renderCupWithProfileToFile(params: {
     backgroundMode: paperCfg.paperMode ? 'paper-static' : 'gradient-grain',
     ...(paperCfg.paperMode
       ? {
-          paperTexture: paperCfg.paperTexture,
-          ...(isTsPaperTexture(paperCfg.paperTexture)
+          paperTexture: tsResolvedForLog
+            ? (`ts:${tsResolvedForLog.sheetId}` as const)
+            : paperCfg.paperTexture,
+          ...(tsResolvedForLog
             ? {
-                paperLibrarySheet: resolveTsLibrarySheet(
-                  paperCfg.paperTexture,
-                  normalizedProps.id
-                )?.sheetId,
+                paperLibrarySheet: tsResolvedForLog.sheetId,
+                paperFlipX: tsResolvedForLog.flipX,
               }
             : {}),
           paperStrength: paperCfg.paperStrength,
