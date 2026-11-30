@@ -2057,3 +2057,33 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 - **Ảnh ghép 5 Chén × 3 cột**: [so-sanh-5-chen-cu-ngang-khe.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ30-khoi/so-sanh-5-chen-cu-ngang-khe.png) — 100% không tràn `x > 880`, không chạm đáy `1538`, không đè sân khấu/nhân vật.
 - **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS**.
 
+## TQ31 — Đưa tâm mục tiêu khối chữ `TN_KHOI` về giữa vùng chữ (`x = 480`)
+
+### 1. Đã làm gì
+
+- **Đổi tâm mục tiêu từ `540` về `480 = (marginLeft + typographyRight) / 2` trên [palettes.ts](file:///Volumes/Data/Quotes/src/theme/palettes.ts#L181-L280)**:
+  - `QUOTE_BLOCK_TARGET_CENTER_X = (LAYOUT_TOKENS.swissGrid.marginLeft + LAYOUT_TOKENS.swissGrid.typographyRight) / 2` (`480px` cho vùng chữ `X=[80..880]`).
+  - Trong `computeQuoteBlockPlacement`: tính `targetCenterX = (marginLeft + typographyRight) / 2` và `left = clamp(targetCenterX - W / 2, 80, 880 - W)`. Với `W <= 800`, mép phải luôn `<= 880` (`W = 800 → left = 80`); không còn điểm gấp khúc ở `W = 680`.
+  - Giữ nguyên `TN_KHOI=ngang+khe` (`110px`/`40px`), mặc định `cu` bit-exact 100%, bỏ qua 7 Chén cũ `quote-001..007` và layout khác `CLASSIC_TOP_STAGE`.
+- **Tài liệu & kiểm thử**: cập nhật dòng `#19` + `"Thay đổi hành vi"` tại [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md#L69), đánh dấu mục `#13` tại [DE-XUAT.md](file:///Volumes/Data/Quotes/docs/DE-XUAT.md#L22) thành `đã thành task TQ31`, và cập nhật unit test `4h8` tại [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs#L1791-L1918).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ31-khoi/`)
+
+- **Bit-exact khi KHÔNG đặt `TN_KHOI`** ([tq31-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ31-khoi/tq31-summary.json)):
+  - `quote-019` (`f=600` vs `TQ24/before-c19-f600.png`): `shaMatch = true`, **`diffPx = 0 / 2,073,600`**.
+  - `quote-032` (`f=600` vs `TQ24/before-c32-f600.png`): `shaMatch = true`, **`diffPx = 0 / 2,073,600`**.
+- **Bảng 5 Chén (`cu` vs `ngang` mới tâm `480`)**:
+
+| Chén | Ghi chú | `W` thực | `cu` (`L..R`, tâm) | `ngang` mới (`L..R`, tâm) |
+| :--- | :--- | ---: | :--- | :--- |
+| `quote-017` (*Cập nhật*) | Ngắn, 4 dòng | `528px` | `80..608` (tâm `344`) | **`216..744`** (tâm **`480`**) |
+| `quote-010` (*Người nhà*) | Ngắn, 4 dòng | `542px` | `80..622` (tâm `351`) | **`209..751`** (tâm **`480`**) |
+| `quote-032` (*Ghé qua*) | Vừa | `722px` | `80..802` (tâm `441`) | **`119..841`** (tâm **`480`**) |
+| `quote-023` (*Góc nghiêng*) | Dài | `792px` | `80..872` (tâm `476`) | **`84..876`** (tâm **`480`**) |
+| `quote-007` (*Chấm công*) | Legacy `001–007` | `800px` | `80..880` (tâm `480`) | **Giữ `cu` `80..880`** (`diffPx = 0`) |
+
+- **Ảnh ghép 5 Chén × 2 cột + vạch `x=480` / `x=540`**: [so-sanh-5-chen-cu-ngang-480.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ31-khoi/so-sanh-5-chen-cu-ngang-480.png) — toàn bộ khối nằm gọn trong `[80..880]` & `Y <= 1538`, không đè sân khấu/nhân vật.
+- **Thay đổi hành vi**: chỉ đổi tâm mục tiêu của `TN_KHOI=ngang`/`ngang+khe` từ `540` về `480` (mặc định `cu` vẫn tắt hoàn toàn).
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`48/48` PASS** gồm `4h8`) và `npx tsx scripts/tq31-verify.mjs` đều **PASS**.
+
+

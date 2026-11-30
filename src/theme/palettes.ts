@@ -179,11 +179,13 @@ export function formatQuoteTextStyleLogLine(rawMode?: string): string {
   return `Chữ: TN_CHU=${cfg.mode} (${cfg.bodyWeight}/${cfg.boldWeight} sàn ${cfg.poemMinFontSize}px)`;
 }
 
-// TQ30: Căn khối chữ ngang theo bề rộng thực W (quanh tâm x=540, kẹp [80..880]) & chốt khe dọc dưới sân khấu
+// TQ30 + TQ31: Căn khối chữ ngang theo bề rộng thực W (quanh tâm vùng chữ x=480 = (80+880)/2, kẹp [80..880]) & chốt khe dọc dưới sân khấu
 export const QUOTE_BLOCK_ALIGN_VALUES = ['cu', 'ngang', 'ngang+khe'] as const;
 export type QuoteBlockAlignMode = (typeof QUOTE_BLOCK_ALIGN_VALUES)[number];
 
-export const QUOTE_BLOCK_TARGET_CENTER_X = 540;
+export const QUOTE_BLOCK_TARGET_CENTER_X =
+  (LAYOUT_TOKENS.swissGrid.marginLeft + LAYOUT_TOKENS.swissGrid.typographyRight) /
+  2;
 export const QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX = 110;
 export const QUOTE_BLOCK_STAGE_GAP_MIN_PX = 40;
 const QUOTE_CONTAINER_PADDING_TOP_PX = 4;
@@ -268,7 +270,10 @@ export function computeQuoteBlockPlacement(
     quoteBlockWidth,
     Math.max(railOffsetPx, Math.ceil(maxVisualLineWidthPx) + railOffsetPx)
   );
-  const unclampedLeft = QUOTE_BLOCK_TARGET_CENTER_X - blockWidthPx / 2;
+  // TQ31: Tâm mục tiêu nằm giữa vùng chữ [marginLeft..typographyRight] (480px trên [80..880]),
+  // nên với W <= typographyRight - marginLeft thì mép phải không bao giờ vượt typographyRight.
+  const targetCenterX = (marginLeft + typographyRight) / 2;
+  const unclampedLeft = targetCenterX - blockWidthPx / 2;
   const maxLeft = Math.max(marginLeft, typographyRight - blockWidthPx);
   const left = Math.round(Math.max(marginLeft, Math.min(maxLeft, unclampedLeft)));
   // Giữ bề rộng vùng chứa tới đúng mép phải cho phép (880) để không bẻ gãy dòng sớm nếu sai lệch font ~1px,

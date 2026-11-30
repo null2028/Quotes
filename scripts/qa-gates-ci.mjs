@@ -1760,10 +1760,11 @@ async function runGate2() {
     })
   );
 
-  // 4h8. TQ30 Unit Tests: normalizeQuoteBlockAlign, resolveQuoteBlockAlignEnv & computeQuoteBlockPlacement (ngang quanh 540 kẹp [80..880], chuyển mượt W>=680, ngang+khe 110->40 trước co chữ, bỏ qua non-CLASSIC / legacy)
+  // 4h8. TQ30 + TQ31 Unit Tests: normalizeQuoteBlockAlign, resolveQuoteBlockAlignEnv & computeQuoteBlockPlacement (ngang quanh tâm vùng chữ x=480 = (80+880)/2 kẹp [80..880], W=800->left=80, ngang+khe 110->40 trước co chữ, bỏ qua non-CLASSIC / legacy)
   const {
     QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX,
     QUOTE_BLOCK_STAGE_GAP_MIN_PX,
+    QUOTE_BLOCK_TARGET_CENTER_X,
     computeQuoteBlockPlacement,
     normalizeQuoteBlockAlign,
   } = await import('../src/theme/palettes.ts');
@@ -1788,28 +1789,28 @@ async function runGate2() {
     ...tq30GeometryOpts,
     mode: 'ngang',
     isEligible: true,
-    maxVisualLineWidthPx: 378, // W = 378 + 22 = 400 (< 680) => left = 540 - 200 = 340, right = 740
+    maxVisualLineWidthPx: 378, // W = 400 => left = 480 - 200 = 280, right = 680, tâm = 480
     estimatedBlockHeightPx: 320,
   });
-  const tq30Edge680 = computeQuoteBlockPlacement({
+  const tq31C17Ngang = computeQuoteBlockPlacement({
     ...tq30GeometryOpts,
     mode: 'ngang',
     isEligible: true,
-    maxVisualLineWidthPx: 658, // W = 680 => left = 200, right = 880
+    maxVisualLineWidthPx: 506, // W = 528 (Chén 17) => left = 480 - 264 = 216, right = 744, tâm = 480
     estimatedBlockHeightPx: 320,
   });
   const tq30Wide740 = computeQuoteBlockPlacement({
     ...tq30GeometryOpts,
     mode: 'ngang',
     isEligible: true,
-    maxVisualLineWidthPx: 718, // W = 740 (>= 680) => right neo 880, left = 140
+    maxVisualLineWidthPx: 718, // W = 740 => left = 480 - 370 = 110, right = 850 <= 880, tâm = 480
     estimatedBlockHeightPx: 320,
   });
   const tq30Full800 = computeQuoteBlockPlacement({
     ...tq30GeometryOpts,
     mode: 'ngang',
     isEligible: true,
-    maxVisualLineWidthPx: 778, // W = 800 => left = 80, right = 880
+    maxVisualLineWidthPx: 778, // W = 800 => left = 80, right = 880, tâm = 480
     estimatedBlockHeightPx: 320,
   });
   const tq30KheNormal = computeQuoteBlockPlacement({
@@ -1842,13 +1843,14 @@ async function runGate2() {
   });
   assertCheck(
     unitChecks,
-    'TQ30 TN_KHOI=cu|ngang|ngang+khe: mặc định cu, ngang tâm 540 kẹp [80..880], chuyển mượt W>=680, khe 110->40, bỏ qua non-eligible',
+    'TQ30+TQ31 TN_KHOI=cu|ngang|ngang+khe: mặc định cu, ngang tâm 480=(80+880)/2 (W=528->216..744, W=800->80..880), khe 110->40, bỏ qua non-eligible',
     normalizeQuoteBlockAlign(undefined) === 'cu' &&
       normalizeQuoteBlockAlign('invalid') === 'cu' &&
       normalizeQuoteBlockAlign('ngang') === 'ngang' &&
       normalizeQuoteBlockAlign('ngang+khe') === 'ngang+khe' &&
       resolveQuoteBlockAlignEnv(undefined) === 'cu' &&
       resolveQuoteBlockAlignEnv('ngang+khe') === 'ngang+khe' &&
+      QUOTE_BLOCK_TARGET_CENTER_X === 480 &&
       QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX === 110 &&
       QUOTE_BLOCK_STAGE_GAP_MIN_PX === 40 &&
       tq30CuDef.appliedMode === 'cu' &&
@@ -1856,12 +1858,13 @@ async function runGate2() {
       tq30CuDef.useFlexTopSpacer === true &&
       tq30ShortNgang.appliedMode === 'ngang' &&
       tq30ShortNgang.blockWidthPx === 400 &&
-      tq30ShortNgang.left === 340 &&
-      tq30ShortNgang.left + tq30ShortNgang.blockWidthPx === 740 &&
-      tq30Edge680.left === 200 &&
-      tq30Edge680.left + tq30Edge680.blockWidthPx === 880 &&
-      tq30Wide740.left === 140 &&
-      tq30Wide740.left + tq30Wide740.blockWidthPx === 880 &&
+      tq30ShortNgang.left === 280 &&
+      tq30ShortNgang.left + tq30ShortNgang.blockWidthPx === 680 &&
+      tq31C17Ngang.blockWidthPx === 528 &&
+      tq31C17Ngang.left === 216 &&
+      tq31C17Ngang.left + tq31C17Ngang.blockWidthPx === 744 &&
+      tq30Wide740.left === 110 &&
+      tq30Wide740.left + tq30Wide740.blockWidthPx === 850 &&
       tq30Full800.left === 80 &&
       tq30Full800.left + tq30Full800.blockWidthPx === 880 &&
       tq30KheNormal.stageGapPx === 110 &&
@@ -1876,7 +1879,7 @@ async function runGate2() {
       tq30Ineligible.useFlexTopSpacer === true,
     JSON.stringify({
       tq30ShortNgang,
-      tq30Edge680,
+      tq31C17Ngang,
       tq30Wide740,
       tq30Full800,
       tq30KheNormal,
