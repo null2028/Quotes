@@ -1516,6 +1516,7 @@ export async function renderCupCoverToFile(params: {
   cupId: string;
   coverStyle?: CoverStyleId;
   coverFrame?: number;
+  coverLabelWeight?: 300 | 400;
   titleOverride?: string;
   quoteFontOverride?: QuoteFontId;
   paperOverride?: PaperTestOverride;
@@ -1622,6 +1623,9 @@ export async function renderCupCoverToFile(params: {
     coverMode: true,
     coverStyle: activeCoverStyle,
     coverFrame: coverFrameInfo.frame,
+    ...(params.coverLabelWeight !== undefined
+      ? { coverLabelWeight: params.coverLabelWeight }
+      : {}),
     ...(paperCfg.paperMode
       ? {
           paperMode: paperCfg.paperMode,

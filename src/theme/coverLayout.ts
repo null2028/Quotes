@@ -78,11 +78,11 @@ export const COVER_NHAN_LAYOUT = {
     lightInk: '#3C342E',
   },
   cupLabel: {
-    fontSize: 52,
-    fontWeight: 600,
-    letterSpacing: '0.18em',
+    fontSize: 36,
+    fontWeight: 400,
+    letterSpacing: '0.24em',
     centerY: 566,
-    height: 62,
+    height: 46,
   },
   stageWindow: {
     left: 120,
@@ -96,15 +96,15 @@ export const COVER_NHAN_LAYOUT = {
     maxScale: 1.42,
   },
   title: {
-    singleLineFontSize: 76,
+    singleLineFontSize: 68,
     singleLineCenterY: 1115,
-    twoLineStartFontSize: 68,
-    twoLineCenterYs: [1075, 1155] as const,
-    minFontSize: 56,
+    twoLineStartFontSize: 62,
+    twoLineCenterYs: [1081, 1149] as const,
+    minFontSize: 50,
     fontStep: 2,
-    fontWeight: 500,
-    letterSpacing: '0.04em',
-    letterSpacingEm: 0.04,
+    fontWeight: 400,
+    letterSpacing: '0.05em',
+    letterSpacingEm: 0.05,
     lineHeight: 1.14,
     maxWidth: 800,
   },
@@ -116,12 +116,12 @@ export const COVER_NHAN_LAYOUT = {
     height: 2,
   },
   brand: {
-    fontSize: 28,
-    fontWeight: 500,
-    letterSpacing: '0.36em',
+    fontSize: 22,
+    fontWeight: 400,
+    letterSpacing: '0.40em',
     centerY: 1355,
-    dotDiameter: 12,
-    dotGap: 14,
+    dotDiameter: 10,
+    dotGap: 12,
   },
   minContrastRatio: 4.5,
 } as const;
@@ -269,9 +269,12 @@ export function estimateCoverTextWidthPx(
   text: string,
   fontSize: number,
   fontId: QuoteFontId = 'cu',
-  letterSpacingEm = 0
+  letterSpacingEm = 0,
+  fontWeight = 500
 ): number {
   const factor = fontId === 'may' ? 1.12 : fontId === 'bvp' ? 1.03 : 1.0;
+  // Trọng 400 mảnh hơn ~3.5% so với trọng 500/600 của Noto Serif
+  const weightFactor = fontWeight <= 400 ? 0.965 : 1.0;
   let w = 0;
   const chars = Array.from(String(text));
   for (const ch of chars) {
@@ -287,13 +290,13 @@ export function estimateCoverTextWidthPx(
     letterSpacingEm > 0 && chars.length > 1
       ? (chars.length - 1) * letterSpacingEm * fontSize
       : 0;
-  return w * factor + trackingPx;
+  return w * factor * weightFactor + trackingPx;
 }
 
 /**
- * TQ26: Chia dòng tiêu đề viết hoa theo quy tắc nhãn hộp trà:
- * - Ở 104px vừa <= 800px -> 1 dòng tâm y=1115.
- * - Nếu > 800px -> chia 2 dòng cân ở 92px (tâm 1085 / 1185), co dần về sàn 80px.
+ * TQ26 + TQ27 + TQ28: Chia dòng tiêu đề viết hoa theo quy tắc nhãn hộp trà (trọng 400):
+ * - Ở 68px vừa <= 800px -> 1 dòng tâm y=1115.
+ * - Nếu > 800px -> chia 2 dòng cân ở 62px (tâm 1081 / 1149), co dần về sàn 50px.
  */
 export function layoutNhanTitleLines(
   rawTitle: string,
@@ -322,6 +325,7 @@ export function layoutNhanTitleLines(
     twoLineStartFontSize,
     minFontSize,
     fontStep,
+    fontWeight,
     letterSpacingEm,
     lineHeight,
     maxWidth,
@@ -331,7 +335,8 @@ export function layoutNhanTitleLines(
     upperTitle,
     singleLineFontSize,
     fontId,
-    letterSpacingEm
+    letterSpacingEm,
+    fontWeight
   );
   if (singleW <= maxWidth) {
     const lh = Math.round(singleLineFontSize * lineHeight);
@@ -352,7 +357,13 @@ export function layoutNhanTitleLines(
     if (words.length <= 1) {
       return {
         lines: [upperTitle],
-        maxWidthPx: estimateCoverTextWidthPx(upperTitle, fs, fontId, letterSpacingEm),
+        maxWidthPx: estimateCoverTextWidthPx(
+          upperTitle,
+          fs,
+          fontId,
+          letterSpacingEm,
+          fontWeight
+        ),
       };
     }
     let bestIdx = 1;
@@ -361,8 +372,8 @@ export function layoutNhanTitleLines(
     for (let i = 1; i < words.length; i++) {
       const l1 = words.slice(0, i).join(' ');
       const l2 = words.slice(i).join(' ');
-      const w1 = estimateCoverTextWidthPx(l1, fs, fontId, letterSpacingEm);
-      const w2 = estimateCoverTextWidthPx(l2, fs, fontId, letterSpacingEm);
+      const w1 = estimateCoverTextWidthPx(l1, fs, fontId, letterSpacingEm, fontWeight);
+      const w2 = estimateCoverTextWidthPx(l2, fs, fontId, letterSpacingEm, fontWeight);
       const maxW = Math.max(w1, w2);
       // Ưu tiên bề rộng tối đa nhỏ hơn; đồng thời cân bằng độ dài ký tự hai dòng
       const score = maxW + Math.abs(w1 - w2) * 0.12;

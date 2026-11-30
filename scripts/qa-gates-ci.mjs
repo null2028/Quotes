@@ -1696,7 +1696,7 @@ async function runGate2() {
     })
   );
 
-  // 4h7. TQ26 + TQ27 Unit Tests: coverStyle='nhan' (chữ viết hoa, 1 dòng 76px @y=1115, 2 dòng 68px @1075/1155, sàn 56px, footY=960, khung 80..1000 / 470..1450, cảnh báo tương phản < 4.5)
+  // 4h7. TQ26 + TQ27 + TQ28 Unit Tests: coverStyle='nhan' (chữ thanh nhã trọng 400: CHÉN XX 36px/0.24em, 1 dòng 68px @y=1115/0.05em, 2 dòng 62px @1081/1149, sàn 50px, TRÀ NGUỘI 22px/0.40em/10px, footY=960)
   const {
     COVER_NHAN_LAYOUT,
     DEFAULT_COVER_STYLE,

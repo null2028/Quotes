@@ -1951,3 +1951,44 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
   - 8 bìa phóng 2×: [bia-8-chen-2x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ27-bia/bia-8-chen-2x.png)
   - Lớp phủ `3:4` & `1:1`: [bia-vung-cat-34-11.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ27-bia/bia-vung-cat-34-11.png)
 - **Kiểm tra tự động**: `npm run typecheck` và `npm run qa:ci` **PASS** (`47/47` unit tests gồm `4h7`).
+
+## TQ28 — Bìa "Nhãn hộp trà": chữ mảnh & nhỏ lại thanh nhã (trọng `400`, `36 / 68 / 22px`)
+
+### 1. Đã làm gì
+
+- **Hằng số `COVER_NHAN_LAYOUT` & đo độ rộng trọng 400 ([coverLayout.ts](file:///Volumes/Data/Quotes/src/theme/coverLayout.ts))**:
+  - `"CHÉN XX"` (`Be Vietnam Pro`): `52px / 600 / 0.18em` → **`36px / 400 / 0.24em`**, tâm `y=566`, vẫn không chấm đỏ.
+  - Tiêu đề 1 dòng (`Noto Serif` / `TN_CHU_FONT`): `76px / 500 / 0.04em` → **`68px / 400 / 0.05em`**, tâm `y=1115`.
+  - Tiêu đề 2 dòng cân: `68px @ 1075/1155` → **`62px / 400`, tâm `1081 / 1149`** (cách dòng `68px`).
+  - Sàn co chữ: `56px` → **`50px`** (tràn sàn chỉ cảnh báo vàng, không chặn).
+  - `"• TRÀ NGUỘI"` (`Be Vietnam Pro`): `28px / 500 / 0.36em` + chấm `12px`/cách `14px` → **`22px / 400 / 0.40em`** + chấm đỏ **`10px`**, cách **`12px`**, tâm `y=1355`.
+  - Bổ sung `weightFactor = 0.965` trong `estimateCoverTextWidthPx` khi `fontWeight <= 400` (chỉ áp đường `nhan`; đường `'lon'` giữ nguyên 100%).
+- **Nạp font trọng `400` / `300` riêng cho bìa `nhan` ([CoverOverlay.tsx](file:///Volumes/Data/Quotes/src/components/CoverOverlay.tsx), [videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts), [QuoteVideoComposition.tsx](file:///Volumes/Data/Quotes/src/compositions/QuoteVideoComposition.tsx), [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts))**:
+  - `Noto Serif 400` đã nạp sẵn trong `AdaptiveTypography.tsx`; riêng `Be Vietnam Pro` trước đây chỉ nạp `['500', '600']`, nay `CoverOverlay` nạp động trọng `'400'` (hoặc `'300'` khi thử Biến thể B via `coverLabelWeight`) **CHỈ khi `layout.style === 'nhan'`**, tuyệt đối không chạm đường `'lon'` hay video thường.
+- **Đồng bộ kiểm thử & tài liệu**: cập nhật unit test `4h7` trong [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs) và dòng `#20` + `"Thay đổi hành vi"` trong [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ28-bia/`)
+
+- **Bit-exact ([tq28-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ28-bia/tq28-summary.json))**:
+  - Video thường (`coverMode=false`, `f=600`) Chén `19` & Chén `32`: **`diffPx = 0 / 2,073,600`**.
+  - `coverStyle='lon'` Chén `17`: `sha256 = 2bd2e605...` khớp TQ25 (**`diffPx = 0 / 2,073,600`**).
+- **Bảng 8 mẫu `nhan` TQ28 (trọng `400`, chân `footY = 960px`, mọi tương phản `≥ 8.36:1`)**:
+
+| Chén | Nền thật | Cỡ chữ · Số dòng | Vùng chữ `y0..y1` | Chân `footY` | Tương phản | Cảnh báo |
+| :--- | :--- | :--- | :--- | ---: | ---: | :--- |
+| `quote-015` | `MINIMAL_DARK / gradient (NONE)` | `68px` (400) · 1 dòng (`KHỎE TƯNG`) | `1079..1151` | `960px` | `8.36:1` | `0` |
+| `quote-017` | `MINIMAL_LIGHT / ts:g1` | `68px` (400) · 1 dòng (`CẬP NHẬT`) | `1079..1151` | `960px` | `9.26:1` | `0` |
+| `quote-019` | `MINIMAL_LIGHT / ts:g3` | `68px` (400) · 1 dòng (`ĐIỀU KỲ DIỆU`) | `1079..1151` | `960px` | `8.5:1` | `0` |
+| `quote-021` | `MINIMAL_LIGHT / ts:h1 (lật)` | `68px` (400) · 1 dòng (`CÂU DẶN`) | `1079..1151` | `960px` | `9.33:1` | `0` |
+| `quote-032` | `MINIMAL_LIGHT / ts:h1 (lật)` | `68px` (400) · 1 dòng (`GHÉ QUA`) | `1079..1151` | `960px` | `9.34:1` | `0` |
+| `quote-011` | `MINIMAL_DARK / WARM_LANTERN` | `68px` (400) · 1 dòng (`GẤP ĐÔI`) | `1079..1151` | `960px` | `8.53:1` | `0` |
+| `quote-008` | `WARM_NOIR / WARM_LANTERN` | `68px` (400) · 1 dòng (`CHIẾC Ô`) | `1079..1151` | `960px` | `13.25:1` | `0` |
+| `quote-032` (thử) | `MINIMAL_LIGHT / ts:h1 (lật)` | `62px` (400) · 2 dòng (`KHỎE TƯNG / CÔNG VIỆC`) | `1048..1182` | `960px` | `9.33:1` | `0` |
+
+- **Ca tiêu đề rất dài**: co xuống sàn `50px` kèm cảnh báo vàng `Tiêu đề quá dài ngay cả ở cỡ chữ sàn 50px (1599.1px > 800px).` (không chặn).
+- **Ảnh kiểm tra & Biến thể B (trọng 300 không đổi mặc định)**:
+  - Lưới 8 ô `125×167`: [luoi-8-o-125x167.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ28-bia/luoi-8-o-125x167.png)
+  - 8 bìa phóng 2×: [bia-8-chen-2x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ28-bia/bia-8-chen-2x.png)
+  - So sánh cạnh nhau **TQ27 vs TQ28** (Chén 17 & Chén 08): [so-sanh-TQ27-vs-TQ28-c17-c08.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ28-bia/so-sanh-TQ27-vs-TQ28-c17-c08.png)
+  - **Biến thể B (`Be Vietnam Pro` trọng `300`)** trên Chén 17 & Chén 08: [bien-the-B-300-c17-c08.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ28-bia/bien-the-B-300-c17-c08.png)
+- **Kiểm tra tự động**: `npm run typecheck` và `npm run qa:ci` **PASS** (`47/47` unit tests gồm `4h7`).

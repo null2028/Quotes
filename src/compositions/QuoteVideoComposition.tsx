@@ -99,6 +99,7 @@ const CoverCompositionView: React.FC<{
         quoteFont={normalizeQuoteFont(props.quoteFont)}
         isTsPaper={isTsPaper}
         isMepInk={isMepInk}
+        labelWeightOverride={props.coverLabelWeight}
       />
     </AbsoluteFill>
   );

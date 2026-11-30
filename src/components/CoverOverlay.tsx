@@ -22,12 +22,40 @@ export interface CoverOverlayProps {
   quoteFont?: QuoteFontId;
   isTsPaper?: boolean;
   isMepInk?: boolean;
+  labelWeightOverride?: 300 | 400;
+}
+
+const nhanBeVietnamCache = new Map<
+  '300' | '400',
+  Promise<{ fontFamily: string; waitUntilDone: () => Promise<void> }>
+>();
+
+function loadNhanBeVietnamWeight(
+  weight: '300' | '400'
+): Promise<{ fontFamily: string; waitUntilDone: () => Promise<void> }> {
+  const cached = nhanBeVietnamCache.get(weight);
+  if (cached) return cached;
+
+  const p = (async () => {
+    const mod = await import('@remotion/google-fonts/BeVietnamPro');
+    const info = mod.loadFont('normal', {
+      weights: [weight],
+      subsets: ['vietnamese', 'latin'],
+    });
+    return {
+      fontFamily: info.fontFamily,
+      waitUntilDone: () => info.waitUntilDone().then(() => undefined).catch(() => undefined),
+    };
+  })();
+
+  nhanBeVietnamCache.set(weight, p);
+  return p;
 }
 
 /**
- * TQ25 + TQ26: Lớp phủ Ảnh Bìa hỗ trợ 2 kiểu:
- * - `'nhan'` (mặc định TQ26): Nhãn hộp trà (`x80..1000`, `y470..1450`), viền đôi 3px/1px, CHÉN XX không chấm đỏ,
- *   tiêu đề VIẾT HOA, nét kẻ `y=1300`, `• TRÀ NGUỘI` kèm chấm đỏ 12px bên trái.
+ * TQ25 + TQ26 + TQ28: Lớp phủ Ảnh Bìa hỗ trợ 2 kiểu:
+ * - `'nhan'` (mặc định): Nhãn hộp trà (`x80..1000`, `y470..1450`), viền đôi 3px/1px, CHÉN XX không chấm đỏ,
+ *   tiêu đề VIẾT HOA mảnh 400, nét kẻ `y=1300`, `• TRÀ NGUỘI` kèm chấm đỏ 10px bên trái.
  * - `'lon'` (TQ25): Tiêu đề lớn tự do không khung, giữ bit-exact với TQ25.
  */
 export const CoverOverlay: React.FC<CoverOverlayProps> = ({
@@ -36,19 +64,38 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
   quoteFont,
   isTsPaper = false,
   isMepInk = false,
+  labelWeightOverride,
 }) => {
   const activeQuoteFont = normalizeQuoteFont(quoteFont);
   const [loadedExtraFamily, setLoadedExtraFamily] = useState<
     Partial<Record<QuoteFontId, string>>
   >({});
+  const [nhanLabelFamily, setNhanLabelFamily] = useState<string | null>(null);
+  const activeNhanLabelWeight: 300 | 400 =
+    labelWeightOverride === 300 ? 300 : COVER_NHAN_LAYOUT.cupLabel.fontWeight;
+  const isNhanStyle = layout.style === 'nhan';
 
   useEffect(() => {
     let active = true;
-    const handle = delayRender(`CoverOverlay:waitFonts:${activeQuoteFont}`);
+    const handle = delayRender(`CoverOverlay:waitFonts:${activeQuoteFont}:${layout.style}:${activeNhanLabelWeight}`);
 
     const waitTasks: Promise<unknown>[] = [
       waitBeVietnamProNormal().catch(() => undefined),
     ];
+
+    if (isNhanStyle) {
+      const weightKey: '300' | '400' = activeNhanLabelWeight === 300 ? '300' : '400';
+      waitTasks.push(
+        loadNhanBeVietnamWeight(weightKey)
+          .then(async (info) => {
+            await info.waitUntilDone();
+            if (active) {
+              setNhanLabelFamily(info.fontFamily);
+            }
+          })
+          .catch(() => undefined)
+      );
+    }
 
     if (activeQuoteFont === 'cu') {
       waitTasks.push(waitNotoSerifNormal().catch(() => undefined));
@@ -76,9 +123,11 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
       active = false;
       continueRender(handle);
     };
-  }, [activeQuoteFont]);
+  }, [activeQuoteFont, isNhanStyle, activeNhanLabelWeight, layout.style]);
 
-  const labelFontStack = `"${beVietnamProFontFamily}", "Be Vietnam Pro", system-ui, sans-serif`;
+  const labelFontStack = `"${
+    isNhanStyle && nhanLabelFamily ? nhanLabelFamily : beVietnamProFontFamily
+  }", "Be Vietnam Pro", system-ui, sans-serif`;
   const titleFontStack = buildQuoteFontStack(
     activeQuoteFont,
     activeQuoteFont === 'cu'
@@ -147,7 +196,7 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
           />
         </div>
 
-        {/* Hàng số Chén: CHÉN XX — Be Vietnam Pro 600, 52px, 0.18em, tâm y=566, KHÔNG chấm đỏ */}
+        {/* Hàng số Chén: CHÉN XX — Be Vietnam Pro 400 (hoặc biến thể B 300), 36px, 0.24em, tâm y=566, KHÔNG chấm đỏ */}
         <div
           style={{
             position: 'absolute',
@@ -159,7 +208,7 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
             alignItems: 'center',
             justifyContent: 'center',
             fontFamily: labelFontStack,
-            fontWeight: COVER_NHAN_LAYOUT.cupLabel.fontWeight,
+            fontWeight: activeNhanLabelWeight,
             fontSize: layout.cupLabel.fontSize,
             lineHeight: 1,
             letterSpacing: COVER_NHAN_LAYOUT.cupLabel.letterSpacing,
@@ -247,7 +296,7 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
             <span
               style={{
                 fontFamily: labelFontStack,
-                fontWeight: COVER_NHAN_LAYOUT.brand.fontWeight,
+                fontWeight: activeNhanLabelWeight,
                 fontSize: brand.fontSize,
                 lineHeight: 1,
                 letterSpacing: COVER_NHAN_LAYOUT.brand.letterSpacing,
