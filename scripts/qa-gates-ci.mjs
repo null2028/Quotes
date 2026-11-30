@@ -1622,6 +1622,78 @@ async function runGate2() {
     })
   );
 
+  // 4h6. TQ25 Unit Tests: coverLayout (chia tối đa 2 dòng cân, sàn 88px cảnh báo vàng, coverFrame >= pivotFrame cảnh báo vàng, thiếu title chặn lỗi)
+  const {
+    COVER_LAYOUT,
+    computeCoverLayout,
+    layoutCoverTitleLines,
+    resolveCoverFrame,
+    validateCoverLayout,
+  } = await import('../src/theme/coverLayout.ts');
+  const tq25TwoLines = layoutCoverTitleLines('Khỏe tưng công việc', 'cu');
+  const tq25VeryLong = layoutCoverTitleLines(
+    'Một buổi chiều ngồi uống chén trà nguội ngắt bên hiên nhà nghe tiếng mưa rơi tí tách suốt cả ngày dài',
+    'cu'
+  );
+  const { VideoInputSchema } = await import('../src/schemas/videoSchema.ts');
+  const tq25LoadedCups = loadAllCupsForAudit().items.map((x) => x.cup);
+  const tq25BaseCup =
+    tq25LoadedCups.find((c) => c.id === 'quote-032') ?? tq25LoadedCups[0];
+  const tq25Parsed = VideoInputSchema.parse(tq25BaseCup.props);
+  const tq25Sync = computeTimelineSync(tq25Parsed);
+  const tq25Dna = resolveVisualDNA(tq25Parsed, null);
+  const tq25DefFrame = resolveCoverFrame(tq25Parsed, tq25Sync);
+  const tq25LateFrame = resolveCoverFrame(
+    { ...tq25Parsed, coverFrame: tq25Sync.pivotFrame + 12 },
+    tq25Sync
+  );
+  const tq25EmptyLayout = computeCoverLayout({
+    props: { ...tq25Parsed, title: '   ' },
+    sync: tq25Sync,
+    script: null,
+    visualDNA: tq25Dna,
+    coverFrame: tq25DefFrame.frame,
+    quoteFontId: 'cu',
+  });
+  const tq25EmptyVal = validateCoverLayout(tq25EmptyLayout, tq25DefFrame);
+  const tq25LongLayout = computeCoverLayout({
+    props: {
+      ...tq25Parsed,
+      title:
+        'Một buổi chiều ngồi uống chén trà nguội ngắt bên hiên nhà nghe tiếng mưa rơi tí tách suốt cả ngày dài',
+    },
+    sync: tq25Sync,
+    script: null,
+    visualDNA: tq25Dna,
+    coverFrame: tq25LateFrame.frame,
+    quoteFontId: 'cu',
+  });
+  const tq25LongVal = validateCoverLayout(tq25LongLayout, tq25LateFrame);
+  assertCheck(
+    unitChecks,
+    'TQ25 coverLayout: "Khỏe tưng công việc" gãy 2 dòng cân, sàn 88px & coverFrame>=pivot cảnh báo vàng không chặn, thiếu title chặn cứng',
+    tq25TwoLines.lines.length === 2 &&
+      !tq25TwoLines.overflowedFloor &&
+      tq25TwoLines.fontSize >= COVER_LAYOUT.title.minFontSize &&
+      tq25VeryLong.fontSize === COVER_LAYOUT.title.minFontSize &&
+      tq25VeryLong.overflowedFloor === true &&
+      tq25DefFrame.frame === tq25Sync.recommendedCoverFrame &&
+      tq25DefFrame.warnings.length === 0 &&
+      tq25LateFrame.isAfterPivot === true &&
+      tq25LateFrame.warnings.length === 1 &&
+      tq25EmptyVal.valid === false &&
+      tq25LongVal.valid === true &&
+      tq25LongVal.warnings.length === 2,
+    JSON.stringify({
+      twoLines: tq25TwoLines,
+      veryLong: tq25VeryLong,
+      defFrame: tq25DefFrame,
+      lateFrame: tq25LateFrame,
+      emptyVal: tq25EmptyVal,
+      longVal: tq25LongVal,
+    })
+  );
+
   // 4i. TQ9 Unit Tests: resolveQuoteTextStyleEnv (không đặt/cu/giá trị lạ -> 400/600 sàn 38px; TN_CHU=500 -> 500/700 sàn 38px; 500s40 -> 500/700 sàn 40px)
   const { resolveQuoteTextStyleEnv } = await import('../server/renderQueueService.ts');
   const tq9Def = resolveQuoteTextStyleEnv(undefined);

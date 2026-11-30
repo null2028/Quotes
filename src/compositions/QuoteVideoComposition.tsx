@@ -1,18 +1,27 @@
 import React from 'react';
-import { AbsoluteFill, staticFile, useVideoConfig } from 'remotion';
+import {
+  AbsoluteFill,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 import { VideoInputProps } from '../schemas/videoSchema';
-import { THEME_PALETTES, LAYOUT_TOKENS } from '../theme/palettes';
+import { THEME_PALETTES, ThemePalette, LAYOUT_TOKENS } from '../theme/palettes';
 import {
   isTsPaperTexture,
   normalizePaperInk,
+  normalizeQuoteFont,
   resolveTsLibrarySheet,
 } from '../theme/paperLibrary';
-import { computeTimelineSync } from '../engine/timelineSync';
+import { computeTimelineSync, TimelineSyncResult } from '../engine/timelineSync';
 import {
+  LayoutGeometry,
+  ResolvedVisualDNA,
   resolveLayoutGeometry,
   resolveVisualDNA,
 } from '../engine/visualDnaResolver';
 import { resolveStageScript } from '../stage/stageScriptRegistry';
+import { StageScript } from '../stage/stageScriptSchema';
 import {
   MinimalistBackground,
   PaperDiagonalLightOverlay,
@@ -20,6 +29,79 @@ import {
 import { MotionStageRouter } from '../components/MotionStageRouter';
 import { AdaptiveTypography } from '../components/AdaptiveTypography';
 import { BgmController } from '../components/BgmController';
+import { CoverOverlay } from '../components/CoverOverlay';
+import { computeCoverLayout } from '../theme/coverLayout';
+
+const CoverCompositionView: React.FC<{
+  props: VideoInputProps;
+  sync: TimelineSyncResult;
+  palette: ThemePalette;
+  resolvedScript: StageScript | null;
+  visualDNA: ResolvedVisualDNA;
+  layoutGeo: LayoutGeometry;
+  isTsPaper: boolean;
+  isMepInk: boolean;
+  hasDiagonalLight: boolean;
+}> = ({
+  props,
+  sync,
+  palette,
+  resolvedScript,
+  visualDNA,
+  layoutGeo,
+  isTsPaper,
+  isMepInk,
+  hasDiagonalLight,
+}) => {
+  const frame = useCurrentFrame();
+  const coverLayout = computeCoverLayout({
+    props,
+    sync,
+    script: resolvedScript,
+    visualDNA,
+    coverFrame: frame,
+    quoteFontId: normalizeQuoteFont(props.quoteFont),
+  });
+
+  return (
+    <AbsoluteFill>
+      <MinimalistBackground
+        palette={palette}
+        brandText={props.brandText}
+        title={props.title}
+        jobId={props.id}
+        sync={sync}
+        visualDNA={visualDNA}
+        grainBoost={props.grainBoost}
+        paperMode={props.paperMode}
+        paperStrength={props.paperStrength}
+        paperTexture={props.paperTexture}
+        paperTone={props.paperTone}
+        hideHeader={true}
+      />
+      {hasDiagonalLight && (
+        <PaperDiagonalLightOverlay
+          lightMode={props.paperLight as 'n3' | 'n5'}
+        />
+      )}
+      <MotionStageRouter
+        props={props}
+        sync={sync}
+        palette={palette}
+        visualDNA={visualDNA}
+        layoutGeo={layoutGeo}
+        coverStageOverride={coverLayout.stage}
+      />
+      <CoverOverlay
+        layout={coverLayout}
+        palette={palette}
+        quoteFont={normalizeQuoteFont(props.quoteFont)}
+        isTsPaper={isTsPaper}
+        isMepInk={isMepInk}
+      />
+    </AbsoluteFill>
+  );
+};
 
 export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
   const { fps } = useVideoConfig();
@@ -54,6 +136,22 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
     props.paperMode === 'giay' &&
     !isTsPaper &&
     (props.paperLight === 'n3' || props.paperLight === 'n5');
+
+  if (props.coverMode === true) {
+    return (
+      <CoverCompositionView
+        props={props}
+        sync={sync}
+        palette={palette}
+        resolvedScript={resolvedScript}
+        visualDNA={visualDNA}
+        layoutGeo={layoutGeo}
+        isTsPaper={isTsPaper}
+        isMepInk={activePaperInk === 'mep'}
+        hasDiagonalLight={hasDiagonalLight}
+      />
+    );
+  }
 
   return (
     <AbsoluteFill>

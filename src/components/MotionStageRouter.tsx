@@ -8,6 +8,7 @@ import { resolveSceneComponent } from '../scenes/vaultIndex';
 import { resolveStageScript } from '../stage/stageScriptRegistry';
 import { DeclarativeStagePlayer } from '../stage/DeclarativeStagePlayer';
 import { isPaperLightFromLeft } from './MinimalistBackground';
+import { CoverStageOverride } from '../theme/coverLayout';
 import {
   LayoutGeometry,
   ResolvedVisualDNA,
@@ -21,7 +22,8 @@ export const MotionStageRouter: React.FC<{
   palette: ThemePalette;
   visualDNA?: ResolvedVisualDNA;
   layoutGeo?: LayoutGeometry;
-}> = ({ props, sync, palette, visualDNA, layoutGeo }) => {
+  coverStageOverride?: CoverStageOverride;
+}> = ({ props, sync, palette, visualDNA, layoutGeo, coverStageOverride }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -72,15 +74,15 @@ export const MotionStageRouter: React.FC<{
     <div
       style={{
         position: 'absolute',
-        top: activeGeo.stageTop,
-        left: activeGeo.stageLeft,
-        width: activeGeo.stageWidth,
-        height: activeGeo.stageHeight,
+        top: coverStageOverride ? coverStageOverride.containerTop : activeGeo.stageTop,
+        left: coverStageOverride ? coverStageOverride.containerLeft : activeGeo.stageLeft,
+        width: coverStageOverride ? coverStageOverride.containerWidth : activeGeo.stageWidth,
+        height: coverStageOverride ? coverStageOverride.containerHeight : activeGeo.stageHeight,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         background: 'transparent',
-        overflow: 'hidden',
+        overflow: coverStageOverride ? 'visible' : 'hidden',
         border: 'none',
         boxShadow: 'none',
         boxSizing: 'border-box',
@@ -105,11 +107,20 @@ export const MotionStageRouter: React.FC<{
             durationInFrames={sync.durationInFrames}
             timeline={sync}
             visualDNA={activeVisualDNA}
-            stageBox={{
-              width: activeGeo.stageWidth,
-              height: activeGeo.stageHeight,
-            }}
-            frameMode={activeGeo.stageFrameMode}
+            stageBox={
+              coverStageOverride
+                ? {
+                    width: coverStageOverride.containerWidth,
+                    height: coverStageOverride.containerHeight,
+                  }
+                : {
+                    width: activeGeo.stageWidth,
+                    height: activeGeo.stageHeight,
+                  }
+            }
+            frameMode={
+              coverStageOverride ? 'NONE' : activeGeo.stageFrameMode
+            }
             enablePaperShadows={props.paperMode === 'giay'}
             paperLightFromLeft={isPaperLightFromLeft(props.id)}
           />
@@ -118,7 +129,11 @@ export const MotionStageRouter: React.FC<{
         /* Tương thích ngược 100% với 12 cảnh gốc & cảnh CUSTOM_*.tsx */
         <div
           style={{
-            transform: `scale(${evaluatedState.cameraScale}) translateY(${evaluatedState.cameraPanY}px)`,
+            transform: `scale(${
+              coverStageOverride
+                ? evaluatedState.cameraScale * coverStageOverride.scale
+                : evaluatedState.cameraScale
+            }) translateY(${evaluatedState.cameraPanY}px)`,
             transformOrigin: 'center center',
             willChange: 'transform',
           }}

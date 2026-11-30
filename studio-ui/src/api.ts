@@ -217,6 +217,27 @@ export const studioApi = {
   getRenderStatus: () =>
     requestJson<{ cups: CupRecord[] }>('/api/render/status'),
 
+  exportCupCover: (
+    cupId: string,
+    options?: { coverFrame?: number; titleOverride?: string }
+  ) =>
+    requestJson<{
+      ok: boolean;
+      cupId: string;
+      coverFile: string;
+      coverUrl: string;
+      pngPath: string;
+      videosBiaPath: string;
+      metadataPath: string;
+      coverFrame: number;
+      pivotFrame: number;
+      warnings: string[];
+      layout: unknown;
+    }>(`/api/cups/${encodeURIComponent(cupId)}/cover`, {
+      method: 'POST',
+      body: JSON.stringify(options ?? {}),
+    }),
+
   getAirtableCache: () =>
     requestJson<{ cache: AirtableWorkspaceCache | null }>('/api/airtable/cache'),
 

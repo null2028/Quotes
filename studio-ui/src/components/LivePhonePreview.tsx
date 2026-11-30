@@ -95,6 +95,7 @@ import {
   isPaperEligibleForCup,
   isPaperTestDefault,
 } from './PaperTestPanel';
+import { studioApi } from '../api';
 
 type SafeZoneMode = 'off' | 'organic' | 'profile34' | 'shop';
 
@@ -171,6 +172,11 @@ export const LivePhonePreview: React.FC<Props> = ({
     tone: 'ok' | 'err';
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    setCoverExportResult(null);
+    setCoverExportError(null);
+  }, [cup.id]);
 
   useEffect(() => {
     let active = true;
@@ -253,6 +259,14 @@ export const LivePhonePreview: React.FC<Props> = ({
   const activeKieuMoi = cup.props.kieuMoi ?? cup.publishTrack?.kieuMoi;
 
   const [restoringScene, setRestoringScene] = useState(false);
+  const [exportingCover, setExportingCover] = useState(false);
+  const [coverExportResult, setCoverExportResult] = useState<{
+    coverFile: string;
+    coverUrl: string;
+    coverFrame: number;
+    warnings: string[];
+  } | null>(null);
+  const [coverExportError, setCoverExportError] = useState<string | null>(null);
   const isActiveSceneArchived = Boolean(
     activeSceneId &&
       archivedScenes.some((s) => s.sceneId === activeSceneId)
@@ -1784,6 +1798,79 @@ export const LivePhonePreview: React.FC<Props> = ({
             </>
           )}
         </button>
+
+        <button
+          type="button"
+          data-testid="export-cover-btn"
+          disabled={exportingCover || isActiveSceneArchived}
+          onClick={async () => {
+            setExportingCover(true);
+            setCoverExportError(null);
+            try {
+              const res = await studioApi.exportCupCover(cup.id);
+              setCoverExportResult({
+                coverFile: res.coverFile,
+                coverUrl: res.coverUrl,
+                coverFrame: res.coverFrame,
+                warnings: res.warnings || [],
+              });
+            } catch (err: unknown) {
+              setCoverExportError(
+                err instanceof Error ? err.message : String(err)
+              );
+            } finally {
+              setExportingCover(false);
+            }
+          }}
+          className="w-full py-2 px-3 rounded-xl border border-tea-accent/60 bg-white text-tea-accent text-[12px] font-semibold flex items-center justify-center gap-2 hover:bg-tea-accent/10 transition disabled:opacity-60"
+          title="Xuất ảnh bìa PNG riêng (chen-XX-bia.png) chứa CHÉN XX + tiêu đề + hình cảnh"
+        >
+          {exportingCover ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              Đang xuất ảnh bìa...
+            </>
+          ) : (
+            <>
+              <Camera className="w-3.5 h-3.5" />
+              Xuất bìa
+            </>
+          )}
+        </button>
+
+        {coverExportError && (
+          <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/30 text-[11px] text-red-700">
+            {coverExportError}
+          </div>
+        )}
+
+        {coverExportResult && (
+          <div className="space-y-1">
+            <a
+              href={coverExportResult.coverUrl}
+              download={coverExportResult.coverFile}
+              className="w-full py-1.5 px-2.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 text-[11px] font-medium flex items-center justify-between gap-1.5 hover:bg-emerald-100 transition"
+            >
+              <span className="truncate flex items-center gap-1">
+                <Download className="w-3 h-3 shrink-0" />
+                {coverExportResult.coverFile} ({coverExportResult.coverFrame}f)
+              </span>
+              <span className="text-[10px] text-emerald-600 shrink-0">
+                videos/bia/
+              </span>
+            </a>
+            {coverExportResult.warnings.length > 0 && (
+              <div className="p-2 rounded-lg bg-amber-50 border border-amber-300 text-[10.5px] text-amber-900 space-y-0.5">
+                {coverExportResult.warnings.map((w, i) => (
+                  <div key={i} className="flex items-start gap-1">
+                    <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
+                    <span>{w}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {cup.errorMessage && (
           <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-[11px] text-red-700">

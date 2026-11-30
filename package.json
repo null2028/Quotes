@@ -16,6 +16,7 @@
     "desktop": "node --import ./node_modules/tsx/dist/loader.mjs server/studioDesktop.ts",
     "gen:skill": "tsx scripts/gen-stage-skill.mjs",
     "preview": "node scripts/run-preview.mjs",
+    "bia": "tsx scripts/xuat-bia.mjs",
     "ho:duyet": "tsx scripts/render-ho-duyet.mjs",
     "app": "concurrently -n SERVER,STUDIO -c yellow,cyan \"npm run server\" \"npm run ui\""
   },

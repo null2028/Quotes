@@ -34,7 +34,7 @@ import {
 } from '../engine/visualDnaResolver';
 import { resolveStageScript } from '../stage/stageScriptRegistry';
 
-const {
+export const {
   fontFamily: notoSerifFontFamily,
   waitUntilDone: waitNotoSerifNormal,
 } = loadNotoSerifFont('normal', {
@@ -42,17 +42,20 @@ const {
   subsets: ['vietnamese', 'latin'],
 });
 
-const { waitUntilDone: waitNotoSerifItalic } = loadNotoSerifFont('italic', {
+export const { waitUntilDone: waitNotoSerifItalic } = loadNotoSerifFont('italic', {
   weights: ['400', '500', '600'],
   subsets: ['vietnamese', 'latin'],
 });
 
-const { fontFamily: beVietnamProFontFamily } = loadBeVietnamProFont('normal', {
+export const {
+  fontFamily: beVietnamProFontFamily,
+  waitUntilDone: waitBeVietnamProNormal,
+} = loadBeVietnamProFont('normal', {
   weights: ['500', '600'],
   subsets: ['vietnamese', 'latin'],
 });
 
-interface LoadedExtraFontInfo {
+export interface LoadedExtraFontInfo {
   fontFamily: string;
   waitUntilDone: () => Promise<void>;
 }
@@ -62,7 +65,7 @@ const extraFontCache = new Map<
   Promise<LoadedExtraFontInfo>
 >();
 
-function loadExtraQuoteFont(
+export function loadExtraQuoteFont(
   fontId: Exclude<QuoteFontId, 'cu'>
 ): Promise<LoadedExtraFontInfo> {
   const cached = extraFontCache.get(fontId);

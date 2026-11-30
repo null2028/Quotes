@@ -2,8 +2,14 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { bundle } from '@remotion/bundler';
-import { selectComposition, renderMedia } from '@remotion/renderer';
+import { selectComposition, renderMedia, renderStill } from '@remotion/renderer';
 import { VideoInputProps, VideoInputSchema } from '../src/schemas/videoSchema';
+import {
+  computeCoverLayout,
+  ComputedCoverLayout,
+  resolveCoverFrame,
+  validateCoverLayout,
+} from '../src/theme/coverLayout';
 import {
   formatQuoteTextStyleLogLine,
   isDarkThemePalette,
@@ -80,6 +86,7 @@ const CUSTOM_PROPS_PATH = path.resolve(PROJECT_ROOT, 'data/custom-props.json');
 const PUBLIC_AUDIO_DIR = path.resolve(PROJECT_ROOT, 'public/audio');
 const OUTPUT_ROOT = path.resolve(PROJECT_ROOT, 'output');
 const VIDEOS_EXPORT_DIR = path.resolve(PROJECT_ROOT, 'videos');
+const VIDEOS_BIA_DIR = path.resolve(VIDEOS_EXPORT_DIR, 'bia');
 
 let cachedBundleLocation: string | null = null;
 let isWorkerRunning = false;
@@ -1063,6 +1070,27 @@ async function processRenderQueue(): Promise<void> {
           },
           videoFile: videoFileName,
         };
+        if (fs.existsSync(metaOutPath)) {
+          try {
+            const existingMeta = JSON.parse(
+              fs.readFileSync(metaOutPath, 'utf-8')
+            ) as Record<string, unknown>;
+            if (typeof existingMeta.coverFile === 'string') {
+              (metadata as Record<string, unknown>).coverFile =
+                existingMeta.coverFile;
+            }
+            if (typeof existingMeta.coverFrame === 'number') {
+              (metadata as Record<string, unknown>).coverFrame =
+                existingMeta.coverFrame;
+            }
+            if (existingMeta.coverSafeZone !== undefined) {
+              (metadata as Record<string, unknown>).coverSafeZone =
+                existingMeta.coverSafeZone;
+            }
+          } catch {
+            // ignore corrupted prior metadata
+          }
+        }
         fs.writeFileSync(metaOutPath, JSON.stringify(metadata, null, 2), 'utf-8');
 
         incrementSceneUsage(activeSceneId);
@@ -1403,5 +1431,210 @@ export async function renderCupWithProfileToFile(params: {
     encodingSpec,
     durationSeconds: Number((syncInfo.durationInFrames / syncInfo.fps).toFixed(2)),
     durationInFrames: syncInfo.durationInFrames,
+  };
+}
+
+/**
+ * TQ25: Kết xuất Ảnh Bìa riêng (CHÉN XX + chấm đỏ + tiêu đề + hình cảnh) ra `chen-XX-bia.png`
+ * tại `output/<cupId>/` và `videos/bia/`, cập nhật `metadata.json`.
+ */
+export async function renderCupCoverToFile(params: {
+  cupId: string;
+  coverFrame?: number;
+  titleOverride?: string;
+  quoteFontOverride?: QuoteFontId;
+  paperOverride?: PaperTestOverride;
+  forceRebuildBundle?: boolean;
+}): Promise<{
+  cupId: string;
+  coverFile: string;
+  coverUrl: string;
+  pngPath: string;
+  videosBiaPath: string;
+  metadataPath: string;
+  coverFrame: number;
+  pivotFrame: number;
+  warnings: string[];
+  layout: ComputedCoverLayout;
+}> {
+  const cups = loadCups();
+  const target = cups.find((c) => c.id === params.cupId);
+  if (!target) {
+    const err = new Error(`Không tìm thấy Chén "${params.cupId}"`);
+    (err as { statusCode?: number }).statusCode = 404;
+    throw err;
+  }
+
+  const parsedRaw = VideoInputSchema.parse(target.props);
+  const hydratedProps = hydrateFreshStageScriptForRender(parsedRaw);
+  const normalizedProps = validateAndNormalizeVideoProps(hydratedProps);
+  const dwellOverrideSec = resolveDwellOverrideEnv();
+  const dwellProp: number | 'cu' =
+    dwellOverrideSec === undefined ? 'cu' : dwellOverrideSec;
+
+  const effectiveProps: VideoInputProps = {
+    ...normalizedProps,
+    ...(params.titleOverride !== undefined
+      ? { title: params.titleOverride }
+      : {}),
+    ...(params.coverFrame !== undefined
+      ? { coverFrame: params.coverFrame }
+      : {}),
+    dwellOverrideSec: dwellProp,
+    coverMode: true,
+  };
+
+  const syncInfo = computeTimelineSync(effectiveProps);
+  const activeSceneId =
+    effectiveProps.motion.sceneId || effectiveProps.motion.archetype;
+  const resolvedScript = resolveStageScript(
+    activeSceneId,
+    effectiveProps.motion.stageScript
+  );
+  const visualDNA = resolveVisualDNA(effectiveProps, resolvedScript);
+
+  const paperCfg = resolvePaperBgConfig(
+    effectiveProps.themeId,
+    params.paperOverride ? 'giay' : undefined,
+    undefined,
+    params.paperOverride?.texture,
+    params.paperOverride?.light,
+    params.paperOverride?.tone,
+    params.paperOverride?.muc,
+    params.paperOverride?.font,
+    params.paperOverride?.co,
+    effectiveProps.id
+  );
+  const activeQuoteFont: QuoteFontId =
+    params.quoteFontOverride ??
+    (paperCfg.quoteFont !== 'cu'
+      ? paperCfg.quoteFont
+      : normalizeQuoteFont(effectiveProps.quoteFont));
+
+  const coverFrameInfo = resolveCoverFrame(effectiveProps, syncInfo);
+  const layout = computeCoverLayout({
+    props: effectiveProps,
+    sync: syncInfo,
+    script: resolvedScript,
+    visualDNA,
+    coverFrame: coverFrameInfo.frame,
+    quoteFontId: activeQuoteFont,
+  });
+
+  const validation = validateCoverLayout(layout, coverFrameInfo);
+  if (!validation.valid) {
+    const err = new Error(validation.errors.join(' '));
+    (err as { statusCode?: number }).statusCode = 400;
+    throw err;
+  }
+
+  if (!cachedBundleLocation || params.forceRebuildBundle) {
+    cachedBundleLocation = await bundle({
+      entryPoint: path.resolve(PROJECT_ROOT, 'src/index.ts'),
+    });
+  }
+
+  const renderInputProps: VideoInputProps = {
+    ...effectiveProps,
+    coverMode: true,
+    coverFrame: coverFrameInfo.frame,
+    ...(paperCfg.paperMode
+      ? {
+          paperMode: paperCfg.paperMode,
+          paperStrength: paperCfg.paperStrength,
+          paperTexture: paperCfg.paperTexture,
+          ...(paperCfg.paperLight !== 'off'
+            ? { paperLight: paperCfg.paperLight }
+            : {}),
+          ...(paperCfg.paperTone !== 'xam'
+            ? { paperTone: paperCfg.paperTone }
+            : {}),
+          ...(paperCfg.paperInk !== 'off'
+            ? { paperInk: paperCfg.paperInk }
+            : {}),
+        }
+      : {}),
+    ...(activeQuoteFont !== 'cu' ? { quoteFont: activeQuoteFont } : {}),
+  };
+
+  const composition = await selectComposition({
+    serveUrl: cachedBundleLocation,
+    id: 'MinimalQuoteVideo',
+    inputProps: renderInputProps,
+  });
+
+  const numMatch = (effectiveProps.id || params.cupId).match(/\d+/);
+  const cupNo = numMatch ? numMatch[0].slice(-2).padStart(2, '0') : '01';
+  const coverFile = `chen-${cupNo}-bia.png`;
+
+  const jobOutDir = path.resolve(OUTPUT_ROOT, effectiveProps.id || params.cupId);
+  fs.mkdirSync(jobOutDir, { recursive: true });
+  fs.mkdirSync(VIDEOS_BIA_DIR, { recursive: true });
+
+  const pngPath = path.resolve(jobOutDir, coverFile);
+  const videosBiaPath = path.resolve(VIDEOS_BIA_DIR, coverFile);
+
+  await renderStill({
+    composition,
+    serveUrl: cachedBundleLocation,
+    inputProps: renderInputProps,
+    frame: coverFrameInfo.frame,
+    imageFormat: 'png',
+    output: pngPath,
+  });
+
+  // Dọn file -cover.png di sản nếu còn sót trong jobOutDir (TQ25 chỉ dùng chen-XX-bia.png)
+  for (const existingFile of fs.readdirSync(jobOutDir)) {
+    if (existingFile.endsWith('-cover.png')) {
+      try {
+        fs.unlinkSync(path.resolve(jobOutDir, existingFile));
+      } catch {
+        // ignore cleanup error
+      }
+    }
+  }
+
+  fs.copyFileSync(pngPath, videosBiaPath);
+
+  const metaOutPath = path.resolve(jobOutDir, 'metadata.json');
+  let existingMeta: Record<string, unknown> = {};
+  if (fs.existsSync(metaOutPath)) {
+    try {
+      existingMeta = JSON.parse(
+        fs.readFileSync(metaOutPath, 'utf-8')
+      ) as Record<string, unknown>;
+    } catch {
+      existingMeta = {};
+    }
+  }
+  const coverSafeZone = {
+    ...layout.safeZone34,
+    safeZone11: layout.safeZone11,
+  };
+  const nextMeta = {
+    ...existingMeta,
+    id: effectiveProps.id,
+    title: layout.titleText,
+    coverFile,
+    coverFrame: coverFrameInfo.frame,
+    coverSafeZone,
+  };
+  fs.writeFileSync(
+    metaOutPath,
+    JSON.stringify(nextMeta, null, 2) + '\n',
+    'utf-8'
+  );
+
+  return {
+    cupId: effectiveProps.id,
+    coverFile,
+    coverUrl: `/output/${effectiveProps.id}/${encodeURIComponent(coverFile)}?v=${Date.now()}`,
+    pngPath,
+    videosBiaPath,
+    metadataPath: metaOutPath,
+    coverFrame: coverFrameInfo.frame,
+    pivotFrame: coverFrameInfo.pivotFrame,
+    warnings: validation.warnings,
+    layout,
   };
 }

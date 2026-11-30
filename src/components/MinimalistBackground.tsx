@@ -315,6 +315,7 @@ export const MinimalistBackground: React.FC<{
   paperStrength?: number;
   paperTexture?: PaperTextureValue;
   paperTone?: 'xam' | 'am' | 'giua';
+  hideHeader?: boolean;
 }> = ({
   palette,
   title,
@@ -326,6 +327,7 @@ export const MinimalistBackground: React.FC<{
   paperStrength,
   paperTexture,
   paperTone,
+  hideHeader = false,
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
@@ -592,55 +594,57 @@ export const MinimalistBackground: React.FC<{
         })}
       </svg>
 
-      <div
-        style={{
-          position: 'absolute',
-          top: swissGrid.headerTop,
-          left: swissGrid.headerLeft,
-          width: swissGrid.headerWidth,
-          height: swissGrid.headerHeight,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          borderBottom: `1.5px solid ${palette.surfaceSubtle}`,
-          opacity: headerOpacity,
-          transform: `translateY(${headerLiftY.toFixed(2)}px)`,
-          willChange: 'opacity, transform',
-          ...(isTsPaper ? { mixBlendMode: 'multiply' as const } : {}),
-        }}
-      >
-        <span
-          style={{
-            fontFamily: `${beVietnamProFontFamily}, 'Be Vietnam Pro', sans-serif`,
-            fontSize: 21,
-            fontWeight: 500,
-            letterSpacing: '0.20em',
-            color: palette.inkSecondary,
-            textTransform: 'uppercase',
-          }}
-        >
-          {headerLabel}
-        </span>
-
+      {!hideHeader && (
         <div
           style={{
+            position: 'absolute',
+            top: swissGrid.headerTop,
+            left: swissGrid.headerLeft,
+            width: swissGrid.headerWidth,
+            height: swissGrid.headerHeight,
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'space-between',
+            borderBottom: `1.5px solid ${palette.surfaceSubtle}`,
+            opacity: headerOpacity,
+            transform: `translateY(${headerLiftY.toFixed(2)}px)`,
+            willChange: 'opacity, transform',
+            ...(isTsPaper ? { mixBlendMode: 'multiply' as const } : {}),
           }}
         >
           <span
             style={{
-              width: 9,
-              height: 9,
-              borderRadius: '50%',
-              backgroundColor: palette.accentText || palette.accent,
-              display: 'inline-block',
-              opacity: dotOpacity,
-              transform: `scale(${dotScale.toFixed(3)})`,
+              fontFamily: `${beVietnamProFontFamily}, 'Be Vietnam Pro', sans-serif`,
+              fontSize: 21,
+              fontWeight: 500,
+              letterSpacing: '0.20em',
+              color: palette.inkSecondary,
+              textTransform: 'uppercase',
             }}
-          />
+          >
+            {headerLabel}
+          </span>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+            }}
+          >
+            <span
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: '50%',
+                backgroundColor: palette.accentText || palette.accent,
+                display: 'inline-block',
+                opacity: dotOpacity,
+                transform: `scale(${dotScale.toFixed(3)})`,
+              }}
+            />
+          </div>
         </div>
-      </div>
+      )}
     </AbsoluteFill>
   );
 };

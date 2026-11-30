@@ -1832,3 +1832,41 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 
 
 
+
+## TQ25 — Ảnh Bìa Chén Riêng (`CHÉN XX` + `title` + Hình Cảnh)
+
+### 1. Đã làm gì
+
+- **Schema & Bố cục Ảnh Bìa ([videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts), [coverLayout.ts](file:///Volumes/Data/Quotes/src/theme/coverLayout.ts))**:
+  - Thêm `coverMode?: boolean` (mặc định `false`) và `coverFrame?: number` (tuỳ chọn theo giây hoặc frame; mặc định `sync.recommendedCoverFrame`) vào `VideoInputSchema`.
+  - Gom toàn bộ hằng số & tính toán vào `src/theme/coverLayout.ts` (`COVER_LAYOUT`, `resolveCoverFrame`, `layoutCoverTitleLines`, `estimateStageWorldBBoxAtFrame`, `computeCoverLayout`, `validateCoverLayout`): chuẩn khung an toàn `3:4` (`34..1046 × 240..1680`), lưu sẵn `1:1` (`34..1046 × 420..1500`), kẹp ngang hình cảnh `60..1020`, tâm hình quanh `y≈740`, phóng `1.0–1.5×`, tiêu đề tối đa 2 dòng cân (`maxFontSize=132px`, sàn `88px`).
+  - Máy **chỉ chặn** khi thiếu `props.title`, hình/chữ lọt ngoài vùng an toàn hoặc chữ đè hình; tiêu đề quá dài vượt sàn `88px` hoặc `coverFrame >= pivotFrame` chỉ phát **cảnh báo vàng** không chặn.
+- **Pipeline Render & Lớp phủ Bìa ([MinimalistBackground.tsx](file:///Volumes/Data/Quotes/src/components/MinimalistBackground.tsx), [MotionStageRouter.tsx](file:///Volumes/Data/Quotes/src/components/MotionStageRouter.tsx), [AdaptiveTypography.tsx](file:///Volumes/Data/Quotes/src/components/AdaptiveTypography.tsx), [CoverOverlay.tsx](file:///Volumes/Data/Quotes/src/components/CoverOverlay.tsx), [QuoteVideoComposition.tsx](file:///Volumes/Data/Quotes/src/compositions/QuoteVideoComposition.tsx))**:
+  - Mở rộng `MinimalistBackground` (`hideHeader`), `MotionStageRouter` (`coverStageOverride`, dùng `STAGE_VIEWBOX` thật `'62 126 416 250'` & `frameMode="NONE"`), và tạo `CoverOverlay` hiển thị **CHỈ** nền giấy theo seed của Chén + hình cảnh phóng cân giữa + `• CHÉN XX` (`Be Vietnam Pro` 600, `56px`, letter-spacing `0.18em` + chấm đỏ) + `props.title` (`Noto Serif` mặc định hoặc `TN_CHU_FONT`), tuyệt đối ẩn thơ, con dấu `• TRÀ NGUỘI` và header cũ.
+- **Server, CLI & Studio UI ([renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts), [index.ts](file:///Volumes/Data/Quotes/server/index.ts), [xuat-bia.mjs](file:///Volumes/Data/Quotes/scripts/xuat-bia.mjs), [package.json](file:///Volumes/Data/Quotes/package.json), [api.ts](file:///Volumes/Data/Quotes/studio-ui/src/api.ts), [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx))**:
+  - Thêm `renderCupCoverToFile()` xuất `1080×1920` PNG bằng `renderStill` ra `chen-XX-bia.png` (dọn `-cover.png` di sản nếu còn sót) tại `output/<cupId>/` & `videos/bia/`, cập nhật `metadata.json` (`coverFile`, `coverFrame`, `coverSafeZone`), và giữ nguyên 3 trường bìa nếu render MP4 sau đó.
+  - Gắn endpoint `POST /api/cups/:id/cover`, nút **"Xuất bìa"** trên Studio UI (`LivePhonePreview`), và CLI `npm run bia -- <cupId>`.
+- **Tài liệu & Unit Test**: cập nhật dòng `#20` của [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md) và bổ sung test TQ25 `4h6` trong [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ25-bia/`)
+
+- **Bit-exact video thường (`coverMode=false`) ở `f=600` ([tq25-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ25-bia/tq25-summary.json))**:
+  - Chén `19` (`quote-019`): `sha256 = aeb88ae7574bfe83b9080287713958274a2ee352f95aba574c50cc450f93c8ce`, **`diffPx = 0 / 2,073,600`**.
+  - Chén `32` (`quote-032`): `sha256 = 31c703476c5142fa91af5d197491852754e44eb1fe23b931e4ed4059c8f1c2da`, **`diffPx = 0 / 2,073,600`**.
+- **Xuất bìa 5 Chén thật** (`15, 17, 19, 21, 32`) -> đủ cặp `output/<cupId>/chen-XX-bia.png` + `videos/bia/chen-XX-bia.png` & `metadata.json`:
+  - `chen-15-bia.png` (`302f/458f`, `scale=1.42`, `title=132px`, `["Khỏe tưng"]`)
+  - `chen-17-bia.png` (`329f/436f`, `scale=1.42`, `title=132px`, `["Cập nhật"]`)
+  - `chen-19-bia.png` (`522f/656f`, `scale=1.42`, `title=132px`, `["Điều kỳ diệu"]`)
+  - `chen-21-bia.png` (`425f/602f`, `scale=1.42`, `title=132px`, `["Câu dặn"]`)
+  - `chen-32-bia.png` (`222f/460f`, `scale=1.42`, `title=132px`, `["Ghé qua"]`) + chạy CLI `npm run bia -- quote-032` thành công.
+- **Các ca biên**:
+  - `"Khỏe tưng công việc"` gãy cân 2 dòng `["Khỏe tưng", "công việc"]` tại `132px`, 0 cảnh báo.
+  - Tiêu đề dài quá ngưỡng xuống sàn `88px` kèm cảnh báo vàng (không chặn).
+  - `coverFrame=460f >= pivotFrame=460f` phát cảnh báo vàng (không chặn).
+  - Tiêu đề rỗng (`"   "`) bị chặn cứng (`400`: *"Chén chưa có tiêu đề (props.title) — không thể xuất ảnh bìa."*).
+- **Ảnh kiểm tra trực quan**:
+  - Lưới 6 ô cỡ thật `125×167`: [luoi-6-o-125x167.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ25-bia/luoi-6-o-125x167.png)
+  - 5 Chén + mẫu 2 dòng phóng lớn 3×: [bia-5-chen-3x.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ25-bia/bia-5-chen-3x.png)
+  - Chồng khung an toàn `3:4` & `1:1`: [bia-vung-cat-34-11.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ25-bia/bia-vung-cat-34-11.png)
+  - Nút **"Xuất bìa"** trên Studio UI: [studio-nut-xuat-bia.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ25-bia/studio-nut-xuat-bia.png)
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS** `46/46` unit tests gồm test TQ25 `4h6`), và `npm run bia -- quote-032`.

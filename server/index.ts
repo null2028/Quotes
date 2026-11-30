@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import express from 'express';
 import cors from 'cors';
+import type { QuoteFontId } from '../src/theme/paperLibrary';
 import {
   archiveStageScript,
   deleteCustomScene,
@@ -20,6 +21,7 @@ import {
   saveCups,
   enqueueCupsForRender,
   invalidateRemotionBundleCache,
+  renderCupCoverToFile,
   buildTraNguoiCaption,
   resolveRemotionFfmpegBinaries,
   CupRecord,
@@ -476,6 +478,45 @@ export function createStudioApiApp() {
     const cups = loadCups().filter((c) => c.id !== req.params.id);
     saveCups(cups);
     res.json({ cups });
+  });
+
+  // 5b. TQ25: Xuất Ảnh Bìa riêng (CHÉN XX + title + hình cảnh) thành chen-XX-bia.png
+  app.post('/api/cups/:id/cover', async (req, res) => {
+    try {
+      const rawFrame = req.body?.coverFrame;
+      const coverFrame =
+        typeof rawFrame === 'number' && Number.isFinite(rawFrame) && rawFrame >= 0
+          ? rawFrame
+          : undefined;
+      const titleOverride =
+        typeof req.body?.titleOverride === 'string'
+          ? req.body.titleOverride
+          : undefined;
+      const quoteFontOverride =
+        typeof req.body?.quoteFontOverride === 'string'
+          ? req.body.quoteFontOverride
+          : undefined;
+      const result = await renderCupCoverToFile({
+        cupId: req.params.id,
+        ...(coverFrame !== undefined ? { coverFrame } : {}),
+        ...(titleOverride !== undefined ? { titleOverride } : {}),
+        ...(quoteFontOverride !== undefined
+          ? { quoteFontOverride: quoteFontOverride as QuoteFontId }
+          : {}),
+        ...(req.body?.paperOverride
+          ? { paperOverride: req.body.paperOverride }
+          : {}),
+      });
+      res.json({ ok: true, ...result });
+    } catch (err: unknown) {
+      const statusCode =
+        typeof (err as { statusCode?: unknown })?.statusCode === 'number'
+          ? ((err as { statusCode: number }).statusCode)
+          : 500;
+      res
+        .status(statusCode)
+        .json({ error: err instanceof Error ? err.message : String(err) });
+    }
   });
 
   // 6. Hàng đợi Xuất Video MP4 Hàng loạt
