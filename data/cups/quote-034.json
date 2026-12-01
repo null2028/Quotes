@@ -1,0 +1,361 @@
+{
+  "id": "quote-034",
+  "cupNumber": "34",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Có những cơn mưa tạnh rồi mà vẫn chưa tạnh. 🍵\n#tranguoi #tholucbat #tamtrang #thuongtham",
+  "scriptGoc": {
+    "title": "Mấy mùa",
+    "textFormat": "POEM",
+    "segments": [
+      "Chỉ là một buổi chiều mưa,",
+      "Đứng chung mái nhỏ, nói vừa mấy câu.",
+      "Người ta quên tự bao lâu,",
+      "Mà mình còn giữ… thật sâu mấy mùa."
+    ],
+    "pivotWord": "mấy mùa",
+    "durationMode": "AUTO_SEED",
+    "stageScript": {
+      "sceneId": "SCRIPT_MAI_NHO_CHOI_DO_MAY_MUA_V2",
+      "name": "Mái nhỏ và chồi non mấy mùa",
+      "description": "Dưới mái hiên nhỏ nét mảnh giữa chiều mưa, Lữ khách và người thứ hai đứng cùng chiều nhìn ra màn mưa; đến dòng 3 mưa tạnh dần và người kia thong thả bước ra khỏi hiên, đúng nhịp 'mấy mùa' bóng người tan chậm cùng lúc các búp lá non nét đỏ mọc ra ngay trên đầu cành cây ngoài hiên.",
+      "act1": "Chiều mưa rơi ngoài mép hiên nhỏ; Lữ khách và người thứ hai đứng kề nhau cùng hướng mặt ra ngoài mưa dưới mái hiên, bên ngoài là nhành cây trơ cành.",
+      "act2AtPivot": "Đúng nhịp 'mấy mùa', bóng người thứ hai đang bước xa dần tan chậm vào không gian cùng lúc các búp lá non nét đỏ chu sa vẽ nét mọc bám trên đầu cành cây ngoài hiên.",
+      "act3Afterimage": "Lữ khách vẫn đứng yên một mình dưới mái hiên nhỏ, khẽ ngẩng nhìn những búp lá non nét đỏ duy nhất trên nhành cây đến khung cuối.",
+      "redProp": "Các búp lá non nét đỏ chu sa mọc trên đầu cành cây ngoài hiên",
+      "tags": [
+        "mai_hien",
+        "chieu_mua",
+        "choi_non",
+        "may_mua",
+        "hoai_niem"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 354,
+        "startX": 82,
+        "endX": 458
+      },
+      "atmosphere": [
+        {
+          "id": "mua_chieu",
+          "type": "rain",
+          "x": 336,
+          "y": 240,
+          "count": 24,
+          "direction": "left",
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "opacity": 0.44,
+          "leaveAt": "line_3+1.4s",
+          "fadeDuration": 1.6
+        }
+      ],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 168,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "stand",
+          "leanDeg": 2,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        },
+        {
+          "id": "nguoi_b",
+          "role": "nguoi_b",
+          "x": 204,
+          "scale": 1.24,
+          "facing": "right",
+          "pose": "stand",
+          "leanDeg": 2,
+          "ponytail": true,
+          "opacity": 0.44,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "layer": "far"
+        }
+      ],
+      "props": [
+        {
+          "id": "mai_hien",
+          "type": "mai_hien_nho",
+          "x": 186,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.62,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "idle": "none",
+          "shapes": [
+            {
+              "line": [
+                -76,
+                0,
+                -76,
+                -118
+              ],
+              "role": "ink",
+              "strokeScale": 0.85
+            },
+            {
+              "line": [
+                58,
+                0,
+                58,
+                -96
+              ],
+              "role": "ink",
+              "strokeScale": 0.8
+            },
+            {
+              "d": "M -82 -124 Q -6 -116 74 -96",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.95
+            },
+            {
+              "d": "M -76 -116 Q -6 -108 66 -90",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.62,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                -76,
+                -2,
+                64,
+                -2
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.55
+            }
+          ]
+        },
+        {
+          "id": "cay_ben_hien",
+          "type": "nhanh_cay_ngoai_hien",
+          "x": 344,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.58,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M 0 0 C -3 -24 -7 -50 -2 -76 C 2 -92 10 -104 20 -114",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.95
+            },
+            {
+              "d": "M -4 -66 C -16 -74 -28 -80 -40 -88",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.78
+            },
+            {
+              "d": "M -18 -75 C -24 -84 -30 -91 -36 -96",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.6
+            },
+            {
+              "d": "M 2 -84 C 14 -90 26 -96 36 -104",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.72
+            }
+          ]
+        },
+        {
+          "id": "choi_mua",
+          "type": "choi_non_may_mua",
+          "x": 344,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "fore",
+          "scale": 1,
+          "opacity": 1,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "drawProgress": 0,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -40 -88 C -46 -93 -52 -94 -56 -90 C -51 -86 -45 -86 -40 -88 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.88
+            },
+            {
+              "d": "M -40 -88 C -42 -96 -39 -103 -34 -105 C -33 -99 -36 -92 -40 -88 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.85
+            },
+            {
+              "d": "M -36 -96 C -41 -102 -41 -109 -36 -113 C -32 -108 -32 -101 -36 -96 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.82
+            },
+            {
+              "d": "M -22 -77 C -25 -83 -23 -89 -19 -91 C -17 -86 -18 -81 -22 -77 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.8
+            },
+            {
+              "d": "M 20 -114 C 14 -120 13 -127 17 -131 C 21 -126 22 -119 20 -114 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.88
+            },
+            {
+              "d": "M 20 -114 C 26 -119 33 -120 38 -116 C 33 -112 26 -112 20 -114 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.88
+            },
+            {
+              "d": "M 36 -104 C 42 -109 49 -109 53 -105 C 48 -101 42 -101 36 -104 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.85
+            },
+            {
+              "d": "M 36 -104 C 38 -111 42 -117 47 -118 C 46 -112 42 -107 36 -104 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.82
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "line_3-0.3s",
+          "duration": 6,
+          "target": "nguoi_b",
+          "pose": "walk",
+          "toX": 316,
+          "leanDeg": 4
+        },
+        {
+          "at": "line_3+0.4s",
+          "duration": 1.6,
+          "target": "hero",
+          "leanDeg": 5
+        },
+        {
+          "at": "pivot",
+          "duration": 2.2,
+          "exactDuration": true,
+          "target": "nguoi_b",
+          "opacity": 0
+        },
+        {
+          "at": "pivot",
+          "duration": 1.2,
+          "exactDuration": true,
+          "target": "choi_mua",
+          "drawProgress": 1
+        },
+        {
+          "at": "pivot+0.45s",
+          "duration": 1.8,
+          "exactDuration": true,
+          "target": "hero",
+          "pose": "look_up",
+          "leanDeg": 0,
+          "lookAtTarget": "choi_mua"
+        },
+        {
+          "at": "pivot+0.8s",
+          "duration": 4.2,
+          "exactDuration": true,
+          "target": "camera",
+          "zoom": 1.07,
+          "panX": 10,
+          "panY": -4
+        }
+      ]
+    }
+  },
+  "cauDaChot": {
+    "recordId": "recJ59WDYFOp0xvMN",
+    "tenBai": "Chiều mưa"
+  },
+  "props": {
+    "id": "quote-034",
+    "textFormat": "POEM",
+    "title": "Mấy mùa",
+    "author": "",
+    "customCaption": "Có những cơn mưa tạnh rồi mà vẫn chưa tạnh. 🍵\n#tranguoi #tholucbat #tamtrang #thuongtham",
+    "seedComment": "Bạn còn nhớ cơn mưa nào, với ai? Kể một câu thôi 👇",
+    "gioDang": "toi",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Chỉ là một buổi chiều mưa,",
+      "Đứng chung mái nhỏ, ",
+      "+nói vừa mấy câu.",
+      "Người ta quên tự bao lâu,",
+      "Mà mình còn giữ… ",
+      "thật sâu mấy mùa!"
+    ],
+    "pivotWord": "thật sâu mấy mùa",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_MAI_NHO_CHOI_DO_MAY_MUA_V2",
+      "archetype": "SCRIPT_MAI_NHO_CHOI_DO_MAY_MUA_V2",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-034/Ch%C3%A9n%2034%20-%20M%E1%BA%A5y%20m%C3%B9a-ts-h1-off-xam-mvua-fdan-cgiu.mp4?v=1795786306207"
+}

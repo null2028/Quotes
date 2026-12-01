@@ -1,0 +1,389 @@
+{
+  "id": "quote-021",
+  "cupNumber": "21",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Đôi dòng ngẫm về \"câu dặn\" cho những ngày muốn sống chậm lại một nhịp.\nCâu chữ nào hôm nay chạm đúng tâm trạng của bạn nhất?\n\n#tranguoi #caudan #chiemnghiem #thohay #chualanh",
+  "goiChenGoc": {
+    "phien_ban_goi": 1,
+    "tieu_de": "Câu dặn",
+    "cau": [
+      "Toán dạy cộng trước trừ sau,",
+      "Văn dạy chấm phẩy đặt đâu cho tròn.",
+      "Địa dạy biển lớn, núi non,",
+      "Vấp rồi… câu dặn vẫn còn bên tai."
+    ],
+    "cu_lat": "câu dặn vẫn còn bên tai",
+    "kieu_cu_lat": "xuat_hien",
+    "boi_canh": {
+      "bo": "khong_gian_ky_hieu",
+      "dia_hinh": "phang"
+    },
+    "nhan_vat": [
+      {
+        "id": "hero",
+        "vai": "lu_khach",
+        "vi_tri": "giua_trai",
+        "huong": "phai",
+        "tu_the": "di_bo",
+        "nghieng": "thang"
+      }
+    ],
+    "dao_cu": [
+      {
+        "id": "cau_dan",
+        "type": "chat_bubble",
+        "loai_neo": "troi",
+        "vi_tri": "giua",
+        "vat_do": true
+      }
+    ],
+    "nhip": [
+      {
+        "moc": "bat_dau",
+        "nhan_vat": {
+          "hero": {
+            "tu_the": "di_bo",
+            "nghieng": "thang"
+          }
+        }
+      },
+      {
+        "moc": "dong_2",
+        "nhan_vat": {
+          "hero": {
+            "di_toi": "giua"
+          }
+        }
+      },
+      {
+        "moc": "cu_lat",
+        "sau": 0.5,
+        "nhan_vat": {
+          "hero": {
+            "khung_lai": true,
+            "tu_the": "dung"
+          }
+        }
+      },
+      {
+        "moc": "cu_lat",
+        "sau": 1.6,
+        "nhan_vat": {
+          "hero": {
+            "quay_dau": true
+          }
+        }
+      }
+    ]
+  },
+  "scriptGoc": {
+    "title": "Câu dặn",
+    "textFormat": "POEM",
+    "segments": [
+      "Toán dạy cộng trước trừ sau,",
+      "Văn dạy chấm phẩy đặt đâu cho tròn.",
+      "Địa dạy biển lớn, núi non,",
+      "Vấp rồi… / câu dặn vẫn còn bên tai."
+    ],
+    "pivotWord": "câu dặn vẫn còn bên tai",
+    "themeId": "MINIMAL_LIGHT",
+    "durationMode": "AUTO_SEED",
+    "stageScript": {
+      "sceneId": "SCRIPT_CAU_DAN_CAU_MUC_MAT_TROI_DO",
+      "name": "Cầu mực nối khe đứt và mặt trời đỏ góc phải",
+      "description": "Lữ khách bước dưới dãy núi xa mờ rồi chao người trước khe đứt; đúng nhịp câu dặn, nhịp cầu nét mực vẽ nối hai bờ cùng lúc vầng mặt trời Đỏ Chu Sa bừng sáng ở góc phải bầu trời soi lối cho Lữ khách thong thả bước sang bờ bên kia.",
+      "act1": "Lữ khách đi chậm dưới bóng núi xa mờ; đến 'Vấp rồi…' chạm mép khe đứt và chao người chúi mạnh về trước.",
+      "act2AtPivot": "Đúng nhịp 'câu dặn vẫn còn bên tai', nhịp cầu nét mực nối liền hai bờ và vầng mặt trời Đỏ Chu Sa bừng sáng ở góc phải bầu trời.",
+      "act3Afterimage": "Lữ khách đứng thẳng lại, dừng một thoáng rồi thong thả bước chậm qua cầu sang bờ bên kia, ngẩng nhìn vầng mặt trời Đỏ Chu Sa vẫn sáng ấm phía trước.",
+      "redProp": "Vầng mặt trời Đỏ Chu Sa bừng sáng ở góc phải bầu trời",
+      "tags": [
+        "solid_style",
+        "hoài niệm",
+        "câu dặn",
+        "20-11"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "cliff_gap",
+        "y": 352,
+        "startX": 96,
+        "endX": 444,
+        "gapCenterX": 288,
+        "gapHalfWidth": 34,
+        "bridgeProgress": 0
+      },
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 138,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "walk",
+          "leanDeg": 4,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "nui_xa",
+          "type": "nui_xa_toi_gian",
+          "x": 270,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.22,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "shapes": [
+            {
+              "d": "M -150 0 L -102 -38 L -64 -14 L -18 -52 L 32 -18 L 76 -34 L 138 0",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.72
+            }
+          ],
+          "saveAs": "nui_xa_toi_gian"
+        },
+        {
+          "id": "nhip_cau_muc",
+          "type": "nhip_cau_muc_noi_khe",
+          "x": 288,
+          "y": 0,
+          "anchorType": "center",
+          "layer": "fore",
+          "scale": 1,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "drawProgress": 0,
+          "shapes": [
+            {
+              "d": "M -38 0 L 38 0",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 1.4
+            },
+            {
+              "d": "M -36 1 Q 0 14 36 1",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.9,
+              "opacity": 0.82
+            },
+            {
+              "line": [
+                -18,
+                0,
+                -18,
+                6.5
+              ],
+              "role": "ink",
+              "strokeScale": 0.72
+            },
+            {
+              "line": [
+                0,
+                0,
+                0,
+                8
+              ],
+              "role": "ink",
+              "strokeScale": 0.72
+            },
+            {
+              "line": [
+                18,
+                0,
+                18,
+                6.5
+              ],
+              "role": "ink",
+              "strokeScale": 0.72
+            }
+          ],
+          "saveAs": "nhip_cau_muc_noi_khe"
+        },
+        {
+          "id": "mat_troi_do",
+          "type": "mat_troi_chu_sa",
+          "x": 386,
+          "y": 196,
+          "anchorType": "center",
+          "layer": "sky",
+          "scale": 1,
+          "opacity": 1,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "drawProgress": 0,
+          "idle": {
+            "type": "pulse",
+            "speed": 0.35,
+            "amplitude": 0.04
+          },
+          "shapes": [
+            {
+              "circle": [
+                0,
+                0,
+                17
+              ],
+              "fill": "accent",
+              "fillOpacity": 0.92,
+              "role": "accent",
+              "strokeScale": 0.6
+            },
+            {
+              "circle": [
+                0,
+                0,
+                26
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.65,
+              "dashed": true,
+              "opacity": 0.42
+            }
+          ],
+          "saveAs": "mat_troi_chu_sa"
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "start",
+          "duration": 3.5,
+          "target": "hero",
+          "toX": 184,
+          "leanDeg": 4
+        },
+        {
+          "at": "line_2",
+          "duration": 3.2,
+          "target": "hero",
+          "toX": 220,
+          "leanDeg": 5
+        },
+        {
+          "at": "line_3",
+          "duration": 2.4,
+          "target": "hero",
+          "toX": 238,
+          "leanDeg": 6
+        },
+        {
+          "at": "line_4",
+          "duration": 0.65,
+          "target": "hero",
+          "toX": 244,
+          "pose": "stand",
+          "leanDeg": 22
+        },
+        {
+          "at": "pivot-0.25s",
+          "duration": 1.1,
+          "target": "nhip_cau_muc",
+          "drawProgress": 1
+        },
+        {
+          "at": "pivot-0.15s",
+          "duration": 1.4,
+          "target": "mat_troi_do",
+          "drawProgress": 1
+        },
+        {
+          "at": "pivot+0.25s",
+          "duration": 0.75,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 0,
+          "lookAtTarget": "mat_troi_do"
+        },
+        {
+          "at": "pivot+1.35s",
+          "duration": 5.2,
+          "exactDuration": true,
+          "target": "hero",
+          "pose": "walk",
+          "toX": 342,
+          "leanDeg": 2
+        },
+        {
+          "at": "pivot+6.55s",
+          "duration": 0.9,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 0,
+          "lookAtTarget": "mat_troi_do"
+        },
+        {
+          "at": "pivot+0.4s",
+          "duration": 5.5,
+          "target": "camera",
+          "zoom": 1.08,
+          "panX": 16,
+          "panY": 2
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-021",
+    "textFormat": "POEM",
+    "title": "Câu dặn",
+    "author": "",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Toán dạy cộng trước trừ sau,",
+      "Văn dạy chấm phẩy đặt đâu cho tròn.",
+      "Địa dạy biển lớn, núi non,",
+      "Vấp rồi… / câu dặn vẫn còn bên tai."
+    ],
+    "pivotWord": "câu dặn vẫn còn bên tai",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_CAU_DAN_CAU_MUC_MAT_TROI_DO",
+      "archetype": "SCRIPT_CAU_DAN_CAU_MUC_MAT_TROI_DO",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-021/Ch%C3%A9n%2021%20-%20C%C3%A2u%20d%E1%BA%B7n.mp4?v=1795147850726"
+}

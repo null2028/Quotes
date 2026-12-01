@@ -1,0 +1,476 @@
+{
+  "id": "quote-036",
+  "cupNumber": "36",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Thuận gió thì ai cũng chèo được. 🍵\n#tranguoi #tholucbat #tamtrang #tinhyeu",
+  "scriptGoc": {
+    "title": "Giữa dòng",
+    "textFormat": "POEM",
+    "segments": [
+      "Hai chèo khua nước cùng sang,",
+      "Gặp cơn gió ngược vẫn ngang mặt trời.",
+      "Một bên gác mái buông rời,",
+      "Bên kia giữ lái… chơi vơi giữa dòng."
+    ],
+    "pivotWord": "chơi vơi giữa dòng",
+    "durationMode": "AUTO_SEED",
+    "stageScript": {
+      "sceneId": "SCRIPT_THUYEN_HAI_CHEO_CANH_CHIM_DO",
+      "name": "Thuyền hai chèo và cánh chim bay đi",
+      "description": "Mở màn phác nét con thuyền gỗ trước rồi hai nhân vật hiện dần ngồi vào thuyền chèo chậm từ trái ra giữa dòng sát nhịp 'chơi vơi giữa dòng'; mái chèo trước gác lên mạn và đúng nhịp pivot bóng người thứ hai tan thành cánh chim nét đỏ bay lên trời, để lại một mình Lữ khách giữ lái trên con thuyền mực chao nhẹ khi máy quay lùi rộng.",
+      "act1": "Con thuyền gỗ được phác nét trước trên khúc sông gió ngược, rồi Lữ khách và người thứ hai hiện dần ngồi khít trong thuyền cùng chèo chậm ra giữa dòng.",
+      "act2AtPivot": "Mái chèo trước vừa gác lên mạn lúc thuyền trôi tới giữa dòng; đúng nhịp 'chơi vơi giữa dòng', bóng người thứ hai tan biến hoá thành đàn cánh chim nét đỏ chu sa bay lên bầu trời, con thuyền mực khẽ chao nghiêng khi máy quay lùi rộng.",
+      "act3Afterimage": "Giữa dòng sông mênh mang, Lữ khách ngồi một mình giữ lái trên con thuyền nét mực dưới bầu trời có cánh chim nét đỏ duy nhất bay xa về phía mặt trời đến khung cuối.",
+      "redProp": "Đàn cánh chim nét đỏ chu sa hoá ra từ người rời thuyền bay lên bầu trời",
+      "tags": [
+        "song_nuoc",
+        "con_thuyen",
+        "canh_chim",
+        "choi_voi",
+        "giua_dong"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 340,
+        "startX": 78,
+        "endX": 462
+      },
+      "atmosphere": [
+        {
+          "id": "gio_nguoc",
+          "type": "wind",
+          "direction": "left",
+          "count": 4,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "opacity": 0.42
+        }
+      ],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 131,
+          "scale": 1.05,
+          "facing": "right",
+          "pose": "sit_lean",
+          "leanDeg": 8,
+          "sitProgress": 1,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid",
+          "enterAt": "start+0.9s",
+          "fadeDuration": 1
+        },
+        {
+          "id": "nguoi_b",
+          "role": "nguoi_b",
+          "x": 174,
+          "scale": 0.98,
+          "facing": "right",
+          "pose": "sit_lean",
+          "leanDeg": 8,
+          "sitProgress": 1,
+          "ponytail": true,
+          "opacity": 0.48,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "layer": "far",
+          "enterAt": "start+1.0s",
+          "fadeDuration": 1
+        }
+      ],
+      "props": [
+        {
+          "id": "mat_troi",
+          "type": "mat_troi_net_don",
+          "x": 408,
+          "y": 182,
+          "anchorType": "center",
+          "layer": "sky",
+          "scale": 1,
+          "opacity": 0.36,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "idle": "none",
+          "shapes": [
+            {
+              "circle": [
+                0,
+                0,
+                15
+              ],
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.65
+            }
+          ]
+        },
+        {
+          "id": "song_nuoc",
+          "type": "gon_song_mat_song",
+          "x": 270,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.36,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -165 6 Q -130 3 -95 6 Q -60 9 -25 6",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.55
+            },
+            {
+              "d": "M 35 7 Q 75 4 115 7 Q 145 9 170 6",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.55
+            },
+            {
+              "d": "M -110 13 Q -60 10 -10 13 Q 40 16 90 13",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.48,
+              "opacity": 0.72
+            }
+          ]
+        },
+        {
+          "id": "mai_cheo_truoc",
+          "type": "mai_cheo_mui_thuyen",
+          "follow": "hero:ground_front",
+          "x": 0,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "mid",
+          "scale": 0.8,
+          "rotate": 0,
+          "opacity": 0.72,
+          "colorRole": "secondary",
+          "focusRole": "support",
+          "tiltPivot": [
+            32,
+            -17
+          ],
+          "drawProgress": 0,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M 32 -17 L 17 4",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.78,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  32,
+                  -17
+                ],
+                "speed": 0.85,
+                "amplitude": 8,
+                "driveByMotion": true
+              }
+            },
+            {
+              "d": "M 19 1 L 13 6 L 17 8 L 22 3 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.72,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  32,
+                  -17
+                ],
+                "speed": 0.85,
+                "amplitude": 8,
+                "driveByMotion": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "con_thuyen",
+          "type": "thuyen_go_hai_cheo",
+          "follow": "hero:ground_front",
+          "x": 0,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "fore",
+          "scale": 0.8,
+          "rotate": 0,
+          "opacity": 0.92,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "drawProgress": 0,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -74 -22 C -46 -12 46 -12 76 -24 C 64 -4 44 2 0 3 C -44 2 -64 -4 -74 -22 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.92
+            },
+            {
+              "d": "M -58 -15 Q 0 -10 60 -16",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.68
+            },
+            {
+              "d": "M -28 -18 L -43 4",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.82,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  -28,
+                  -18
+                ],
+                "speed": 0.85,
+                "amplitude": 8,
+                "driveByMotion": true
+              }
+            },
+            {
+              "d": "M -41 1 L -47 6 L -43 8 L -38 3 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.75,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  -28,
+                  -18
+                ],
+                "speed": 0.85,
+                "amplitude": 8,
+                "driveByMotion": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "canh_chim_do",
+          "type": "dan_canh_chim_do",
+          "x": 288,
+          "y": -32,
+          "anchorType": "center",
+          "layer": "fore",
+          "scale": 1,
+          "opacity": 0,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "shapes": [
+            {
+              "d": "M -14 2 Q -7 -8 0 0 Q 7 -8 14 2",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.92,
+              "anim": {
+                "type": "flutter",
+                "speed": 1.5,
+                "amplitude": 14
+              }
+            },
+            {
+              "d": "M 10 -12 Q 16 -20 22 -13 Q 28 -20 33 -12",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.78,
+              "opacity": 0.88,
+              "anim": {
+                "type": "flutter",
+                "speed": 1.7,
+                "amplitude": 12
+              }
+            },
+            {
+              "d": "M -24 -10 Q -19 -17 -14 -11 Q -9 -17 -4 -10",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72,
+              "opacity": 0.8,
+              "anim": {
+                "type": "flutter",
+                "speed": 1.4,
+                "amplitude": 12
+              }
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "start",
+          "duration": 1.3,
+          "target": "con_thuyen",
+          "drawProgress": 1
+        },
+        {
+          "at": "start+0.2s",
+          "duration": 1.1,
+          "target": "mai_cheo_truoc",
+          "drawProgress": 1
+        },
+        {
+          "at": "start+0.8s",
+          "duration": 3.9,
+          "target": "hero",
+          "toX": 196
+        },
+        {
+          "at": "line_3-0.3s",
+          "duration": 3.6,
+          "target": "hero",
+          "toX": 245
+        },
+        {
+          "at": "start+0.8s",
+          "duration": 3.9,
+          "target": "nguoi_b",
+          "toX": 239
+        },
+        {
+          "at": "line_3-0.3s",
+          "duration": 3.6,
+          "target": "nguoi_b",
+          "toX": 288
+        },
+        {
+          "at": "line_3+0.4s",
+          "duration": 1.6,
+          "target": "mai_cheo_truoc",
+          "rotate": -48,
+          "opacity": 0.42
+        },
+        {
+          "at": "line_3+0.6s",
+          "duration": 1.2,
+          "target": "nguoi_b",
+          "leanDeg": 0
+        },
+        {
+          "at": "pivot",
+          "duration": 0.65,
+          "exactDuration": true,
+          "target": "nguoi_b",
+          "opacity": 0,
+          "dissolveToCloud": 1
+        },
+        {
+          "at": "pivot",
+          "duration": 0.45,
+          "exactDuration": true,
+          "target": "canh_chim_do",
+          "opacity": 0.94
+        },
+        {
+          "at": "pivot+0.1s",
+          "duration": 4.8,
+          "exactDuration": true,
+          "target": "canh_chim_do",
+          "toX": 365,
+          "toY": -126,
+          "arcY": -12,
+          "scale": 0.86
+        },
+        {
+          "at": "pivot+0.2s",
+          "duration": 2.4,
+          "exactDuration": true,
+          "target": "con_thuyen",
+          "rotate": -4
+        },
+        {
+          "at": "pivot+0.3s",
+          "duration": 2,
+          "exactDuration": true,
+          "target": "hero",
+          "leanDeg": 3,
+          "lookAtTarget": "canh_chim_do"
+        },
+        {
+          "at": "pivot+0.25s",
+          "duration": 4.5,
+          "exactDuration": true,
+          "target": "camera",
+          "zoom": 0.88,
+          "panX": 0,
+          "panY": 0
+        }
+      ]
+    }
+  },
+  "cauDaChot": {
+    "recordId": "recTRPCYAzFPjpfBd",
+    "tenBai": "Hai chèo"
+  },
+  "props": {
+    "id": "quote-036",
+    "textFormat": "POEM",
+    "title": "Giữa dòng",
+    "author": "",
+    "customCaption": "Thuận gió thì ai cũng chèo được. 🍵\n#tranguoi #tholucbat #tamtrang #tinhyeu",
+    "seedComment": "Trong chuyện của mình, bạn từng là người buông chèo hay người giữ lái? 👇",
+    "gioDang": "toi",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Hai chèo khua nước cùng sang",
+      "Gặp cơn gió ngược vẫn ngang mặt trời",
+      "Một bên gác mái buông rời",
+      "Bên kia giữ lái… chơi vơi giữa dòng."
+    ],
+    "pivotWord": "chơi vơi giữa dòng",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_THUYEN_HAI_CHEO_CANH_CHIM_DO",
+      "archetype": "SCRIPT_THUYEN_HAI_CHEO_CANH_CHIM_DO",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-036/Ch%C3%A9n%2036%20-%20Gi%E1%BB%AFa%20d%C3%B2ng-ts-g4-off-xam-mvua-fdan-cgiu.mp4?v=1795918619103"
+}

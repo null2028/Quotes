@@ -1,0 +1,387 @@
+{
+  "id": "quote-024",
+  "cupNumber": "24",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Hát đúng tông cả bài, lạc nhịp đúng một chỗ. 🍵\n#tranguoi #thathinh #choichu #amnhac",
+  "scriptGoc": {
+    "title": "Lỡ nhịp",
+    "textFormat": "POEM",
+    "segments": [
+      "Nốt trầm xuống giọng ru chiều muộn,",
+      "Nốt cao vút nhẹ giữa trời xanh.",
+      "Nốt lặng ngừng lâu như muốn hỏi,",
+      "Nốt ruồi em… / làm lỡ nhịp tim anh!"
+    ],
+    "pivotWord": "làm lỡ nhịp tim anh",
+    "themeId": "MINIMAL_LIGHT",
+    "durationMode": "AUTO_SEED",
+    "stageScript": {
+      "sceneId": "SCRIPT_LO_NHIP_DUONG_TRAM_CAO_TIM_DO_V2",
+      "name": "Đường trầm cao lặng và nhịp tim đỏ bừng lên giữa hai người",
+      "description": "Lữ khách bước đều qua con đường uốn nhẹ theo nhịp trầm, nhịp cao rồi trải phẳng lặng; vừa dừng đối diện trước mặt em, một trái tim Đỏ Chu Sa cùng nét xung nhịp tim mảnh tinh tế bừng hiện ở khoảng không phía trên giữa hai người làm anh khựng người lỡ nhịp.",
+      "act1": "Dưới vầng nắng chiều nhỏ mảnh và làn gió nhẹ, Lữ khách bước đều qua đoạn võng trầm, đỉnh cao nhẹ rồi vào đoạn đường phẳng; đầu dòng 4 dừng lại đối diện em khi em khẽ nghiêng người nhìn sang.",
+      "act2AtPivot": "Đúng nhịp 'làm lỡ nhịp tim anh', trái tim Đỏ Chu Sa nổi bật cùng đường xung nhịp tim thanh mảnh bừng hiện ở khoảng trên đầu giữa hai người, khiến Lữ khách hơi giật mình ngả nhẹ lưng lỡ một nhịp.",
+      "act3Afterimage": "Lữ khách đứng vững lại khẽ nghiêng người nhìn em; trái tim Đỏ Chu Sa khẽ đập nhẹ giữa đường nhịp mảnh phía trên hai người đến khung cuối.",
+      "redProp": "Trái tim Đỏ Chu Sa nổi bật cùng nét xung nhịp tim thanh mảnh phía trên giữa hai người",
+      "tags": [
+        "solid_style",
+        "thả thính",
+        "hài duyên",
+        "lỡ nhịp"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "custom_path",
+        "y": 350,
+        "startX": 92,
+        "endX": 448,
+        "smooth": true,
+        "points": [
+          [
+            104,
+            350
+          ],
+          [
+            148,
+            358
+          ],
+          [
+            212,
+            340
+          ],
+          [
+            268,
+            350
+          ],
+          [
+            444,
+            350
+          ]
+        ]
+      },
+      "atmosphere": [
+        {
+          "id": "gio_chieu",
+          "type": "wind",
+          "x": 270,
+          "y": 236,
+          "count": 2,
+          "direction": "left",
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "opacity": 0.22
+        }
+      ],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 112,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "walk",
+          "leanDeg": 3,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        },
+        {
+          "id": "em",
+          "role": "nguoi_b",
+          "ponytail": true,
+          "x": 368,
+          "scale": 1.24,
+          "facing": "left",
+          "pose": "stand",
+          "leanDeg": 0,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "mat_troi_chieu",
+          "type": "mat_troi_tia_manh",
+          "x": 398,
+          "y": 184,
+          "anchorType": "center",
+          "layer": "sky",
+          "scale": 1,
+          "opacity": 0.32,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "idle": {
+            "type": "pulse",
+            "speed": 0.3,
+            "amplitude": 0.03
+          },
+          "shapes": [
+            {
+              "circle": [
+                0,
+                0,
+                8.5
+              ],
+              "fill": "secondary",
+              "fillOpacity": 0.14,
+              "role": "secondary",
+              "strokeScale": 0.68
+            },
+            {
+              "line": [
+                0,
+                -12,
+                0,
+                -15.5
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                0,
+                12,
+                0,
+                15.5
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                -12,
+                0,
+                -15.5,
+                0
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                12,
+                0,
+                15.5,
+                0
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                -8.5,
+                -8.5,
+                -11,
+                -11
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            },
+            {
+              "line": [
+                8.5,
+                -8.5,
+                11,
+                -11
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            },
+            {
+              "line": [
+                -8.5,
+                8.5,
+                -11,
+                11
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            },
+            {
+              "line": [
+                8.5,
+                8.5,
+                11,
+                11
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            }
+          ],
+          "saveAs": "mat_troi_tia_manh"
+        },
+        {
+          "id": "nhip_tim_do",
+          "type": "tim_do_nhip_manh_v2",
+          "x": 322,
+          "y": -88,
+          "anchorType": "center",
+          "layer": "fore",
+          "scale": 1,
+          "opacity": 1,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "drawProgress": 0,
+          "idle": {
+            "type": "pulse",
+            "speed": 0.65,
+            "amplitude": 0.05
+          },
+          "shapes": [
+            {
+              "d": "M -46 2 L -28 2 L -23 -5 L -19 6 L -15 -3 L -12 2",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72,
+              "opacity": 0.78
+            },
+            {
+              "d": "M 12 2 L 17 2 L 21 -8 L 25 7 L 29 -2 L 33 2 L 46 2",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72,
+              "opacity": 0.78
+            },
+            {
+              "d": "M 0 -5 C 0 -11 -8 -14 -12 -9 C -16 -4 -10 4 0 11 C 10 4 16 -4 12 -9 C 8 -14 0 -11 0 -5 Z",
+              "fill": "accent",
+              "fillOpacity": 0.94,
+              "role": "accent",
+              "strokeScale": 0.85
+            }
+          ],
+          "saveAs": "tim_do_nhip_manh_v2"
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "start",
+          "duration": 8.8,
+          "exactDuration": true,
+          "target": "hero",
+          "toX": 274,
+          "leanDeg": 3
+        },
+        {
+          "at": "line_4",
+          "duration": 0.9,
+          "target": "em",
+          "pose": "stand",
+          "leanDeg": 8,
+          "lookAtTarget": "hero"
+        },
+        {
+          "at": "pivot-0.6s",
+          "duration": 0.45,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 2,
+          "lookAtTarget": "em"
+        },
+        {
+          "at": "pivot-0.25s",
+          "duration": 1.1,
+          "target": "nhip_tim_do",
+          "drawProgress": 1
+        },
+        {
+          "at": "pivot-0.15s",
+          "duration": 0.7,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": -7,
+          "lookAtTarget": "em"
+        },
+        {
+          "at": "pivot+1.4s",
+          "duration": 1.3,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 5,
+          "lookAtTarget": "em"
+        },
+        {
+          "at": "pivot+0.2s",
+          "duration": 4.5,
+          "target": "camera",
+          "zoom": 1.09,
+          "panX": 16,
+          "panY": 0
+        }
+      ]
+    }
+  },
+  "cauDaChot": {
+    "recordId": "recS5CwKM1FthkQ2k",
+    "tenBai": "Nốt ruồi"
+  },
+  "props": {
+    "id": "quote-024",
+    "textFormat": "POEM",
+    "title": "Nốt ruồi",
+    "author": "",
+    "customCaption": "Hát đúng tông cả bài, lạc nhịp đúng một chỗ. 🍵\n#tranguoi #thathinh #choichu #amnhac",
+    "seedComment": "Nốt ruồi nằm ở đâu thì \"sát thương\" nhất? Comment vị trí 👇",
+    "gioDang": "toi",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Nốt trầm xuống giọng ru chiều muộn,",
+      "Nốt cao vút nhẹ giữa trời xanh.",
+      "Nốt lặng ngừng lâu như muốn hỏi,",
+      "Nốt ruồi em… / làm lỡ nhịp tim anh!"
+    ],
+    "pivotWord": "làm lỡ nhịp tim anh",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_LO_NHIP_DUONG_TRAM_CAO_TIM_DO_V2",
+      "archetype": "SCRIPT_LO_NHIP_DUONG_TRAM_CAO_TIM_DO_V2",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-024/Ch%C3%A9n%2024%20-%20N%E1%BB%91t%20ru%E1%BB%93i.mp4?v=1795233195908"
+}

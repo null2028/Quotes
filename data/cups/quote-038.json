@@ -1,0 +1,603 @@
+{
+  "id": "quote-038",
+  "cupNumber": "38",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "",
+  "scriptGoc": {
+    "title": "Cầm thì khổ",
+    "author": "Nguyễn Ngọc Tư — Sông",
+    "textFormat": "PROSE",
+    "segments": [
+      "Bà già bán khói cũng nói,",
+      "sống là một thứ bổn phận trời dúi vào tay,",
+      "cầm thì khổ mà không cầm áy náy..."
+    ],
+    "pivotWord": "không cầm áy náy",
+    "stageScript": {
+      "sceneId": "SCRIPT_CANH_DIEU_DONG_LUA_MIEN_TAY_V7",
+      "name": "Cánh diều cánh cung lượn mềm trên đồng lúa miền Tây",
+      "description": "Lữ khách đứng trên bờ ruộng thoáng, phía sau là đồng lúa miền Tây phác nét mảnh với chòi lá, đôi dừa xa và đàn cò bay; ba làn gió dáng thư pháp khác nhau trôi lệch nhịp rất chậm, cánh diều cánh cung nhỏ lượn theo cung gió mềm mại rồi hóa đỏ Chu Sa ở cú lật.",
+      "act1": "Giữa cánh đồng lúa miền Tây phác nhẹ và những làn gió trôi lệch nhịp, Lữ khách ghìm dây giữ cánh diều cánh cung đang nâng rồi chao theo gió.",
+      "act2AtPivot": "Đúng chữ 'không cầm áy náy', cánh diều cùng sợi dây hóa đỏ Chu Sa, nâng nhẹ trở lại trong tay nắm vững của Lữ khách.",
+      "act3Afterimage": "Máy đẩy nhẹ chậm rãi ôm trọn Lữ khách và cánh diều đỏ lượn êm giữa trời đồng bao la.",
+      "redProp": "canh_dieu",
+      "tags": [
+        "tu_do",
+        "dong_lua_mien_tay",
+        "canh_dieu",
+        "canh_co"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 350,
+        "startX": 62,
+        "endX": 478
+      },
+      "atmosphere": [
+        {
+          "id": "co_bay",
+          "type": "birds",
+          "x": 298,
+          "y": 164,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "opacity": 0.65
+        }
+      ],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 158,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "hold_up",
+          "leanDeg": -7,
+          "layer": "mid",
+          "focusRole": "hero",
+          "colorRole": "ink"
+        }
+      ],
+      "props": [
+        {
+          "id": "gio_may_cao",
+          "type": "custom_gio_xoay_cao",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 248,
+          "y": 182,
+          "colorRole": "secondary",
+          "opacity": 0.44,
+          "enterAt": "start",
+          "fadeDuration": 0.8,
+          "idle": {
+            "type": "drift",
+            "speed": 0.25,
+            "amplitude": 1,
+            "spanX": 185,
+            "spanY": 5
+          },
+          "shapes": [
+            {
+              "d": "M -26 4 C -10 2 -2 -6 14 -4 C 22 -3 25 -8 19 -11",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.38
+            }
+          ]
+        },
+        {
+          "id": "con_gio_dong",
+          "type": "custom_gio_doi_giua",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 294,
+          "y": 248,
+          "colorRole": "secondary",
+          "opacity": 0.42,
+          "enterAt": "start",
+          "fadeDuration": 0.8,
+          "idle": {
+            "type": "drift",
+            "speed": 0.25,
+            "amplitude": 1,
+            "spanX": 210,
+            "spanY": 4
+          },
+          "shapes": [
+            {
+              "d": "M -30 3 C -14 -4 6 5 26 -2",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.4
+            },
+            {
+              "d": "M -12 8 Q 4 3 18 6",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.32,
+              "opacity": 0.65
+            }
+          ]
+        },
+        {
+          "id": "lan_gio_nhe",
+          "type": "custom_gio_thap_dong",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 228,
+          "y": 306,
+          "colorRole": "secondary",
+          "opacity": 0.38,
+          "enterAt": "start",
+          "fadeDuration": 0.8,
+          "idle": {
+            "type": "drift",
+            "speed": 0.25,
+            "amplitude": 1,
+            "spanX": 165,
+            "spanY": 3
+          },
+          "shapes": [
+            {
+              "d": "M -22 2 C -8 4 6 -3 22 -1",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.35
+            }
+          ]
+        },
+        {
+          "id": "dan_co_xa",
+          "type": "custom_dan_co_xa",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 392,
+          "y": 152,
+          "colorRole": "secondary",
+          "opacity": 0.46,
+          "idle": {
+            "type": "drift",
+            "speed": 0.2,
+            "amplitude": 1,
+            "spanX": 38,
+            "spanY": 2.5
+          },
+          "shapes": [
+            {
+              "d": "M -22 4 Q -18 1 -14 3 Q -10 1 -6 4",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.42,
+              "anim": {
+                "type": "bob",
+                "speed": 0.28,
+                "amplitude": 0.9,
+                "phase": 0
+              }
+            },
+            {
+              "d": "M -3 -2 Q 0 -5 3 -3 Q 6 -5 9 -2",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.38,
+              "anim": {
+                "type": "bob",
+                "speed": 0.28,
+                "amplitude": 0.8,
+                "phase": 0.35
+              }
+            },
+            {
+              "d": "M 13 -8 Q 16 -10 19 -9 Q 22 -10 25 -8",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.34,
+              "opacity": 0.72,
+              "anim": {
+                "type": "bob",
+                "speed": 0.28,
+                "amplitude": 0.7,
+                "phase": 0.68
+              }
+            }
+          ]
+        },
+        {
+          "id": "dong_lua_phac",
+          "type": "custom_dong_lua_phac",
+          "anchorType": "ground",
+          "layer": "far",
+          "focusRole": "ambient",
+          "x": 270,
+          "y": 0,
+          "colorRole": "secondary",
+          "opacity": 0.44,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -198 -28 Q -110 -30 -24 -28 M 18 -28 Q 108 -27 198 -29",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.4,
+              "opacity": 0.65
+            },
+            {
+              "d": "M -186 -15 Q -120 -17 -62 -15 M 44 -14 Q 124 -16 192 -14",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.34,
+              "opacity": 0.48
+            },
+            {
+              "d": "M -134 -28 Q -156 -17 -174 -8 M 62 -28 Q 88 -17 118 -7",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.32,
+              "opacity": 0.42
+            },
+            {
+              "d": "M -168 -18 C -165 -23 -159 -25 -154 -23 M -158 -18 C -155 -23 -149 -25 -144 -23 M -148 -18 C -145 -22 -140 -24 -136 -22",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.36,
+              "opacity": 0.56,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  -156,
+                  -18
+                ],
+                "speed": 0.24,
+                "amplitude": 2.4,
+                "phase": 0
+              }
+            },
+            {
+              "d": "M -92 -21 C -89 -26 -83 -28 -78 -26 M -82 -21 C -79 -26 -73 -28 -68 -26 M -72 -21 C -69 -25 -64 -27 -60 -25",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.34,
+              "opacity": 0.48,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  -80,
+                  -21
+                ],
+                "speed": 0.24,
+                "amplitude": 2.2,
+                "phase": 0.22
+              }
+            },
+            {
+              "d": "M 8 -19 C 11 -24 17 -26 22 -24 M 18 -19 C 21 -24 27 -26 32 -24 M 28 -19 C 31 -23 36 -25 40 -23",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.36,
+              "opacity": 0.52,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  20,
+                  -19
+                ],
+                "speed": 0.24,
+                "amplitude": 2.4,
+                "phase": 0.44
+              }
+            },
+            {
+              "d": "M 92 -17 C 95 -22 101 -24 106 -22 M 102 -17 C 105 -22 111 -24 116 -22 M 112 -17 C 115 -21 120 -23 124 -21 M 122 -17 C 125 -21 130 -23 134 -21",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.36,
+              "opacity": 0.56,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  108,
+                  -17
+                ],
+                "speed": 0.24,
+                "amplitude": 2.5,
+                "phase": 0.66
+              }
+            },
+            {
+              "d": "M 152 -20 C 155 -25 161 -27 166 -25 M 162 -20 C 165 -25 171 -27 176 -25 M 172 -20 C 175 -24 180 -26 184 -24",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.34,
+              "opacity": 0.48,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  166,
+                  -20
+                ],
+                "speed": 0.24,
+                "amplitude": 2.2,
+                "phase": 0.84
+              }
+            },
+            {
+              "d": "M 106 -28 L 106 -34 L 122 -34 L 122 -28 M 102 -34 L 114 -41 L 126 -34 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.42,
+              "opacity": 0.7
+            },
+            {
+              "d": "M 138 -28 C 141 -38 145 -46 150 -53",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.46,
+              "opacity": 0.74
+            },
+            {
+              "d": "M 150 -53 Q 141 -56 134 -51 M 150 -53 Q 147 -61 156 -59 M 150 -53 Q 159 -56 166 -50 M 150 -53 Q 157 -49 162 -44",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.36,
+              "opacity": 0.7,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  150,
+                  -53
+                ],
+                "speed": 0.22,
+                "amplitude": 3.4,
+                "phase": 0.15
+              }
+            },
+            {
+              "d": "M 156 -28 C 159 -35 163 -41 168 -47",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.4,
+              "opacity": 0.64
+            },
+            {
+              "d": "M 168 -47 Q 161 -49 156 -45 M 168 -47 Q 166 -53 173 -51 M 168 -47 Q 176 -49 180 -44",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.34,
+              "opacity": 0.62,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  168,
+                  -47
+                ],
+                "speed": 0.24,
+                "amplitude": 3.8,
+                "phase": 0.38
+              }
+            }
+          ]
+        },
+        {
+          "id": "canh_dieu",
+          "type": "custom_canh_dieu_canh_cung",
+          "anchorType": "hand",
+          "follow": "hero:hand",
+          "layer": "mid",
+          "focusRole": "hero",
+          "x": 0,
+          "y": 0,
+          "colorRole": "ink",
+          "idle": {
+            "type": "sway",
+            "speed": 0.32,
+            "amplitude": 1.3
+          },
+          "shapes": [
+            {
+              "d": "M 0 0 C 32 -16 74 -58 114 -118",
+              "fill": "none",
+              "strokeScale": 0.42
+            },
+            {
+              "d": "M 114 -118 Q 120 -127 125 -133 M 114 -118 Q 118 -118 121 -117",
+              "fill": "none",
+              "strokeScale": 0.34,
+              "anim": {
+                "type": "flutter",
+                "pivot": [
+                  114,
+                  -118
+                ],
+                "speed": 0.36,
+                "amplitude": 7.2,
+                "phase": 0.14
+              }
+            },
+            {
+              "d": "M 103 -125 C 113 -140 132 -141 143 -127 C 135 -125 127 -122 121 -115 C 115 -121 109 -124 103 -125 Z",
+              "fill": "none",
+              "strokeScale": 0.74,
+              "anim": {
+                "type": "flutter",
+                "pivot": [
+                  114,
+                  -118
+                ],
+                "speed": 0.36,
+                "amplitude": 7.2,
+                "phase": 0.14
+              }
+            },
+            {
+              "d": "M 105 -125 Q 124 -136 141 -127",
+              "fill": "none",
+              "strokeScale": 0.44,
+              "anim": {
+                "type": "flutter",
+                "pivot": [
+                  114,
+                  -118
+                ],
+                "speed": 0.36,
+                "amplitude": 7.2,
+                "phase": 0.14
+              }
+            },
+            {
+              "d": "M 125 -137 Q 123 -126 121 -115",
+              "fill": "none",
+              "strokeScale": 0.42,
+              "anim": {
+                "type": "flutter",
+                "pivot": [
+                  114,
+                  -118
+                ],
+                "speed": 0.36,
+                "amplitude": 7.2,
+                "phase": 0.14
+              }
+            },
+            {
+              "d": "M 121 -115 C 132 -113 141 -104 152 -101 C 160 -99 167 -102 173 -97",
+              "fill": "none",
+              "strokeScale": 0.46,
+              "anim": {
+                "type": "flutter",
+                "pivot": [
+                  121,
+                  -115
+                ],
+                "speed": 0.48,
+                "amplitude": 13.5,
+                "phase": 0.36
+              }
+            },
+            {
+              "d": "M 121 -115 C 130 -107 137 -98 147 -93 C 155 -89 162 -91 168 -86",
+              "fill": "none",
+              "strokeScale": 0.36,
+              "opacity": 0.74,
+              "anim": {
+                "type": "flutter",
+                "pivot": [
+                  121,
+                  -115
+                ],
+                "speed": 0.52,
+                "amplitude": 15.5,
+                "phase": 0.58
+              }
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "line_1",
+          "duration": 3,
+          "target": "canh_dieu",
+          "rotate": -3.4
+        },
+        {
+          "at": "line_2",
+          "duration": 3.2,
+          "target": "hero",
+          "leanDeg": -10
+        },
+        {
+          "at": "line_2",
+          "duration": 3.2,
+          "target": "canh_dieu",
+          "rotate": 3.2
+        },
+        {
+          "at": "pivot",
+          "duration": 1.6,
+          "exactDuration": true,
+          "target": "canh_dieu",
+          "colorRole": "accent",
+          "rotate": -2
+        },
+        {
+          "at": "pivot",
+          "duration": 1.8,
+          "exactDuration": true,
+          "target": "hero",
+          "leanDeg": -6
+        },
+        {
+          "at": "pivot",
+          "duration": 2.8,
+          "exactDuration": true,
+          "target": "camera",
+          "zoom": 1.16,
+          "panX": 36,
+          "panY": -22
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-038",
+    "textFormat": "POEM",
+    "title": "Cầm thì khổ",
+    "author": "Nguyễn Ngọc Tư — Sông",
+    "seedComment": "",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Bà già bán khói cũng nói,",
+      "sống là một thứ bổn phận ",
+      "+trời dúi vào tay,",
+      "cầm thì khổ mà không cầm áy náy..."
+    ],
+    "pivotWord": "không cầm áy náy",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_CANH_DIEU_DONG_LUA_MIEN_TAY_V7",
+      "archetype": "SCRIPT_CANH_DIEU_DONG_LUA_MIEN_TAY_V7",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-038/Ch%C3%A9n%2038%20-%20C%E1%BA%A7m%20th%C3%AC%20kh%E1%BB%95-ts-g5-off-xam-mvua-fdan-cgiu.mp4?v=1796007565131"
+}

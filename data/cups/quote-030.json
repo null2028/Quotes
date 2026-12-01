@@ -1,0 +1,403 @@
+{
+  "id": "quote-030",
+  "cupNumber": "30",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Có những chữ viết ra nhẹ tênh, mang theo mới biết nặng. 🍵\n#tranguoi #tho #donphuong #tamtrang",
+  "scriptGoc": {
+    "title": "Chữ ngỡ",
+    "textFormat": "POEM",
+    "themeId": "MINIMAL_LIGHT",
+    "durationMode": "AUTO_SEED",
+    "segments": [
+      "Người làm ăn nặng nhất chữ \"nợ\",",
+      "Người xa nhà nặng nhất chữ \"nhớ\".",
+      "Riêng tôi nặng nhất một chữ \"ngỡ\"…",
+      "Ngỡ em thương, / ngỡ em cũng chờ."
+    ],
+    "pivotWord": "ngỡ em cũng chờ.",
+    "stageScript": {
+      "sceneId": "SCRIPT_CHU_NGO_THUYEN_TROI_XA",
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "water_shore",
+        "y": 348,
+        "startX": 84,
+        "endX": 456,
+        "shoreX": 266,
+        "waterSide": "right",
+        "waveAmplitude": 2
+      },
+      "atmosphere": [
+        {
+          "type": "birds",
+          "x": 392,
+          "y": 174,
+          "count": 2,
+          "opacity": 0.28,
+          "enterAt": "start+0.3s",
+          "fadeDuration": 1
+        }
+      ],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 126,
+          "scale": 1.3,
+          "facing": "right",
+          "pose": "walk",
+          "leanDeg": 4,
+          "lookAtTarget": "thuyen_muc",
+          "showTeaCup": false,
+          "enterAt": "start+0.25s",
+          "fadeDuration": 0.9,
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "ben_nuoc",
+          "layer": "far",
+          "semanticLayer": "nen",
+          "anchorType": "center",
+          "x": 266,
+          "y": 5,
+          "opacity": 0.88,
+          "enterAt": "start+0.15s",
+          "fadeDuration": 0.9,
+          "shapes": [
+            {
+              "rect": [
+                0,
+                -8,
+                190,
+                8,
+                0
+              ],
+              "role": "secondary",
+              "fill": "secondary",
+              "fillOpacity": 0.16,
+              "strokeScale": 0
+            },
+            {
+              "line": [
+                18,
+                -6,
+                76,
+                -6
+              ],
+              "role": "secondary",
+              "strokeScale": 0.45,
+              "opacity": 0.65
+            },
+            {
+              "line": [
+                96,
+                -3.5,
+                162,
+                -3.5
+              ],
+              "role": "secondary",
+              "strokeScale": 0.45,
+              "opacity": 0.55
+            },
+            {
+              "line": [
+                42,
+                -1,
+                122,
+                -1
+              ],
+              "role": "secondary",
+              "strokeScale": 0.4,
+              "opacity": 0.45
+            },
+            {
+              "rect": [
+                -14,
+                -26,
+                5,
+                26,
+                1
+              ],
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.68
+            },
+            {
+              "d": "M -9 -18 Q -3 -12 -5 -4",
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.52
+            }
+          ]
+        },
+        {
+          "id": "thuyen_muc",
+          "layer": "mid",
+          "semanticLayer": "giua",
+          "anchorType": "center",
+          "x": 314,
+          "y": 5,
+          "opacity": 0.88,
+          "idle": {
+            "type": "bob",
+            "speed": 0.5,
+            "amplitude": 1.2
+          },
+          "enterAt": "start+0.25s",
+          "leaveAt": "pivot-0.2s",
+          "fadeDuration": 0.6,
+          "shapes": [
+            {
+              "d": "M -38 -14 Q -18 -17 38 -14 L 28 -2 Q 0 0 -28 -2 Z",
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.78
+            },
+            {
+              "d": "M -34 -12 Q 0 -9 34 -12",
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.5
+            },
+            {
+              "line": [
+                -14,
+                -13,
+                -12,
+                -4
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5
+            },
+            {
+              "line": [
+                12,
+                -13,
+                10,
+                -4
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5
+            },
+            {
+              "line": [
+                -18,
+                -15,
+                24,
+                -21
+              ],
+              "role": "ink",
+              "strokeScale": 0.65
+            },
+            {
+              "d": "M 22 -21 L 32 -23 L 31 -19 L 22 -20 Z",
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.6
+            }
+          ]
+        },
+        {
+          "id": "thuyen_do",
+          "layer": "fore",
+          "semanticLayer": "truoc",
+          "anchorType": "center",
+          "x": 314,
+          "y": 5,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "idle": {
+            "type": "bob",
+            "speed": 0.5,
+            "amplitude": 1.2
+          },
+          "enterAt": "pivot-0.2s",
+          "fadeDuration": 0.55,
+          "drawProgress": 0,
+          "shapes": [
+            {
+              "d": "M -38 -14 Q -18 -17 38 -14 L 28 -2 Q 0 0 -28 -2 Z",
+              "role": "accent",
+              "fill": "none",
+              "strokeScale": 1.55
+            },
+            {
+              "d": "M -34 -12 Q 0 -9 34 -12",
+              "role": "accent",
+              "fill": "none",
+              "strokeScale": 1.1,
+              "opacity": 0.85
+            },
+            {
+              "line": [
+                -14,
+                -13,
+                -12,
+                -4
+              ],
+              "role": "accent",
+              "strokeScale": 0.95
+            },
+            {
+              "line": [
+                12,
+                -13,
+                10,
+                -4
+              ],
+              "role": "accent",
+              "strokeScale": 0.95
+            },
+            {
+              "line": [
+                -18,
+                -15,
+                24,
+                -21
+              ],
+              "role": "accent",
+              "strokeScale": 1.15
+            },
+            {
+              "d": "M 22 -21 L 32 -23 L 31 -19 L 22 -20 Z",
+              "role": "accent",
+              "fill": "none",
+              "strokeScale": 1.05
+            },
+            {
+              "line": [
+                -32,
+                0,
+                32,
+                0
+              ],
+              "role": "accent",
+              "dashed": true,
+              "strokeScale": 0.85,
+              "opacity": 0.65
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "at": "start+0.4s",
+          "target": "hero",
+          "pose": "walk",
+          "toX": 184,
+          "leanDeg": 4,
+          "duration": 3.4,
+          "exactDuration": true
+        },
+        {
+          "at": "line_2",
+          "target": "hero",
+          "pose": "walk",
+          "toX": 228,
+          "leanDeg": 3,
+          "duration": 2.8,
+          "exactDuration": true
+        },
+        {
+          "at": "line_3",
+          "target": "hero",
+          "pose": "reach_out",
+          "leanDeg": 4,
+          "lookAtTarget": "thuyen_muc",
+          "duration": 1.6,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot-0.2s",
+          "target": "thuyen_do",
+          "drawProgress": 1,
+          "duration": 1.3,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot+0.1s",
+          "target": "thuyen_do",
+          "toX": 398,
+          "duration": 3.4,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot+0.35s",
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": -1,
+          "lookAtTarget": "thuyen_do",
+          "duration": 2,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot+0.25s",
+          "target": "camera",
+          "zoom": 1.14,
+          "panX": 14,
+          "panY": -4,
+          "duration": 3.4
+        }
+      ]
+    }
+  },
+  "cauDaChot": {
+    "recordId": "recsMl4DrRbOHvYid",
+    "tenBai": "Chữ ngỡ"
+  },
+  "props": {
+    "id": "quote-030",
+    "textFormat": "POEM",
+    "title": "Chữ ngỡ",
+    "author": "",
+    "customCaption": "Có những chữ viết ra nhẹ tênh, mang theo mới biết nặng. 🍵\n#tranguoi #tho #donphuong #tamtrang",
+    "seedComment": "Bạn đang nặng nhất chữ gì? Một chữ thôi 👇",
+    "gioDang": "toi",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Người làm ăn nặng nhất chữ \"nợ\",",
+      "Người xa nhà nặng nhất chữ \"nhớ\".",
+      "Riêng tôi nặng nhất một chữ \"ngỡ\"…",
+      "Ngỡ em thương, ngỡ em cũng chờ."
+    ],
+    "pivotWord": "ngỡ em cũng chờ.",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_CHU_NGO_THUYEN_TROI_XA",
+      "archetype": "SCRIPT_CHU_NGO_THUYEN_TROI_XA",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-030/Ch%C3%A9n%2030%20-%20Ch%E1%BB%AF%20ng%E1%BB%A1.mp4?v=1795599835485"
+}

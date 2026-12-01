@@ -1,0 +1,577 @@
+{
+  "id": "quote-035",
+  "cupNumber": "35",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "",
+  "scriptGoc": {
+    "title": "Sáng thứ Bảy",
+    "textFormat": "POEM",
+    "segments": [
+      "Sáu ngày tất bật lo cơm áo,",
+      "Ngược xuôi bận rộn chẳng kịp mơ.",
+      "Sáng nay thứ Bảy, pha trà chậm,",
+      "Nhắc mình… đôi lúc cũng cần thơ."
+    ],
+    "pivotWord": "đôi lúc cũng cần thơ",
+    "durationMode": "AUTO_SEED",
+    "stageScript": {
+      "sceneId": "SCRIPT_GOC_SAN_THU_BAY_HOA_NO_V4",
+      "name": "Góc sân sáng thứ Bảy và hoa mai nở",
+      "description": "Ở góc sân nhà có đoạn hàng rào gỗ biểu tượng và nhành cây lá mảnh, Lữ khách ngồi tựa hẳn lưng thoải mái vào ghế tựa bên bàn trà bốc khói mảnh bay đều liên tục; đúng nhịp 'đôi lúc cũng cần thơ' những bông hoa mai 5 cánh nét đỏ mảnh nở trên cành và máy quay chậm rãi hướng về phía tán hoa.",
+      "act1": "Tại góc sân yên tĩnh có đoạn hàng rào ngắn và nhành cây lá mảnh bên phải, Lữ khách ngồi tựa lưng thoải mái vào thành ghế bên bàn trà thấp có làn khói thanh mảnh bay đều lên từ ấm và chén.",
+      "act2AtPivot": "Từ dòng 3 Lữ khách ngả sâu hơn vào thành ghế thư thái; đúng nhịp 'đôi lúc cũng cần thơ', những bông hoa mai 5 cánh nét đỏ mảnh nở trên cành cây và máy quay chậm rãi hướng về phía tán hoa.",
+      "act3Afterimage": "Lữ khách tựa lưng thoải mái ngẩng nhìn tán cây góc sân nơi những bông hoa mai nét đỏ duy nhất vừa nở rộ bên làn khói trà bay đều đến khung cuối.",
+      "redProp": "Những bông hoa mai 5 cánh nét đỏ mảnh nở trên nhành cây góc sân",
+      "tags": [
+        "goc_san",
+        "ban_tra",
+        "thu_bay",
+        "hoa_mai",
+        "can_tho"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 354,
+        "startX": 82,
+        "endX": 458
+      },
+      "atmosphere": [
+        {
+          "id": "khoi_am",
+          "type": "steam",
+          "x": 268,
+          "y": 313,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "opacity": 0.72
+        },
+        {
+          "id": "khoi_chen",
+          "type": "steam",
+          "x": 256,
+          "y": 322,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "opacity": 0.52
+        }
+      ],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 196,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "sit_lean",
+          "leanDeg": -10,
+          "sitProgress": 1,
+          "seatedOn": "ghe_tua.mat_ghe",
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "tuong_san",
+          "type": "hang_rao_bieu_tuong",
+          "x": 382,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.36,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "idle": "none",
+          "shapes": [
+            {
+              "line": [
+                -48,
+                -32,
+                46,
+                -32
+              ],
+              "role": "secondary",
+              "strokeScale": 0.7
+            },
+            {
+              "line": [
+                -48,
+                -16,
+                46,
+                -16
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.75
+            },
+            {
+              "line": [
+                -38,
+                0,
+                -38,
+                -36
+              ],
+              "role": "secondary",
+              "strokeScale": 0.72
+            },
+            {
+              "line": [
+                -2,
+                0,
+                -2,
+                -35
+              ],
+              "role": "secondary",
+              "strokeScale": 0.65
+            },
+            {
+              "line": [
+                34,
+                0,
+                34,
+                -36
+              ],
+              "role": "secondary",
+              "strokeScale": 0.72
+            }
+          ]
+        },
+        {
+          "id": "nhanh_cay_san",
+          "type": "nhanh_cay_la_san",
+          "x": 412,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.52,
+          "colorRole": "secondary",
+          "focusRole": "support",
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M 12 0 C 8 -34 4 -68 10 -102 C 14 -116 22 -126 30 -132",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.85
+            },
+            {
+              "d": "M 8 -78 C -16 -92 -48 -102 -86 -106",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.72
+            },
+            {
+              "d": "M -26 -94 C -44 -108 -62 -118 -78 -122",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.6
+            },
+            {
+              "d": "M 12 -106 C 2 -118 -10 -126 -24 -130",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.58
+            },
+            {
+              "d": "M -86 -106 C -93 -111 -99 -110 -102 -104 C -96 -101 -90 -102 -86 -106 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.58
+            },
+            {
+              "d": "M -84 -105 C -87 -98 -84 -92 -79 -90 C -77 -95 -79 -101 -84 -105 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.56
+            },
+            {
+              "d": "M -78 -122 C -84 -128 -89 -127 -92 -121 C -86 -118 -81 -119 -78 -122 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.58
+            },
+            {
+              "d": "M -54 -101 C -59 -94 -58 -88 -52 -85 C -49 -90 -50 -96 -54 -101 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.56
+            },
+            {
+              "d": "M -24 -130 C -31 -134 -37 -132 -39 -126 C -33 -124 -27 -126 -24 -130 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.56
+            },
+            {
+              "d": "M 30 -132 C 35 -137 41 -136 44 -130 C 38 -127 33 -128 30 -132 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.56
+            }
+          ]
+        },
+        {
+          "id": "hoa_can_tho",
+          "type": "hoa_mai_goc_san",
+          "x": 412,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "fore",
+          "scale": 1,
+          "opacity": 1,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "drawProgress": 0,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -68 -107.4 C -70.6 -109.5 -70.4 -113 -68 -113.4 C -65.6 -113 -65.4 -109.5 -68 -107.4 M -66.7 -106.4 C -65.5 -109.4 -62.1 -110.2 -61.1 -108.1 C -60.7 -105.8 -63.8 -104.7 -66.7 -106.4 M -67.2 -105 C -64 -104.9 -62 -102 -63.7 -100.3 C -65.8 -99.2 -68 -101.8 -67.2 -105 M -68.8 -105 C -68 -101.8 -70.2 -99.2 -72.3 -100.3 C -74 -102 -72 -104.9 -68.8 -105 M -69.3 -106.4 C -72.2 -104.7 -75.3 -105.8 -74.9 -108.1 C -73.9 -110.2 -70.5 -109.4 -69.3 -106.4",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72
+            },
+            {
+              "circle": [
+                -68,
+                -106,
+                1.1
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.65
+            },
+            {
+              "d": "M -36 -101.5 C -38.9 -103.8 -38.7 -107.6 -36 -108.1 C -33.3 -107.6 -33.1 -103.8 -36 -101.5 M -34.6 -100.4 C -33.3 -103.7 -29.5 -104.6 -28.4 -102.3 C -28 -99.8 -31.4 -98.5 -34.6 -100.4 M -35.1 -98.8 C -31.6 -98.7 -29.4 -95.5 -31.3 -93.6 C -33.6 -92.4 -36 -95.3 -35.1 -98.8 M -36.9 -98.8 C -36 -95.3 -38.4 -92.4 -40.7 -93.6 C -42.6 -95.5 -40.4 -98.7 -36.9 -98.8 M -37.4 -100.4 C -40.6 -98.5 -44 -99.8 -43.6 -102.3 C -42.5 -104.6 -38.7 -103.7 -37.4 -100.4",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.75
+            },
+            {
+              "circle": [
+                -36,
+                -100,
+                1.2
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.68
+            },
+            {
+              "d": "M -12 -125.3 C -14.5 -127.3 -14.3 -130.6 -12 -131 C -9.7 -130.6 -9.5 -127.3 -12 -125.3 M -10.8 -124.4 C -9.6 -127.2 -6.4 -128 -5.4 -126 C -5.1 -123.8 -8 -122.7 -10.8 -124.4 M -11.3 -123 C -8.2 -122.9 -6.3 -120.2 -7.9 -118.5 C -9.9 -117.5 -12 -120 -11.3 -123 M -12.7 -123 C -12 -120 -14.1 -117.5 -16.1 -118.5 C -17.7 -120.2 -15.8 -122.9 -12.7 -123 M -13.2 -124.4 C -16 -122.7 -18.9 -123.8 -18.6 -126 C -17.6 -128 -14.4 -127.2 -13.2 -124.4",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72
+            },
+            {
+              "circle": [
+                -12,
+                -124,
+                1.05
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.65
+            },
+            {
+              "d": "M -54 -115 C -57 -118 -56.5 -122.5 -53.5 -123.5 C -50.8 -122 -51 -117.5 -54 -115 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72
+            },
+            {
+              "d": "M 18 -121 C 16 -124.5 18 -128.5 21 -128.8 C 23 -126.5 21.5 -122.5 18 -121 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72
+            }
+          ]
+        },
+        {
+          "id": "ghe_tua",
+          "type": "std_chair",
+          "x": 196,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1.5,
+          "opacity": 0.9,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -9.2 -27 L -6.5 -10.8",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.85
+            },
+            {
+              "d": "M -10.4 -26.8 Q -8.8 -27.8 -7.4 -26.4",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.72
+            },
+            {
+              "rect": [
+                -9.5,
+                -11.6,
+                20,
+                2.2,
+                0.8
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.8
+            },
+            {
+              "d": "M -7.5 -9.4 L -9.2 0 M 8.5 -9.4 L 10 0",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.8
+            },
+            {
+              "line": [
+                -8.2,
+                -4.5,
+                9.2,
+                -4.5
+              ],
+              "role": "secondary",
+              "strokeScale": 0.58,
+              "opacity": 0.72
+            }
+          ]
+        },
+        {
+          "id": "ban_tra",
+          "type": "ban_tra_goc_san",
+          "x": 274,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.9,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "idle": "none",
+          "shapes": [
+            {
+              "rect": [
+                -36,
+                -24,
+                72,
+                4,
+                1.4
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.85
+            },
+            {
+              "line": [
+                -28,
+                -20,
+                -31,
+                0
+              ],
+              "role": "ink",
+              "strokeScale": 0.82
+            },
+            {
+              "line": [
+                28,
+                -20,
+                31,
+                0
+              ],
+              "role": "ink",
+              "strokeScale": 0.82
+            },
+            {
+              "line": [
+                -29.5,
+                -8,
+                29.5,
+                -8
+              ],
+              "role": "secondary",
+              "strokeScale": 0.6,
+              "opacity": 0.72
+            }
+          ]
+        },
+        {
+          "id": "chen_tra",
+          "type": "small_cup",
+          "x": 256,
+          "y": -24,
+          "anchorType": "ground",
+          "layer": "mid",
+          "scale": 1.25,
+          "opacity": 0.85,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -3.5 -5.0 Q -2.9 -0.8 -2.0 0 L 2.0 0 Q 2.9 -0.8 3.5 -5.0 Q 0 -4.4 -3.5 -5.0 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.72
+            },
+            {
+              "d": "M -3.5 -5.0 Q 0 -5.6 3.5 -5.0",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.65
+            }
+          ]
+        },
+        {
+          "id": "am_tra",
+          "type": "am_tra_thu_bay",
+          "x": 288,
+          "y": -24,
+          "anchorType": "ground",
+          "layer": "mid",
+          "scale": 1.35,
+          "opacity": 0.9,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -8 -11 C -10 -5 -8 -1 -4 0 L 4 0 C 8 -1 10 -5 8 -11 Q 0 -10 -8 -11 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.88
+            },
+            {
+              "d": "M -6.5 -11.2 Q 0 -14.8 6.5 -11.2",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.82
+            },
+            {
+              "circle": [
+                0,
+                -15,
+                1.3
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.78
+            },
+            {
+              "d": "M -8.5 -5.5 C -12.5 -7 -14.5 -10.5 -15 -12.5",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.85
+            },
+            {
+              "d": "M 8.2 -9.5 C 13.5 -10 14.5 -3.5 8.2 -3",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.85
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "line_3",
+          "duration": 2.2,
+          "target": "hero",
+          "leanDeg": -12,
+          "lookAtTarget": "am_tra"
+        },
+        {
+          "at": "pivot",
+          "duration": 1.4,
+          "exactDuration": true,
+          "target": "hoa_can_tho",
+          "drawProgress": 1
+        },
+        {
+          "at": "pivot+0.35s",
+          "duration": 2,
+          "exactDuration": true,
+          "target": "hero",
+          "leanDeg": -12,
+          "lookAtTarget": "hoa_can_tho"
+        },
+        {
+          "at": "pivot+0.35s",
+          "duration": 4.2,
+          "exactDuration": true,
+          "target": "camera",
+          "zoom": 1.2,
+          "panX": 42,
+          "panY": -18
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-035",
+    "textFormat": "POEM",
+    "title": "Cần thơ",
+    "author": "",
+    "seedComment": "",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Sáu ngày tất bật lo cơm áo,",
+      "Ngược xuôi bận rộn chẳng kịp mơ.",
+      "Sáng nay thứ Bảy, pha trà chậm,",
+      "Nhắc mình… đôi lúc cũng cần thơ."
+    ],
+    "pivotWord": "đôi lúc cũng cần thơ",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_GOC_SAN_THU_BAY_HOA_NO_V4",
+      "archetype": "SCRIPT_GOC_SAN_THU_BAY_HOA_NO_V4",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-035/Ch%C3%A9n%2035%20-%20C%E1%BA%A7n%20th%C6%A1-ts-h1-off-xam-mvua-fdan-cgiu.mp4?v=1795831988017"
+}

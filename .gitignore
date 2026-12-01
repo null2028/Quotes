@@ -35,3 +35,6 @@ data/*cookies*.txt
 
 # Thư mục nhạc nền tuỳ chọn của chủ kênh (TQ24 — không commit git)
 nhac-nen/
+
+# Ảnh nháp do Claude xuất (không lưu git)
+Claude outputs/

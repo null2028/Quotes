@@ -399,8 +399,8 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
     const frontSeated = effectiveSit >= 0.5;
     const frontTiltDeg = Math.max(-10, Math.min(10, leanDeg)) * 0.45;
     const frontHeadX =
-      frontSeated && hasLookTarget && Math.abs(gazeX) > 10
-        ? Math.max(-1.0, Math.min(1.0, gazeX * 0.02))
+      frontSeated && Math.abs(leanDeg) > 0.1
+        ? Math.max(-1.8, Math.min(1.8, leanDeg * 0.18))
         : 0;
     const frontHeadY = -42.3 - breathLiftY * 0.18;
     const frontHeadCenterY = frontHeadY - (solidFill ? 0.5 : 0);

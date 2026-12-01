@@ -410,6 +410,17 @@ function normalizeDirectionSide(raw: unknown): 'left' | 'right' | undefined {
   return 'right';
 }
 
+function normalizeActorFacing(
+  raw: unknown
+): 'left' | 'right' | 'front' | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const k = String(raw).trim().toLowerCase();
+  if (k === 'front' || k === 'truc_dien' || k === 'center' || k === 'camera') {
+    return 'front';
+  }
+  return normalizeDirectionSide(raw);
+}
+
 function normalizeXCoordValue(raw: unknown): unknown {
   if (typeof raw === 'number') return raw;
   if (typeof raw !== 'string') return raw;
@@ -697,7 +708,7 @@ export function sanitizeStageScriptObject(
       const actorId = String(next.id || 'actor');
       if (next.x !== undefined) next.x = normalizeXCoordValue(next.x);
       if (next.facing !== undefined) {
-        next.facing = normalizeDirectionSide(next.facing);
+        next.facing = normalizeActorFacing(next.facing);
       }
       if (typeof next.pose === 'string') {
         const key = next.pose.trim().toLowerCase();
@@ -758,7 +769,7 @@ export function sanitizeStageScriptObject(
       if (next.x !== undefined) next.x = normalizeXCoordValue(next.x);
       if (next.toX !== undefined) next.toX = normalizeXCoordValue(next.toX);
       if (next.facing !== undefined) {
-        next.facing = normalizeDirectionSide(next.facing);
+        next.facing = normalizeActorFacing(next.facing);
       }
       if (typeof next.pose === 'string') {
         const key = next.pose.trim().toLowerCase();

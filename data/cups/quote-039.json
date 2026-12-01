@@ -1,0 +1,814 @@
+{
+  "id": "quote-039",
+  "cupNumber": "39",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "",
+  "scriptGoc": {
+    "title": "Yêu ai",
+    "textFormat": "POEM",
+    "segments": [
+      "Giữa đông hoa nở sớm mai,",
+      "Chắc là cây đã yêu ai mất rồi.",
+      "Người ta chỉ ghé qua thôi,",
+      "Mà cây thương nhớ…",
+      "cả đời không nguôi."
+    ],
+    "pivotWord": "cả đời không nguôi",
+    "stageScript": {
+      "sceneId": "SCRIPT_YEU_AI_LA_CHAO_HOA_PIVOT_V7",
+      "name": "Cây mùa đông lá chao rơi, chim bay đi đúng lúc hoa đỏ nở",
+      "description": "Cây mùa đông tối giản bare_tree đung đưa nhẹ với vài chiếc lá đông chao lượn rơi chậm; Lữ khách bước chậm từ phải tới gần gốc cây dừng ngước nhìn chú chim đậu cành; đúng cú lật 'cả đời không nguôi', chim vỗ cánh bay cao đồng thời chùm hoa đỏ Chu Sa mới bừng nở trên các đầu cành.",
+      "act1": "Lữ khách đi chậm từ phải tới gần cây mùa đông đang khẽ đung đưa, ba chiếc lá đông chao lượn rơi chậm xuống lối mòn trong khi chú chim nhỏ vẫn đậu yên trên đầu cành.",
+      "act2AtPivot": "Đúng dòng 'cả đời không nguôi.', chú chim vỗ cánh bay vút lên trời cao cùng lúc chùm hoa và nụ đỏ Chu Sa bừng nở ngay trên đầu cành.",
+      "act3Afterimage": "Máy đẩy nhẹ giữ trọn Lữ khách đứng lặng dưới tán cây nở hoa đỏ khi cánh chim khuất dần trên nền trời đông.",
+      "redProp": "hoa_giua_dong",
+      "tags": [
+        "tu_do",
+        "bare_tree",
+        "la_roi_chao",
+        "chim_bay_pivot"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "custom_path",
+        "y": 348,
+        "startX": 62,
+        "endX": 478,
+        "points": [
+          [
+            62,
+            351
+          ],
+          [
+            168,
+            348
+          ],
+          [
+            278,
+            347
+          ],
+          [
+            382,
+            349
+          ],
+          [
+            478,
+            352
+          ]
+        ]
+      },
+      "atmosphere": [],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 362,
+          "scale": 1.32,
+          "facing": "left",
+          "pose": "walk",
+          "leanDeg": 2,
+          "layer": "mid",
+          "focusRole": "hero",
+          "colorRole": "ink"
+        }
+      ],
+      "props": [
+        {
+          "id": "may_dong",
+          "type": "custom_may_dong_mong",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 334,
+          "y": 156,
+          "colorRole": "secondary",
+          "opacity": 0.3,
+          "enterAt": "start",
+          "fadeDuration": 0.8,
+          "idle": {
+            "type": "drift",
+            "speed": 0.2,
+            "amplitude": 1,
+            "spanX": 40,
+            "spanY": 2
+          },
+          "shapes": [
+            {
+              "d": "M -30 3 C -16 -3 -4 -2 8 1 C 18 -3 28 -1 34 3",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.34
+            }
+          ]
+        },
+        {
+          "id": "la_roi_trai",
+          "type": "custom_la_chao_1",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 124,
+          "y": 266,
+          "colorRole": "secondary",
+          "opacity": 0,
+          "enterAt": "start",
+          "fadeDuration": 0.2,
+          "idle": {
+            "type": "float",
+            "speed": 0.52,
+            "amplitude": 3.2
+          },
+          "shapes": [
+            {
+              "d": "M -4.8 0 C -1.8 -3.0 2.4 -2.6 4.8 0 C 2.4 2.6 -1.8 3.0 -4.8 0 Z M -3.8 0 Q 0 -0.5 3.8 0",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.44,
+              "anim": {
+                "type": "flutter",
+                "pivot": [
+                  0,
+                  0
+                ],
+                "speed": 0.42,
+                "amplitude": 22,
+                "phase": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "la_roi_giua",
+          "type": "custom_la_chao_2",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 196,
+          "y": 258,
+          "colorRole": "secondary",
+          "opacity": 0,
+          "enterAt": "start",
+          "fadeDuration": 0.2,
+          "idle": {
+            "type": "float",
+            "speed": 0.48,
+            "amplitude": 3.4
+          },
+          "shapes": [
+            {
+              "d": "M -4.4 0 C -1.6 -2.8 2.2 -2.4 4.4 0 C 2.2 2.4 -1.6 2.8 -4.4 0 Z M -3.4 0 Q 0 -0.4 3.4 0",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.42,
+              "anim": {
+                "type": "flutter",
+                "pivot": [
+                  0,
+                  0
+                ],
+                "speed": 0.45,
+                "amplitude": 24,
+                "phase": 0.35
+              }
+            }
+          ]
+        },
+        {
+          "id": "la_roi_sau",
+          "type": "custom_la_chao_3",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 146,
+          "y": 274,
+          "colorRole": "secondary",
+          "opacity": 0,
+          "enterAt": "start",
+          "fadeDuration": 0.2,
+          "idle": {
+            "type": "float",
+            "speed": 0.5,
+            "amplitude": 3
+          },
+          "shapes": [
+            {
+              "d": "M -4.2 0 C -1.5 -2.6 2.0 -2.2 4.2 0 C 2.0 2.2 -1.5 2.6 -4.2 0 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.4,
+              "anim": {
+                "type": "flutter",
+                "pivot": [
+                  0,
+                  0
+                ],
+                "speed": 0.4,
+                "amplitude": 20,
+                "phase": 0.68
+              }
+            }
+          ]
+        },
+        {
+          "id": "cay_ben_duong",
+          "type": "bare_tree",
+          "layer": "mid",
+          "focusRole": "hero",
+          "x": 168,
+          "y": 0,
+          "scale": 1.45,
+          "colorRole": "ink",
+          "idle": "none"
+        },
+        {
+          "id": "canh_la_phac",
+          "type": "custom_canh_la_dong_phac",
+          "anchorType": "ground",
+          "layer": "mid",
+          "focusRole": "support",
+          "x": 168,
+          "y": 0,
+          "scale": 1.45,
+          "colorRole": "secondary",
+          "opacity": 0.74,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -24.5 -44.5 C -29.0 -40.5 -33.5 -38.5 -38.0 -37.0",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.44
+            },
+            {
+              "d": "M -13.5 -41.5 C -14.5 -47.5 -12.5 -52.5 -10.0 -56.5",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.42
+            },
+            {
+              "d": "M 13.5 -63.0 C 18.5 -58.5 23.5 -56.5 28.5 -55.0",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.44
+            },
+            {
+              "d": "M 9.5 -74.0 C 14.5 -75.5 19.5 -77.5 23.5 -79.5",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.4
+            },
+            {
+              "d": "M -38.0 -37.0 C -40.8 -37.2 -42.6 -35.6 -41.8 -34.2 C -40.2 -34.0 -38.4 -35.2 -38.0 -37.0 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.42,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  -38,
+                  -37
+                ],
+                "speed": 0.34,
+                "amplitude": 7.5,
+                "phase": 0
+              }
+            },
+            {
+              "d": "M -10.0 -56.5 C -11.4 -59.2 -9.8 -61.2 -8.2 -60.4 C -7.8 -58.8 -8.8 -57.2 -10.0 -56.5 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.42,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  -10,
+                  -56.5
+                ],
+                "speed": 0.34,
+                "amplitude": 7,
+                "phase": 0.25
+              }
+            },
+            {
+              "d": "M -26.0 -51.5 C -28.8 -53.2 -30.2 -51.6 -29.2 -50.0 C -27.6 -49.6 -26.4 -50.4 -26.0 -51.5 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.4,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  -26,
+                  -51.5
+                ],
+                "speed": 0.36,
+                "amplitude": 8,
+                "phase": 0.45
+              }
+            },
+            {
+              "d": "M 28.5 -55.0 C 31.4 -55.4 33.2 -53.8 32.2 -52.4 C 30.6 -52.2 29.0 -53.4 28.5 -55.0 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.42,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  28.5,
+                  -55
+                ],
+                "speed": 0.34,
+                "amplitude": 7.5,
+                "phase": 0.65
+              }
+            },
+            {
+              "d": "M 23.5 -79.5 C 26.2 -80.8 28.2 -79.4 27.4 -78.0 C 25.8 -77.6 24.2 -78.4 23.5 -79.5 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.4,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  23.5,
+                  -79.5
+                ],
+                "speed": 0.35,
+                "amplitude": 7,
+                "phase": 0.85
+              }
+            },
+            {
+              "d": "M 4.5 -75.0 C 2.2 -77.4 3.4 -79.4 5.0 -78.6 C 5.8 -77.2 5.2 -75.8 4.5 -75.0 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.38,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  4.5,
+                  -75
+                ],
+                "speed": 0.34,
+                "amplitude": 6.8,
+                "phase": 0.55
+              }
+            }
+          ]
+        },
+        {
+          "id": "chim_dau",
+          "type": "custom_chim_se_thu_phap",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "hero",
+          "x": 209,
+          "y": 243,
+          "colorRole": "ink",
+          "opacity": 1,
+          "idle": {
+            "type": "bob",
+            "speed": 0.24,
+            "amplitude": 0.35
+          },
+          "shapes": [
+            {
+              "d": "M 3.5 -13.2 C 6.2 -13.2 7.6 -11.0 6.8 -8.6 C 6.0 -6.0 4.2 -2.6 0.6 -1.4 C -3.8 -0.2 -8.4 -0.8 -11.8 -2.2 C -9.6 -5.8 -5.4 -8.8 -1.2 -10.4 C -0.4 -12.2 1.2 -13.2 3.5 -13.2 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.68
+            },
+            {
+              "d": "M 0.2 -8.6 C -3.6 -7.2 -7.4 -4.6 -10.4 -2.2 C -6.8 -2.4 -3.0 -4.2 0.2 -6.8",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.48
+            },
+            {
+              "d": "M 6.9 -10.8 L 10.6 -10.1 L 6.7 -9.2",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.52
+            },
+            {
+              "circle": [
+                4.4,
+                -10.6,
+                0.55
+              ],
+              "fill": "ink",
+              "fillOpacity": 0.85,
+              "role": "ink",
+              "strokeScale": 0.3
+            },
+            {
+              "d": "M -11.4 -2.1 L -19.5 2.8 M -10.2 -1.2 L -17.6 4.4",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.5
+            },
+            {
+              "d": "M -0.4 -1.2 L -0.8 2.0 M 1.8 -1.4 L 1.4 2.0",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.42
+            }
+          ]
+        },
+        {
+          "id": "chim_bay",
+          "type": "custom_chim_bay_toi_gian",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "hero",
+          "x": 209,
+          "y": 243,
+          "colorRole": "ink",
+          "opacity": 0,
+          "enterAt": "start",
+          "fadeDuration": 0.1,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M 1 -5 C -6 -14 -13 -12 -17 -8",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.68,
+              "anim": {
+                "type": "flutter",
+                "pivot": [
+                  1,
+                  -5
+                ],
+                "speed": 1,
+                "amplitude": 13,
+                "phase": 0
+              }
+            },
+            {
+              "d": "M 1 -5 C 8 -15 17 -13 21 -8",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.68,
+              "anim": {
+                "type": "flutter",
+                "pivot": [
+                  1,
+                  -5
+                ],
+                "speed": 1,
+                "amplitude": 13,
+                "phase": 0.5
+              }
+            },
+            {
+              "d": "M -7 -3 Q 1 -6 8 -2.5",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.56
+            }
+          ]
+        },
+        {
+          "id": "hoa_giua_dong",
+          "type": "custom_hoa_mai_toi_gian",
+          "anchorType": "ground",
+          "layer": "mid",
+          "focusRole": "hero",
+          "x": 168,
+          "y": 0,
+          "scale": 1.45,
+          "colorRole": "accent",
+          "opacity": 0,
+          "drawProgress": 0,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M 28.0 -72.5 C 25.4 -76.8 27.3 -80.4 28.0 -76.8 C 28.7 -80.4 30.6 -76.8 28.0 -72.5 M 28.0 -72.5 C 32.2 -75.0 35.4 -72.5 31.6 -71.8 C 35.4 -70.6 32.2 -68.2 28.0 -72.5 M 28.0 -72.5 C 30.6 -68.2 27.4 -65.8 27.4 -69.4 C 25.4 -66.4 23.6 -69.4 28.0 -72.5 M 28.0 -72.5 C 23.6 -70.0 21.8 -73.0 25.4 -73.0 C 22.4 -74.8 24.8 -76.8 28.0 -72.5",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72,
+              "anim": {
+                "type": "pulse",
+                "pivot": [
+                  28,
+                  -72.5
+                ],
+                "speed": 0.24,
+                "amplitude": 0.05,
+                "phase": 0
+              }
+            },
+            {
+              "d": "M 17.5 -82.0 C 15.3 -85.6 16.9 -88.8 17.5 -85.6 C 18.1 -88.8 19.7 -85.6 17.5 -82.0 M 17.5 -82.0 C 21.1 -84.1 23.8 -82.0 20.6 -81.4 C 23.8 -80.4 21.1 -78.4 17.5 -82.0 M 17.5 -82.0 C 19.7 -78.4 17.0 -76.3 17.0 -79.4 C 15.3 -76.8 13.8 -79.4 17.5 -82.0 M 17.5 -82.0 C 13.8 -79.9 12.2 -82.4 15.3 -82.4 C 12.8 -83.9 14.8 -85.6 17.5 -82.0",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.66,
+              "anim": {
+                "type": "pulse",
+                "pivot": [
+                  17.5,
+                  -82
+                ],
+                "speed": 0.24,
+                "amplitude": 0.05,
+                "phase": 0.25
+              }
+            },
+            {
+              "d": "M 12.0 -86.5 C 10.2 -89.5 11.5 -92.1 12.0 -89.5 C 12.5 -92.1 13.8 -89.5 12.0 -86.5 M 12.0 -86.5 C 15.0 -88.2 17.2 -86.5 14.6 -86.0 C 17.2 -85.1 15.0 -83.5 12.0 -86.5 M 12.0 -86.5 C 13.8 -83.5 11.6 -81.8 11.6 -84.3 C 10.2 -82.2 8.9 -84.3 12.0 -86.5 M 12.0 -86.5 C 8.9 -84.7 7.6 -86.8 10.2 -86.8 C 8.1 -88.1 9.8 -89.5 12.0 -86.5",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.62,
+              "anim": {
+                "type": "pulse",
+                "pivot": [
+                  12,
+                  -86.5
+                ],
+                "speed": 0.24,
+                "amplitude": 0.05,
+                "phase": 0.5
+              }
+            },
+            {
+              "d": "M -31.0 -59.0 C -33.0 -62.2 -31.6 -65.0 -31.0 -62.2 C -30.4 -65.0 -29.0 -62.2 -31.0 -59.0 M -31.0 -59.0 C -27.8 -60.8 -25.4 -59.0 -28.2 -58.5 C -25.4 -57.5 -27.8 -55.8 -31.0 -59.0 M -31.0 -59.0 C -29.0 -55.8 -31.4 -54.0 -31.4 -56.7 C -33.0 -54.4 -34.4 -56.7 -31.0 -59.0 M -31.0 -59.0 C -34.4 -57.1 -35.8 -59.3 -33.0 -59.3 C -35.2 -60.7 -33.4 -62.2 -31.0 -59.0",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.62,
+              "anim": {
+                "type": "pulse",
+                "pivot": [
+                  -31,
+                  -59
+                ],
+                "speed": 0.24,
+                "amplitude": 0.05,
+                "phase": 0.75
+              }
+            },
+            {
+              "d": "M -34.0 -51.0 C -36.8 -53.6 -39.0 -51.4 -36.2 -48.8 C -34.8 -48.0 -33.2 -49.6 -34.0 -51.0 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.56
+            },
+            {
+              "d": "M 17.0 -64.5 C 19.2 -67.8 22.0 -66.4 19.8 -63.4 C 18.4 -62.4 16.4 -63.2 17.0 -64.5 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.56
+            },
+            {
+              "d": "M -17.0 -42.5 C -19.6 -45.2 -21.8 -43.2 -19.2 -40.8 C -17.8 -40.0 -16.2 -41.4 -17.0 -42.5 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.54
+            },
+            {
+              "d": "M 24.5 -58.0 C 26.6 -59.4 28.6 -57.4 26.6 -55.4 C 24.5 -54.8 23.2 -56.6 24.5 -58.0 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.48,
+              "anim": {
+                "type": "bob",
+                "speed": 0.24,
+                "amplitude": 1.6,
+                "phase": 0.18
+              }
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "start+0.2s",
+          "duration": 6.2,
+          "target": "hero",
+          "toX": 246
+        },
+        {
+          "at": "line_1",
+          "duration": 2.8,
+          "target": "cay_ben_duong",
+          "rotate": 0.8
+        },
+        {
+          "at": "line_1",
+          "duration": 2.8,
+          "target": "canh_la_phac",
+          "rotate": 0.8
+        },
+        {
+          "at": "line_2+0.6s",
+          "duration": 3,
+          "target": "cay_ben_duong",
+          "rotate": -0.6
+        },
+        {
+          "at": "line_2+0.6s",
+          "duration": 3,
+          "target": "canh_la_phac",
+          "rotate": -0.6
+        },
+        {
+          "at": "line_1+0.2s",
+          "duration": 0.6,
+          "target": "la_roi_trai",
+          "opacity": 0.64
+        },
+        {
+          "at": "line_1+0.2s",
+          "duration": 6.2,
+          "target": "la_roi_trai",
+          "toX": 176,
+          "toY": 338,
+          "arcY": -14,
+          "rotate": 34
+        },
+        {
+          "at": "line_1+4.8s",
+          "duration": 1.6,
+          "target": "la_roi_trai",
+          "opacity": 0
+        },
+        {
+          "at": "line_2+0.2s",
+          "duration": 0.6,
+          "target": "la_roi_giua",
+          "opacity": 0.6
+        },
+        {
+          "at": "line_2+0.2s",
+          "duration": 6.4,
+          "target": "la_roi_giua",
+          "toX": 238,
+          "toY": 336,
+          "arcY": -12,
+          "rotate": -30
+        },
+        {
+          "at": "line_2+4.8s",
+          "duration": 1.8,
+          "target": "la_roi_giua",
+          "opacity": 0
+        },
+        {
+          "at": "line_3-0.4s",
+          "duration": 0.6,
+          "target": "la_roi_sau",
+          "opacity": 0.56
+        },
+        {
+          "at": "line_3-0.4s",
+          "duration": 6,
+          "target": "la_roi_sau",
+          "toX": 198,
+          "toY": 338,
+          "arcY": -10,
+          "rotate": 28
+        },
+        {
+          "at": "line_3+3.8s",
+          "duration": 1.8,
+          "target": "la_roi_sau",
+          "opacity": 0
+        },
+        {
+          "at": "line_3",
+          "duration": 0.45,
+          "target": "hero",
+          "pose": "look_up",
+          "leanDeg": -4
+        },
+        {
+          "at": "pivot",
+          "duration": 0.2,
+          "exactDuration": true,
+          "target": "chim_dau",
+          "opacity": 0
+        },
+        {
+          "at": "pivot",
+          "duration": 0.2,
+          "exactDuration": true,
+          "target": "chim_bay",
+          "opacity": 1
+        },
+        {
+          "at": "pivot",
+          "duration": 3.2,
+          "exactDuration": true,
+          "target": "chim_bay",
+          "toX": 432,
+          "toY": 146,
+          "arcY": -18
+        },
+        {
+          "at": "pivot+1.6s",
+          "duration": 1.6,
+          "exactDuration": true,
+          "target": "chim_bay",
+          "opacity": 0
+        },
+        {
+          "at": "pivot",
+          "duration": 1.5,
+          "exactDuration": true,
+          "target": "cay_ben_duong",
+          "rotate": 0
+        },
+        {
+          "at": "pivot",
+          "duration": 1.5,
+          "exactDuration": true,
+          "target": "canh_la_phac",
+          "rotate": 0
+        },
+        {
+          "at": "pivot",
+          "duration": 0.5,
+          "exactDuration": true,
+          "target": "hoa_giua_dong",
+          "opacity": 1
+        },
+        {
+          "at": "pivot",
+          "duration": 2,
+          "exactDuration": true,
+          "target": "hoa_giua_dong",
+          "drawProgress": 1
+        },
+        {
+          "at": "pivot",
+          "duration": 2.8,
+          "exactDuration": true,
+          "target": "camera",
+          "zoom": 1.18,
+          "panX": -34,
+          "panY": -20
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-039",
+    "textFormat": "POEM",
+    "title": "Yêu ai",
+    "author": "",
+    "seedComment": "",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Giữa đông hoa nở sớm mai,",
+      "Chắc là cây đã yêu ai mất rồi.",
+      "Người ta chỉ ghé qua thôi,",
+      "Mà cây thương nhớ…",
+      "cả đời không nguôi."
+    ],
+    "pivotWord": "cả đời không nguôi",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_YEU_AI_LA_CHAO_HOA_PIVOT_V7",
+      "archetype": "SCRIPT_YEU_AI_LA_CHAO_HOA_PIVOT_V7",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO",
+      "trackFile": "audio01-cut-14-34.mp3",
+      "trackStartSec": 0,
+      "trackGainDb": 0,
+      "trackMode": "MIX"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-039/Ch%C3%A9n%2039%20-%20Y%C3%AAu%20ai-ts-g4-off-xam-mvua-fdan-cgiu%20(nhac).mp4?v=1796091621198"
+}

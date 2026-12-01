@@ -1,0 +1,368 @@
+{
+  "id": "quote-027",
+  "cupNumber": "27",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Từ vựng lớp 6, giờ mới hiểu hết nghĩa. 🍵\n#tranguoi #thathinh #choichu #tienganh",
+  "scriptGoc": {
+    "title": "Danh xưng",
+    "textFormat": "POEM",
+    "themeId": "MINIMAL_LIGHT",
+    "durationMode": "AUTO_SEED",
+    "segments": [
+      "Chữ Mr để gọi chàng trai,",
+      "Chữ Miss gọi cô gái lẻ đôi.",
+      "Chữ Mrs dành người đã cưới,",
+      "Chữ Mrs… / gắn tên em với tôi!"
+    ],
+    "pivotWord": "gắn tên em với tôi!",
+    "stageScript": {
+      "sceneId": "SCRIPT_C27_DANH_XUNG_BANG_3D_TRAI_TIM",
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 352,
+        "startX": 84,
+        "endX": 456
+      },
+      "atmosphere": [],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 208,
+          "scale": 1.3,
+          "facing": "right",
+          "pose": "reach_out",
+          "leanDeg": 2,
+          "lookAtTarget": "bang_tu_vung",
+          "showTeaCup": false,
+          "enterAt": "start+0.25s",
+          "fadeDuration": 0.9,
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "cua_so_lop",
+          "layer": "far",
+          "semanticLayer": "nen",
+          "anchorType": "center",
+          "x": 122,
+          "y": -92,
+          "opacity": 0.18,
+          "enterAt": "start+0.15s",
+          "fadeDuration": 0.9,
+          "shapes": [
+            {
+              "rect": [
+                -20,
+                -24,
+                40,
+                48,
+                1.5
+              ],
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.5
+            },
+            {
+              "line": [
+                0,
+                -24,
+                0,
+                24
+              ],
+              "role": "secondary",
+              "strokeScale": 0.4
+            },
+            {
+              "line": [
+                -20,
+                0,
+                20,
+                0
+              ],
+              "role": "secondary",
+              "strokeScale": 0.4
+            }
+          ]
+        },
+        {
+          "id": "bang_tu_vung",
+          "layer": "far",
+          "semanticLayer": "nen",
+          "anchorType": "ground",
+          "x": 308,
+          "y": 0,
+          "opacity": 0.92,
+          "enterAt": "start+0.15s",
+          "fadeDuration": 0.9,
+          "shapes": [
+            {
+              "line": [
+                16,
+                -34,
+                48,
+                -4
+              ],
+              "role": "secondary",
+              "strokeScale": 0.6
+            },
+            {
+              "line": [
+                2,
+                -99,
+                6,
+                -106
+              ],
+              "role": "ink",
+              "strokeScale": 0.65
+            },
+            {
+              "line": [
+                -22,
+                -35,
+                -30,
+                -1
+              ],
+              "role": "ink",
+              "strokeScale": 0.68
+            },
+            {
+              "line": [
+                24,
+                -31,
+                35,
+                0
+              ],
+              "role": "ink",
+              "strokeScale": 0.68
+            },
+            {
+              "d": "M -42 -96 L 46 -102 L 46 -30 L -42 -36 Z",
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.68
+            },
+            {
+              "d": "M -42 -96 L -38 -98 L 50 -104 L 46 -102",
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.55
+            },
+            {
+              "d": "M 50 -104 L 50 -32 L 46 -30",
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.55
+            },
+            {
+              "d": "M -46 -36 L 46 -30 L 50 -32 L -42 -38 Z",
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.65
+            },
+            {
+              "circle": [
+                -25,
+                -84,
+                2.2
+              ],
+              "role": "ink",
+              "fill": "ink",
+              "fillOpacity": 0.85,
+              "strokeScale": 0
+            },
+            {
+              "line": [
+                -17,
+                -84.5,
+                27,
+                -87.5
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55
+            },
+            {
+              "circle": [
+                -25,
+                -71,
+                2.2
+              ],
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.7
+            },
+            {
+              "line": [
+                -17,
+                -71.5,
+                27,
+                -74
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55
+            },
+            {
+              "circle": [
+                -10,
+                -53,
+                2.4
+              ],
+              "role": "ink",
+              "fill": "ink",
+              "fillOpacity": 0.85,
+              "strokeScale": 0
+            },
+            {
+              "circle": [
+                12,
+                -51.5,
+                2.4
+              ],
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.72
+            }
+          ]
+        },
+        {
+          "id": "khoanh_tim_do",
+          "layer": "fore",
+          "semanticLayer": "truoc",
+          "anchorType": "hand",
+          "x": 309,
+          "y": -52,
+          "rotate": 3,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "enterAt": "pivot-0.15s",
+          "fadeDuration": 0.18,
+          "drawProgress": 0,
+          "shapes": [
+            {
+              "d": "M 0 -8 C -6 -17, -27 -16, -26 -2 C -25 8, -9 12, 0 15 C 9 12, 25 8, 26 -2 C 27 -16, 6 -17, 0 -8",
+              "role": "accent",
+              "fill": "none",
+              "strokeScale": 1.65
+            },
+            {
+              "d": "M -1 -7 C -8 -16, -29 -14, -27 -1 C -25 9, -8 13, 1 16 C 10 12, 27 7, 27 -3 C 27 -16, 7 -17, 1 -7",
+              "role": "accent",
+              "fill": "none",
+              "strokeScale": 0.9,
+              "opacity": 0.55
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "at": "line_2",
+          "target": "hero",
+          "toX": 218,
+          "leanDeg": 4,
+          "duration": 1.8,
+          "exactDuration": true
+        },
+        {
+          "at": "line_3",
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 1,
+          "duration": 1.4,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot-0.2s",
+          "target": "hero",
+          "pose": "give",
+          "leanDeg": 5,
+          "duration": 0.7,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot-0.15s",
+          "target": "khoanh_tim_do",
+          "drawProgress": 1,
+          "duration": 0.95,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot+0.75s",
+          "target": "hero",
+          "pose": "stand",
+          "toX": 208,
+          "leanDeg": -2,
+          "duration": 1,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot+0.25s",
+          "target": "camera",
+          "zoom": 1.24,
+          "panX": 16,
+          "panY": -12,
+          "duration": 2.6
+        }
+      ]
+    }
+  },
+  "cauDaChot": {
+    "recordId": "rec6h4NRFLONAFbeK",
+    "tenBai": "Mrs"
+  },
+  "props": {
+    "id": "quote-027",
+    "textFormat": "POEM",
+    "title": "Danh xưng",
+    "author": "",
+    "customCaption": "Từ vựng lớp 6, giờ mới hiểu hết nghĩa. 🍵\n#tranguoi #thathinh #choichu #tienganh",
+    "seedComment": "Ai viết tiếp được câu thính bằng chữ Ms không? 👀",
+    "gioDang": "toi",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Chữ Mr để gọi chàng trai,",
+      "Chữ Miss gọi cô gái lẻ đôi.",
+      "Chữ Mrs dành người đã cưới,",
+      "Chữ Mrs… / gắn tên em với tôi!"
+    ],
+    "pivotWord": "gắn tên em với tôi!",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_C27_DANH_XUNG_BANG_3D_TRAI_TIM",
+      "archetype": "SCRIPT_C27_DANH_XUNG_BANG_3D_TRAI_TIM",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-027/Ch%C3%A9n%2027%20-%20Danh%20x%C6%B0ng.mp4?v=1795420999272"
+}

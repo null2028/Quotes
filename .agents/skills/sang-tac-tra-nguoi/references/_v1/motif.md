@@ -1,4 +1,6 @@
-# Motif & Kiểu Chơi Chữ — viết dưới dạng bản lề
+# Motif & Kiểu Chơi Chữ — thư viện tầng Bản lề
+
+> Dùng ở nhịp 2: mỗi motif là một kiểu **hệ A** quen và một cách **lật B** đã chạy trên kênh. Chọn khung từ đây, rồi mới sang chất liệu.
 
 > Định nghĩa M1–M8 do suy ra từ 262 quote đã gắn nhãn trong `docs/motif/quote-motif-map.csv` (chủ kênh chưa có mô tả gốc — chỉnh lại nếu thấy lệch).
 > **"Cùng motif" = giữ bản lề, thay toàn bộ chất liệu.** Không phải viết lại cùng đề tài bằng chữ khác.
@@ -17,6 +19,17 @@
 
 ### Motif nào hợp mảng thả thính (kho vàng)
 M1 (Vitamin Em), M8 (Gấp đôi), M5 (Đường lui), M1+phá quyết tâm (Để sang mai), suy luận giả (Người nhà — M8). Ưu tiên **M1 và M8** cho thả thính; tránh M4/M7 vì kéo về giọng buồn.
+
+## Motif hẹp: "Vitamin Em" (liệt kê rồi mục cuối là em)
+Đã chứng minh trên kênh (Chén 12). Khuôn:
+- **Dòng 1–3**: ba mục KIẾN THỨC ĐÚNG của một dãy, cùng MỘT khuôn chữ "[nhóm] [ký hiệu] + [tác dụng thật]". Sai kiến thức là hỏng cả câu.
+- **Dòng 4**: vẫn là **mục thứ tư của cùng dãy** (giữ khuôn), nhưng người đọc nhận ra ngay **đó là em**; tác dụng của nó là **lời tán nói bằng thuật ngữ của chính môn**.
+Ba cách để mục thứ tư "là em" (chủ kênh chốt 2026-11-20, không bắt buộc đúng chữ "Em"):
+1. **Chữ "Em" lọt vào ô ký hiệu** — Vitamin A/C/D → Vitamin Em; hợp âm C/G/Am → hợp âm Em (có thật); hằng số π/e → hằng số Em.
+2. **Từ đa nghĩa của chính dãy trượt sang em** — "nhà" (triều đại → nhà em), "số" (con số → số của em), "hướng" (phương → hướng nhà em), "nốt" (nốt nhạc → nốt ruồi của em).
+3. **Một nét của em đứng vào ô ký hiệu** — nụ cười em, ánh mắt, má lúm, tên em.
+Sai thường gặp: "Em" thành chủ ngữ làm việc gì đó ("Nguyên tố… Em phản ứng ngay với anh") → mất khuôn; lời tán chung chung ("cho anh xin", "nắm tay") không dùng thuật ngữ môn.
+Mẫu đạt: "Nhà Lý dời đô ra Thăng Long, / Nhà Trần ba lượt thắng Nguyên Mông, / Nhà Lê dựng nước từ Lam Sơn, / Nhà em… còn tuyển phò mã không?" — "nhà" trượt từ triều đại sang gia đình em; "phò mã" là thuật ngữ Sử; vần Long/Mông/không.
 
 ## 5 kiểu chơi chữ (Wordplay Lab, 102 câu)
 | Kiểu | Số câu | Cơ chế | Ví dụ |

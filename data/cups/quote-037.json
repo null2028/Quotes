@@ -1,0 +1,427 @@
+{
+  "id": "quote-037",
+  "cupNumber": "37",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "",
+  "scriptGoc": {
+    "title": "Gần hơn với chính mình",
+    "textFormat": "PROSE",
+    "segments": [
+      "Có những hành trình",
+      "+chẳng đến nơi ta muốn,",
+      "nhưng lại đưa ta",
+      "đến gần hơn với chính mình."
+    ],
+    "pivotWord": "chính mình",
+    "durationMode": "AUTO_SEED",
+    "stageScript": {
+      "sceneId": "SCRIPT_CON_DOC_UON_CUA_DONG_CAY_NO_HOA",
+      "name": "Triền dốc uốn, ô cửa đóng và cây nở hoa",
+      "description": "Lữ khách thong thả bước chậm theo lối dốc uốn mềm hướng tới khung cửa gỗ đóng kín đứng cạnh dáng cây mảnh trên thềm cao; dừng chân trước cánh cửa chẳng mở, đúng nhịp 'chính mình' những bông hoa mai 5 cánh nét đỏ mảnh nở trên tán cây bên cửa cùng lúc máy quay đẩy nhẹ hướng về tán hoa.",
+      "act1": "Lữ khách bước thật chậm rãi theo lối mòn triền dốc uốn lượn nhẹ hướng tới khung cửa gỗ đóng kín đứng cạnh dáng cây lá mảnh trên thềm cao.",
+      "act2AtPivot": "Lên tới trước cánh cửa đóng kín dừng chân; đúng nhịp 'chính mình', những bông hoa mai 5 cánh nét đỏ chu sa vẽ nét nở trên cành cây bên cửa cùng lúc máy quay đẩy nhẹ hướng về tán hoa, còn khung cửa phía trước mờ nhẹ đi.",
+      "act3Afterimage": "Lữ khách ngẩng đầu đứng lặng trên triền dốc ngắm tán cây nở hoa nét đỏ duy nhất bên ô cửa đóng mờ đến khung cuối.",
+      "redProp": "Những bông hoa mai 5 cánh nét đỏ chu sa nở trên tán cây bên ô cửa đóng",
+      "tags": [
+        "trien_doc",
+        "cua_dong",
+        "cay_no_hoa",
+        "hanh_trinh",
+        "chinh_minh"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "custom_path",
+        "y": 356,
+        "startX": 88,
+        "endX": 452,
+        "smooth": true,
+        "points": [
+          [
+            88,
+            358
+          ],
+          [
+            158,
+            354
+          ],
+          [
+            216,
+            356
+          ],
+          [
+            274,
+            340
+          ],
+          [
+            326,
+            326
+          ],
+          [
+            392,
+            324
+          ],
+          [
+            452,
+            326
+          ]
+        ]
+      },
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 204,
+          "scale": 1.28,
+          "facing": "right",
+          "pose": "walk",
+          "leanDeg": 5,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "khung_cua",
+          "type": "khung_cua_dong_kin",
+          "x": 362,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.6,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "idle": "none",
+          "shapes": [
+            {
+              "rect": [
+                -20,
+                -80,
+                40,
+                80,
+                1.5
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.88
+            },
+            {
+              "rect": [
+                -16.5,
+                -76.5,
+                33,
+                76.5,
+                1
+              ],
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.6
+            },
+            {
+              "line": [
+                0,
+                -76.5,
+                0,
+                0
+              ],
+              "role": "ink",
+              "strokeScale": 0.7
+            },
+            {
+              "circle": [
+                -3.2,
+                -37,
+                1.7
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.65
+            },
+            {
+              "circle": [
+                3.2,
+                -37,
+                1.7
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.65
+            },
+            {
+              "line": [
+                -24,
+                -80,
+                24,
+                -80
+              ],
+              "role": "ink",
+              "strokeScale": 0.9
+            }
+          ]
+        },
+        {
+          "id": "cay_ben_cua",
+          "type": "cay_canh_o_cua",
+          "x": 408,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.56,
+          "colorRole": "secondary",
+          "focusRole": "support",
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M 0 0 C 3 -30 0 -64 -6 -96 C -10 -110 -18 -118 -26 -124",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.88
+            },
+            {
+              "d": "M -3 -74 C -24 -86 -52 -96 -80 -98",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.74
+            },
+            {
+              "d": "M -32 -88 C -48 -102 -64 -112 -78 -116",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.62
+            },
+            {
+              "d": "M -5 -92 C 10 -104 22 -112 32 -116",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.64
+            },
+            {
+              "d": "M -80 -98 C -86 -102 -92 -101 -95 -96 C -89 -93 -84 -94 -80 -98 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.56
+            },
+            {
+              "d": "M -78 -116 C -84 -121 -89 -120 -91 -115 C -86 -112 -81 -113 -78 -116 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.56
+            },
+            {
+              "d": "M -26 -124 C -32 -128 -38 -127 -40 -122 C -34 -119 -29 -120 -26 -124 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.56
+            },
+            {
+              "d": "M 32 -116 C 37 -120 42 -119 44 -114 C 39 -111 35 -112 32 -116 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.56
+            }
+          ]
+        },
+        {
+          "id": "hoa_no_ben_cua",
+          "type": "hoa_mai_ben_cua",
+          "x": 408,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "fore",
+          "scale": 1,
+          "opacity": 1,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "drawProgress": 0,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -66 -98.4 C -68.6 -100.5 -68.4 -104 -66 -104.4 C -63.6 -104 -63.4 -100.5 -66 -98.4 M -64.7 -97.4 C -63.5 -100.4 -60.1 -101.2 -59.1 -99.1 C -58.7 -96.8 -61.8 -95.7 -64.7 -97.4 M -65.2 -96 C -62 -95.9 -60 -93 -61.7 -91.3 C -63.8 -90.2 -66 -92.8 -65.2 -96 M -66.8 -96 C -66 -92.8 -68.2 -90.2 -70.3 -91.3 C -72 -93 -70 -95.9 -66.8 -96 M -67.3 -97.4 C -70.2 -95.7 -73.3 -96.8 -72.9 -99.1 C -71.9 -101.2 -68.5 -100.4 -67.3 -97.4",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72
+            },
+            {
+              "circle": [
+                -66,
+                -97,
+                1.1
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.65
+            },
+            {
+              "d": "M -38 -94.5 C -40.9 -96.8 -40.7 -100.6 -38 -101.1 C -35.3 -100.6 -35.1 -96.8 -38 -94.5 M -36.6 -93.4 C -35.3 -96.7 -31.5 -97.6 -30.4 -95.3 C -30 -92.8 -33.4 -91.5 -36.6 -93.4 M -37.1 -91.8 C -33.6 -91.7 -31.4 -88.5 -33.3 -86.6 C -35.6 -85.4 -38 -88.3 -37.1 -91.8 M -38.9 -91.8 C -38 -88.3 -40.4 -85.4 -42.7 -86.6 C -44.6 -88.5 -42.4 -91.7 -38.9 -91.8 M -39.4 -93.4 C -42.6 -91.5 -46 -92.8 -45.6 -95.3 C -44.5 -97.6 -40.7 -96.7 -39.4 -93.4",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.75
+            },
+            {
+              "circle": [
+                -38,
+                -93,
+                1.2
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.68
+            },
+            {
+              "d": "M -14 -116.3 C -16.5 -118.3 -16.3 -121.6 -14 -122 C -11.7 -121.6 -11.5 -118.3 -14 -116.3 M -12.8 -115.4 C -11.6 -118.2 -8.4 -119 -7.4 -117 C -7.1 -114.8 -10 -113.7 -12.8 -115.4 M -13.3 -114 C -10.2 -113.9 -8.3 -111.2 -9.9 -109.5 C -11.9 -108.5 -14 -111 -13.3 -114 M -14.7 -114 C -14 -111 -16.1 -108.5 -18.1 -109.5 C -19.7 -111.2 -17.8 -113.9 -14.7 -114 M -15.2 -115.4 C -18 -113.7 -20.9 -114.8 -20.6 -117 C -19.6 -119 -16.4 -118.2 -15.2 -115.4",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72
+            },
+            {
+              "circle": [
+                -14,
+                -115,
+                1.05
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.65
+            },
+            {
+              "d": "M 16 -109.3 C 13.7 -111.2 13.9 -114.3 16 -114.7 C 18.1 -114.3 18.3 -111.2 16 -109.3 M 17.1 -108.4 C 18.2 -111.1 21.2 -111.8 22.1 -109.9 C 22.4 -107.9 19.7 -106.9 17.1 -108.4 M 16.7 -107.1 C 19.5 -107 21.3 -104.5 19.8 -102.9 C 17.9 -102 16 -104.3 16.7 -107.1 M 15.3 -107.1 C 16 -104.3 14.1 -102 12.2 -102.9 C 10.7 -104.5 12.5 -107 15.3 -107.1 M 14.9 -108.4 C 12.3 -106.9 9.6 -107.9 9.9 -109.9 C 10.8 -111.8 13.8 -111.1 14.9 -108.4",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.7
+            },
+            {
+              "circle": [
+                16,
+                -108,
+                1
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.64
+            },
+            {
+              "d": "M -56 -107 C -59 -110 -58.5 -114.5 -55.5 -115.5 C -52.8 -114 -53 -109.5 -56 -107 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72
+            },
+            {
+              "d": "M 2 -101 C 0 -104.5 2 -108.5 5 -108.8 C 7 -106.5 5.5 -102.5 2 -101 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "start",
+          "duration": 6.2,
+          "target": "hero",
+          "toX": 312
+        },
+        {
+          "at": "pivot-0.65s",
+          "duration": 0.6,
+          "exactDuration": true,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 3
+        },
+        {
+          "at": "pivot",
+          "duration": 1.5,
+          "exactDuration": true,
+          "target": "hoa_no_ben_cua",
+          "drawProgress": 1
+        },
+        {
+          "at": "pivot",
+          "duration": 2.6,
+          "exactDuration": true,
+          "target": "camera",
+          "zoom": 1.15,
+          "panX": 38,
+          "panY": -12
+        },
+        {
+          "at": "pivot+0.3s",
+          "duration": 2.4,
+          "exactDuration": true,
+          "target": "khung_cua",
+          "opacity": 0.28
+        },
+        {
+          "at": "pivot+0.35s",
+          "duration": 2,
+          "exactDuration": true,
+          "target": "hero",
+          "pose": "look_up",
+          "leanDeg": -2,
+          "lookAtTarget": "hoa_no_ben_cua"
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-037",
+    "textFormat": "POEM",
+    "title": "Gần hơn",
+    "author": "",
+    "seedComment": "",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1.1429,
+    "segments": [
+      "Có những hành trình",
+      "chẳng đến nơi ta muốn,",
+      "nhưng lại đưa ta",
+      "đến gần hơn với chính mình."
+    ],
+    "pivotWord": "chính mình",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_CON_DOC_UON_CUA_DONG_CAY_NO_HOA",
+      "archetype": "SCRIPT_CON_DOC_UON_CUA_DONG_CAY_NO_HOA",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-037/Ch%C3%A9n%2037%20-%20G%E1%BA%A7n%20h%C6%A1n-ts-g1-off-xam-mvua-fdan-cgiu.mp4?v=1796013051271"
+}

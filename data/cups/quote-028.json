@@ -1,0 +1,404 @@
+{
+  "id": "quote-028",
+  "cupNumber": "28",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Debug cả đêm, hoá ra lỗi không nằm trong code. 🍵\n#tranguoi #thathinh #choichu #laptrinh",
+  "scriptGoc": {
+    "title": "Lỗi tại em",
+    "textFormat": "POEM",
+    "themeId": "MINIMAL_LIGHT",
+    "durationMode": "AUTO_SEED",
+    "segments": [
+      "Lỗi bốn linh bốn trắng trang web,",
+      "Lỗi năm trăm sập máy chủ nhanh.",
+      "Lỗi cú pháp gạch đỏ dòng lệnh,",
+      "Lỗi tại em… / treo cứng máy anh!"
+    ],
+    "pivotWord": "treo cứng máy anh!",
+    "stageScript": {
+      "sceneId": "SCRIPT_LOI_TAI_EM_LOADING_TIM_DO",
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 352,
+        "startX": 84,
+        "endX": 456
+      },
+      "atmosphere": [],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 206,
+          "scale": 1.3,
+          "facing": "right",
+          "pose": "reach_out",
+          "leanDeg": 4,
+          "lookAtTarget": "ban_laptop",
+          "showTeaCup": false,
+          "enterAt": "start+0.25s",
+          "fadeDuration": 0.9,
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "cua_so_phong",
+          "layer": "far",
+          "semanticLayer": "nen",
+          "anchorType": "center",
+          "x": 120,
+          "y": -94,
+          "opacity": 0.16,
+          "enterAt": "start+0.15s",
+          "fadeDuration": 0.9,
+          "shapes": [
+            {
+              "rect": [
+                -18,
+                -22,
+                36,
+                44,
+                1.5
+              ],
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.5
+            },
+            {
+              "line": [
+                0,
+                -22,
+                0,
+                22
+              ],
+              "role": "secondary",
+              "strokeScale": 0.4
+            },
+            {
+              "line": [
+                -18,
+                0,
+                18,
+                0
+              ],
+              "role": "secondary",
+              "strokeScale": 0.4
+            }
+          ]
+        },
+        {
+          "id": "ban_laptop",
+          "layer": "far",
+          "semanticLayer": "nen",
+          "anchorType": "ground",
+          "x": 310,
+          "y": 0,
+          "opacity": 0.92,
+          "enterAt": "start+0.15s",
+          "fadeDuration": 0.9,
+          "shapes": [
+            {
+              "line": [
+                -30,
+                -45,
+                -30,
+                -9
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5
+            },
+            {
+              "line": [
+                54,
+                -45,
+                54,
+                -9
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5
+            },
+            {
+              "line": [
+                -44,
+                -33,
+                -44,
+                0
+              ],
+              "role": "ink",
+              "strokeScale": 0.68
+            },
+            {
+              "line": [
+                40,
+                -33,
+                40,
+                0
+              ],
+              "role": "ink",
+              "strokeScale": 0.68
+            },
+            {
+              "d": "M -48 -36 L 44 -36 L 58 -48 L -34 -48 Z",
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.68
+            },
+            {
+              "d": "M -48 -36 L -48 -33 L 44 -33 L 44 -36",
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.6
+            },
+            {
+              "d": "M 44 -33 L 58 -45 L 58 -48",
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.55
+            },
+            {
+              "d": "M -22 -37.5 L 10 -37.5 L 28 -46 L -4 -46 Z",
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.72
+            },
+            {
+              "line": [
+                -13,
+                -40,
+                11,
+                -40
+              ],
+              "role": "secondary",
+              "strokeScale": 0.45
+            },
+            {
+              "line": [
+                -8,
+                -42.5,
+                16,
+                -42.5
+              ],
+              "role": "secondary",
+              "strokeScale": 0.45
+            },
+            {
+              "d": "M 10 -37.5 L 28 -46 L 33 -74 L 15 -65.5 Z",
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.72
+            },
+            {
+              "d": "M 28 -46 L 30.5 -46.5 L 35.5 -74.5 L 33 -74",
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.52
+            },
+            {
+              "line": [
+                17,
+                -58,
+                28,
+                -63.5
+              ],
+              "role": "secondary",
+              "strokeScale": 0.48
+            },
+            {
+              "line": [
+                15,
+                -51,
+                27,
+                -57
+              ],
+              "role": "secondary",
+              "strokeScale": 0.48
+            }
+          ]
+        },
+        {
+          "id": "vong_loading",
+          "layer": "mid",
+          "semanticLayer": "giua",
+          "anchorType": "hand",
+          "x": 302,
+          "y": -82,
+          "opacity": 0.85,
+          "enterAt": "start+0.35s",
+          "leaveAt": "pivot-0.1s",
+          "fadeDuration": 0.25,
+          "shapes": [
+            {
+              "circle": [
+                0,
+                0,
+                17
+              ],
+              "role": "ink",
+              "fill": "none",
+              "dashed": true,
+              "strokeScale": 0.95,
+              "anim": {
+                "type": "spin",
+                "pivot": [
+                  0,
+                  0
+                ],
+                "speed": 0.45
+              }
+            },
+            {
+              "d": "M -10 0 A 10 10 0 0 1 8 -6",
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.75,
+              "anim": {
+                "type": "spin",
+                "pivot": [
+                  0,
+                  0
+                ],
+                "speed": -0.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "tim_treo_do",
+          "layer": "fore",
+          "semanticLayer": "truoc",
+          "anchorType": "hand",
+          "x": 302,
+          "y": -82,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "enterAt": "pivot-0.12s",
+          "fadeDuration": 0.16,
+          "drawProgress": 0,
+          "shapes": [
+            {
+              "d": "M -20 -7 A 21 21 0 1 1 -17 11",
+              "role": "accent",
+              "fill": "none",
+              "dashed": true,
+              "strokeScale": 1.05,
+              "opacity": 0.7
+            },
+            {
+              "d": "M 0 -6 C -5 -14, -20 -13, -19.5 -1 C -19 7.5, -7 12, 0 15.5 C 7 12, 19 7.5, 19.5 -1 C 20 -13, 5 -14, 0 -6",
+              "role": "accent",
+              "fill": "none",
+              "strokeScale": 1.75
+            },
+            {
+              "d": "M -1 -5.5 C -6 -13.5, -21 -12, -20 -0.5 C -19 8, -6.5 12.5, 0.5 16 C 7.5 12, 20 7, 20 -1.5 C 20 -13, 5.5 -14, 0.5 -5.5",
+              "role": "accent",
+              "fill": "none",
+              "strokeScale": 0.9,
+              "opacity": 0.55
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "at": "line_2",
+          "target": "hero",
+          "toX": 216,
+          "leanDeg": 6,
+          "duration": 1.8,
+          "exactDuration": true
+        },
+        {
+          "at": "line_3",
+          "target": "hero",
+          "pose": "give",
+          "leanDeg": 7,
+          "duration": 1.4,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot-0.12s",
+          "target": "tim_treo_do",
+          "drawProgress": 1,
+          "duration": 0.7,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot+0.05s",
+          "target": "hero",
+          "pose": "stand",
+          "toX": 200,
+          "leanDeg": -5,
+          "duration": 0.75,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot+0.25s",
+          "target": "camera",
+          "zoom": 1.24,
+          "panX": 14,
+          "panY": -16,
+          "duration": 2.4
+        }
+      ]
+    }
+  },
+  "cauDaChot": {
+    "recordId": "recFhTQSPvs4jDmIR",
+    "tenBai": "Lỗi tại em"
+  },
+  "props": {
+    "id": "quote-028",
+    "textFormat": "POEM",
+    "title": "Lỗi tại em",
+    "author": "",
+    "customCaption": "Debug cả đêm, hoá ra lỗi không nằm trong code. 🍵\n#tranguoi #thathinh #choichu #laptrinh",
+    "seedComment": "Dân IT ơi, kể lỗi khó sửa nhất đời bạn trong một câu 💻",
+    "gioDang": "toi",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Lỗi 404 trắng trang web,",
+      "Lỗi 500 sập máy chủ nhanh.",
+      "Lỗi cú pháp gạch đỏ dòng lệnh,",
+      "Lỗi tại em… treo cứng máy anh!"
+    ],
+    "pivotWord": "treo cứng máy anh",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_LOI_TAI_EM_LOADING_TIM_DO",
+      "archetype": "SCRIPT_LOI_TAI_EM_LOADING_TIM_DO",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-028/Ch%C3%A9n%2028%20-%20L%E1%BB%97i%20t%E1%BA%A1i%20em.mp4?v=1795422015921"
+}

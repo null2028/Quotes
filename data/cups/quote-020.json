@@ -1,10 +1,9 @@
 {
   "id": "quote-020",
   "cupNumber": "20",
-  "status": "draft",
-  "progress": 0,
-  "seoFileName": "chen-20-dung-lai-cung-la-nhe-nhang-tra-nguoi.mp4",
-  "captionText": "Những ngày trưởng thành mỏi vai, cứ ngồi nghỉ uống ngụm trà rồi mai tính tiếp.\nHôm nay của bạn có vất vả lắm không?\n\n#tranguoi #truongthanh #chualanh #suyngam #trichdan",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "",
   "scriptGoc": {
     "title": "Dừng lại cũng là bản lĩnh",
     "textFormat": "POEM",
@@ -238,5 +237,6 @@
       "foleyPivotStyle": "AUTO"
     },
     "brandText": "TRÀ NGUỘI"
-  }
+  },
+  "videoUrl": "/output/quote-020/Ch%C3%A9n%2020%20-%20D%E1%BB%ABng%20l%E1%BA%A1i%20c%C5%A9ng%20l%C3%A0%20b%E1%BA%A3n%20l%C4%A9nh.mp4?v=1795226689377"
 }

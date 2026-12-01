@@ -1,0 +1,540 @@
+{
+  "id": "quote-032",
+  "cupNumber": "32",
+  "status": "draft",
+  "progress": 100,
+  "captionText": "",
+  "scriptGoc": {
+    "title": "Người ghé qua",
+    "textFormat": "POEM",
+    "segments": [
+      "Cuộc đời vốn chẳng dài.",
+      "Đừng để một người ở lại trong lòng",
+      "lâu hơn cả lúc họ từng ghé qua."
+    ],
+    "pivotWord": "ghé qua",
+    "durationMode": "AUTO_SEED",
+    "stageScript": {
+      "sceneId": "SCRIPT_SAN_GA_TAU_ROI_GHE_QUA",
+      "name": "Con tàu rời ga",
+      "description": "Lữ khách ngồi yên trên ghế băng nét mảnh kê sát cột đồng hồ sân ga hướng về phía con tàu; con tàu dừng lặng rồi chuyển nét đỏ chu sa đúng nhịp 'ghé qua' và bắt đầu lăn bánh chậm rãi rời ga.",
+      "act1": "Lữ khách ngồi yên trên ghế băng nét vẽ sát cột đồng hồ dưới nền trời trống, hướng mắt về phía con tàu nét mực đang dừng lặng bên phải.",
+      "act2AtPivot": "Đúng nhịp chữ 'ghé qua', toàn bộ nét vẽ con tàu chuyển đỏ chu sa rồi bắt đầu lăn bánh chậm rãi rời ga sang phải.",
+      "act3Afterimage": "Lữ khách vẫn giữ nguyên dáng ngồi trên ghế băng, chỉ khẽ nghiêng người nhìn theo bóng con tàu nét đỏ phía xa đến khung cuối.",
+      "redProp": "Con tàu nét đỏ chu sa bắt đầu lăn bánh rời ga",
+      "tags": [
+        "san_ga",
+        "tau_roi_ga",
+        "ghe_qua",
+        "mot_minh"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 354,
+        "startX": 82,
+        "endX": 458
+      },
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 166,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "sit_lean",
+          "leanDeg": 0,
+          "sitProgress": 1,
+          "seatedOn": "ghe_ga.mat_ghe_trai",
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "cot_dong_ho",
+          "type": "cot_dong_ho_ga",
+          "x": 118,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.48,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "shapes": [
+            {
+              "line": [
+                -8,
+                0,
+                8,
+                0
+              ],
+              "role": "ink",
+              "strokeScale": 0.8
+            },
+            {
+              "line": [
+                0,
+                0,
+                0,
+                -76
+              ],
+              "role": "ink",
+              "strokeScale": 0.85
+            },
+            {
+              "line": [
+                -5,
+                -74,
+                5,
+                -74
+              ],
+              "role": "secondary",
+              "strokeScale": 0.65
+            },
+            {
+              "circle": [
+                0,
+                -86,
+                10
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.8
+            },
+            {
+              "line": [
+                0,
+                -86,
+                0,
+                -92
+              ],
+              "role": "ink",
+              "strokeScale": 0.7
+            },
+            {
+              "line": [
+                0,
+                -86,
+                5,
+                -84
+              ],
+              "role": "ink",
+              "strokeScale": 0.7
+            }
+          ]
+        },
+        {
+          "id": "ghe_ga",
+          "type": "bench",
+          "x": 184,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1.65,
+          "opacity": 0.9,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "shapes": [
+            {
+              "d": "M -23.5 -22.5 Q 0 -23.4 23.5 -22.5 Q 24.2 -18.0 23.5 -15.0 Q 0 -15.6 -23.5 -15.0 Q -24.2 -18.0 -23.5 -22.5 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.85
+            },
+            {
+              "d": "M -26.0 -10.8 Q 0 -11.5 26.0 -10.8 Q 25.0 -8.6 23.5 -8.6 Q 0 -9.2 -23.5 -8.6 Q -25.0 -8.6 -26.0 -10.8 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.85
+            },
+            {
+              "d": "M -18.5 -18.8 Q 0 -19.4 18.5 -18.8",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.5
+            },
+            {
+              "d": "M -19.2 -22.3 C -18.8 -13.5 -19.0 -5.8 -19.8 0",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.88
+            },
+            {
+              "d": "M 19.2 -22.3 C 18.8 -13.5 19.0 -5.8 19.8 0",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.88
+            },
+            {
+              "d": "M -23.5 -16.5 Q -25.8 -13.5 -23.5 -10.5",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.6,
+              "opacity": 0.55
+            },
+            {
+              "d": "M 23.5 -16.5 Q 25.8 -13.5 23.5 -10.5",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.6,
+              "opacity": 0.55
+            }
+          ]
+        },
+        {
+          "id": "toa_tau",
+          "type": "con_tau_san_ga",
+          "x": 318,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "fore",
+          "scale": 1,
+          "opacity": 0.72,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "morphProgress": 0,
+          "shapes": [
+            {
+              "d": "M -54 -8 L -54 -44 Q -54 -48 -48 -48 L 42 -48 Q 52 -48 56 -32 L 56 -8 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.88
+            },
+            {
+              "rect": [
+                -44,
+                -39,
+                18,
+                14,
+                2
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.65
+            },
+            {
+              "rect": [
+                -18,
+                -39,
+                18,
+                14,
+                2
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.65
+            },
+            {
+              "rect": [
+                8,
+                -39,
+                18,
+                14,
+                2
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.65
+            },
+            {
+              "d": "M 34 -39 L 46 -39 L 50 -25 L 34 -25 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.65
+            },
+            {
+              "line": [
+                -54,
+                -20,
+                56,
+                -20
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.65
+            },
+            {
+              "circle": [
+                -36,
+                -4,
+                4
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.75,
+              "anim": {
+                "type": "spin",
+                "driveByMotion": true,
+                "direction": 1
+              }
+            },
+            {
+              "circle": [
+                -24,
+                -4,
+                4
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.75,
+              "anim": {
+                "type": "spin",
+                "driveByMotion": true,
+                "direction": 1
+              }
+            },
+            {
+              "circle": [
+                24,
+                -4,
+                4
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.75,
+              "anim": {
+                "type": "spin",
+                "driveByMotion": true,
+                "direction": 1
+              }
+            },
+            {
+              "circle": [
+                36,
+                -4,
+                4
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.75,
+              "anim": {
+                "type": "spin",
+                "driveByMotion": true,
+                "direction": 1
+              }
+            }
+          ],
+          "altShapes": [
+            {
+              "d": "M -54 -8 L -54 -44 Q -54 -48 -48 -48 L 42 -48 Q 52 -48 56 -32 L 56 -8 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 1.02
+            },
+            {
+              "rect": [
+                -44,
+                -39,
+                18,
+                14,
+                2
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.76
+            },
+            {
+              "rect": [
+                -18,
+                -39,
+                18,
+                14,
+                2
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.76
+            },
+            {
+              "rect": [
+                8,
+                -39,
+                18,
+                14,
+                2
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.76
+            },
+            {
+              "d": "M 34 -39 L 46 -39 L 50 -25 L 34 -25 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.76
+            },
+            {
+              "line": [
+                -54,
+                -20,
+                56,
+                -20
+              ],
+              "role": "accent",
+              "strokeScale": 0.62
+            },
+            {
+              "circle": [
+                -36,
+                -4,
+                4
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.82,
+              "anim": {
+                "type": "spin",
+                "driveByMotion": true,
+                "direction": 1
+              }
+            },
+            {
+              "circle": [
+                -24,
+                -4,
+                4
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.82,
+              "anim": {
+                "type": "spin",
+                "driveByMotion": true,
+                "direction": 1
+              }
+            },
+            {
+              "circle": [
+                24,
+                -4,
+                4
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.82,
+              "anim": {
+                "type": "spin",
+                "driveByMotion": true,
+                "direction": 1
+              }
+            },
+            {
+              "circle": [
+                36,
+                -4,
+                4
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.82,
+              "anim": {
+                "type": "spin",
+                "driveByMotion": true,
+                "direction": 1
+              }
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "pivot",
+          "duration": 0.45,
+          "exactDuration": true,
+          "target": "toa_tau",
+          "colorRole": "accent",
+          "morphProgress": 1,
+          "opacity": 0.94
+        },
+        {
+          "at": "pivot+0.4s",
+          "duration": 5.5,
+          "exactDuration": true,
+          "target": "toa_tau",
+          "toX": 416,
+          "scale": 0.88
+        },
+        {
+          "at": "pivot+0.8s",
+          "duration": 1.8,
+          "exactDuration": true,
+          "target": "hero",
+          "leanDeg": 5,
+          "lookAtTarget": "toa_tau"
+        },
+        {
+          "at": "pivot+0.9s",
+          "duration": 4.8,
+          "exactDuration": true,
+          "target": "camera",
+          "zoom": 1.06,
+          "panX": 8,
+          "panY": 2
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-032",
+    "textFormat": "POEM",
+    "title": "Ghé qua",
+    "author": "",
+    "seedComment": "",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Cuộc đời vốn chẳng dài.",
+      "Đừng để một người ở lại trong lòng",
+      "lâu hơn cả lúc họ từng ghé qua."
+    ],
+    "pivotWord": "ghé qua",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_SAN_GA_TAU_ROI_GHE_QUA",
+      "archetype": "SCRIPT_SAN_GA_TAU_ROI_GHE_QUA",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO",
+      "trackFile": "audio01-cut-14-34.mp3",
+      "trackStartSec": 0,
+      "trackGainDb": 0,
+      "trackMode": "MIX"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-032/Ch%C3%A9n%2032%20-%20Gh%C3%A9%20qua-ts-g4-off-xam-mvua-fdan-cgiu.mp4?v=1795869690449"
+}

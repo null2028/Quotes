@@ -9,7 +9,7 @@
 
 - **Trà Nguội Studio** là hệ thống dựng video thơ/quote ngắn bằng **Remotion + React/Vite/Express** (`/Volumes/Data/Quotes`, chạy cục bộ tại `http://localhost:3688` qua `npm run app` hoặc `Trà Nguội.app`).
 - **Luồng chính hiện hành (Gói Chén ngữ nghĩa)**:
-  0. Sáng tác câu chữ trên Gemini Web bằng skill `sang-tac-tra-nguoi` (`sang-tac-tra-nguoi.zip`): Gemini sinh 12 bản thô → lọc bằng `kiem_cau.py` + một lượt biên tập riêng → chủ kênh chốt → câu chốt giữ nguyên văn sang skill đạo diễn.
+  0. Sáng tác câu chữ trên Gemini Web bằng skill `sang-tac-tra-nguoi` v2 (`sang-tac-tra-nguoi.zip`): Gemini đọc `references/giong-mau.md` để lên dây → mỗi lần 5 bản chỉ có thơ → chủ kênh phản hồi ngắn bằng tai ("3 giữ", "câu 2 gượng"…) → chốt → thread biên tập ghi Airtable Câu đã chốt + caption/mồi → câu chốt giữ nguyên văn sang skill đạo diễn. Skill học qua file trong thư mục (`giong-mau.md`, `cau-le.md`, `nhat-ky.md`), bản v1 bốn tầng lưu ở `references/_v1/`.
   1. Đạo diễn trên Gemini Web dùng Skill sinh từ code (`npm run gen:skill` → `.agents/skills/dao-dien-tra-nguoi/dao-dien-tra-nguoi.zip`, kho đạo cụ 3 tầng A/B/C & 9 bộ bối cảnh `boi_canh.bo`) xuất **1 khối JSON Gói Chén** (`phien_ban_goi: 1`, không toạ độ/không `shapes`).
   2. Dán vào Studio UI (`GeminiBundleImportModal`) hoặc chạy CLI (`npx tsx scripts/check-goi.mjs <file.json>`) → `parseGoiChen` → `compileSemanticStageScript` → `stageValidator` chặn cứng → `DeclarativeStagePlayer` → render MP4.
   3. **51 kịch bản cũ** (`LEGACY_SCENE_IDS` + `data/custom-props.json`) và 12 cảnh gốc được đóng băng riêng; mọi kịch bản mới bắt buộc theo chuẩn Gói Chén + Validator chặn cứng.

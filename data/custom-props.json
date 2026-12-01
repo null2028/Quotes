@@ -7157,5 +7157,5433 @@
         "strokeScale": 0
       }
     ]
+  },
+  "bang_phan_ky_uc": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "rect": [
+          -46,
+          -96,
+          92,
+          56,
+          2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.9
+      },
+      {
+        "line": [
+          -48,
+          -40,
+          48,
+          -40
+        ],
+        "role": "secondary",
+        "strokeScale": 1.05
+      },
+      {
+        "line": [
+          -34,
+          -40,
+          -38,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.9
+      },
+      {
+        "line": [
+          34,
+          -40,
+          38,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.9
+      },
+      {
+        "d": "M -34 -74 L -24 -74 M -29 -79 L -29 -69 M -20 -74 L -12 -74",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.7
+      },
+      {
+        "d": "M -3 -67 Q -3 -63 -6 -61",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.75
+      },
+      {
+        "circle": [
+          4,
+          -66,
+          1.3
+        ],
+        "fill": "secondary",
+        "role": "secondary",
+        "strokeScale": 0.4
+      },
+      {
+        "d": "M 14 -64 L 22 -78 L 29 -67 L 34 -73 L 40 -64 M 14 -58 Q 21 -61 27 -58 Q 33 -55 40 -58",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.68
+      }
+    ]
+  },
+  "mom_da_vap": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -9 0 Q -5 -8 1 -7 Q 7 -6 10 0 Z",
+        "fill": "bg",
+        "fillOpacity": 0.25,
+        "role": "ink",
+        "strokeScale": 0.95
+      }
+    ]
+  },
+  "net_phan_cau_dan": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -74 6 C -42 -18 -14 14 18 -4 C 34 -12 46 -6 56 -2",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.15
+      },
+      {
+        "d": "M 47 -12 C 53 -8 54 2 48 8",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M 53 -16 C 61 -9 62 4 54 12",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.7
+      }
+    ]
+  },
+  "nui_non_bien_lon": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -145 0 L -96 -46 L -54 -14 L -6 -60 L 44 -18 L 82 -42 L 138 0",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.8
+      },
+      {
+        "d": "M -130 -6 Q -95 -11 -60 -6 Q -25 -1 10 -6 Q 45 -11 80 -6 Q 110 -2 135 -6",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6
+      }
+    ]
+  },
+  "mom_dat_vap": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -8 0 Q -4 -7 1 -6 Q 6 -5 8 0 Z",
+        "fill": "bg",
+        "fillOpacity": 0.25,
+        "role": "ink",
+        "strokeScale": 0.95
+      }
+    ]
+  },
+  "cuon_vo_cau_dan": {
+    "anchorType": "hand",
+    "shapes": [
+      {
+        "rect": [
+          -9,
+          -13,
+          18,
+          13,
+          1.5
+        ],
+        "fill": "bg",
+        "fillOpacity": 0.85,
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          -5,
+          -13,
+          -5,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 0.75
+      },
+      {
+        "line": [
+          -1,
+          -8,
+          6,
+          -8
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65
+      }
+    ],
+    "altShapes": [
+      {
+        "d": "M -28 -2 Q -14 -7 0 -1 Q 14 -7 28 -2 L 24 -22 Q 12 -26 0 -19 Q -12 -26 -24 -22 Z",
+        "fill": "bg",
+        "fillOpacity": 0.92,
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          0,
+          -1,
+          0,
+          -19
+        ],
+        "role": "ink",
+        "strokeScale": 0.8
+      },
+      {
+        "d": "M -19 -15 Q -12 -17 -5 -14 M -18 -10 Q -11 -12 -5 -9",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      },
+      {
+        "d": "M 5 -15 Q 12 -17 19 -14 M 5 -10 Q 12 -12 18 -9",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M 4 -6 Q 12 -8 21 -6",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.45
+      },
+      {
+        "d": "M -22 -27 Q -10 -32 0 -27 Q 10 -32 22 -27",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.85,
+        "opacity": 0.85
+      }
+    ]
+  },
+  "bang_lop_hoc_cu": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "rect": [
+          -58,
+          -112,
+          116,
+          74,
+          2.5
+        ],
+        "fill": "bg",
+        "fillOpacity": 0.14,
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -62,
+          -38,
+          62,
+          -38
+        ],
+        "role": "ink",
+        "strokeScale": 1.2
+      },
+      {
+        "line": [
+          -44,
+          -38,
+          -48,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          44,
+          -38,
+          48,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M -44 -88 L -32 -88 M -38 -94 L -38 -82 M -26 -88 L -16 -88",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "d": "M -4 -82 Q -4 -77 -8 -75",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.8
+      },
+      {
+        "circle": [
+          5,
+          -81,
+          1.5
+        ],
+        "fill": "secondary",
+        "role": "secondary",
+        "strokeScale": 0.4
+      },
+      {
+        "d": "M 18 -78 L 28 -95 L 36 -82 L 42 -89 L 50 -78 M 18 -71 Q 26 -74 34 -71 Q 42 -68 50 -71",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.7
+      }
+    ]
+  },
+  "vet_phan_cau_dan": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -42 -4 Q -30 -9 -18 -4 Q -6 1 8 -5 Q 22 -10 38 -4",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.15
+      },
+      {
+        "d": "M -44 5 Q 0 2 44 5",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.45
+      },
+      {
+        "rect": [
+          30,
+          12,
+          12,
+          4,
+          1.2
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 0.5
+      }
+    ]
+  },
+  "le_do_trang_vo": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -165 0 L 165 0",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.45
+      },
+      {
+        "d": "M -165 5 L 165 5",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.72,
+        "opacity": 0.85
+      },
+      {
+        "line": [
+          -135,
+          -3,
+          -135,
+          8
+        ],
+        "role": "accent",
+        "strokeScale": 0.65,
+        "opacity": 0.75
+      },
+      {
+        "line": [
+          -95,
+          -3,
+          -95,
+          8
+        ],
+        "role": "accent",
+        "strokeScale": 0.65,
+        "opacity": 0.75
+      },
+      {
+        "line": [
+          -55,
+          -3,
+          -55,
+          8
+        ],
+        "role": "accent",
+        "strokeScale": 0.65,
+        "opacity": 0.75
+      }
+    ]
+  },
+  "bac_da_vap": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -8 0 Q -4 -7 1 -6 Q 6 -5 8 0 Z",
+        "fill": "bg",
+        "fillOpacity": 0.25,
+        "role": "ink",
+        "strokeScale": 0.95
+      }
+    ]
+  },
+  "den_long_cau_dan": {
+    "anchorType": "hand",
+    "shapes": [
+      {
+        "line": [
+          0,
+          0,
+          0,
+          7
+        ],
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "ellipse": [
+          0,
+          15,
+          7.5,
+          9.5
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.9,
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          -4,
+          6,
+          4,
+          6
+        ],
+        "role": "accent",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -3.5,
+          24.5,
+          3.5,
+          24.5
+        ],
+        "role": "accent",
+        "strokeScale": 1
+      },
+      {
+        "d": "M 0 25 Q -1 29 0.5 32",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.7
+      },
+      {
+        "circle": [
+          0,
+          15,
+          16
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.55,
+        "dashed": true,
+        "opacity": 0.45
+      }
+    ]
+  },
+  "nhip_cau_cau_dan": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -38 0 Q 0 -13 38 0",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.5
+      },
+      {
+        "d": "M -34 5 Q 0 -5 34 5",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.9,
+        "opacity": 0.88
+      },
+      {
+        "line": [
+          -18,
+          -5,
+          -18,
+          2
+        ],
+        "role": "accent",
+        "strokeScale": 0.75
+      },
+      {
+        "line": [
+          0,
+          -7,
+          0,
+          -1
+        ],
+        "role": "accent",
+        "strokeScale": 0.75
+      },
+      {
+        "line": [
+          18,
+          -5,
+          18,
+          2
+        ],
+        "role": "accent",
+        "strokeScale": 0.75
+      }
+    ]
+  },
+  "nui_xa_toi_gian": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -150 0 L -102 -38 L -64 -14 L -18 -52 L 32 -18 L 76 -34 L 138 0",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.72
+      }
+    ]
+  },
+  "nhip_cau_cau_dan_v2": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -38 0 L 38 0",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.55
+      },
+      {
+        "d": "M -36 1 Q 0 14 36 1",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.95,
+        "opacity": 0.9
+      },
+      {
+        "line": [
+          -18,
+          0,
+          -18,
+          6.5
+        ],
+        "role": "accent",
+        "strokeScale": 0.75
+      },
+      {
+        "line": [
+          0,
+          0,
+          0,
+          8
+        ],
+        "role": "accent",
+        "strokeScale": 0.75
+      },
+      {
+        "line": [
+          18,
+          0,
+          18,
+          6.5
+        ],
+        "role": "accent",
+        "strokeScale": 0.75
+      }
+    ]
+  },
+  "nhip_cau_muc_noi_khe": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -38 0 L 38 0",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.4
+      },
+      {
+        "d": "M -36 1 Q 0 14 36 1",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.9,
+        "opacity": 0.82
+      },
+      {
+        "line": [
+          -18,
+          0,
+          -18,
+          6.5
+        ],
+        "role": "ink",
+        "strokeScale": 0.72
+      },
+      {
+        "line": [
+          0,
+          0,
+          0,
+          8
+        ],
+        "role": "ink",
+        "strokeScale": 0.72
+      },
+      {
+        "line": [
+          18,
+          0,
+          18,
+          6.5
+        ],
+        "role": "ink",
+        "strokeScale": 0.72
+      }
+    ]
+  },
+  "mat_troi_chu_sa": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "circle": [
+          0,
+          0,
+          17
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 0.6
+      },
+      {
+        "circle": [
+          0,
+          0,
+          26
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.65,
+        "dashed": true,
+        "opacity": 0.42
+      }
+    ]
+  },
+  "cong_nha_co_phong": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "line": [
+          -46,
+          0,
+          -46,
+          -94
+        ],
+        "role": "secondary",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          46,
+          0,
+          46,
+          -94
+        ],
+        "role": "secondary",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          -52,
+          -92,
+          52,
+          -92
+        ],
+        "role": "secondary",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -62 -92 Q -28 -106 0 -112 Q 28 -106 62 -92",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -54 -97 Q 0 -106 54 -97",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.7
+      }
+    ]
+  },
+  "cuon_su_hoa_thiep_pho_ma": {
+    "anchorType": "hand",
+    "shapes": [
+      {
+        "rect": [
+          -9,
+          -22,
+          18,
+          22,
+          1
+        ],
+        "fill": "bg",
+        "fillOpacity": 0.88,
+        "role": "ink",
+        "strokeScale": 0.9
+      },
+      {
+        "line": [
+          -12,
+          -22,
+          12,
+          -22
+        ],
+        "role": "ink",
+        "strokeScale": 1.35
+      },
+      {
+        "line": [
+          -12,
+          0,
+          12,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 1.35
+      },
+      {
+        "line": [
+          -4,
+          -17,
+          -4,
+          -5
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65
+      },
+      {
+        "line": [
+          0,
+          -17,
+          0,
+          -6
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65
+      },
+      {
+        "line": [
+          4,
+          -17,
+          4,
+          -8
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65
+      }
+    ],
+    "altShapes": [
+      {
+        "rect": [
+          -12,
+          -24,
+          24,
+          26,
+          2
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 0.9
+      },
+      {
+        "d": "M -12 -22 L 0 -11 L 12 -22",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "circle": [
+          0,
+          -11,
+          3
+        ],
+        "fill": "bg",
+        "fillOpacity": 0.95,
+        "role": "accent",
+        "strokeScale": 0.6
+      },
+      {
+        "d": "M -16 -28 L -13 -25 M 16 -28 L 13 -25 M 0 -30 L 0 -27",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.75,
+        "opacity": 0.75
+      }
+    ]
+  },
+  "nhanh_hoa_pho_ma": {
+    "anchorType": "hand",
+    "shapes": [
+      {
+        "d": "M 0 4 Q 3 -8 6 -18",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M 2 -6 C -3 -8 -6 -6 -7 -3 C -3 -2 0 -3 2 -6 Z",
+        "fill": "accent",
+        "fillOpacity": 0.75,
+        "role": "accent",
+        "strokeScale": 0.45
+      },
+      {
+        "d": "M 4 -10 C 9 -13 13 -11 14 -8 C 10 -6 6 -7 4 -10 Z",
+        "fill": "accent",
+        "fillOpacity": 0.75,
+        "role": "accent",
+        "strokeScale": 0.45
+      },
+      {
+        "circle": [
+          6,
+          -24,
+          5.2
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 0.55
+      },
+      {
+        "circle": [
+          1,
+          -19,
+          4.6
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.88,
+        "role": "accent",
+        "strokeScale": 0.5
+      },
+      {
+        "circle": [
+          11,
+          -19,
+          4.6
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.88,
+        "role": "accent",
+        "strokeScale": 0.5
+      },
+      {
+        "circle": [
+          6,
+          -15,
+          4.4
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.85,
+        "role": "accent",
+        "strokeScale": 0.5
+      },
+      {
+        "circle": [
+          6,
+          -19.5,
+          2.2
+        ],
+        "fill": "bg",
+        "fillOpacity": 0.95,
+        "role": "accent",
+        "strokeScale": 0.4
+      }
+    ]
+  },
+  "cong_nha_co_phong_bac_them": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "line": [
+          -48,
+          0,
+          -48,
+          -90
+        ],
+        "role": "secondary",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          48,
+          0,
+          48,
+          -90
+        ],
+        "role": "secondary",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          -54,
+          -88,
+          54,
+          -88
+        ],
+        "role": "secondary",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -64 -88 Q -28 -102 0 -108 Q 28 -102 64 -88",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -56 -93 Q 0 -102 56 -93",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.7
+      }
+    ]
+  },
+  "den_long_cong_nha_em": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "line": [
+          0,
+          -14,
+          0,
+          -6
+        ],
+        "role": "secondary",
+        "strokeScale": 0.8
+      },
+      {
+        "ellipse": [
+          0,
+          2,
+          7.5,
+          9
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          -4,
+          -6.5,
+          4,
+          -6.5
+        ],
+        "role": "secondary",
+        "strokeScale": 0.9
+      },
+      {
+        "line": [
+          -3.5,
+          11,
+          3.5,
+          11
+        ],
+        "role": "secondary",
+        "strokeScale": 0.9
+      },
+      {
+        "d": "M 0 11.5 Q -0.8 15 0.5 18",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      }
+    ],
+    "altShapes": [
+      {
+        "line": [
+          0,
+          -14,
+          0,
+          -6
+        ],
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "ellipse": [
+          0,
+          2,
+          8.5,
+          10
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          -4.5,
+          -7.5,
+          4.5,
+          -7.5
+        ],
+        "role": "accent",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -4,
+          12,
+          4,
+          12
+        ],
+        "role": "accent",
+        "strokeScale": 1
+      },
+      {
+        "d": "M 0 12.5 Q -1 16.5 0.6 20",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.72
+      },
+      {
+        "circle": [
+          0,
+          2,
+          18
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.58,
+        "dashed": true,
+        "opacity": 0.45
+      }
+    ]
+  },
+  "hien_cong_nhin_nghieng": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "line": [
+          6,
+          0,
+          6,
+          -92
+        ],
+        "role": "secondary",
+        "strokeScale": 1.1
+      },
+      {
+        "line": [
+          14,
+          0,
+          14,
+          -88
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72,
+        "opacity": 0.65
+      },
+      {
+        "line": [
+          -78,
+          -88,
+          20,
+          -88
+        ],
+        "role": "secondary",
+        "strokeScale": 1.05
+      },
+      {
+        "line": [
+          6,
+          -72,
+          -16,
+          -88
+        ],
+        "role": "secondary",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M -86 -88 Q -46 -94 18 -108 L 28 -104",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 1.15
+      },
+      {
+        "d": "M -86 -88 Q -89 -92 -82 -94",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M -74 -91 Q -38 -96 14 -105",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65,
+        "opacity": 0.7
+      }
+    ]
+  },
+  "vong_quy_dao_chuan_muc": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "circle": [
+          0,
+          0,
+          58
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85,
+        "dashed": true
+      },
+      {
+        "circle": [
+          0,
+          0,
+          46
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.5
+      },
+      {
+        "line": [
+          -64,
+          0,
+          64,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.45
+      },
+      {
+        "line": [
+          0,
+          -64,
+          0,
+          44
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "dashed": true,
+        "opacity": 0.45
+      }
+    ]
+  },
+  "truc_tam_lech_goc": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "line": [
+          0,
+          -66,
+          0,
+          44
+        ],
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "circle": [
+          0,
+          -66,
+          2.5
+        ],
+        "fill": "ink",
+        "fillOpacity": 0.9,
+        "role": "ink",
+        "strokeScale": 0.5
+      },
+      {
+        "circle": [
+          0,
+          44,
+          2.5
+        ],
+        "fill": "ink",
+        "fillOpacity": 0.9,
+        "role": "ink",
+        "strokeScale": 0.5
+      }
+    ],
+    "altShapes": [
+      {
+        "line": [
+          0,
+          -68,
+          0,
+          44
+        ],
+        "role": "accent",
+        "strokeScale": 1.5
+      },
+      {
+        "circle": [
+          0,
+          -68,
+          3.8
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.95,
+        "role": "accent",
+        "strokeScale": 0.6
+      },
+      {
+        "circle": [
+          0,
+          44,
+          3.2
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.95,
+        "role": "accent",
+        "strokeScale": 0.6
+      },
+      {
+        "d": "M -24 -56 Q -12 -63 0 -64",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.85,
+        "dashed": true,
+        "opacity": 0.8
+      }
+    ]
+  },
+  "loi_re_goc_nghieng_do": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -54 0 Q -12 -3 54 -14",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.55
+      },
+      {
+        "d": "M -50 6 Q -6 3 56 -6",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.95,
+        "opacity": 0.85
+      },
+      {
+        "d": "M -54 0 Q -12 -3 54 -14 L 56 -6 Q -6 3 -50 6 Z",
+        "fill": "accent",
+        "fillOpacity": 0.22,
+        "role": "accent",
+        "strokeScale": 0.2
+      },
+      {
+        "d": "M -28 0 Q -24 -7 -29 -13",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.8,
+        "dashed": true,
+        "opacity": 0.8
+      }
+    ]
+  },
+  "day_doi_lech_truc": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "circle": [
+          0,
+          0,
+          2.2
+        ],
+        "fill": "secondary",
+        "fillOpacity": 0.9,
+        "role": "secondary",
+        "strokeScale": 0.5
+      },
+      {
+        "line": [
+          0,
+          2,
+          0,
+          82
+        ],
+        "role": "secondary",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M 0 82 L -4.5 91 L 0 100 L 4.5 91 Z",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85
+      }
+    ],
+    "altShapes": [
+      {
+        "circle": [
+          0,
+          0,
+          3
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.95,
+        "role": "accent",
+        "strokeScale": 0.55
+      },
+      {
+        "line": [
+          0,
+          2,
+          0,
+          82
+        ],
+        "role": "accent",
+        "strokeScale": 1.35
+      },
+      {
+        "d": "M 0 82 L -6 92 L 0 103 L 6 92 Z",
+        "fill": "accent",
+        "fillOpacity": 0.94,
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M -34 86 Q -17 95 0 92",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.85,
+        "dashed": true,
+        "opacity": 0.78
+      }
+    ]
+  },
+  "cot_bien_chi_duong": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "line": [
+          0,
+          0,
+          0,
+          -104
+        ],
+        "role": "ink",
+        "strokeScale": 1.15
+      },
+      {
+        "line": [
+          -8,
+          0,
+          8,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "circle": [
+          0,
+          -105,
+          2.2
+        ],
+        "fill": "ink",
+        "fillOpacity": 0.9,
+        "role": "ink",
+        "strokeScale": 0.5
+      }
+    ]
+  },
+  "mui_ten_chi_duong_xoay": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -14 -8 L 22 -8 L 32 0 L 22 8 L -14 8 Z",
+        "fill": "bg",
+        "fillOpacity": 0.92,
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          -6,
+          0,
+          18,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.7
+      }
+    ],
+    "altShapes": [
+      {
+        "d": "M 18 -10 L -24 -10 L -36 0 L -24 10 L 18 10 Z",
+        "fill": "accent",
+        "fillOpacity": 0.94,
+        "role": "accent",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          8,
+          0,
+          -20,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M -13 -5 L -21 0 L -13 5",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      }
+    ]
+  },
+  "chiec_o_nghieng_vai": {
+    "anchorType": "hand",
+    "shapes": [
+      {
+        "line": [
+          0,
+          4,
+          0,
+          -28
+        ],
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M -22 -24 Q 0 -42 22 -24 Z",
+        "fill": "bg",
+        "fillOpacity": 0.88,
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M -11 -24 Q -6 -34 0 -33 Q 6 -34 11 -24",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      }
+    ],
+    "altShapes": [
+      {
+        "line": [
+          0,
+          4,
+          0,
+          -28
+        ],
+        "role": "accent",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M -24 -24 Q 0 -44 24 -24 Z",
+        "fill": "accent",
+        "fillOpacity": 0.93,
+        "role": "accent",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M -12 -24 Q -6 -35 0 -34 Q 6 -35 12 -24",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.72,
+        "opacity": 0.85
+      }
+    ]
+  },
+  "cot_bien_bao_giao_thong": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "line": [
+          0,
+          0,
+          0,
+          -86
+        ],
+        "role": "ink",
+        "strokeScale": 1.25
+      },
+      {
+        "rect": [
+          -6,
+          -5,
+          12,
+          5,
+          1
+        ],
+        "fill": "bg",
+        "fillOpacity": 0.85,
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          -10,
+          0,
+          10,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 1.1
+      }
+    ]
+  },
+  "mat_bien_bao_chi_duong": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "circle": [
+          0,
+          0,
+          17
+        ],
+        "fill": "bg",
+        "fillOpacity": 0.94,
+        "role": "ink",
+        "strokeScale": 1.15
+      },
+      {
+        "circle": [
+          0,
+          0,
+          14
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6
+      },
+      {
+        "line": [
+          -8,
+          0,
+          7,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 1.15
+      },
+      {
+        "d": "M 2 -5 L 8 0 L 2 5",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.15
+      }
+    ],
+    "altShapes": [
+      {
+        "circle": [
+          0,
+          0,
+          17
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.94,
+        "role": "accent",
+        "strokeScale": 1.1
+      },
+      {
+        "circle": [
+          0,
+          0,
+          14
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.7,
+        "opacity": 0.85
+      },
+      {
+        "line": [
+          8,
+          0,
+          -7,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 1.25
+      },
+      {
+        "d": "M -2 -5 L -8 0 L -2 5",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.25
+      },
+      {
+        "d": "M -21 -7 Q -23 0 -21 7 M 21 -7 Q 23 0 21 7",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.72,
+        "opacity": 0.65
+      }
+    ]
+  },
+  "cot_bien_bao_giao_thong_v3": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "line": [
+          0,
+          0,
+          0,
+          -84
+        ],
+        "role": "ink",
+        "strokeScale": 1.25
+      },
+      {
+        "rect": [
+          -6,
+          -5,
+          12,
+          5,
+          1
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          -10,
+          0,
+          10,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 1.1
+      }
+    ]
+  },
+  "mat_bien_bao_di_thang_v3": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "circle": [
+          0,
+          0,
+          18
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.4
+      },
+      {
+        "circle": [
+          0,
+          0,
+          14.5
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      },
+      {
+        "line": [
+          0,
+          9,
+          0,
+          -8
+        ],
+        "role": "ink",
+        "strokeScale": 1.3
+      },
+      {
+        "d": "M -5.5 -2.5 L 0 -9 L 5.5 -2.5",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.3
+      }
+    ],
+    "altShapes": [
+      {
+        "circle": [
+          0,
+          0,
+          18
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.75
+      },
+      {
+        "circle": [
+          0,
+          0,
+          14.5
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.7,
+        "opacity": 0.7
+      },
+      {
+        "d": "M 2 9 L 2 1 Q 2 -4 -3 -4 L -9 -4",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.45
+      },
+      {
+        "d": "M -4 -9 L -10 -4 L -4 1",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.45
+      },
+      {
+        "d": "M -22 -7 Q -24 0 -22 7 M 22 -7 Q 24 0 22 7",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.75,
+        "opacity": 0.65
+      }
+    ]
+  },
+  "mat_bien_bao_phai_trai_v4": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "circle": [
+          0,
+          0,
+          18
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.4
+      },
+      {
+        "circle": [
+          0,
+          0,
+          14.5
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      },
+      {
+        "line": [
+          -9,
+          0,
+          8,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 1.35
+      },
+      {
+        "d": "M 2.5 -5.5 L 9 0 L 2.5 5.5",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.35
+      }
+    ],
+    "altShapes": [
+      {
+        "circle": [
+          0,
+          0,
+          18
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.75
+      },
+      {
+        "circle": [
+          0,
+          0,
+          14.5
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.7,
+        "opacity": 0.7
+      },
+      {
+        "line": [
+          9,
+          0,
+          -8,
+          0
+        ],
+        "role": "accent",
+        "strokeScale": 1.5
+      },
+      {
+        "d": "M -2.5 -5.5 L -9 0 L -2.5 5.5",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.5
+      },
+      {
+        "d": "M -22 -7 Q -24 0 -22 7 M 22 -7 Q 24 0 22 7",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.75,
+        "opacity": 0.65
+      }
+    ]
+  },
+  "mat_bien_bao_phai_re_trai_v5": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "circle": [
+          0,
+          0,
+          18
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.4
+      },
+      {
+        "circle": [
+          0,
+          0,
+          14.5
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      },
+      {
+        "line": [
+          -9,
+          0,
+          8,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 1.35
+      },
+      {
+        "d": "M 2.5 -5.5 L 9 0 L 2.5 5.5",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.35
+      }
+    ],
+    "altShapes": [
+      {
+        "circle": [
+          0,
+          0,
+          18
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.75
+      },
+      {
+        "circle": [
+          0,
+          0,
+          14.5
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.7,
+        "opacity": 0.7
+      },
+      {
+        "d": "M 3 9 L 3 1 Q 3 -4 -2 -4 L -9 -4",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.5
+      },
+      {
+        "d": "M -4 -9 L -10 -4 L -4 1",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.5
+      },
+      {
+        "d": "M -22 -7 Q -24 0 -22 7 M 22 -7 Q 24 0 22 7",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.75,
+        "opacity": 0.65
+      }
+    ]
+  },
+  "mat_troi_tia_manh": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "circle": [
+          0,
+          0,
+          8.5
+        ],
+        "fill": "secondary",
+        "fillOpacity": 0.14,
+        "role": "secondary",
+        "strokeScale": 0.68
+      },
+      {
+        "line": [
+          0,
+          -12,
+          0,
+          -15.5
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.7
+      },
+      {
+        "line": [
+          0,
+          12,
+          0,
+          15.5
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.7
+      },
+      {
+        "line": [
+          -12,
+          0,
+          -15.5,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.7
+      },
+      {
+        "line": [
+          12,
+          0,
+          15.5,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.7
+      },
+      {
+        "line": [
+          -8.5,
+          -8.5,
+          -11,
+          -11
+        ],
+        "role": "secondary",
+        "strokeScale": 0.5,
+        "opacity": 0.6
+      },
+      {
+        "line": [
+          8.5,
+          -8.5,
+          11,
+          -11
+        ],
+        "role": "secondary",
+        "strokeScale": 0.5,
+        "opacity": 0.6
+      },
+      {
+        "line": [
+          -8.5,
+          8.5,
+          -11,
+          11
+        ],
+        "role": "secondary",
+        "strokeScale": 0.5,
+        "opacity": 0.6
+      },
+      {
+        "line": [
+          8.5,
+          8.5,
+          11,
+          11
+        ],
+        "role": "secondary",
+        "strokeScale": 0.5,
+        "opacity": 0.6
+      }
+    ]
+  },
+  "xung_nhip_tim_lo": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -42 0 L -22 0 L -15 -10 L -10 6 L -3 -34 L 5 8 L 11 -16 L 16 0 L 24 0 L 28 -7 L 32 0 L 42 0",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.45
+      },
+      {
+        "d": "M -3 -40 C -3 -43 -7 -45 -9 -42 C -11 -39 -7 -35 -3 -33 C 1 -35 5 -39 3 -42 C 1 -45 -3 -43 -3 -40 Z",
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 0.55
+      }
+    ]
+  },
+  "tim_do_nhip_manh_v2": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -46 2 L -28 2 L -23 -5 L -19 6 L -15 -3 L -12 2",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.72,
+        "opacity": 0.78
+      },
+      {
+        "d": "M 12 2 L 17 2 L 21 -8 L 25 7 L 29 -2 L 33 2 L 46 2",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.72,
+        "opacity": 0.78
+      },
+      {
+        "d": "M 0 -5 C 0 -11 -8 -14 -12 -9 C -16 -4 -10 4 0 11 C 10 4 16 -4 12 -9 C 8 -14 0 -11 0 -5 Z",
+        "fill": "accent",
+        "fillOpacity": 0.94,
+        "role": "accent",
+        "strokeScale": 0.85
+      }
+    ]
+  },
+  "binh_thi_nghiem_trung_hoa": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -11 0 L 11 0 L 4 -16 L 4 -24 L -4 -24 L -4 -16 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -5.5,
+          -24,
+          5.5,
+          -24
+        ],
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "d": "M -8.2 -6.5 Q -4 -9.5 0 -6.5 Q 4 -3.5 8.2 -6.5",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85
+      },
+      {
+        "circle": [
+          -2.5,
+          -13,
+          1.5
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65,
+        "anim": {
+          "type": "bob",
+          "speed": 1.8,
+          "amplitude": 2
+        }
+      },
+      {
+        "circle": [
+          2,
+          -20,
+          1.8
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65,
+        "anim": {
+          "type": "bob",
+          "speed": 2.1,
+          "amplitude": 2.5
+        }
+      },
+      {
+        "circle": [
+          -1,
+          -29,
+          1.6
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "anim": {
+          "type": "bob",
+          "speed": 1.9,
+          "amplitude": 2.4
+        }
+      },
+      {
+        "d": "M 3 -28 Q 6 -33 3 -38",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "opacity": 0.7
+      }
+    ],
+    "altShapes": [
+      {
+        "d": "M -11 0 L 11 0 L 4 -16 L 4 -24 L -4 -24 L -4 -16 Z",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.05
+      },
+      {
+        "line": [
+          -5.5,
+          -24,
+          5.5,
+          -24
+        ],
+        "role": "accent",
+        "strokeScale": 1.15
+      },
+      {
+        "line": [
+          -8.2,
+          -7,
+          8.2,
+          -7
+        ],
+        "role": "accent",
+        "strokeScale": 0.9,
+        "opacity": 0.85
+      },
+      {
+        "d": "M 0 -41 C 0 -47 -8 -50 -12 -45 C -16 -40 -10 -32 0 -26 C 10 -32 16 -40 12 -45 C 8 -50 0 -47 0 -41 Z",
+        "fill": "accent",
+        "fillOpacity": 0.94,
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M -15 -49 Q -18 -43 -15 -37 M 15 -49 Q 18 -43 15 -37",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.65,
+        "opacity": 0.55
+      }
+    ]
+  },
+  "tru_can_tieu_ly": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "line": [
+          0,
+          0,
+          0,
+          -64
+        ],
+        "role": "ink",
+        "strokeScale": 1.2
+      },
+      {
+        "d": "M -14 0 Q 0 -7 14 0 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "circle": [
+          0,
+          -64,
+          2.6
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.9
+      }
+    ]
+  },
+  "can_can_trung_hoa_tim_do": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "line": [
+          -34,
+          0,
+          34,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 1.15
+      },
+      {
+        "line": [
+          -34,
+          0,
+          -40,
+          20
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "line": [
+          -34,
+          0,
+          -28,
+          20
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "d": "M -43 20 Q -34 26 -25 20 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          34,
+          0,
+          28,
+          20
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "line": [
+          34,
+          0,
+          40,
+          20
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "d": "M 25 20 Q 34 26 43 20 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.95
+      }
+    ],
+    "altShapes": [
+      {
+        "line": [
+          -36,
+          0,
+          36,
+          0
+        ],
+        "role": "accent",
+        "strokeScale": 1.3
+      },
+      {
+        "line": [
+          -36,
+          0,
+          -42,
+          20
+        ],
+        "role": "accent",
+        "strokeScale": 0.78,
+        "opacity": 0.85
+      },
+      {
+        "line": [
+          -36,
+          0,
+          -30,
+          20
+        ],
+        "role": "accent",
+        "strokeScale": 0.78,
+        "opacity": 0.85
+      },
+      {
+        "d": "M -45 20 Q -36 26 -27 20 Z",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.05
+      },
+      {
+        "line": [
+          36,
+          0,
+          30,
+          20
+        ],
+        "role": "accent",
+        "strokeScale": 0.78,
+        "opacity": 0.85
+      },
+      {
+        "line": [
+          36,
+          0,
+          42,
+          20
+        ],
+        "role": "accent",
+        "strokeScale": 0.78,
+        "opacity": 0.85
+      },
+      {
+        "d": "M 27 20 Q 36 26 45 20 Z",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M 0 -24 C 0 -30 -8 -33 -12 -28 C -16 -23 -10 -15 0 -8 C 10 -15 16 -23 12 -28 C 8 -33 0 -30 0 -24 Z",
+        "fill": "accent",
+        "fillOpacity": 0.94,
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M -15 -31 Q -18 -25 -15 -19 M 15 -31 Q 18 -25 15 -19",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.65,
+        "opacity": 0.55
+      }
+    ]
+  },
+  "tim_do_vong_song_em": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M 0 -5 C 0 -11.5 -8.5 -14.5 -12.5 -9.5 C -16.5 -4.5 -10.5 4.5 0 12 C 10.5 4.5 16.5 -4.5 12.5 -9.5 C 8.5 -14.5 0 -11.5 0 -5 Z",
+        "fill": "accent",
+        "fillOpacity": 0.94,
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "circle": [
+          0,
+          -1,
+          21
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.65,
+        "opacity": 0.58
+      },
+      {
+        "circle": [
+          0,
+          -1,
+          29
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.55,
+        "dashed": true,
+        "opacity": 0.42
+      }
+    ]
+  },
+  "chiec_o_mo_duoi_mua": {
+    "anchorType": "hand",
+    "shapes": [
+      {
+        "line": [
+          0,
+          4,
+          0,
+          -28
+        ],
+        "role": "ink",
+        "strokeScale": 0.9
+      },
+      {
+        "d": "M -22 -24 Q 0 -41 22 -24 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -11 -24 Q -5 -33 0 -33 Q 5 -33 11 -24",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      }
+    ]
+  },
+  "chiec_o_gap_gon": {
+    "anchorType": "hand",
+    "shapes": [
+      {
+        "line": [
+          0,
+          0,
+          4,
+          24
+        ],
+        "role": "ink",
+        "strokeScale": 0.9
+      },
+      {
+        "d": "M 0 3 L -2.5 21 L 4 24 L 6.5 20 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.9
+      }
+    ]
+  },
+  "mat_troi_do_sau_mua": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "circle": [
+          0,
+          0,
+          14
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 0.75
+      },
+      {
+        "line": [
+          0,
+          -18.5,
+          0,
+          -24.5
+        ],
+        "role": "accent",
+        "strokeScale": 0.85,
+        "opacity": 0.8
+      },
+      {
+        "line": [
+          0,
+          18.5,
+          0,
+          24.5
+        ],
+        "role": "accent",
+        "strokeScale": 0.85,
+        "opacity": 0.8
+      },
+      {
+        "line": [
+          -18.5,
+          0,
+          -24.5,
+          0
+        ],
+        "role": "accent",
+        "strokeScale": 0.85,
+        "opacity": 0.8
+      },
+      {
+        "line": [
+          18.5,
+          0,
+          24.5,
+          0
+        ],
+        "role": "accent",
+        "strokeScale": 0.85,
+        "opacity": 0.8
+      },
+      {
+        "line": [
+          -13,
+          -13,
+          -17.5,
+          -17.5
+        ],
+        "role": "accent",
+        "strokeScale": 0.75,
+        "opacity": 0.72
+      },
+      {
+        "line": [
+          13,
+          -13,
+          17.5,
+          -17.5
+        ],
+        "role": "accent",
+        "strokeScale": 0.75,
+        "opacity": 0.72
+      },
+      {
+        "line": [
+          -13,
+          13,
+          -17.5,
+          17.5
+        ],
+        "role": "accent",
+        "strokeScale": 0.75,
+        "opacity": 0.72
+      },
+      {
+        "line": [
+          13,
+          13,
+          17.5,
+          17.5
+        ],
+        "role": "accent",
+        "strokeScale": 0.75,
+        "opacity": 0.72
+      }
+    ]
+  },
+  "mang_mat_nuoc_ben_do": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -104 0 Q -52 -2 0 0 Q 52 2 102 0 L 102 16 Q 48 18 -4 16 Q -56 14 -104 16 Z",
+        "fill": "secondary",
+        "fillOpacity": 0.22,
+        "role": "secondary",
+        "strokeScale": 0.2
+      },
+      {
+        "d": "M -84 5 Q -62 3 -40 5 M -12 8 Q 16 6 42 8 M 56 4 Q 76 2 94 4",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.6,
+        "opacity": 0.32
+      },
+      {
+        "d": "M -58 12 Q -34 10 -10 12 M 26 13 Q 52 11 78 13",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.55,
+        "opacity": 0.26
+      }
+    ]
+  },
+  "coc_go_buoc_thuyen": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "rect": [
+          -2.5,
+          -22,
+          5,
+          22,
+          1
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          -4,
+          -17,
+          4,
+          -17
+        ],
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M 2 -16 Q 32 -2 62 -7",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65,
+        "opacity": 0.65
+      }
+    ]
+  },
+  "con_thuyen_go_ben_do": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -34 -11 Q -18 -9 0 -9 Q 18 -9 36 -13 L 26 0 L -24 0 Z",
+        "fill": "secondary",
+        "fillOpacity": 0.14,
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -14 -10 Q 0 -22 14 -10",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          -10,
+          -10,
+          12,
+          -10
+        ],
+        "role": "secondary",
+        "strokeScale": 0.7
+      },
+      {
+        "line": [
+          14,
+          -12,
+          28,
+          -2
+        ],
+        "role": "secondary",
+        "strokeScale": 0.75
+      }
+    ],
+    "altShapes": [
+      {
+        "d": "M -36 -11 Q -18 -9 0 -9 Q 18 -9 38 -13 L 27 0 L -25 0 Z",
+        "fill": "accent",
+        "fillOpacity": 0.9,
+        "role": "accent",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -15 -10 Q 0 -24 15 -10 Z",
+        "fill": "accent",
+        "fillOpacity": 0.36,
+        "role": "accent",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          14,
+          -12,
+          29,
+          -2
+        ],
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M -28 4 Q 0 6 28 4 M -18 8 Q 0 10 18 8",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.7,
+        "opacity": 0.55
+      }
+    ]
+  },
+  "cay_tro_canh_doi_dem": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M 0 0 Q -2 -26 4 -52 Q 8 -66 15 -74",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M 1 -34 Q -12 -46 -22 -52",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.78
+      },
+      {
+        "d": "M 4 -48 Q 16 -56 26 -58",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "d": "M -8 -43 Q -11 -52 -16 -58",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6
+      }
+    ]
+  },
+  "den_long_doi_dem_trung_hoa": {
+    "anchorType": "hand",
+    "shapes": [
+      {
+        "line": [
+          0,
+          0,
+          0,
+          7
+        ],
+        "role": "secondary",
+        "strokeScale": 0.8
+      },
+      {
+        "ellipse": [
+          0,
+          15,
+          7.5,
+          9.5
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          -4,
+          6,
+          4,
+          6
+        ],
+        "role": "secondary",
+        "strokeScale": 0.9
+      },
+      {
+        "line": [
+          -3.5,
+          24.5,
+          3.5,
+          24.5
+        ],
+        "role": "secondary",
+        "strokeScale": 0.9
+      },
+      {
+        "d": "M 0 25 Q -0.8 28.5 0.5 31.5",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      }
+    ],
+    "altShapes": [
+      {
+        "line": [
+          0,
+          0,
+          0,
+          7
+        ],
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "ellipse": [
+          0,
+          15,
+          8.5,
+          10.5
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.94,
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          -4.5,
+          5,
+          4.5,
+          5
+        ],
+        "role": "accent",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -4,
+          25.5,
+          4,
+          25.5
+        ],
+        "role": "accent",
+        "strokeScale": 1
+      },
+      {
+        "d": "M 0 26 Q -1 30 0.6 33.5",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.72
+      },
+      {
+        "circle": [
+          0,
+          15,
+          16
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.65,
+        "opacity": 0.48
+      },
+      {
+        "circle": [
+          0,
+          15,
+          23
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.55,
+        "dashed": true,
+        "opacity": 0.35
+      }
+    ]
+  },
+  "cua_so_ngay_mua_phong_thi_nghiem": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "rect": [
+          -36,
+          -40,
+          72,
+          80,
+          2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          0,
+          -40,
+          0,
+          40
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "line": [
+          -36,
+          0,
+          36,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "line": [
+          -42,
+          40,
+          42,
+          40
+        ],
+        "role": "secondary",
+        "strokeScale": 1.05
+      },
+      {
+        "line": [
+          -22,
+          -28,
+          -28,
+          -12
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.7
+      },
+      {
+        "line": [
+          -8,
+          -32,
+          -14,
+          -14
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.65
+      },
+      {
+        "line": [
+          14,
+          -26,
+          8,
+          -10
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.7
+      },
+      {
+        "line": [
+          26,
+          -18,
+          20,
+          -4
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.6
+      },
+      {
+        "line": [
+          -18,
+          10,
+          -24,
+          26
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.65
+      },
+      {
+        "line": [
+          18,
+          12,
+          12,
+          28
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.65
+      }
+    ]
+  },
+  "binh_thi_nghiem_dang_soi": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -11 0 L 11 0 L 4 -16 L 4 -24 L -4 -24 L -4 -16 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -5.5,
+          -24,
+          5.5,
+          -24
+        ],
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "d": "M -8.2 -6.5 Q -4 -9.5 0 -6.5 Q 4 -3.5 8.2 -6.5",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85
+      },
+      {
+        "circle": [
+          -2.5,
+          -13,
+          1.5
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65,
+        "anim": {
+          "type": "bob",
+          "speed": 1.9,
+          "amplitude": 2
+        }
+      },
+      {
+        "circle": [
+          2,
+          -20,
+          1.8
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65,
+        "anim": {
+          "type": "bob",
+          "speed": 2.2,
+          "amplitude": 2.4
+        }
+      },
+      {
+        "circle": [
+          -0.5,
+          -29,
+          1.6
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "anim": {
+          "type": "bob",
+          "speed": 2,
+          "amplitude": 2.3
+        }
+      }
+    ]
+  },
+  "binh_thi_nghiem_lang_phang": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -11 0 L 11 0 L 4 -16 L 4 -24 L -4 -24 L -4 -16 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -5.5,
+          -24,
+          5.5,
+          -24
+        ],
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "line": [
+          -8.2,
+          -7,
+          8.2,
+          -7
+        ],
+        "role": "secondary",
+        "strokeScale": 0.9
+      }
+    ]
+  },
+  "suy_nghi_bong_em_hoa_tim_do": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "circle": [
+          -46,
+          30,
+          2.5
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.75
+      },
+      {
+        "circle": [
+          -35,
+          20,
+          4.2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.8
+      },
+      {
+        "d": "M -24 12 C -34 10 -38 -2 -30 -10 C -30 -22 -16 -28 -4 -24 C 6 -30 22 -26 26 -14 C 36 -10 38 4 28 12 C 22 20 8 20 -2 17 C -10 21 -20 18 -24 12 Z",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.9
+      },
+      {
+        "circle": [
+          -2,
+          -7,
+          7.5
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M 5 -9 C 12 -11 16 -6 14 2 C 13 6 16 9 18 10",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -11 11 C -9 4 -5 2 -1 2 C 3 2 7 4 9 11",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.9
+      },
+      {
+        "d": "M -6 -5 Q -3 -2 0 -4",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.75
+      }
+    ],
+    "altShapes": [
+      {
+        "circle": [
+          -46,
+          30,
+          2.8
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.85,
+        "role": "accent",
+        "strokeScale": 0.6
+      },
+      {
+        "circle": [
+          -35,
+          20,
+          4.6
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.88,
+        "role": "accent",
+        "strokeScale": 0.65
+      },
+      {
+        "d": "M 0 -14 C 0 -27 -17 -34 -26 -23 C -35 -12 -22 6 0 22 C 22 6 35 -12 26 -23 C 17 -34 0 -27 0 -14 Z",
+        "fill": "accent",
+        "fillOpacity": 0.93,
+        "role": "accent",
+        "strokeScale": 0.9
+      },
+      {
+        "circle": [
+          -2,
+          -6,
+          7.5
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "d": "M 5 -8 C 12 -10 16 -5 14 3 C 13 7 16 10 18 11",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.2
+      },
+      {
+        "d": "M -11 11 C -9 5 -5 3 -1 3 C 3 3 7 5 9 11",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -6 -4 Q -3 -1 0 -3",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      }
+    ]
+  },
+  "cua_so_quan_nho": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "rect": [
+          -34,
+          -38,
+          68,
+          76,
+          2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.9
+      },
+      {
+        "line": [
+          0,
+          -38,
+          0,
+          38
+        ],
+        "role": "secondary",
+        "strokeScale": 0.68
+      },
+      {
+        "line": [
+          -34,
+          0,
+          34,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.68
+      },
+      {
+        "line": [
+          -40,
+          38,
+          40,
+          38
+        ],
+        "role": "secondary",
+        "strokeScale": 1
+      },
+      {
+        "d": "M 34 -38 Q 20 -18 28 10 Q 31 22 34 38",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.72,
+        "opacity": 0.75
+      }
+    ]
+  },
+  "dam_roi_hoa_vong_tron_do": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -26 6 L -16 -14 L -6 10 L 4 -18 L 14 8 L 24 -10 L 18 14 L 4 2 L -8 18 L -20 -4 L 10 -12 L 26 6",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.95,
+        "anim": {
+          "type": "flutter",
+          "speed": 1.5,
+          "amplitude": 1.2
+        }
+      },
+      {
+        "d": "M -18 -16 L -4 -4 L -16 14 L 10 12 L 22 -16 L -2 -20",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.78,
+        "anim": {
+          "type": "flutter",
+          "speed": 1.8,
+          "amplitude": 1.4
+        }
+      },
+      {
+        "d": "M -32 -4 L -26 -8 M 28 -14 L 33 -18 M 26 14 L 31 18",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.7
+      }
+    ],
+    "altShapes": [
+      {
+        "circle": [
+          0,
+          0,
+          22
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M -10 -1 Q 0 9 10 -1",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.45
+      },
+      {
+        "circle": [
+          0,
+          0,
+          29
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.6,
+        "opacity": 0.48
+      }
+    ]
+  },
+  "cum_co_trien_de": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -132 0 Q -136 -9 -142 -13 M -128 0 Q -129 -11 -133 -15 M -124 0 Q -121 -7 -124 -11",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      },
+      {
+        "d": "M 42 0 Q 38 -8 34 -12 M 46 0 Q 45 -10 42 -14 M 50 0 Q 52 -6 49 -10",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      },
+      {
+        "d": "M 122 0 Q 118 -8 114 -11 M 126 0 Q 126 -11 123 -15",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.62
+      }
+    ]
+  },
+  "soi_day_dieu_manh": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -72 46 Q 4 12 72 -60",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      }
+    ]
+  },
+  "canh_dieu_trung_hoa": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M 0 -22 L 17 -2 L 0 22 L -17 -2 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "line": [
+          0,
+          -22,
+          0,
+          22
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65
+      },
+      {
+        "line": [
+          -17,
+          -2,
+          17,
+          -2
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65
+      },
+      {
+        "d": "M 0 22 Q -10 30 -4 38 Q 2 45 -8 52",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85,
+        "anim": {
+          "type": "flutter",
+          "speed": 2,
+          "amplitude": 2.5
+        }
+      }
+    ],
+    "altShapes": [
+      {
+        "d": "M 0 -24 L 18 -2 L 0 24 L -18 -2 Z",
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          0,
+          -24,
+          0,
+          24
+        ],
+        "role": "ink",
+        "strokeScale": 0.72,
+        "opacity": 0.85
+      },
+      {
+        "line": [
+          -18,
+          -2,
+          18,
+          -2
+        ],
+        "role": "ink",
+        "strokeScale": 0.72,
+        "opacity": 0.85
+      },
+      {
+        "d": "M 0 24 Q 5 33 0 42 Q -5 50 0 56",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.9
+      }
+    ]
+  },
+  "bong_toa_tau_dong_ho_ga": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "rect": [
+          -146,
+          -68,
+          174,
+          54,
+          4
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.8
+      },
+      {
+        "rect": [
+          -128,
+          -56,
+          30,
+          22,
+          2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.62
+      },
+      {
+        "rect": [
+          -84,
+          -56,
+          30,
+          22,
+          2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.62
+      },
+      {
+        "rect": [
+          -40,
+          -56,
+          30,
+          22,
+          2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.62
+      },
+      {
+        "line": [
+          -156,
+          -10,
+          44,
+          -10
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65
+      },
+      {
+        "line": [
+          96,
+          0,
+          96,
+          -102
+        ],
+        "role": "secondary",
+        "strokeScale": 0.95
+      },
+      {
+        "circle": [
+          96,
+          -114,
+          11.5
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          96,
+          -114,
+          96,
+          -121
+        ],
+        "role": "secondary",
+        "strokeScale": 0.7
+      },
+      {
+        "line": [
+          96,
+          -114,
+          102,
+          -111
+        ],
+        "role": "secondary",
+        "strokeScale": 0.7
+      }
+    ]
+  },
+  "ly_am_ga_tau_trao_tay": {
+    "anchorType": "hand",
+    "shapes": [
+      {
+        "rect": [
+          -6,
+          -10,
+          12,
+          12,
+          2
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M 6 -7 Q 10 -7 10 -3.5 Q 10 0 6 0",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.8
+      }
+    ],
+    "altShapes": [
+      {
+        "rect": [
+          -7,
+          -11,
+          14,
+          14,
+          2.5
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.94,
+        "role": "accent",
+        "strokeScale": 0.9
+      },
+      {
+        "d": "M 7 -8 Q 12 -8 12 -4 Q 12 0 7 0",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.9
+      },
+      {
+        "d": "M -3 -14 Q -5 -19 -2 -24 M 3 -14 Q 5 -20 2 -25",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.78,
+        "opacity": 0.85
+      },
+      {
+        "circle": [
+          0,
+          -7,
+          17
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.55,
+        "dashed": true,
+        "opacity": 0.45
+      }
+    ]
+  },
+  "hai_luong_doi_nghich_muc": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -84 -16 L -54 -6 L -66 2 L -38 10",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85,
+        "anim": {
+          "type": "flutter",
+          "speed": 1.8,
+          "amplitude": 1.6
+        }
+      },
+      {
+        "d": "M -76 18 L -48 12 L -56 22 L -34 20",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.72,
+        "anim": {
+          "type": "flutter",
+          "speed": 2.1,
+          "amplitude": 1.4
+        }
+      },
+      {
+        "d": "M 84 -14 L 54 -4 L 66 4 L 38 12",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85,
+        "anim": {
+          "type": "flutter",
+          "speed": 1.9,
+          "amplitude": 1.6
+        }
+      },
+      {
+        "d": "M 76 18 L 48 10 L 58 20 L 36 18",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.72,
+        "anim": {
+          "type": "flutter",
+          "speed": 2.2,
+          "amplitude": 1.4
+        }
+      }
+    ]
+  },
+  "vong_tron_trung_hoa_nu_cuoi": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "circle": [
+          0,
+          0,
+          20
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M -9 -1 Q 0 8 9 -1",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.45
+      },
+      {
+        "circle": [
+          0,
+          0,
+          27
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.62,
+        "opacity": 0.52
+      },
+      {
+        "circle": [
+          0,
+          0,
+          34
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.52,
+        "dashed": true,
+        "opacity": 0.36
+      }
+    ]
+  },
+  "cum_goc_nhon_axit": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -12 0 L -5 -16 L 1 0 M -2 0 L 6 -22 L 13 0",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.95
+      }
+    ]
+  },
+  "cum_goc_nhon_bazo": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -14 0 L -8 -24 L 0 -6 L 9 -19 L 15 0",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -8,
+          -24,
+          -4,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65
+      }
+    ]
+  },
+  "cum_tinh_the_muoi": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -18 0 L -10 -20 L -3 -10 L 4 -30 L 11 -12 L 19 0",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "line": [
+          4,
+          -30,
+          2,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.7
+      },
+      {
+        "line": [
+          -10,
+          -20,
+          -7,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65
+      }
+    ]
+  },
+  "net_cong_nu_cuoi_trung_hoa": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -46 -32 Q 0 -10 46 -32",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.45
+      },
+      {
+        "d": "M -34 -24 Q 0 -7 34 -24",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.75,
+        "opacity": 0.55
+      },
+      {
+        "d": "M -74 12 Q -36 9 0 12 Q 36 15 74 12",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 1.45
+      },
+      {
+        "d": "M -74 12 Q -36 9 0 12 Q 36 15 74 12 L 72 18 Q 36 20 0 18 Q -36 15 -72 18 Z",
+        "fill": "accent",
+        "fillOpacity": 0.24,
+        "role": "accent",
+        "strokeScale": 0.2
+      }
+    ]
+  },
+  "ong_nghiem_net_muc": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "line": [
+          -7,
+          0,
+          7,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 0.9
+      },
+      {
+        "line": [
+          -5,
+          0,
+          -5,
+          -14
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "line": [
+          5,
+          0,
+          5,
+          -14
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "line": [
+          -6,
+          -12,
+          6,
+          -12
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "d": "M -2.6 -26 L -2.6 -6 A 2.6 2.6 0 0 0 2.6 -6 L 2.6 -26",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          -3.8,
+          -26,
+          3.8,
+          -26
+        ],
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -2.4,
+          -10,
+          2.4,
+          -10
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65
+      }
+    ]
+  },
+  "lo_muoi_tinh_the_muc": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "rect": [
+          -5.5,
+          -15,
+          11,
+          15,
+          2
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.9
+      },
+      {
+        "line": [
+          -4,
+          -15,
+          -4,
+          -18
+        ],
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          4,
+          -15,
+          4,
+          -18
+        ],
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          -5,
+          -18,
+          5,
+          -18
+        ],
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "d": "M 8 0 L 10.5 -3.5 L 13 0 Z M 14 0 L 16 -2.5 L 18 0 Z M -10 0 L -8 -2.8 L -6 0 Z",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.72
+      }
+    ]
+  },
+  "giay_quy_uon_tim_do": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "line": [
+          -6,
+          0,
+          6,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.9
+      },
+      {
+        "line": [
+          0,
+          0,
+          0,
+          -10
+        ],
+        "role": "secondary",
+        "strokeScale": 0.8
+      },
+      {
+        "rect": [
+          -4.5,
+          -36,
+          9,
+          26,
+          1
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -3,
+          -24,
+          3,
+          -24
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65,
+        "dashed": true
+      }
+    ],
+    "altShapes": [
+      {
+        "line": [
+          -6,
+          0,
+          6,
+          0
+        ],
+        "role": "accent",
+        "strokeScale": 0.9,
+        "opacity": 0.75
+      },
+      {
+        "line": [
+          0,
+          0,
+          0,
+          -11
+        ],
+        "role": "accent",
+        "strokeScale": 0.8,
+        "opacity": 0.75
+      },
+      {
+        "d": "M 0 -32 C 0 -41 -12 -45 -18 -38 C -24 -31 -15 -20 0 -10 C 15 -20 24 -31 18 -38 C 12 -45 0 -41 0 -32 Z",
+        "fill": "accent",
+        "fillOpacity": 0.93,
+        "role": "accent",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M -11 -35 Q -6 -38 -2 -34",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.75,
+        "opacity": 0.75
+      }
+    ]
+  },
+  "cua_so_nang_xien_phong_hoc": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "rect": [
+          -36,
+          -42,
+          72,
+          84,
+          2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.9
+      },
+      {
+        "line": [
+          0,
+          -42,
+          0,
+          42
+        ],
+        "role": "secondary",
+        "strokeScale": 0.68
+      },
+      {
+        "line": [
+          -36,
+          0,
+          36,
+          0
+        ],
+        "role": "secondary",
+        "strokeScale": 0.68
+      },
+      {
+        "line": [
+          -42,
+          42,
+          42,
+          42
+        ],
+        "role": "secondary",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -18,
+          -32,
+          86,
+          62
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.35
+      },
+      {
+        "line": [
+          6,
+          -36,
+          118,
+          66
+        ],
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.28
+      },
+      {
+        "line": [
+          24,
+          -22,
+          134,
+          78
+        ],
+        "role": "secondary",
+        "strokeScale": 0.5,
+        "opacity": 0.22
+      }
+    ]
+  },
+  "ban_thi_nghiem_dai_tu_ve": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "rect": [
+          -68,
+          -32,
+          136,
+          4.5,
+          1
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "line": [
+          -58,
+          -27.5,
+          -58,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          58,
+          -27.5,
+          58,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "line": [
+          -58,
+          -10,
+          58,
+          -10
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72,
+        "opacity": 0.7
+      }
+    ]
+  },
+  "gia_hang_ong_nghiem_muc": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "line": [
+          -28,
+          0,
+          28,
+          0
+        ],
+        "role": "ink",
+        "strokeScale": 0.95
+      },
+      {
+        "line": [
+          -24,
+          0,
+          -24,
+          -14
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "line": [
+          24,
+          0,
+          24,
+          -14
+        ],
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "line": [
+          -26,
+          -12,
+          26,
+          -12
+        ],
+        "role": "secondary",
+        "strokeScale": 0.75
+      },
+      {
+        "d": "M -18 -24 L -18 -5 A 2.5 2.5 0 0 0 -13 -5 L -13 -24",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M -6.5 -26 L -6.5 -5 A 2.5 2.5 0 0 0 -1.5 -5 L -1.5 -26",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M 5 -23 L 5 -5 A 2.5 2.5 0 0 0 10 -5 L 10 -23",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M 16.5 -25 L 16.5 -5 A 2.5 2.5 0 0 0 21.5 -5 L 21.5 -25",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          -18,
+          -9,
+          -13,
+          -9
+        ],
+        "role": "secondary",
+        "strokeScale": 0.6
+      },
+      {
+        "line": [
+          -6.5,
+          -11,
+          -1.5,
+          -11
+        ],
+        "role": "secondary",
+        "strokeScale": 0.6
+      },
+      {
+        "line": [
+          5,
+          -8,
+          10,
+          -8
+        ],
+        "role": "secondary",
+        "strokeScale": 0.6
+      }
+    ]
+  },
+  "giay_quy_uon_tim_trung_hoa": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -22 6 L 22 -8 L 24 0 L -20 14 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "line": [
+          -12,
+          7,
+          14,
+          -1
+        ],
+        "role": "secondary",
+        "strokeScale": 0.65,
+        "dashed": true
+      }
+    ],
+    "altShapes": [
+      {
+        "d": "M 0 -10 C 0 -24 -17 -30 -25 -19 C -33 -8 -21 10 0 24 C 21 10 33 -8 25 -19 C 17 -30 0 -24 0 -10 Z",
+        "fill": "accent",
+        "fillOpacity": 0.93,
+        "role": "accent",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M -15 -14 Q -8 -20 -2 -14",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.9,
+        "opacity": 0.78
+      },
+      {
+        "d": "M -29 -12 Q -33 -2 -27 8 M 29 -12 Q 33 -2 27 8",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.65,
+        "opacity": 0.45
+      }
+    ]
+  },
+  "phac_thao_khung_phong_hoc": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -178 -224 Q -177 -132 -179 -34",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.78
+      },
+      {
+        "d": "M -190 -24 Q -184 -30 -179 -34 Q -24 -36 188 -33",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.75
+      },
+      {
+        "d": "M -178 -222 Q -40 -225 186 -221",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.5
+      },
+      {
+        "d": "M -186 -14 Q -80 -16 14 -14 M 72 -13 Q 134 -15 184 -12",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.52,
+        "opacity": 0.45
+      },
+      {
+        "d": "M -146 -32 L -162 4 M -44 -34 L -54 5 M 64 -34 L 74 5 M 150 -33 L 168 4",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.48,
+        "opacity": 0.36
+      },
+      {
+        "d": "M 88 -196 Q 130 -198 172 -195 L 171 -124 Q 130 -122 87 -125 Z",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.38
+      }
+    ]
+  },
+  "phac_thao_cua_so_chieu": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -48 -74 Q 0 -76 48 -73 Q 49 0 47 70 Q 0 71 -48 70 Q -49 -2 -48 -74",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M -42 -68 Q 0 -70 42 -67 Q 43 0 41 64 Q 0 65 -42 64 Q -43 -2 -42 -68",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.62,
+        "opacity": 0.72
+      },
+      {
+        "d": "M -1 -72 Q 1 0 -1 68",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.78
+      },
+      {
+        "d": "M -46 -22 Q 0 -24 46 -21 M -46 22 Q 0 21 46 23",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.68
+      },
+      {
+        "d": "M -56 70 Q 0 72 56 70 L 54 77 Q 0 79 -54 77 Z",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M -44 74 L -36 78 M -22 74 L -14 78 M 8 74 L 16 78 M 32 74 L 40 78",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.48,
+        "opacity": 0.55
+      }
+    ]
+  },
+  "phac_thao_vet_nang_xien": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -134 -88 Q -58 -24 22 46",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.62,
+        "opacity": 0.75
+      },
+      {
+        "d": "M -112 -96 Q -20 -18 76 66",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.58,
+        "opacity": 0.7
+      },
+      {
+        "d": "M -88 -92 Q 16 -4 118 86",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.65
+      },
+      {
+        "d": "M -74 -66 Q 34 22 138 106",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.5,
+        "opacity": 0.55
+      },
+      {
+        "d": "M -146 -52 Q -78 4 -12 58",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.48,
+        "opacity": 0.5
+      }
+    ]
+  },
+  "phac_thao_ban_thi_nghiem_lon": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -108 -78 Q 0 -80 108 -78 L 116 -68 Q 0 -66 -116 -68 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -116 -68 L -115 -61 Q 0 -59 115 -61 L 116 -68",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.92
+      },
+      {
+        "d": "M -100 -61 Q -101 -30 -99 0 M -94 -61 Q -95 -30 -93 0",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.92
+      },
+      {
+        "d": "M 94 -61 Q 95 -30 93 0 M 100 -61 Q 101 -30 99 0",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.92
+      },
+      {
+        "d": "M -94 -18 Q 0 -19 94 -18 M -94 -14 Q 0 -15 94 -14",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.72
+      },
+      {
+        "d": "M -96 -60 L -102 -52 M -86 -60 L -93 -51 M -74 -60 L -81 -52 M 72 -60 L 65 -52 M 84 -60 L 77 -51 M 94 -60 L 88 -52",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.5,
+        "opacity": 0.55
+      },
+      {
+        "d": "M -84 2 Q 0 4 98 2 M -72 5 L -58 0 M -46 5 L -32 0 M -20 5 L -6 0 M 8 5 L 22 0 M 36 5 L 50 0 M 64 5 L 78 0",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.52,
+        "opacity": 0.48
+      }
+    ]
+  },
+  "phac_thao_gia_ong_nghiem": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -42 0 Q 0 1.5 42 0 L 40 -5 Q 0 -4 -40 -5 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.92
+      },
+      {
+        "d": "M -36 -4 Q -37 -14 -36 -24 M 36 -4 Q 37 -14 36 -24 M -39 -22 Q 0 -23.5 39 -22",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.78
+      },
+      {
+        "d": "M -26 -42 L -26 -9 A 3.6 3.6 0 0 0 -18.8 -9 L -18.8 -42 M -27.5 -42 Q -22.4 -43.5 -17.3 -42",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.88
+      },
+      {
+        "d": "M -10 -46 L -10 -9 A 3.6 3.6 0 0 0 -2.8 -9 L -2.8 -46 M -11.5 -46 Q -6.4 -47.5 -1.3 -46",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.88
+      },
+      {
+        "d": "M 6 -40 L 6 -9 A 3.6 3.6 0 0 0 13.2 -9 L 13.2 -40 M 4.5 -40 Q 9.6 -41.5 14.7 -40",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.88
+      },
+      {
+        "d": "M 22 -44 L 22 -9 A 3.6 3.6 0 0 0 29.2 -9 L 29.2 -44 M 20.5 -44 Q 25.6 -45.5 30.7 -44",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.88
+      },
+      {
+        "d": "M -25.5 -16 Q -22.4 -17.5 -19.3 -16 M -9.5 -20 Q -6.4 -21.5 -3.3 -20 M 6.5 -14 Q 9.6 -15.5 12.7 -14 M 22.5 -18 Q 25.6 -19.5 28.7 -18",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65
+      }
+    ]
+  },
+  "phac_thao_anh_chieu_thu_nghiem": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -10 -122 C -11 -136 11 -138 14 -123 C 16 -110 2 -104 -8 -110 C -11 -113 -11 -118 -10 -122",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -8 -131 Q 4 -138 15 -129 M -4 -107 L -2 -100",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "d": "M -14 -98 C -20 -74 -22 -48 -18 -24 Q 0 -22 18 -26 C 17 -50 15 -74 8 -98 Q -3 -102 -14 -98",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M 8 -94 C 24 -94 42 -96 64 -104 C 72 -107 79 -110 86 -114",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "d": "M 6 -86 C 24 -86 42 -89 62 -97 C 70 -100 77 -104 84 -109",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.82
+      },
+      {
+        "d": "M -9 -24 L -12 0 M -12 0 L -4 0 M 7 -25 L 11 0 M 11 0 L 20 0",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "d": "M -14 -72 L -8 -66 M -15 -58 L -7 -50 M -14 -42 L -6 -35",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.55
+      }
+    ]
+  },
+  "phac_thao_em_nghieng_dau_cuoi": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -13 -114 C -15 -128 6 -132 11 -118 C 14 -106 2 -100 -8 -104 C -12 -106 -13 -110 -13 -114",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 1
+      },
+      {
+        "d": "M 9 -122 C 20 -124 27 -114 23 -98 C 21 -90 25 -84 29 -81",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -8 -110 Q -4 -107 0 -109",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.78
+      },
+      {
+        "d": "M -8 -96 C -16 -72 -18 -46 -19 -20 Q 0 -18 19 -20 C 16 -46 13 -72 6 -96 Q -1 -100 -8 -96",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.98
+      },
+      {
+        "d": "M -12 -86 C -20 -72 -18 -58 -10 -50 M 10 -86 C 17 -72 15 -58 8 -50",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.8
+      },
+      {
+        "d": "M -7 -20 L -9 0 M -9 0 L -16 0 M 6 -20 L 8 0 M 8 0 L 1 0",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.95
+      },
+      {
+        "d": "M 6 -66 L 12 -60 M 7 -52 L 13 -45 M 8 -36 L 14 -30",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.52,
+        "opacity": 0.55
+      }
+    ]
+  },
+  "phac_thao_giay_quy_hoa_tim_lon": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "d": "M -32 10 Q -2 0 30 -10 L 33 0 Q 2 10 -29 20 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -18 11 Q 0 5 18 -1",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.65,
+        "dashed": true
+      }
+    ],
+    "altShapes": [
+      {
+        "d": "M 0 -13 C 0 -30 -22 -38 -32 -24 C -42 -10 -27 12 0 30 C 27 12 42 -10 32 -24 C 22 -38 0 -30 0 -13 Z",
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -19 -18 Q -10 -25 -2 -18",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1,
+        "opacity": 0.8
+      },
+      {
+        "d": "M -36 -16 Q -41 -4 -34 10 M 36 -16 Q 41 -4 34 10",
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.68,
+        "opacity": 0.45
+      }
+    ]
+  },
+  "cua_so_nang_chieu_net_muc": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -30 -206 L 30 -206 L 30 -130 L -30 -130 Z",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "d": "M 0 -205 L 0.6 -131",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.8
+      },
+      {
+        "d": "M -29 -168 L 29 -167.4",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.8
+      },
+      {
+        "d": "M -36 -129 L 36 -129",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "d": "M 14 -126 L 74 -46",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "dashed": true,
+        "opacity": 0.45
+      },
+      {
+        "d": "M 28 -126 L 96 -44",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "dashed": true,
+        "opacity": 0.4
+      },
+      {
+        "d": "M 0 -126 L 52 -50",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "dashed": true,
+        "opacity": 0.35
+      }
+    ]
+  },
+  "ban_thi_nghiem_dai_net_muc": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -100 -42 L 100 -42",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.25
+      },
+      {
+        "d": "M -100 -37 L 100 -37",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.8
+      },
+      {
+        "d": "M -90 -37 L -90 0",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "d": "M 90 -37 L 90 0",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1
+      },
+      {
+        "d": "M -90 -14 L 90 -14",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "opacity": 0.6
+      }
+    ]
+  },
+  "binh_soi_thanh_tim": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "d": "M -6 -40 L -6 -25 L -19 -1 Q -19 0 -17 0 L 17 0 Q 19 0 19 -1 L 6 -25 L 6 -40",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "d": "M -9 -40 L 9 -40",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "d": "M -13 -11 Q 0 -14 13 -11",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.7
+      }
+    ],
+    "altShapes": [
+      {
+        "d": "M 0 -6 C -15 -16 -22 -25 -17 -33 C -12 -41 -3 -38 0 -31 C 3 -38 12 -41 17 -33 C 22 -25 15 -16 0 -6 Z",
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 0.9
+      },
+      {
+        "d": "M -11 -31 Q -8 -35 -4 -33",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "opacity": 0.6
+      }
+    ]
+  },
+  "bot_soi_net_muc": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "circle": [
+          -6,
+          -16,
+          1.8
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "anim": {
+          "type": "bob"
+        }
+      },
+      {
+        "circle": [
+          5,
+          -19,
+          1.4
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "anim": {
+          "type": "pulse"
+        }
+      },
+      {
+        "circle": [
+          -1,
+          -46,
+          1.6
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "anim": {
+          "type": "bob"
+        }
+      },
+      {
+        "circle": [
+          4,
+          -53,
+          1.2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "anim": {
+          "type": "pulse"
+        }
+      },
+      {
+        "circle": [
+          -3,
+          -59,
+          1
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.5,
+        "anim": {
+          "type": "bob"
+        }
+      }
+    ]
+  },
+  "cot_cong_bang_ten": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "rect": [
+          -3,
+          -38,
+          6,
+          38
+        ],
+        "fill": "ink",
+        "fillOpacity": 0.88,
+        "role": "ink",
+        "strokeScale": 0.8
+      },
+      {
+        "rect": [
+          -29,
+          -74,
+          58,
+          36,
+          3
+        ],
+        "fill": "bg",
+        "fillOpacity": 0.96,
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "line": [
+          -18,
+          -56,
+          -6,
+          -56
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85,
+        "opacity": 0.45
+      },
+      {
+        "line": [
+          6,
+          -56,
+          18,
+          -56
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85,
+        "opacity": 0.45
+      }
+    ],
+    "altShapes": [
+      {
+        "rect": [
+          -3,
+          -38,
+          6,
+          38
+        ],
+        "fill": "ink",
+        "fillOpacity": 0.88,
+        "role": "ink",
+        "strokeScale": 0.8
+      },
+      {
+        "rect": [
+          -29,
+          -74,
+          58,
+          36,
+          3
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.94,
+        "role": "accent",
+        "strokeScale": 1.1
+      },
+      {
+        "d": "M -19 -58 Q 0 -63 19 -58",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.15,
+        "opacity": 0.9
+      },
+      {
+        "d": "M -13 -50 Q 0 -53 13 -50",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.9,
+        "opacity": 0.85
+      }
+    ]
+  },
+  "bang_ten_treo_hien": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "line": [
+          -24,
+          -25,
+          -24,
+          -15
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          24,
+          -25,
+          24,
+          -15
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "circle": [
+          -24,
+          -15,
+          1.6
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.8
+      },
+      {
+        "circle": [
+          24,
+          -15,
+          1.6
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.8
+      },
+      {
+        "rect": [
+          -34,
+          -15,
+          68,
+          30,
+          3
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "rect": [
+          -30,
+          -11,
+          60,
+          22,
+          2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.6,
+        "opacity": 0.45
+      }
+    ],
+    "altShapes": [
+      {
+        "line": [
+          -24,
+          -25,
+          -24,
+          -15
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          24,
+          -25,
+          24,
+          -15
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "rect": [
+          -34,
+          -15,
+          68,
+          30,
+          3
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.9,
+        "role": "accent",
+        "strokeScale": 1.1
+      },
+      {
+        "rect": [
+          -30,
+          -11,
+          60,
+          22,
+          2
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.6,
+        "opacity": 0.28
+      },
+      {
+        "d": "M -20 -2 Q -10 -6 -2 -2 Q 0 -1 2 -2 Q 10 -6 20 -2",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.15,
+        "opacity": 0.88
+      },
+      {
+        "d": "M -13 6 Q 0 3 13 6",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85,
+        "opacity": 0.72
+      }
+    ]
+  },
+  "bang_ten_chu_em": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "line": [
+          -26,
+          -22,
+          -26,
+          -16
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          26,
+          -22,
+          26,
+          -16
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "rect": [
+          -38,
+          -16,
+          76,
+          32,
+          3
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "rect": [
+          -34,
+          -12,
+          68,
+          24,
+          2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.4
+      }
+    ],
+    "altShapes": [
+      {
+        "line": [
+          -26,
+          -22,
+          -26,
+          -16
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          26,
+          -22,
+          26,
+          -16
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "rect": [
+          -38,
+          -16,
+          76,
+          32,
+          3
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.9,
+        "role": "accent",
+        "strokeScale": 1.15
+      },
+      {
+        "rect": [
+          -34,
+          -12,
+          68,
+          24,
+          2
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.55,
+        "opacity": 0.28
+      },
+      {
+        "d": "M -5 -7 L -17 -7 L -17 7 L -5 7",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.75
+      },
+      {
+        "line": [
+          -17,
+          0,
+          -7,
+          0
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.75
+      },
+      {
+        "d": "M 0 7 L 0 -2 M 0 1 C 0 -3 9 -3 9 1 L 9 7 M 9 1 C 9 -3 18 -3 18 1 L 18 7",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.75
+      }
+    ]
+  },
+  "co_gai_ngoi_them_front": {
+    "anchorType": "ground",
+    "shapes": [
+      {
+        "circle": [
+          0,
+          -52,
+          7.2
+        ],
+        "fill": "ink",
+        "fillOpacity": 1,
+        "role": "ink",
+        "strokeScale": 0.4
+      },
+      {
+        "d": "M 6 -51 C 12 -50 14 -44 12 -38 C 10 -41 9 -45 6 -47 Z",
+        "fill": "ink",
+        "fillOpacity": 0.95,
+        "role": "ink",
+        "strokeScale": 0.4
+      },
+      {
+        "d": "M -3 -45 L 3 -45 L 3 -42 L -3 -42 Z",
+        "fill": "ink",
+        "fillOpacity": 1,
+        "role": "ink",
+        "strokeScale": 0.2
+      },
+      {
+        "d": "M -11 -41 C -9 -44 9 -44 11 -41 L 13 -16 C 9 -14 -9 -14 -13 -16 Z",
+        "fill": "ink",
+        "fillOpacity": 1,
+        "role": "ink",
+        "strokeScale": 0.4
+      },
+      {
+        "d": "M -10 -16 L -4 -16 L -5 -1 L -9 -1 Z",
+        "fill": "ink",
+        "fillOpacity": 1,
+        "role": "ink",
+        "strokeScale": 0.3
+      },
+      {
+        "d": "M 4 -16 L 10 -16 L 9 -1 L 5 -1 Z",
+        "fill": "ink",
+        "fillOpacity": 1,
+        "role": "ink",
+        "strokeScale": 0.3
+      },
+      {
+        "ellipse": [
+          -7,
+          -1,
+          3.2,
+          1.4
+        ],
+        "fill": "ink",
+        "fillOpacity": 1,
+        "role": "ink",
+        "strokeScale": 0.2
+      },
+      {
+        "ellipse": [
+          7,
+          -1,
+          3.2,
+          1.4
+        ],
+        "fill": "ink",
+        "fillOpacity": 1,
+        "role": "ink",
+        "strokeScale": 0.2
+      }
+    ]
+  },
+  "bang_ten_don_trai": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "line": [
+          -14,
+          -20,
+          -14,
+          -14
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          14,
+          -20,
+          14,
+          -14
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "rect": [
+          -22,
+          -14,
+          44,
+          28,
+          3
+        ],
+        "fill": "bg",
+        "fillOpacity": 0.92,
+        "role": "ink",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -13 -2 Q 0 -5 13 -2",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.15,
+        "opacity": 0.82
+      },
+      {
+        "d": "M -8 5 Q 0 3 8 5",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.8,
+        "opacity": 0.6
+      }
+    ]
+  },
+  "bang_ten_ghep_phai_do": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "line": [
+          -14,
+          -20,
+          -14,
+          -14
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          14,
+          -20,
+          14,
+          -14
+        ],
+        "fill": "none",
+        "role": "accent",
+        "strokeScale": 0.85
+      },
+      {
+        "rect": [
+          -22,
+          -14,
+          44,
+          28,
+          3
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.92,
+        "role": "accent",
+        "strokeScale": 1.05
+      },
+      {
+        "d": "M -13 -2 Q 0 -5 13 -2",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.2,
+        "opacity": 0.92
+      },
+      {
+        "d": "M -8 5 Q 0 3 8 5",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85,
+        "opacity": 0.78
+      }
+    ]
+  },
+  "bang_ten_ngang_nua_trong": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "line": [
+          -30,
+          -22,
+          -30,
+          -16
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "line": [
+          30,
+          -22,
+          30,
+          -16
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.85
+      },
+      {
+        "rect": [
+          -42,
+          -16,
+          84,
+          32,
+          3
+        ],
+        "fill": "bg",
+        "fillOpacity": 0.94,
+        "role": "ink",
+        "strokeScale": 1.1
+      },
+      {
+        "rect": [
+          -38,
+          -12,
+          76,
+          24,
+          2
+        ],
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.55,
+        "opacity": 0.38
+      },
+      {
+        "d": "M -31 -3 Q -18 -6 -6 -3",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 1.25,
+        "opacity": 0.85
+      },
+      {
+        "d": "M -27 4 Q -18 2 -10 4",
+        "fill": "none",
+        "role": "secondary",
+        "strokeScale": 0.85,
+        "opacity": 0.65
+      }
+    ]
+  },
+  "dau_trien_vuong_do": {
+    "anchorType": "center",
+    "shapes": [
+      {
+        "rect": [
+          -12,
+          -12,
+          24,
+          24,
+          2
+        ],
+        "fill": "accent",
+        "fillOpacity": 0.94,
+        "role": "accent",
+        "strokeScale": 0.9
+      },
+      {
+        "rect": [
+          -9,
+          -9,
+          18,
+          18,
+          1
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.7,
+        "opacity": 0.85
+      },
+      {
+        "line": [
+          0,
+          -8,
+          0,
+          8
+        ],
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.75,
+        "opacity": 0.88
+      },
+      {
+        "d": "M -6 -4 L -3 -4 L -3 4 L -6 4",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.8,
+        "opacity": 0.88
+      },
+      {
+        "d": "M 3 -4 L 6 -4 L 6 4 L 3 4",
+        "fill": "none",
+        "role": "ink",
+        "strokeScale": 0.8,
+        "opacity": 0.88
+      }
+    ]
   }
 }

@@ -624,9 +624,8 @@ export const LivePhonePreview: React.FC<Props> = ({
 
   // Tỷ lệ phần trăm chính xác bên trong khung chuẩn 9:16 (1080 × 1920 px):
   // - Dải xén mép iPhone 9:19.5 full-height: 97px / 1080px = 8.98% mỗi bên (vùng thấy X=[97..983])
-  // - Vùng an toàn Đa kênh (Organic, SL1): X=[104..862] từ LAYOUT_TOKENS.swissGrid, Y=[180..1550] (top 9.38%, bottom 19.27%)
+  // - Khung SAFE ĐA KÊNH chuẩn giữ cố định ở X=[116..848] (left 10.74%, right 21.48%), Y=[180..1550] để chủ kênh thấy chỗ Khối chữ X=[80..880] lấn ra
   // - Vùng an toàn Shop / Spark Ads: X=[217..803] (left 20.09%, right 25.65%), Y=[240..1260] (top 12.50%, bottom 34.38%)
-  const sg = LAYOUT_TOKENS.swissGrid;
   const safeBoxStyle =
     safeZoneMode === 'shop'
       ? {
@@ -636,8 +635,8 @@ export const LivePhonePreview: React.FC<Props> = ({
           bottom: '34.38%',
         }
       : {
-          left: `${((sg.marginLeft / LAYOUT_TOKENS.width) * 100).toFixed(2)}%`,
-          right: `${((sg.marginRightBottom / LAYOUT_TOKENS.width) * 100).toFixed(2)}%`,
+          left: '10.74%',
+          right: '21.48%',
           top: '9.38%',
           bottom: '19.27%',
         };
@@ -675,7 +674,7 @@ export const LivePhonePreview: React.FC<Props> = ({
                   ? 'bg-tea-accent text-white'
                   : 'text-tea-muted hover:text-tea-ink'
               }`}
-              title={`Vùng an toàn Đa kênh (TikTok · Reels · Shorts): X=[${sg.marginLeft},${sg.typographyRight}], Y=[180,1550], né mép xén 97px & cột nút phải (~876px)`}
+              title="Vùng an toàn Đa kênh chuẩn (TikTok · Reels · Shorts): X=[116,848], Y=[180,1550] (tách riêng với khung Khối chữ)"
             >
               <Scan className="w-2.5 h-2.5" />
               Đa Kênh
@@ -808,11 +807,11 @@ export const LivePhonePreview: React.FC<Props> = ({
                 className="absolute border border-dotted border-tea-accent/75 bg-tea-accent/[0.03]"
               >
                 <span className="px-1 bg-black/55 rounded-br text-[6.5px] font-mono text-amber-100">
-                  Khối chữ ({layoutGeo.typographyTop}..{layoutGeo.typographyMaxBottom})
+                  KHỐI CHỮ · X[{layoutGeo.typographyLeft}..{layoutGeo.typographyLeft + layoutGeo.quoteBlockWidth}] · Y[{layoutGeo.typographyTop}..{layoutGeo.typographyMaxBottom}]
                 </span>
               </div>
 
-              {/* 2. Khung chữ nhật Safe Zone chuẩn (Đa kênh X=[104,862] từ LAYOUT_TOKENS.swissGrid Y=[180,1550] hoặc Shop X=[217,803] Y=[240,1260]) */}
+              {/* 2. Khung chữ nhật Safe Zone chuẩn (Đa kênh giữ ở X=[116,848] Y=[180,1550] để thấy chỗ Khối chữ lấn, hoặc Shop X=[217,803] Y=[240,1260]) */}
               <div
                 style={safeBoxStyle}
                 className={`absolute border border-dashed rounded-sm ${
@@ -830,7 +829,7 @@ export const LivePhonePreview: React.FC<Props> = ({
                 >
                   {safeZoneMode === 'shop'
                     ? 'SHOP SAFE · X[217..803] · Y[240..1260]'
-                    : `SAFE ĐA KÊNH · X[${sg.marginLeft}..${sg.typographyRight}] · ${resolvedDna.layout}`}
+                    : `SAFE ĐA KÊNH · X[116..848] · ${resolvedDna.layout}`}
                 </span>
               </div>
 
@@ -855,10 +854,10 @@ export const LivePhonePreview: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* 4. Cột nút tương tác phải TikTok (X=862..983px, icon bắt đầu từ ~876px -> right 8.98%, width 11.20%) */}
+              {/* 4. Cột nút tương tác phải TikTok (vùng chuẩn X=848..983px -> right 8.98%, width 12.50%) */}
               <div
                 style={{
-                  width: `${(((983 - sg.typographyRight) / LAYOUT_TOKENS.width) * 100).toFixed(2)}%`,
+                  width: '12.50%',
                   right: '8.98%',
                   top: '44%',
                   bottom: safeZoneMode === 'shop' ? '34.38%' : '19.27%',
@@ -1890,7 +1889,12 @@ export const LivePhonePreview: React.FC<Props> = ({
             >
               <span className="truncate flex items-center gap-1">
                 <Download className="w-3 h-3 shrink-0" />
-                {coverExportResult.coverFile} ({coverExportResult.coverFrame}f)
+                {coverExportResult.coverFile} ({coverExportResult.coverStyle} ·{' '}
+                {coverExportResult.coverFrame}f
+                {typeof coverExportResult.contrastRatio === 'number'
+                  ? ` · ${coverExportResult.contrastRatio}:1`
+                  : ''}
+                )
               </span>
               <span className="text-[10px] text-emerald-600 shrink-0">
                 videos/bia/

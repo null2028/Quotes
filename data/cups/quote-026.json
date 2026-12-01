@@ -1,0 +1,568 @@
+{
+  "id": "quote-026",
+  "cupNumber": "26",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Ngữ pháp không khó, khó là được đặt vào câu của ai. 🍵\n#tranguoi #thathinh #choichu #nguvan",
+  "scriptGoc": {
+    "title": "Chủ ngữ",
+    "textFormat": "POEM",
+    "segments": [
+      "Câu đơn viết gọn một chủ vị,",
+      "Câu ghép nối hai vế song hành.",
+      "Câu cảm thán dựng dấu chấm than,",
+      "Câu của em… chủ ngữ là anh."
+    ],
+    "pivotWord": "chủ ngữ là anh",
+    "themeId": "MINIMAL_LIGHT",
+    "durationMode": "AUTO_SEED",
+    "stageScript": {
+      "sceneId": "SCRIPT_CHU_NGU_BANG_3D_MAY_BAY_BIEN_TIM",
+      "name": "Bảng 3D & máy bay giấy đỏ bung thành trái tim",
+      "description": "Trong lớp học có tấm bảng phối cảnh 3D bên phải và ô cửa sổ nhỏ bên trái, anh ngồi bàn sau phi chiếc máy bay giấy đỏ lượn chậm lên bàn em; vừa đáp xuống bàn, máy bay bung nếp gấp biến thành trái tim giấy đỏ khiến em ngoái lại nhìn anh.",
+      "act1": "Lớp học yên tĩnh với tấm bảng phối cảnh 3D bên phải và ô cửa sổ nhỏ bên trái; anh ngồi bàn sau hơi nghiêng gấp mảnh giấy mực, em ngồi bàn trước chăm chú nhìn lên bảng.",
+      "act2AtPivot": "Ở 'chủ ngữ là anh', anh thả nhẹ chiếc máy bay giấy đỏ lượn chậm qua đầu em đáp xuống bàn trước, rồi bung nếp gấp biến thành trái tim gấp giấy đỏ.",
+      "act3Afterimage": "Trái tim gấp giấy đỏ nằm nổi bật ngay trước cuốn vở của em; em cúi nhìn rồi khẽ ngoái đầu quay lại nhìn anh ở bàn sau.",
+      "redProp": "Chiếc máy bay giấy đỏ bay từ bàn anh lên bàn em rồi bung thành trái tim gấp giấy đỏ",
+      "tags": [
+        "lop_hoc",
+        "bang_3d",
+        "may_bay_giay_do",
+        "morph_tim_giay"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 352,
+        "startX": 84,
+        "endX": 456
+      },
+      "atmosphere": [],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 128,
+          "scale": 1.36,
+          "facing": "right",
+          "pose": "sit_lean",
+          "sitProgress": 1,
+          "leanDeg": 4,
+          "seatedOn": "ghe_sau",
+          "seatedAtDesk": "ban_sau",
+          "showTeaCup": false,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        },
+        {
+          "id": "em",
+          "role": "nguoi_b",
+          "ponytail": true,
+          "x": 274,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "sit_lean",
+          "sitProgress": 1,
+          "leanDeg": 2,
+          "seatedOn": "ghe_truoc",
+          "seatedAtDesk": "ban_truoc",
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "cua_so_lop",
+          "type": "cua_so_lop_nho",
+          "x": 146,
+          "y": -120,
+          "anchorType": "center",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.34,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "shapes": [
+            {
+              "rect": [
+                -34,
+                -23,
+                68,
+                46,
+                1.5
+              ],
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.9
+            },
+            {
+              "line": [
+                0,
+                -23,
+                0,
+                23
+              ],
+              "role": "secondary",
+              "strokeScale": 0.7
+            },
+            {
+              "line": [
+                -34,
+                3,
+                34,
+                3
+              ],
+              "role": "secondary",
+              "strokeScale": 0.7
+            },
+            {
+              "line": [
+                -40,
+                23,
+                40,
+                23
+              ],
+              "role": "secondary",
+              "strokeScale": 1.05
+            },
+            {
+              "line": [
+                -20,
+                -15,
+                -5,
+                0
+              ],
+              "role": "secondary",
+              "strokeScale": 0.48,
+              "opacity": 0.5
+            },
+            {
+              "line": [
+                10,
+                -13,
+                25,
+                2
+              ],
+              "role": "secondary",
+              "strokeScale": 0.48,
+              "opacity": 0.5
+            }
+          ]
+        },
+        {
+          "id": "bang_lop_3d",
+          "type": "bang_lop_phoi_canh_3d",
+          "x": 414,
+          "y": -108,
+          "anchorType": "center",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.9,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "shapes": [
+            {
+              "d": "M -42 -36 L 46 -54 L 46 54 L -42 36 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 1.3
+            },
+            {
+              "d": "M -42 -36 L -47 -35 L -47 37 L -42 36",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 1.05
+            },
+            {
+              "d": "M -38 -31 L 41 -47 L 41 47 L -38 31 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.52,
+              "opacity": 0.48
+            },
+            {
+              "d": "M -48 37 L 50 56 L 46 58 L -51 39 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 1.25
+            },
+            {
+              "line": [
+                -26,
+                38,
+                -16,
+                40
+              ],
+              "role": "ink",
+              "strokeScale": 1
+            },
+            {
+              "line": [
+                -6,
+                42,
+                2,
+                43.5
+              ],
+              "role": "ink",
+              "strokeScale": 1
+            },
+            {
+              "d": "M -28 -18 L 24 -28",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.72,
+              "opacity": 0.58
+            },
+            {
+              "d": "M -28 -2 L -4 -6 M 4 -7.5 L 30 -12",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.72,
+              "opacity": 0.58
+            },
+            {
+              "d": "M -28 14 L 16 22",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.72,
+              "opacity": 0.58
+            },
+            {
+              "line": [
+                26,
+                12,
+                26,
+                22
+              ],
+              "role": "secondary",
+              "strokeScale": 0.85,
+              "opacity": 0.62
+            },
+            {
+              "circle": [
+                26,
+                26,
+                1.1
+              ],
+              "fill": "secondary",
+              "fillOpacity": 0.65,
+              "role": "secondary",
+              "strokeScale": 0.3
+            }
+          ]
+        },
+        {
+          "id": "ghe_sau",
+          "type": "std_chair",
+          "x": 126,
+          "y": 0,
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.95,
+          "colorRole": "ink",
+          "focusRole": "support"
+        },
+        {
+          "id": "ban_sau",
+          "type": "std_work_desk",
+          "x": 162,
+          "y": 0,
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.96,
+          "colorRole": "ink",
+          "focusRole": "support"
+        },
+        {
+          "id": "ghe_truoc",
+          "type": "std_chair",
+          "x": 272,
+          "y": 0,
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.95,
+          "colorRole": "ink",
+          "focusRole": "support"
+        },
+        {
+          "id": "ban_truoc",
+          "type": "std_work_desk",
+          "x": 308,
+          "y": 0,
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.96,
+          "colorRole": "ink",
+          "focusRole": "support"
+        },
+        {
+          "id": "giay_gap_muc",
+          "type": "to_giay_gap_muc",
+          "x": 166,
+          "y": -19.2,
+          "anchorType": "ground",
+          "placedOn": "ban_sau",
+          "layer": "fore",
+          "scale": 1,
+          "opacity": 0.9,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "leaveAt": "pivot-0.4s",
+          "fadeDuration": 0.2,
+          "shapes": [
+            {
+              "d": "M -10 0 L 11 -3.5 L -5 -5.5 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.9
+            },
+            {
+              "line": [
+                -5,
+                -1.8,
+                11,
+                -3.5
+              ],
+              "role": "ink",
+              "strokeScale": 0.72
+            }
+          ]
+        },
+        {
+          "id": "cuon_vo_em",
+          "type": "cuon_vo_mo_muc",
+          "x": 314,
+          "y": -19.2,
+          "anchorType": "ground",
+          "placedOn": "ban_truoc",
+          "layer": "fore",
+          "scale": 1,
+          "opacity": 0.9,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "shapes": [
+            {
+              "d": "M -11 0 L 9 0 L 12 -3.5 L -8 -3.5 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.85
+            },
+            {
+              "line": [
+                -1,
+                0,
+                1,
+                -3.5
+              ],
+              "role": "ink",
+              "strokeScale": 0.7
+            }
+          ]
+        },
+        {
+          "id": "may_bay_giay_do",
+          "type": "may_bay_morph_tim_giay_do",
+          "x": 168,
+          "y": -40,
+          "anchorType": "center",
+          "layer": "fore",
+          "scale": 0.92,
+          "rotate": -16,
+          "opacity": 1,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "enterAt": "pivot-0.4s",
+          "fadeDuration": 0.22,
+          "morphProgress": 0,
+          "shapes": [
+            {
+              "d": "M -23 5 L -13 -8 L 25 -6 Z",
+              "fill": "accent",
+              "fillOpacity": 0.86,
+              "role": "accent",
+              "strokeScale": 0.5
+            },
+            {
+              "d": "M -23 5 L 25 -6 L -9 10 Z",
+              "fill": "accent",
+              "fillOpacity": 0.96,
+              "role": "accent",
+              "strokeScale": 0.5
+            },
+            {
+              "d": "M -9 10 L 25 -6 L 2 14 Z",
+              "fill": "accent",
+              "fillOpacity": 0.78,
+              "role": "accent",
+              "strokeScale": 0.5
+            },
+            {
+              "d": "M -23 5 L 25 -6 M -9 10 L 25 -6",
+              "fill": "none",
+              "role": "bg",
+              "strokeScale": 0.85,
+              "opacity": 0.88
+            }
+          ],
+          "altShapes": [
+            {
+              "d": "M 0 18 L -21 -2 L -14 -16 L 0 -8 L 14 -16 L 21 -2 Z",
+              "fill": "accent",
+              "fillOpacity": 0.95,
+              "role": "accent",
+              "strokeScale": 0.65
+            },
+            {
+              "d": "M 0 -8 L 0 18 M -21 -2 L 0 3 L 21 -2",
+              "fill": "none",
+              "role": "bg",
+              "strokeScale": 0.75,
+              "opacity": 0.72
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "line_1",
+          "duration": 2.2,
+          "target": "hero",
+          "leanDeg": 6
+        },
+        {
+          "at": "line_2",
+          "duration": 2.2,
+          "target": "em",
+          "leanDeg": 4
+        },
+        {
+          "at": "line_3",
+          "duration": 1.3,
+          "target": "hero",
+          "leanDeg": 1
+        },
+        {
+          "at": "pivot-0.4s",
+          "duration": 0.9,
+          "target": "hero",
+          "pose": "reach_out",
+          "leanDeg": 7,
+          "lookAtTarget": "em"
+        },
+        {
+          "at": "pivot-0.4s",
+          "duration": 2.3,
+          "exactDuration": true,
+          "target": "may_bay_giay_do",
+          "toX": 308,
+          "toY": -36,
+          "arcY": -50,
+          "scale": 1.08,
+          "rotate": 0
+        },
+        {
+          "at": "pivot+1.0s",
+          "duration": 1,
+          "target": "hero",
+          "pose": "sit_lean",
+          "leanDeg": 2,
+          "lookAtTarget": "em"
+        },
+        {
+          "at": "pivot+1.85s",
+          "duration": 0.85,
+          "target": "may_bay_giay_do",
+          "morphProgress": 1
+        },
+        {
+          "at": "pivot+1.8s",
+          "duration": 0.9,
+          "target": "em",
+          "leanDeg": 8,
+          "lookAtTarget": "may_bay_giay_do"
+        },
+        {
+          "at": "pivot+2.85s",
+          "duration": 1.1,
+          "target": "em",
+          "facing": "left",
+          "leanDeg": 2,
+          "lookAtTarget": "hero"
+        },
+        {
+          "at": "pivot+0.5s",
+          "duration": 3.8,
+          "target": "camera",
+          "zoom": 1.06,
+          "panX": 10,
+          "panY": 2
+        }
+      ]
+    }
+  },
+  "cauDaChot": {
+    "recordId": "recJYoouCmqJIyGO9",
+    "tenBai": "Chủ ngữ"
+  },
+  "props": {
+    "id": "quote-026",
+    "textFormat": "POEM",
+    "title": "Chủ ngữ",
+    "author": "",
+    "customCaption": "Ngữ pháp không khó, khó là được đặt vào câu của ai. 🍵\n#tranguoi #thathinh #choichu #nguvan",
+    "seedComment": "Trong câu của người thương, bạn là chủ ngữ hay vị ngữ? 👇",
+    "gioDang": "toi",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Câu đơn viết gọn một chủ vị",
+      "Câu ghép nối hai vế song hành",
+      "Câu cảm thán dựng dấu chấm than",
+      "Câu của em… chủ ngữ là anh!"
+    ],
+    "pivotWord": "chủ ngữ là anh",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_CHU_NGU_BANG_3D_MAY_BAY_BIEN_TIM",
+      "archetype": "SCRIPT_CHU_NGU_BANG_3D_MAY_BAY_BIEN_TIM",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-026/Ch%C3%A9n%2026%20-%20Ch%E1%BB%A7%20ng%E1%BB%AF.mp4?v=1795408807681"
+}

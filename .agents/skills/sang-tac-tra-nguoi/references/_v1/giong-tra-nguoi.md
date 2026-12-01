@@ -39,12 +39,37 @@ Cơ chế: quyết tâm thực dụng, có vật (ví) → người ấy là bi�
 > Ta gom mây làm rượu / Để ủ mối duyên đầu / Ai ngờ men quá gắt / Say tỉnh… **chẳng còn nhau**.
 Cơ chế: ẩn dụ đẹp kéo dài 3 dòng (mây → rượu → men) → dòng cuối vẫn trong ẩn dụ (say/tỉnh) nhưng rơi xuống mất mát.
 
+### Kho vàng mổ theo bốn tầng
+| Chén | Ý (1 câu văn xuôi) | Bản lề: hệ A → lật B | Chất liệu / vật gánh cú lật | Lời |
+|---|---|---|---|---|
+| 12 Vitamin Em | Người thương làm mình quên sạch lý trí | Tờ hướng dẫn vitamin → mục thứ tư lạc loài | Vitamin A, C, D · "Em" | Thất ngôn 4 dòng, lặp khuôn "Vitamin X…" |
+| 10 Người nhà | Thích ai thì tự tìm cớ để thấy họ là người thân | Lời mẹ dặn về người lạ → suy luận ngây ngô đúng logic | "mẹ bảo", người lạ / người nhà | Ngũ ngôn, cặp khóa trong chính câu |
+| 18 Đường lui | Người giỏi tính toán mấy cũng mất hết bài bản trước người thương | Năng lực "tính nhanh" → "tính đường lui chẳng được" | Ánh mắt · đường lui | Ngũ ngôn, động từ "tính" quay lại |
+| 11 Gấp đôi | Yêu rồi vẫn muốn theo đuổi, càng bị chê càng cố | Luật tán → điều kiện dừng thành lý do làm mạnh hơn | "tán", "phát ngán" | Thất ngôn, leo thang |
+| 16 Để sang mai | Quyết tâm tiết kiệm tan khi người ấy rủ | Quyết tâm giữ ví → hoãn tỉnh bơ | Ví · bữa tối | Thất ngôn, "…" trước cụm lật |
+| 06 Say | Mối tình đầu đẹp như rượu, tỉnh dậy thì mất nhau | Ẩn dụ ủ rượu kéo dài → say/tỉnh rơi xuống mất mát | Mây, rượu, men | Ngũ ngôn cổ phong |
+Đọc bảng theo cột: ý luôn là chuyện ai cũng từng gặp; hệ A luôn là thứ nghiêm túc, đời thường; cú lật luôn dùng lại chất liệu của chính câu.
+
 ### Công thức chung rút ra
 1. **3 dòng dựng một hệ** — quy tắc, năng lực, quyết tâm, liệt kê — nghe nghiêm túc và đời thường.
 2. **"Em/người ấy" là biến số phá hệ**, xuất hiện ở dòng 3 hoặc 4 (câu thả thính). Câu không có "em" thì biến số là một vật/việc (hoá đơn, sáng thứ Hai).
 3. **Cú lật dùng lại chữ/khuôn của chính câu** (Vitamin, tính, tán, người lạ) — không mang chữ mới từ ngoài vào.
 4. **4 dòng, 5 hoặc 7 chữ, có vần**, khẩu ngữ, gần như không dùng "tim / lòng / thương nhớ" trừ khi để đùa.
 5. **"…" ngay trước cụm lật** (4/6 câu) — khoảng nín cho người đọc đoán sai.
+
+### Thả thính khác cảm nắng (đọc trước khi viết mảng thả thính)
+**Cảm nắng / tương tư** = kể VỀ người ấy: "mình thích ai đó thì mình thế này thế kia". Người đọc gật gù.
+**Thả thính** = nói VỚI người ấy, và câu là **một lời tán trá hình**. Người đọc muốn **copy gửi** hoặc **tag** crush; người nhận biết mình đang bị tán, bật cười hoặc đỏ mặt.
+| | Cảm nắng | Thả thính |
+|---|---|---|
+| Ngôi | kể về "em/người ấy" | nói thẳng với "em" (anh/tôi → em) |
+| Cú lật | phản ứng của mình ("tỉnh hẳn, khỏi ngủ") | một lời tán: khen khéo, nhận vơ, rủ rê, đổ lỗi cho em, đòi em chịu trách nhiệm |
+| Giọng | thật thà, tự sự | mặt dày mà duyên, tự tin, hơi láu |
+| Kho vàng | Để sang mai (gần cảm nắng) | Người nhà ("em xinh quá… chắc chắn là người nhà"), Vitamin Em, Gấp đôi |
+**Phép thử gửi**: copy câu này nhắn cho crush được không? Crush đọc có hiểu là đang bị tán không? Không → câu là cảm nắng, chưa phải thính.
+Cùng chất liệu, đổi từ kể sang tán:
+- Kể: "…Em hỏi: "Ngủ chưa đấy?" / Tỉnh hẳn… khỏi ngủ rồi." → Tán: "Bác sĩ bảo phải ngủ, / Cho đầu óc thảnh thơi. / Em hỏi: "Ngủ chưa đấy?" / Chưa… **đợi em ru thôi**."
+- Kể: "Danh sách ngoại lệ chỉ có đúng một dòng… em đang soạn tin." → Tán: "Anh bật "Không làm phiền", chặn hết sếp lẫn bạn bè. / Ngoại lệ chừa một người… **em phiền anh được không?**"
 
 ## 3. Câu đúng DNA ngoài mảng thả thính
 - **Chén 15 — Khỏe tưng**: Tháng năm tất tả chưa từng dừng, / Tiền chưa đầy túi đã đau lưng. / Lắm hôm mệt quá toan buông xuống, / Nhìn tờ hóa đơn… lại khỏe tưng! — vật (hoá đơn) gánh cú lật.

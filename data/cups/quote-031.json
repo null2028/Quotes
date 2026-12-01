@@ -1,0 +1,425 @@
+{
+  "id": "quote-031",
+  "cupNumber": "31",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Có những chỗ trong lòng mãi chưa dọn đi. 🍵\n#tranguoi #quote #tamtrang #buongbo",
+  "scriptGoc": {
+    "title": "Lúc ghé qua",
+    "textFormat": "PROSE",
+    "themeId": "MINIMAL_LIGHT",
+    "durationMode": "AUTO_SEED",
+    "segments": [
+      "Cuộc đời vốn chẳng dài.",
+      "Đừng để một người ở lại trong lòng",
+      "lâu hơn cả / lúc họ từng ghé qua."
+    ],
+    "pivotWord": "lúc họ từng ghé qua.",
+    "stageScript": {
+      "sceneId": "SCRIPT_LUC_GHE_QUA_LA_DO_PHAI_DAN",
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 334,
+        "startX": 84,
+        "endX": 236
+      },
+      "atmosphere": [],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 168,
+          "scale": 1.3,
+          "facing": "right",
+          "pose": "walk",
+          "leanDeg": 4,
+          "lookAtTarget": "song_1",
+          "showTeaCup": false,
+          "enterAt": "start+0.25s",
+          "fadeDuration": 0.9,
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "canh_cay_bo_ho",
+          "layer": "far",
+          "semanticLayer": "nen",
+          "anchorType": "center",
+          "x": 388,
+          "y": -114,
+          "opacity": 0.72,
+          "enterAt": "start+0.15s",
+          "fadeDuration": 0.9,
+          "shapes": [
+            {
+              "d": "M 64 -18 Q 22 -12 -18 4 Q -42 14 -60 12",
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.72
+            },
+            {
+              "d": "M 18 -10 Q -2 -26 -24 -24",
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.52
+            },
+            {
+              "d": "M -14 2 Q -26 14 -38 20",
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.48
+            },
+            {
+              "d": "M -24 -24 Q -32 -29 -38 -23 Q -30 -19 -24 -24 Z",
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.55
+            },
+            {
+              "d": "M -38 20 Q -46 25 -52 19 Q -44 15 -38 20 Z",
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.55
+            }
+          ]
+        },
+        {
+          "id": "mat_ho",
+          "layer": "far",
+          "semanticLayer": "nen",
+          "anchorType": "center",
+          "x": 344,
+          "y": 6,
+          "opacity": 0.9,
+          "enterAt": "start+0.15s",
+          "fadeDuration": 0.9,
+          "shapes": [
+            {
+              "ellipse": [
+                0,
+                0,
+                108,
+                17
+              ],
+              "role": "secondary",
+              "fill": "secondary",
+              "fillOpacity": 0.14,
+              "strokeScale": 0
+            },
+            {
+              "line": [
+                -78,
+                -5,
+                -18,
+                -5
+              ],
+              "role": "secondary",
+              "strokeScale": 0.42,
+              "opacity": 0.5
+            },
+            {
+              "line": [
+                22,
+                6,
+                86,
+                6
+              ],
+              "role": "secondary",
+              "strokeScale": 0.42,
+              "opacity": 0.45
+            },
+            {
+              "line": [
+                -46,
+                10,
+                28,
+                10
+              ],
+              "role": "secondary",
+              "strokeScale": 0.38,
+              "opacity": 0.38
+            }
+          ]
+        },
+        {
+          "id": "la_roi",
+          "layer": "mid",
+          "semanticLayer": "giua",
+          "anchorType": "hand",
+          "x": 330,
+          "y": -98,
+          "rotate": -18,
+          "opacity": 0.92,
+          "enterAt": "start+0.25s",
+          "leaveAt": "start+1.35s",
+          "fadeDuration": 0.18,
+          "shapes": [
+            {
+              "d": "M -9 0 Q 0 -5.5 10 0 Q 0 5.5 -9 0 Z",
+              "role": "ink",
+              "fill": "ink",
+              "fillOpacity": 0.85,
+              "strokeScale": 0
+            },
+            {
+              "line": [
+                -9,
+                0,
+                10,
+                0
+              ],
+              "role": "secondary",
+              "strokeScale": 0.4
+            }
+          ]
+        },
+        {
+          "id": "song_1",
+          "layer": "mid",
+          "semanticLayer": "giua",
+          "anchorType": "center",
+          "x": 334,
+          "y": 6,
+          "scale": 0.25,
+          "opacity": 0.85,
+          "enterAt": "start+1.55s",
+          "leaveAt": "pivot-0.25s",
+          "fadeDuration": 0.55,
+          "shapes": [
+            {
+              "ellipse": [
+                0,
+                0,
+                32,
+                7.5
+              ],
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.72
+            },
+            {
+              "ellipse": [
+                0,
+                0,
+                56,
+                13
+              ],
+              "role": "secondary",
+              "fill": "none",
+              "dashed": true,
+              "strokeScale": 0.62,
+              "opacity": 0.8
+            }
+          ]
+        },
+        {
+          "id": "song_2",
+          "layer": "fore",
+          "semanticLayer": "truoc",
+          "anchorType": "center",
+          "x": 334,
+          "y": 6,
+          "scale": 0.2,
+          "opacity": 0.82,
+          "enterAt": "start+2.95s",
+          "leaveAt": "pivot-0.65s",
+          "fadeDuration": 0.4,
+          "shapes": [
+            {
+              "ellipse": [
+                0,
+                0,
+                26,
+                6.2
+              ],
+              "role": "ink",
+              "fill": "none",
+              "strokeScale": 0.68
+            },
+            {
+              "ellipse": [
+                0,
+                0,
+                48,
+                11.2
+              ],
+              "role": "secondary",
+              "fill": "none",
+              "strokeScale": 0.55,
+              "opacity": 0.72
+            }
+          ]
+        },
+        {
+          "id": "la_do_troi",
+          "layer": "fore",
+          "semanticLayer": "truoc",
+          "anchorType": "center",
+          "x": 334,
+          "y": 6,
+          "rotate": -4,
+          "opacity": 0.95,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "idle": {
+            "type": "bob",
+            "speed": 0.45,
+            "amplitude": 0.9
+          },
+          "enterAt": "pivot-0.2s",
+          "fadeDuration": 0.45,
+          "shapes": [
+            {
+              "d": "M -24 1 Q -2 -12 26 -1 Q -2 10 -24 1 Z",
+              "role": "accent",
+              "fill": "accent",
+              "fillOpacity": 0.82,
+              "strokeScale": 0.9
+            },
+            {
+              "d": "M -30 3 Q -26 2 -22 1",
+              "role": "accent",
+              "fill": "none",
+              "strokeScale": 1.1
+            },
+            {
+              "d": "M -20 1 Q 2 -1 22 -1",
+              "role": "accent",
+              "fill": "none",
+              "strokeScale": 0.65,
+              "opacity": 0.6
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "at": "start+0.35s",
+          "target": "la_roi",
+          "toX": 334,
+          "toY": 5,
+          "rotate": 14,
+          "duration": 1.05,
+          "exactDuration": true
+        },
+        {
+          "at": "start+0.6s",
+          "target": "hero",
+          "pose": "walk",
+          "toX": 206,
+          "leanDeg": 4,
+          "duration": 2.4,
+          "exactDuration": true
+        },
+        {
+          "at": "start+1.55s",
+          "target": "song_1",
+          "scale": 1.32,
+          "opacity": 0.45,
+          "duration": 4.2,
+          "exactDuration": true
+        },
+        {
+          "at": "start+2.95s",
+          "target": "song_2",
+          "scale": 1.28,
+          "opacity": 0.55,
+          "duration": 3.4,
+          "exactDuration": true
+        },
+        {
+          "at": "line_2",
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 7,
+          "lookAtTarget": "song_1",
+          "duration": 1.8,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot+0.35s",
+          "target": "la_do_troi",
+          "toX": 392,
+          "rotate": 6,
+          "opacity": 0.38,
+          "duration": 3.6,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot+0.4s",
+          "target": "hero",
+          "pose": "look_up",
+          "leanDeg": -2,
+          "lookAtTarget": "canh_cay_bo_ho",
+          "duration": 2.2,
+          "exactDuration": true
+        },
+        {
+          "at": "pivot+0.3s",
+          "target": "camera",
+          "zoom": 1.12,
+          "panX": 8,
+          "panY": -8,
+          "duration": 3.4
+        }
+      ]
+    }
+  },
+  "cauDaChot": {
+    "recordId": "recTBho2CGGp1wWfk",
+    "tenBai": "Ghé qua"
+  },
+  "props": {
+    "id": "quote-031",
+    "textFormat": "POEM",
+    "title": "Ghé qua",
+    "author": "",
+    "customCaption": "Có những chỗ trong lòng mãi chưa dọn đi. 🍵\n#tranguoi #quote #tamtrang #buongbo",
+    "seedComment": "Bạn đã dọn được ai ra khỏi lòng chưa? Một chữ thôi: rồi hay chưa 👇",
+    "gioDang": "toi",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Cuộc đời vốn chẳng dài.",
+      "Đừng để một người ở lại trong lòng",
+      "lâu hơn cả / lúc họ từng ghé qua."
+    ],
+    "pivotWord": "từng ghé qua",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_LUC_GHE_QUA_LA_DO_PHAI_DAN",
+      "archetype": "SCRIPT_LUC_GHE_QUA_LA_DO_PHAI_DAN",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-031/Ch%C3%A9n%2031%20-%20Gh%C3%A9%20qua.mp4?v=1795601114772"
+}

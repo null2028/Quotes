@@ -1,0 +1,434 @@
+{
+  "id": "quote-025",
+  "cupNumber": "25",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Chua có, chát có, cười một cái là hết. 🍵\n#tranguoi #thathinh #choichu #hoahoc",
+  "scriptGoc": {
+    "title": "Trung hoà",
+    "textFormat": "POEM",
+    "segments": [
+      "Chất axit làm quỳ hoá đỏ,",
+      "Chất bazơ nhuộm giấy hoá xanh.",
+      "Muối ăn kết tinh thành vị mặn,",
+      "Nụ cười em… / trung hoà cả tim anh."
+    ],
+    "pivotWord": "trung hoà cả tim anh",
+    "themeId": "MINIMAL_LIGHT",
+    "durationMode": "AUTO_SEED",
+    "stageScript": {
+      "sceneId": "SCRIPT_TRUNG_HOA_DOI_CHIEU_MAY_DAT_DO",
+      "name": "Triền đồi mây xám dạt ra",
+      "description": "Trên triền đồi nhiều mây xám giăng kín, anh đi ngược dốc lên đỉnh nơi em đứng đợi; tới cú lật gió lặng và mây xám dạt sang hai bên để lộ vầng mặt trời chiều đỏ dịu giữa bầu trời quang đãng.",
+      "act1": "Gió thổi ngược trên triền đồi dưới những dải mây xám giăng thấp; anh đi chậm ngược dốc lên đỉnh đồi nơi em đang đứng đợi sẵn.",
+      "act2AtPivot": "Ở 'trung hoà cả tim anh', gió lặng hẳn, các dải mây xám từ từ tách dạt sang hai bên nhường chỗ cho một vầng mặt trời chiều đỏ dịu hiện rõ giữa trời quang.",
+      "act3Afterimage": "Hai người đứng cạnh nhau trên đỉnh đồi dưới bầu trời vừa mở sáng; anh ngẩng nhìn vầng chiều đỏ rồi quay sang nhìn em.",
+      "redProp": "Vầng mặt trời chiều đỏ dịu hé sáng khi mây xám dạt sang hai bên",
+      "tags": [
+        "trien_doi",
+        "hill",
+        "may_dat",
+        "mat_troi_do",
+        "trung_hoa"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "hill",
+        "y": 352,
+        "startX": 84,
+        "endX": 456,
+        "hillCenterX": 270,
+        "hillHeight": 34,
+        "hillWidth": 250
+      },
+      "atmosphere": [
+        {
+          "id": "gio_doi",
+          "type": "wind",
+          "direction": "left",
+          "count": 4,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "opacity": 0.36,
+          "leaveAt": "pivot-0.25s",
+          "fadeDuration": 0.75
+        }
+      ],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 136,
+          "scale": 1.36,
+          "facing": "right",
+          "pose": "walk",
+          "leanDeg": 6,
+          "showTeaCup": false,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        },
+        {
+          "id": "em",
+          "role": "nguoi_b",
+          "ponytail": true,
+          "x": 296,
+          "scale": 1.32,
+          "facing": "left",
+          "pose": "stand",
+          "leanDeg": 2,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "vang_mat_troi_chieu_do",
+          "type": "mat_troi_chieu_tia_manh",
+          "x": 270,
+          "y": 190,
+          "anchorType": "center",
+          "layer": "sky",
+          "scale": 0.85,
+          "opacity": 1,
+          "colorRole": "accent",
+          "focusRole": "hero",
+          "enterAt": "pivot-0.25s",
+          "fadeDuration": 0.7,
+          "shapes": [
+            {
+              "circle": [
+                0,
+                0,
+                22
+              ],
+              "fill": "accent",
+              "fillOpacity": 0.92,
+              "role": "accent",
+              "strokeScale": 0.45
+            },
+            {
+              "line": [
+                0,
+                -27,
+                0,
+                -33
+              ],
+              "role": "accent",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                0,
+                27,
+                0,
+                33
+              ],
+              "role": "accent",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                -27,
+                0,
+                -33,
+                0
+              ],
+              "role": "accent",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                27,
+                0,
+                33,
+                0
+              ],
+              "role": "accent",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                -19,
+                -19,
+                -23.5,
+                -23.5
+              ],
+              "role": "accent",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            },
+            {
+              "line": [
+                19,
+                -19,
+                23.5,
+                -23.5
+              ],
+              "role": "accent",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            },
+            {
+              "line": [
+                -19,
+                19,
+                -23.5,
+                23.5
+              ],
+              "role": "accent",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            },
+            {
+              "line": [
+                19,
+                19,
+                23.5,
+                23.5
+              ],
+              "role": "accent",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            }
+          ]
+        },
+        {
+          "id": "may_trai",
+          "type": "dai_may_xam_trai",
+          "x": 234,
+          "y": 188,
+          "anchorType": "center",
+          "layer": "sky",
+          "scale": 1,
+          "opacity": 0.72,
+          "colorRole": "secondary",
+          "focusRole": "support",
+          "shapes": [
+            {
+              "d": "M -48 6 C -42 -6 -22 -12 -6 -4 C 6 -14 28 -12 42 0 C 50 4 48 12 36 12 L -40 12 C -50 12 -52 10 -48 6 Z",
+              "fill": "secondary",
+              "fillOpacity": 0.22,
+              "role": "secondary",
+              "strokeScale": 0.85
+            },
+            {
+              "d": "M -32 16 Q 0 12 34 16",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.65,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "may_phai",
+          "type": "dai_may_xam_phai",
+          "x": 308,
+          "y": 192,
+          "anchorType": "center",
+          "layer": "sky",
+          "scale": 1,
+          "opacity": 0.72,
+          "colorRole": "secondary",
+          "focusRole": "support",
+          "shapes": [
+            {
+              "d": "M -44 4 C -36 -8 -16 -12 0 -4 C 14 -14 34 -10 46 2 C 52 8 48 12 38 12 L -36 12 C -46 12 -48 8 -44 4 Z",
+              "fill": "secondary",
+              "fillOpacity": 0.22,
+              "role": "secondary",
+              "strokeScale": 0.85
+            },
+            {
+              "d": "M -30 16 Q 2 13 32 16",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.65,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "may_giua",
+          "type": "dai_may_xam_giua",
+          "x": 270,
+          "y": 178,
+          "anchorType": "center",
+          "layer": "sky",
+          "scale": 1,
+          "opacity": 0.64,
+          "colorRole": "secondary",
+          "focusRole": "support",
+          "leaveAt": "pivot-0.2s",
+          "fadeDuration": 1.1,
+          "shapes": [
+            {
+              "d": "M -42 6 C -32 -8 -10 -12 6 -4 C 20 -10 38 -4 44 6 C 46 10 42 12 34 12 L -34 12 C -42 12 -44 10 -42 6 Z",
+              "fill": "secondary",
+              "fillOpacity": 0.26,
+              "role": "secondary",
+              "strokeScale": 0.8
+            }
+          ]
+        },
+        {
+          "id": "co_dinh_doi",
+          "type": "net_co_trien_doi",
+          "x": 328,
+          "y": -26,
+          "anchorType": "center",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.42,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "shapes": [
+            {
+              "d": "M 0 4 Q -3 -4 -7 -9 M 4 5 Q 3 -3 1 -8 M -4 5 Q -8 -1 -12 -5",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.75
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "start",
+          "duration": 5,
+          "exactDuration": true,
+          "target": "hero",
+          "toX": 244
+        },
+        {
+          "at": "start+5.0s",
+          "duration": 0.6,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 2,
+          "lookAtTarget": "em"
+        },
+        {
+          "at": "line_4",
+          "duration": 0.8,
+          "target": "em",
+          "leanDeg": 6,
+          "lookAtTarget": "hero"
+        },
+        {
+          "at": "pivot-0.25s",
+          "duration": 2.2,
+          "exactDuration": true,
+          "target": "may_trai",
+          "toX": 144,
+          "opacity": 0.3
+        },
+        {
+          "at": "pivot-0.25s",
+          "duration": 2.2,
+          "exactDuration": true,
+          "target": "may_phai",
+          "toX": 396,
+          "opacity": 0.3
+        },
+        {
+          "at": "pivot-0.25s",
+          "duration": 1.6,
+          "target": "vang_mat_troi_chieu_do",
+          "scale": 1.04
+        },
+        {
+          "at": "pivot+0.6s",
+          "duration": 0.95,
+          "target": "hero",
+          "leanDeg": -2,
+          "lookAtTarget": "vang_mat_troi_chieu_do"
+        },
+        {
+          "at": "pivot+1.7s",
+          "duration": 1.1,
+          "target": "hero",
+          "leanDeg": 4,
+          "lookAtTarget": "em"
+        },
+        {
+          "at": "pivot+0.4s",
+          "duration": 3.6,
+          "target": "camera",
+          "zoom": 1.05,
+          "panX": 0,
+          "panY": -4
+        }
+      ]
+    }
+  },
+  "cauDaChot": {
+    "recordId": "recA5LopbwGREdg1g",
+    "tenBai": "Quỳ tím"
+  },
+  "props": {
+    "id": "quote-025",
+    "textFormat": "POEM",
+    "title": "Trung hoà",
+    "author": "",
+    "customCaption": "Chua có, chát có, cười một cái là hết. 🍵\n#tranguoi #thathinh #choichu #hoahoc",
+    "seedComment": "Người ấy của bạn là axit hay bazơ? 🧪",
+    "gioDang": "toi",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Chất axit làm quỳ hoá đỏ",
+      "Chất bazơ nhuộm giấy hoá xanh",
+      "Muối ăn kết tinh thành vị mặn",
+      "Nụ cười em… trung hoà cả tim anh"
+    ],
+    "pivotWord": "trung hoà cả tim anh",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_TRUNG_HOA_DOI_CHIEU_MAY_DAT_DO",
+      "archetype": "SCRIPT_TRUNG_HOA_DOI_CHIEU_MAY_DAT_DO",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-025/Ch%C3%A9n%2025%20-%20Trung%20ho%C3%A0.mp4?v=1795408190866"
+}

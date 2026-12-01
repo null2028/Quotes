@@ -312,12 +312,12 @@ async function runGate2() {
 
   assertCheck(
     unitChecks,
-    'swissGrid đạt chuẩn Safe Đa Kênh SL1 X=[104..862] (rộng 758, chữ 736), Y=[180..1540] & Lưới 3:4 (headerTop >= 240, stageLeft = 132)',
-    LAYOUT_TOKENS.swissGrid.marginLeft === 104 &&
-      LAYOUT_TOKENS.swissGrid.typographyRight === 862 &&
-      LAYOUT_TOKENS.swissGrid.quoteBlockWidth === 758 &&
-      LAYOUT_TOKENS.swissGrid.typographyMaxWidth === 736 &&
-      LAYOUT_TOKENS.swissGrid.marginLeft + LAYOUT_TOKENS.swissGrid.quoteBlockWidth <= 862 &&
+    'swissGrid đạt chuẩn SL2 X=[80..880] (rộng 800, chữ 778), Y=[180..1540] & Lưới 3:4 (headerTop >= 240, stageLeft = 132)',
+    LAYOUT_TOKENS.swissGrid.marginLeft === 80 &&
+      LAYOUT_TOKENS.swissGrid.typographyRight === 880 &&
+      LAYOUT_TOKENS.swissGrid.quoteBlockWidth === 800 &&
+      LAYOUT_TOKENS.swissGrid.typographyMaxWidth === 778 &&
+      LAYOUT_TOKENS.swissGrid.marginLeft + LAYOUT_TOKENS.swissGrid.quoteBlockWidth <= 880 &&
       LAYOUT_TOKENS.swissGrid.headerTop >= 240 &&
       LAYOUT_TOKENS.swissGrid.typographyMaxBottom <= 1540 &&
       LAYOUT_TOKENS.swissGrid.stageLeft === 132,
@@ -1318,6 +1318,8 @@ async function runGate2() {
       tq6Override.paperTexture === 'p1',
     JSON.stringify({
       tq6LightDef,
+      tq21LegacyDef,
+      tq21BackToP5,
       tq6DarkDef,
       tq6NoirDef,
       tq6ForceCu,
@@ -1713,8 +1715,18 @@ async function runGate2() {
     'Một buổi chiều ngồi uống chén trà nguội ngắt bên hiên nhà nghe tiếng mưa rơi tí tách suốt cả ngày dài',
     'cu'
   );
+  const tq29Width300 = estimateCoverTextWidthPx('CHÉN 32', 36, 'bvp', 0.24, 300);
+  const tq29Width400 = estimateCoverTextWidthPx('CHÉN 32', 36, 'bvp', 0.24, 400);
   const tq26NhanDefaultLayout = computeCoverLayout({
     props: tq25Parsed,
+    sync: tq25Sync,
+    script: null,
+    visualDNA: tq25Dna,
+    coverFrame: tq25DefFrame.frame,
+    quoteFontId: 'cu',
+  });
+  const tq26TwoLineLayout = computeCoverLayout({
+    props: { ...tq25Parsed, title: 'Khỏe tưng công việc' },
     sync: tq25Sync,
     script: null,
     visualDNA: tq25Dna,
@@ -1733,15 +1745,27 @@ async function runGate2() {
   const tq26LowContrastVal = validateCoverLayout(tq26NhanDefaultLayout, tq25DefFrame, 3.8);
   assertCheck(
     unitChecks,
-    'TQ26 nhan layout: mặc định nhan, ĐIỀU KỲ DIỆU 1 dòng @104, KHỎE TƯNG CÔNG VIỆC 2 dòng @92, footY=960, cảnh báo tương phản <4.5',
+    'TQ26–TQ29 nhan layout: nhãn/kênh 300 (CHÉN 36px, TRÀ NGUỘI 22px+10px), tiêu đề 400 (68/62/50px), w300<w400, footY=960',
     DEFAULT_COVER_STYLE === 'nhan' &&
       normalizeCoverStyle(undefined) === 'nhan' &&
       normalizeCoverStyle('lon') === 'lon' &&
+      COVER_NHAN_LAYOUT.cupLabel.fontSize === 36 &&
+      COVER_NHAN_LAYOUT.cupLabel.fontWeight === 300 &&
+      COVER_NHAN_LAYOUT.brand.fontSize === 22 &&
+      COVER_NHAN_LAYOUT.brand.fontWeight === 300 &&
+      COVER_NHAN_LAYOUT.brand.dotDiameter === 10 &&
+      COVER_NHAN_LAYOUT.brand.dotGap === 12 &&
+      COVER_NHAN_LAYOUT.title.fontWeight === 400 &&
+      tq29Width300 < tq29Width400 &&
+      tq29Width300 < 800 &&
       tq26OneLine.lines.length === 1 &&
       tq26OneLine.lines[0] === 'ĐIỀU KỲ DIỆU' &&
-      tq26OneLine.fontSize === 104 &&
+      tq26OneLine.fontSize === 68 &&
       tq26TwoLines.lines.length === 2 &&
-      tq26TwoLines.fontSize === 92 &&
+      tq26TwoLines.fontSize === 62 &&
+      tq26TwoLineLayout.title.lineCenterYs?.[0] === 1081 &&
+      tq26TwoLineLayout.title.lineCenterYs?.[1] === 1149 &&
+      tq26VeryLong.fontSize === 50 &&
       tq26VeryLong.fontSize === COVER_NHAN_LAYOUT.title.minFontSize &&
       tq26VeryLong.overflowedFloor === true &&
       tq26NhanDefaultLayout.style === 'nhan' &&
@@ -1756,9 +1780,13 @@ async function runGate2() {
     JSON.stringify({
       tq26OneLine,
       tq26TwoLines,
+      twoLineCenterYs: tq26TwoLineLayout.title.lineCenterYs,
       tq26VeryLong,
+      tq29Width300,
+      tq29Width400,
+      cupLabel: COVER_NHAN_LAYOUT.cupLabel,
+      brand: COVER_NHAN_LAYOUT.brand,
       footScreenY: tq26NhanDefaultLayout.footScreenY,
-      nhanFrame: tq26NhanDefaultLayout.nhanFrame,
       lowContrastWarnings: tq26LowContrastVal.warnings,
     })
   );

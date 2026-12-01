@@ -1,0 +1,486 @@
+{
+  "id": "quote-023",
+  "cupNumber": "23",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Nhìn thẳng thì bình thường, nghiêng một chút là có chuyện. 🍵\n#tranguoi #thathinh #choichu #hinhhoc",
+  "scriptGoc": {
+    "title": "Góc nghiêng",
+    "textFormat": "POEM",
+    "segments": [
+      "Góc nhọn khép, lòng anh vẫn vững,",
+      "Góc vuông kê, nếp sống thẳng ngay.",
+      "Góc tù mở, đường đi chẳng đổi,",
+      "Góc nghiêng em… / lệch trục anh quay!"
+    ],
+    "pivotWord": "lệch trục anh quay",
+    "themeId": "MINIMAL_LIGHT",
+    "durationMode": "AUTO_SEED",
+    "stageScript": {
+      "sceneId": "SCRIPT_GOC_NGHIENG_BIEN_BAO_GIAO_THONG_V6",
+      "name": "Biển báo giao thông chuyển phải sang rẽ trái dưới nắng gió nhẹ",
+      "description": "Dưới nắng sớm nhỏ nhẹ và làn gió thổi ngược chiều, Lữ khách bước thẳng đều sang phải theo biển báo chỉ hướng; vừa thấy em đi lướt ngang qua về phía trái, biển báo bật Đỏ Chu Sa nhún xoay bẻ mũi tên sang rẽ trái khiến Lữ khách quay đầu bước theo.",
+      "act1": "Dưới vầng mặt trời nhỏ mảnh và làn gió nhẹ, Lữ khách bước thẳng đều sang phải tới cạnh biển báo giao thông chỉ phải; từ dòng 2 em bước chậm từ phía phải tiến lại và vừa kịp lướt ngang qua mặt Lữ khách ở đầu dòng 4.",
+      "act2AtPivot": "Đúng nhịp 'lệch trục anh quay', mặt biển báo giao thông bật Đỏ Chu Sa xoay nhún đàn hồi bẻ mũi tên từ chỉ phải sang rẽ trái, đồng thời Lữ khách lập tức xoay người lại.",
+      "act3Afterimage": "Lữ khách bỏ lại hướng đi cũ bên phải, thong thả bước chậm sang trái theo sau em trong làn gió nhẹ dưới tấm biển báo Đỏ Chu Sa vẫn nghiêng lệch chỉ về phía hai người.",
+      "redProp": "Biển báo giao thông tròn viền Đỏ Chu Sa bẻ mũi tên sang rẽ trái",
+      "tags": [
+        "solid_style",
+        "thả thính",
+        "hài duyên",
+        "góc nghiêng"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 352,
+        "startX": 96,
+        "endX": 444
+      },
+      "atmosphere": [
+        {
+          "id": "gio_nhe",
+          "type": "wind",
+          "x": 270,
+          "y": 236,
+          "count": 3,
+          "direction": "left",
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "opacity": 0.26
+        }
+      ],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 132,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "walk",
+          "leanDeg": 0,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        },
+        {
+          "id": "em",
+          "role": "nguoi_b",
+          "ponytail": true,
+          "x": 416,
+          "scale": 1.24,
+          "facing": "left",
+          "pose": "walk",
+          "leanDeg": 4,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "layer": "fore",
+          "enterAt": "line_2+0.6s",
+          "fadeDuration": 0.9
+        }
+      ],
+      "props": [
+        {
+          "id": "mat_troi_nhe",
+          "type": "mat_troi_tia_manh",
+          "x": 406,
+          "y": 176,
+          "anchorType": "center",
+          "layer": "sky",
+          "scale": 1,
+          "opacity": 0.34,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "idle": {
+            "type": "pulse",
+            "speed": 0.3,
+            "amplitude": 0.03
+          },
+          "shapes": [
+            {
+              "circle": [
+                0,
+                0,
+                8.5
+              ],
+              "fill": "secondary",
+              "fillOpacity": 0.14,
+              "role": "secondary",
+              "strokeScale": 0.68
+            },
+            {
+              "line": [
+                0,
+                -12,
+                0,
+                -15.5
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                0,
+                12,
+                0,
+                15.5
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                -12,
+                0,
+                -15.5,
+                0
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                12,
+                0,
+                15.5,
+                0
+              ],
+              "role": "secondary",
+              "strokeScale": 0.55,
+              "opacity": 0.7
+            },
+            {
+              "line": [
+                -8.5,
+                -8.5,
+                -11,
+                -11
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            },
+            {
+              "line": [
+                8.5,
+                -8.5,
+                11,
+                -11
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            },
+            {
+              "line": [
+                -8.5,
+                8.5,
+                -11,
+                11
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            },
+            {
+              "line": [
+                8.5,
+                8.5,
+                11,
+                11
+              ],
+              "role": "secondary",
+              "strokeScale": 0.5,
+              "opacity": 0.6
+            }
+          ],
+          "saveAs": "mat_troi_tia_manh"
+        },
+        {
+          "id": "cot_bien_bao",
+          "type": "cot_bien_bao_giao_thong_v3",
+          "x": 278,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.78,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "shapes": [
+            {
+              "line": [
+                0,
+                0,
+                0,
+                -84
+              ],
+              "role": "ink",
+              "strokeScale": 1.25
+            },
+            {
+              "rect": [
+                -6,
+                -5,
+                12,
+                5,
+                1
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.95
+            },
+            {
+              "line": [
+                -10,
+                0,
+                10,
+                0
+              ],
+              "role": "ink",
+              "strokeScale": 1.1
+            }
+          ],
+          "saveAs": "cot_bien_bao_giao_thong_v3"
+        },
+        {
+          "id": "bien_bao_do",
+          "type": "mat_bien_bao_phai_re_trai_v5",
+          "x": 278,
+          "y": -102,
+          "anchorType": "center",
+          "layer": "fore",
+          "scale": 1,
+          "rotate": 0,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "morphProgress": 0,
+          "shapes": [
+            {
+              "circle": [
+                0,
+                0,
+                18
+              ],
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 1.4
+            },
+            {
+              "circle": [
+                0,
+                0,
+                14.5
+              ],
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.65
+            },
+            {
+              "line": [
+                -9,
+                0,
+                8,
+                0
+              ],
+              "role": "ink",
+              "strokeScale": 1.35
+            },
+            {
+              "d": "M 2.5 -5.5 L 9 0 L 2.5 5.5",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 1.35
+            }
+          ],
+          "altShapes": [
+            {
+              "circle": [
+                0,
+                0,
+                18
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 1.75
+            },
+            {
+              "circle": [
+                0,
+                0,
+                14.5
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.7,
+              "opacity": 0.7
+            },
+            {
+              "d": "M 3 9 L 3 1 Q 3 -4 -2 -4 L -9 -4",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 1.5
+            },
+            {
+              "d": "M -4 -9 L -10 -4 L -4 1",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 1.5
+            },
+            {
+              "d": "M -22 -7 Q -24 0 -22 7 M 22 -7 Q 24 0 22 7",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.75,
+              "opacity": 0.65
+            }
+          ],
+          "saveAs": "mat_bien_bao_phai_re_trai_v5"
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "start",
+          "duration": 8.2,
+          "exactDuration": true,
+          "target": "hero",
+          "toX": 256,
+          "leanDeg": 0
+        },
+        {
+          "at": "line_2+0.6s",
+          "duration": 10.5,
+          "exactDuration": true,
+          "target": "em",
+          "pose": "walk",
+          "toX": 132,
+          "leanDeg": 4
+        },
+        {
+          "at": "pivot-0.65s",
+          "duration": 0.4,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 0
+        },
+        {
+          "at": "pivot-0.25s",
+          "duration": 0.55,
+          "target": "bien_bao_do",
+          "morphProgress": 1,
+          "colorRole": "accent",
+          "rotate": -22,
+          "scale": 1.22
+        },
+        {
+          "at": "pivot+0.35s",
+          "duration": 0.65,
+          "target": "bien_bao_do",
+          "rotate": -12,
+          "scale": 1.18
+        },
+        {
+          "at": "pivot-0.15s",
+          "duration": 0.65,
+          "target": "hero",
+          "facing": "left",
+          "pose": "stand",
+          "leanDeg": 6,
+          "lookAtTarget": "em"
+        },
+        {
+          "at": "pivot+0.7s",
+          "duration": 3.6,
+          "exactDuration": true,
+          "target": "hero",
+          "pose": "walk",
+          "toX": 196,
+          "leanDeg": 4
+        },
+        {
+          "at": "pivot+4.3s",
+          "duration": 0.8,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 2,
+          "lookAtTarget": "em"
+        },
+        {
+          "at": "pivot+0.3s",
+          "duration": 4.5,
+          "target": "camera",
+          "zoom": 1.07,
+          "panX": -12,
+          "panY": 0
+        }
+      ]
+    }
+  },
+  "cauDaChot": {
+    "recordId": "recC40CfmE023YDh4",
+    "tenBai": "Góc nghiêng"
+  },
+  "props": {
+    "id": "quote-023",
+    "textFormat": "POEM",
+    "title": "Góc nghiêng",
+    "author": "",
+    "customCaption": "Nhìn thẳng thì bình thường, nghiêng một chút là có chuyện. 🍵\n#tranguoi #thathinh #choichu #hinhhoc",
+    "seedComment": "Tag người có góc nghiêng làm bạn mất phương hướng 📐",
+    "gioDang": "toi",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Góc nhọn khép lòng anh vẫn vững",
+      "Góc vuông kê nếp sống thẳng ngay",
+      "Góc tù mở đường đi chẳng đổi",
+      "Góc nghiêng em… / lệch trục anh quay!"
+    ],
+    "pivotWord": "lệch trục anh quay",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_GOC_NGHIENG_BIEN_BAO_GIAO_THONG_V6",
+      "archetype": "SCRIPT_GOC_NGHIENG_BIEN_BAO_GIAO_THONG_V6",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-023/Ch%C3%A9n%2023%20-%20G%C3%B3c%20nghi%C3%AAng.mp4?v=1795233395634"
+}

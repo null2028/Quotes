@@ -1,0 +1,385 @@
+{
+  "id": "quote-022",
+  "cupNumber": "22",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "",
+  "scriptGoc": {
+    "title": "Phò mã",
+    "textFormat": "POEM",
+    "segments": [
+      "Nhà Lý dời đô ra Thăng Long,",
+      "Nhà Trần ba lượt thắng Nguyên Mông.",
+      "Nhà Lê dựng nghiệp từ Lam Sơn,",
+      "Nhà em… / còn tuyển phò mã không?"
+    ],
+    "pivotWord": "còn tuyển phò mã không",
+    "themeId": "MINIMAL_LIGHT",
+    "durationMode": "AUTO_SEED",
+    "stageScript": {
+      "sceneId": "SCRIPT_C22_PHO_MA_HIEN_CONG_DEN_LONG_V2",
+      "name": "Ba bậc thềm và hiên cổng treo đèn lồng đỏ",
+      "description": "Lữ khách đi đều nhịp từ xa qua ba bậc thềm tiến thẳng tới hiên cổng nhà nơi em đứng chờ; dừng lại một thoáng đúng nhịp hỏi cưới, chiếc đèn lồng treo đầu mái hiên bừng sáng sắc Đỏ Chu Sa.",
+      "act1": "Lữ khách từ xa bước đều một mạch qua ba bậc thềm (Nhà Lý, Nhà Trần, Nhà Lê) lên thềm trên cùng rồi dừng êm trước mặt em dưới mái hiên.",
+      "act2AtPivot": "Đúng nhịp 'còn tuyển phò mã không', chiếc đèn lồng treo nơi đầu mũi mái hiên cổng nhà em bừng sáng Đỏ Chu Sa giữa hai người.",
+      "act3Afterimage": "Lữ khách đứng thẳng nhìn em, em khẽ nghiêng đầu đáp lại dưới mái hiên; chiếc đèn lồng Đỏ Chu Sa đung đưa dịu nhẹ đến khung cuối.",
+      "redProp": "Chiếc đèn lồng Đỏ Chu Sa bừng sáng nơi đầu mái hiên cổng nhà em",
+      "tags": [
+        "solid_style",
+        "thả thính",
+        "hài duyên",
+        "phò mã"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "stairs",
+        "y": 358,
+        "startX": 92,
+        "endX": 446,
+        "stepCount": 3,
+        "stepRise": -9,
+        "stairsStartX": 164,
+        "stairsEndX": 272
+      },
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 112,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "walk",
+          "leanDeg": 1,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "hero",
+          "layer": "mid"
+        },
+        {
+          "id": "em",
+          "role": "nguoi_b",
+          "ponytail": true,
+          "x": 358,
+          "scale": 1.24,
+          "facing": "left",
+          "pose": "stand",
+          "leanDeg": 0,
+          "opacity": 1,
+          "colorRole": "ink",
+          "focusRole": "support",
+          "layer": "mid"
+        }
+      ],
+      "props": [
+        {
+          "id": "hien_cong",
+          "type": "hien_cong_nhin_nghieng",
+          "x": 408,
+          "y": 0,
+          "anchorType": "ground",
+          "layer": "far",
+          "scale": 1,
+          "opacity": 0.58,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "shapes": [
+            {
+              "line": [
+                6,
+                0,
+                6,
+                -92
+              ],
+              "role": "secondary",
+              "strokeScale": 1.1
+            },
+            {
+              "line": [
+                14,
+                0,
+                14,
+                -88
+              ],
+              "role": "secondary",
+              "strokeScale": 0.72,
+              "opacity": 0.65
+            },
+            {
+              "line": [
+                -78,
+                -88,
+                20,
+                -88
+              ],
+              "role": "secondary",
+              "strokeScale": 1.05
+            },
+            {
+              "line": [
+                6,
+                -72,
+                -16,
+                -88
+              ],
+              "role": "secondary",
+              "strokeScale": 0.85
+            },
+            {
+              "d": "M -86 -88 Q -46 -94 18 -108 L 28 -104",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 1.15
+            },
+            {
+              "d": "M -86 -88 Q -89 -92 -82 -94",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.95
+            },
+            {
+              "d": "M -74 -91 Q -38 -96 14 -105",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.65,
+              "opacity": 0.7
+            }
+          ],
+          "saveAs": "hien_cong_nhin_nghieng"
+        },
+        {
+          "id": "den_long_do",
+          "type": "den_long_cong_nha_em",
+          "x": 330,
+          "y": -74,
+          "anchorType": "center",
+          "layer": "fore",
+          "scale": 1.05,
+          "opacity": 0.6,
+          "colorRole": "secondary",
+          "focusRole": "hero",
+          "morphProgress": 0,
+          "idle": {
+            "type": "sway",
+            "speed": 0.45,
+            "amplitude": 0.35
+          },
+          "shapes": [
+            {
+              "line": [
+                0,
+                -14,
+                0,
+                -6
+              ],
+              "role": "secondary",
+              "strokeScale": 0.8
+            },
+            {
+              "ellipse": [
+                0,
+                2,
+                7.5,
+                9
+              ],
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.85
+            },
+            {
+              "line": [
+                -4,
+                -6.5,
+                4,
+                -6.5
+              ],
+              "role": "secondary",
+              "strokeScale": 0.9
+            },
+            {
+              "line": [
+                -3.5,
+                11,
+                3.5,
+                11
+              ],
+              "role": "secondary",
+              "strokeScale": 0.9
+            },
+            {
+              "d": "M 0 11.5 Q -0.8 15 0.5 18",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.65
+            }
+          ],
+          "altShapes": [
+            {
+              "line": [
+                0,
+                -14,
+                0,
+                -6
+              ],
+              "role": "accent",
+              "strokeScale": 0.85
+            },
+            {
+              "ellipse": [
+                0,
+                2,
+                8.5,
+                10
+              ],
+              "fill": "accent",
+              "fillOpacity": 0.92,
+              "role": "accent",
+              "strokeScale": 0.85
+            },
+            {
+              "line": [
+                -4.5,
+                -7.5,
+                4.5,
+                -7.5
+              ],
+              "role": "accent",
+              "strokeScale": 1
+            },
+            {
+              "line": [
+                -4,
+                12,
+                4,
+                12
+              ],
+              "role": "accent",
+              "strokeScale": 1
+            },
+            {
+              "d": "M 0 12.5 Q -1 16.5 0.6 20",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72
+            },
+            {
+              "circle": [
+                0,
+                2,
+                18
+              ],
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.58,
+              "dashed": true,
+              "opacity": 0.45
+            }
+          ],
+          "saveAs": "den_long_cong_nha_em"
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "start",
+          "duration": 9.2,
+          "exactDuration": true,
+          "target": "hero",
+          "toX": 286,
+          "leanDeg": 2
+        },
+        {
+          "at": "pivot-0.55s",
+          "duration": 0.45,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 6
+        },
+        {
+          "at": "pivot-0.15s",
+          "duration": 0.9,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 2,
+          "lookAtTarget": "em"
+        },
+        {
+          "at": "pivot-0.15s",
+          "duration": 1,
+          "target": "den_long_do",
+          "morphProgress": 1,
+          "colorRole": "accent",
+          "opacity": 1,
+          "scale": 1.25
+        },
+        {
+          "at": "pivot+0.4s",
+          "duration": 1.3,
+          "target": "em",
+          "leanDeg": 6,
+          "lookAtTarget": "hero"
+        },
+        {
+          "at": "pivot+0.2s",
+          "duration": 4.2,
+          "target": "camera",
+          "zoom": 1.09,
+          "panX": 18,
+          "panY": -4
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-022",
+    "textFormat": "POEM",
+    "title": "Phò mã",
+    "author": "",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Nhà Lý dời đô ra Thăng Long,",
+      "Nhà Trần ba lượt thắng Nguyên Mông.",
+      "Nhà Lê dựng nghiệp từ Lam Sơn,",
+      "Nhà em... / còn tuyển phò mã không?"
+    ],
+    "pivotWord": "còn tuyển phò mã không",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_C22_PHO_MA_HIEN_CONG_DEN_LONG_V2",
+      "archetype": "SCRIPT_C22_PHO_MA_HIEN_CONG_DEN_LONG_V2",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-022/Ch%C3%A9n%2022%20-%20Ph%C3%B2%20m%C3%A3.mp4?v=1795225015003"
+}

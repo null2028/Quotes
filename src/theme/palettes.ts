@@ -77,10 +77,10 @@ export function isDarkThemePalette(themeId?: string): boolean {
   return lum < 0.25;
 }
 
-// SL1: Nguồn chân lý duy nhất cho vùng an toàn khối chữ Safe Đa Kênh X=[104..862] (mép iPhone 9:19.5=97, icon TikTok ~876)
-const QUOTE_SAFE_LEFT = 104;
-const QUOTE_SAFE_RIGHT_X = 862;
-const QUOTE_BLOCK_WIDTH = QUOTE_SAFE_RIGHT_X - QUOTE_SAFE_LEFT; // 758px
+// SL2: Nới khối chữ rộng 800px X=[80..880] (chấp nhận lấn ngoài Safe Đa Kênh chuẩn 116..848)
+const QUOTE_SAFE_LEFT = 80;
+const QUOTE_SAFE_RIGHT_X = 880;
+const QUOTE_BLOCK_WIDTH = QUOTE_SAFE_RIGHT_X - QUOTE_SAFE_LEFT; // 800px
 const QUOTE_RAIL_OFFSET_PX = 22;
 
 export const LAYOUT_TOKENS = {
@@ -88,19 +88,19 @@ export const LAYOUT_TOKENS = {
   height: 1920,
   fps: 60,
   strokeWidth: 3.1,
-  // Hệ Tọa Độ Chuẩn Thực Chiến Studio (Safe Đa Kênh X=[104,862], Y=[180,1540] VÀ Lưới Profile 3:4 Y=[240,1680]):
+  // Hệ Tọa Độ Chuẩn Thực Chiến Studio (Safe Đa Kênh chuẩn X=[116,848], Y=[180,1540] VÀ Lưới Profile 3:4 Y=[240,1680]):
   // - Header (x = 132..948, y = 268..320): Đối xứng lề trái = lề phải = 132px (rộng 816px), thẳng trục hoàn toàn với Sân khấu.
   // - Stage giữ tâm chuẩn khung 9:16 (x = 132..948, rộng 816px × cao 490px, y = 342..832) — giữ nguyên.
-  // - Khối Quote + • TRÀ NGUỘI (SL1): X=[104..862] (758px, trong vùng thấy 9:19.5 X=97..983 & né cột nút phải X>=876), Y=[862..1538], chữ rộng 736px.
+  // - Khối Quote + • TRÀ NGUỘI (SL2): X=[80..880] (800px, chữ rộng 778px, chủ đích nới vượt ranh Safe chuẩn 116..848), Y=[862..1538].
   swissGrid: {
     iphoneCropX: 54,
     safeTop: 268,
     safeBottom: 382,
     safeLeft: QUOTE_SAFE_LEFT,
     safeRight: 1080 - QUOTE_SAFE_RIGHT_X,
-    contentWidth: QUOTE_BLOCK_WIDTH,          // Khối chữ khóa chuẩn trong Safe Đa Kênh [104..862]
-    quoteBlockWidth: QUOTE_BLOCK_WIDTH,       // 104 + 758 = 862 (< 876, né cột nút phải TikTok)
-    marginLeft: QUOTE_SAFE_LEFT,              // Cách mép xén iPhone 9:19.5 (97px) 7px
+    contentWidth: QUOTE_BLOCK_WIDTH,          // Khối chữ 800px (X=[80..880])
+    quoteBlockWidth: QUOTE_BLOCK_WIDTH,       // 80 + 800 = 880
+    marginLeft: QUOTE_SAFE_LEFT,              // 80px
     marginRightTop: 132,                      // Cân bằng lề phải Header = lề trái = 132px
     marginRightBottom: 1080 - QUOTE_SAFE_RIGHT_X,
     headerLeft: 132,                          // Header đối xứng tâm X=[132..948] (132 + 816 + 132 = 1080)
@@ -112,9 +112,9 @@ export const LAYOUT_TOKENS = {
     stageWidth: 816,
     stageHeight: 490,
     typographyTop: 862,                       // Neo 3 (Khối Quote + Tác giả + • TRÀ NGUỘI): 862..1538 (676px)
-    typographyRight: QUOTE_SAFE_RIGHT_X,      // Mép phải khối chữ (862px)
+    typographyRight: QUOTE_SAFE_RIGHT_X,      // Mép phải khối chữ (880px)
     typographyMaxBottom: 1538,                // Trần đáy khóa chặt trong Safe Zone Y <= 1540px
-    typographyMaxWidth: QUOTE_BLOCK_WIDTH - QUOTE_RAIL_OFFSET_PX, // 758 - 22 = 736px
+    typographyMaxWidth: QUOTE_BLOCK_WIDTH - QUOTE_RAIL_OFFSET_PX, // 800 - 22 = 778px
   },
   typography: {
     baseFontSize: 42,           // Cỡ chữ chuẩn mới rõ nét toàn kênh (42px ở 1.00x)
