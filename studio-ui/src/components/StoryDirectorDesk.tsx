@@ -79,6 +79,49 @@ import {
 import { resolveStageScript } from '../../../src/stage/stageScriptRegistry';
 import { synthesizeCupAudioByMode } from '../../../src/engine/foleyEngine';
 
+const LAST_BGM_CHOICE_STORAGE_KEY = 'tn.bgm.lastChoice';
+
+interface LastBgmChoice {
+  trackFile: string;
+  trackMode: 'MIX' | 'ONLY';
+  trackStartSec: number;
+  trackGainDb: number;
+}
+
+function normalizeBgmChoice(raw: Partial<LastBgmChoice>): LastBgmChoice | null {
+  const trackFile = typeof raw.trackFile === 'string' ? raw.trackFile.trim() : '';
+  if (!trackFile) return null;
+  const trackMode: 'MIX' | 'ONLY' = raw.trackMode === 'ONLY' ? 'ONLY' : 'MIX';
+  const startRaw = Number(raw.trackStartSec);
+  const trackStartSec = Number.isFinite(startRaw) && startRaw >= 0 ? startRaw : 0;
+  const gainRaw = Number(raw.trackGainDb);
+  const trackGainDb =
+    Number.isFinite(gainRaw) ? Math.max(-36, Math.min(0, gainRaw)) : -18;
+  return { trackFile, trackMode, trackStartSec, trackGainDb };
+}
+
+function readLastBgmChoice(): LastBgmChoice | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(LAST_BGM_CHOICE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LastBgmChoice> | null;
+    if (!parsed || typeof parsed !== 'object') return null;
+    return normalizeBgmChoice(parsed);
+  } catch {
+    return null;
+  }
+}
+
+function writeLastBgmChoice(choice: LastBgmChoice): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(LAST_BGM_CHOICE_STORAGE_KEY, JSON.stringify(choice));
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn localStorage (tiện ích cá nhân, không chặn UI)
+  }
+}
+
 interface Props {
   cup: CupRecord;
   vaultScenes: VaultSceneMeta[];
@@ -206,12 +249,69 @@ export const StoryDirectorDesk: React.FC<Props> = ({
     setDragFontPx(null);
   }, [cup.id]);
 
-  // TQ24: Danh sách nhạc nền tuỳ chọn trong nhac-nen/ (mặc định TẮT)
+  // TQ24 + TQ33: Danh sách nhạc nền tuỳ chọn trong nhac-nen/ (mặc định TẮT; nhớ lựa chọn cuối vào localStorage)
   const [musicTracks, setMusicTracks] = useState<MusicTrackMeta[]>([]);
   const [loadingMusicTracks, setLoadingMusicTracks] = useState(false);
   const [uploadingMusic, setUploadingMusic] = useState(false);
   const [musicError, setMusicError] = useState<string | null>(null);
+  const [lastBgmChoice, setLastBgmChoice] = useState<LastBgmChoice | null>(() =>
+    readLastBgmChoice()
+  );
   const musicUploadInputRef = useRef<HTMLInputElement | null>(null);
+
+  const rememberBgmChoice = (choice: LastBgmChoice) => {
+    const clean = normalizeBgmChoice(choice);
+    if (!clean) return;
+    writeLastBgmChoice(clean);
+    setLastBgmChoice(clean);
+  };
+
+  const applyBgmChoiceToCup = (choice: LastBgmChoice, remember = true) => {
+    onUpdateProps({
+      ...props,
+      bgm: {
+        audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
+        foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
+        trackFile: choice.trackFile,
+        trackStartSec: choice.trackStartSec,
+        trackGainDb: choice.trackGainDb,
+        trackMode: choice.trackMode,
+      },
+    });
+    if (remember) {
+      rememberBgmChoice(choice);
+    }
+  };
+
+  const resolveDefaultsForSelectedTrack = (chosenFile: string): LastBgmChoice => {
+    const hasExistingTrack = Boolean(props.bgm?.trackFile);
+    return {
+      trackFile: chosenFile,
+      trackStartSec: hasExistingTrack
+        ? (props.bgm?.trackStartSec ?? lastBgmChoice?.trackStartSec ?? 0)
+        : (lastBgmChoice?.trackStartSec ?? props.bgm?.trackStartSec ?? 0),
+      trackGainDb: hasExistingTrack
+        ? (props.bgm?.trackGainDb ?? lastBgmChoice?.trackGainDb ?? -18)
+        : (lastBgmChoice?.trackGainDb ?? props.bgm?.trackGainDb ?? -18),
+      trackMode: hasExistingTrack
+        ? (props.bgm?.trackMode ?? lastBgmChoice?.trackMode ?? 'MIX')
+        : (lastBgmChoice?.trackMode ?? props.bgm?.trackMode ?? 'MIX'),
+    };
+  };
+
+  const clearCupBgmTrackOnly = () => {
+    const {
+      trackFile: _omitF,
+      trackStartSec: _omitS,
+      trackGainDb: _omitG,
+      trackMode: _omitM,
+      ...restBgm
+    } = props.bgm ?? {
+      audioMode: 'PIVOT_ACCENT',
+      foleyPivotStyle: 'AUTO',
+    };
+    onUpdateProps({ ...props, bgm: restBgm });
+  };
 
   const refreshMusicTracks = async () => {
     setLoadingMusicTracks(true);
@@ -3034,17 +3134,9 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                     try {
                       const res = await studioApi.uploadMusicTrack(file);
                       setMusicTracks(res.tracks);
-                      onUpdateProps({
-                        ...props,
-                        bgm: {
-                          audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
-                          foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
-                          trackFile: res.track.fileName,
-                          trackStartSec: props.bgm?.trackStartSec ?? 0,
-                          trackGainDb: props.bgm?.trackGainDb ?? -18,
-                          trackMode: props.bgm?.trackMode ?? 'MIX',
-                        },
-                      });
+                      applyBgmChoiceToCup(
+                        resolveDefaultsForSelectedTrack(res.track.fileName)
+                      );
                     } catch (err) {
                       setMusicError(err instanceof Error ? err.message : String(err));
                     } finally {
@@ -3067,6 +3159,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                 </button>
                 <button
                   type="button"
+                  data-testid="bgm-refresh-btn"
                   disabled={loadingMusicTracks}
                   onClick={() => void refreshMusicTracks()}
                   className="p-1.5 rounded-lg border border-tea-border bg-white text-tea-muted hover:text-tea-ink"
@@ -3086,30 +3179,10 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                 onChange={(e) => {
                   const chosen = e.target.value;
                   if (!chosen) {
-                    const {
-                      trackFile: _omitF,
-                      trackStartSec: _omitS,
-                      trackGainDb: _omitG,
-                      trackMode: _omitM,
-                      ...restBgm
-                    } = props.bgm ?? {
-                      audioMode: 'PIVOT_ACCENT',
-                      foleyPivotStyle: 'AUTO',
-                    };
-                    onUpdateProps({ ...props, bgm: restBgm });
+                    clearCupBgmTrackOnly();
                     return;
                   }
-                  onUpdateProps({
-                    ...props,
-                    bgm: {
-                      audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
-                      foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
-                      trackFile: chosen,
-                      trackStartSec: props.bgm?.trackStartSec ?? 0,
-                      trackGainDb: props.bgm?.trackGainDb ?? -18,
-                      trackMode: props.bgm?.trackMode ?? 'MIX',
-                    },
-                  });
+                  applyBgmChoiceToCup(resolveDefaultsForSelectedTrack(chosen));
                 }}
                 className="flex-1 min-w-[220px] text-xs px-2.5 py-1.5 rounded-lg border border-tea-border bg-white text-tea-ink focus:outline-none focus:border-tea-accent"
               >
@@ -3132,19 +3205,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                 <button
                   type="button"
                   data-testid="bgm-track-clear"
-                  onClick={() => {
-                    const {
-                      trackFile: _omitF,
-                      trackStartSec: _omitS,
-                      trackGainDb: _omitG,
-                      trackMode: _omitM,
-                      ...restBgm
-                    } = props.bgm ?? {
-                      audioMode: 'PIVOT_ACCENT',
-                      foleyPivotStyle: 'AUTO',
-                    };
-                    onUpdateProps({ ...props, bgm: restBgm });
-                  }}
+                  onClick={clearCupBgmTrackOnly}
                   className="px-2.5 py-1.5 rounded-lg border border-tea-border bg-tea-bg/60 text-[11px] font-semibold text-tea-ink hover:bg-tea-edge"
                 >
                   Không dùng nhạc
@@ -3152,9 +3213,30 @@ export const StoryDirectorDesk: React.FC<Props> = ({
               )}
             </div>
 
+            {!props.bgm?.trackFile &&
+              lastBgmChoice &&
+              musicTracks.some((t) => t.fileName === lastBgmChoice.trackFile) && (
+                <div className="flex items-center">
+                  <button
+                    type="button"
+                    data-testid="bgm-reuse-last"
+                    onClick={() => applyBgmChoiceToCup(lastBgmChoice, false)}
+                    className="px-2.5 py-1 rounded-lg border border-tea-accent/40 bg-tea-accent/5 text-[11px] font-semibold text-tea-ink hover:bg-tea-accent/15 hover:border-tea-accent transition-colors"
+                    title="Áp dụng lại lựa chọn nhạc nền cuối cùng của bạn cho Chén này"
+                  >
+                    Dùng lại: {lastBgmChoice.trackFile} · {lastBgmChoice.trackMode}
+                    {lastBgmChoice.trackStartSec > 0
+                      ? ` · ${lastBgmChoice.trackStartSec}s`
+                      : ''}{' '}
+                    · {lastBgmChoice.trackGainDb} dB
+                  </button>
+                </div>
+              )}
+
             {props.bgm?.trackFile && (() => {
+              const activeTrackFile = props.bgm.trackFile;
               const curTrackMeta = musicTracks.find(
-                (t) => t.fileName === props.bgm?.trackFile
+                (t) => t.fileName === activeTrackFile
               );
               const curStart = props.bgm?.trackStartSec ?? 0;
               const curGain = props.bgm?.trackGainDb ?? -18;
@@ -3175,15 +3257,13 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                         <button
                           key={tm}
                           type="button"
+                          data-testid={`bgm-mode-${tm}`}
                           onClick={() =>
-                            onUpdateProps({
-                              ...props,
-                              bgm: {
-                                ...props.bgm,
-                                audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
-                                foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
-                                trackMode: tm,
-                              },
+                            applyBgmChoiceToCup({
+                              trackFile: activeTrackFile,
+                              trackStartSec: curStart,
+                              trackGainDb: curGain,
+                              trackMode: tm,
                             })
                           }
                           className={`px-2 py-0.5 rounded-md font-semibold border ${
@@ -3200,22 +3280,20 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                     <label className="flex items-center gap-1.5 text-tea-ink">
                       <span className="font-semibold text-tea-muted">Bắt đầu (s):</span>
                       <input
+                        data-testid="bgm-start-input"
                         type="number"
                         min={0}
                         step={0.5}
                         value={curStart}
                         onChange={(e) =>
-                          onUpdateProps({
-                            ...props,
-                            bgm: {
-                              ...props.bgm,
-                              audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
-                              foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
-                              trackStartSec: Math.max(
-                                0,
-                                Number.parseFloat(e.target.value) || 0
-                              ),
-                            },
+                          applyBgmChoiceToCup({
+                            trackFile: activeTrackFile,
+                            trackStartSec: Math.max(
+                              0,
+                              Number.parseFloat(e.target.value) || 0
+                            ),
+                            trackGainDb: curGain,
+                            trackMode: curTrackMode,
                           })
                         }
                         className="w-16 px-1.5 py-0.5 rounded border border-tea-border bg-white text-xs font-mono"
@@ -3228,20 +3306,18 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                       Âm lượng nhạc:
                     </span>
                     <input
+                      data-testid="bgm-gain-input"
                       type="range"
                       min={-36}
                       max={0}
                       step={1}
                       value={curGain}
                       onChange={(e) =>
-                        onUpdateProps({
-                          ...props,
-                          bgm: {
-                            ...props.bgm,
-                            audioMode: props.bgm?.audioMode ?? 'PIVOT_ACCENT',
-                            foleyPivotStyle: props.bgm?.foleyPivotStyle ?? 'AUTO',
-                            trackGainDb: Number(e.target.value),
-                          },
+                        applyBgmChoiceToCup({
+                          trackFile: activeTrackFile,
+                          trackStartSec: curStart,
+                          trackGainDb: Number(e.target.value),
+                          trackMode: curTrackMode,
                         })
                       }
                       className="flex-1 accent-tea-accent"

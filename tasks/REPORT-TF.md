@@ -2117,5 +2117,30 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 - **Thay đổi hành vi**: **video xuất lại từ nay có khối chữ dịch ngang (`ngang`, tâm `x=480`); video đã xuất không đổi** (đặt `TN_KHOI=cu` để quay lại hành vi trước TQ30; 7 Chén cũ `001..007`, layout khác `CLASSIC_TOP_STAGE` và `coverMode` không đổi).
 - **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`48/48` PASS** gồm `4h8`) và `npx tsx scripts/tq32-verify.mjs` đều **PASS**.
 
+## TQ33 — Nhớ lựa chọn nhạc nền cuối của người dùng (`tn.bgm.lastChoice`)
+
+### 1. Đã làm gì
+
+- **Ghi nhớ lựa chọn cuối & nút `"Dùng lại"` tại [StoryDirectorDesk.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/StoryDirectorDesk.tsx#L82-L3338)**:
+  - Thêm `normalizeBgmChoice`, `readLastBgmChoice`, `writeLastBgmChoice` (bọc `try/catch`, khoá `localStorage` **`tn.bgm.lastChoice`** gồm `{ trackFile, trackMode, trackStartSec, trackGainDb }`).
+  - Mọi thao tác chọn/tải file hoặc đổi chế độ (`MIX`/`ONLY`), bắt đầu (`s`), âm lượng (`dB`) tự lưu bản ghi nhớ dùng chung toàn Studio. Bấm `"Không dùng nhạc"` chỉ gỡ nhạc khỏi Chén đó, **không xoá** bộ nhớ.
+  - Ở Chén chưa có nhạc: hiện thêm nút **`Dùng lại: <file> · <mode> [· <start>s] · <gain> dB`** (chỉ hiện khi file còn trong `nhac-nen/`); bấm áp đủ 4 trường vào `props.bgm`. Khi chọn file mới ở Chén chưa có nhạc, chế độ/bắt đầu/âm lượng mặc định lấy từ bản ghi nhớ (nếu có). Nếu file không còn trong `nhac-nen/`, nút tự ẩn và không báo lỗi.
+- **Sửa giữ trường `bgm.track*` khi lưu Chén ở [cupStore.ts](file:///Volumes/Data/Quotes/server/cupStore.ts#L128-L151)**: `compactCupForStorage` trước đây tự ghi đè `bgm` chỉ còn `audioMode` + `foleyPivotStyle` khiến tải lại trang bị mất nhạc đã chọn trên Chén; nay giữ lại `trackFile/trackStartSec/trackGainDb/trackMode` khi Chén có đặt nhạc (Chén không dùng nhạc giữ nguyên 100%).
+- **Tài liệu & đề xuất**: cập nhật dòng `#21` + `"Thay đổi hành vi"` tại [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md#L71) và ghi đề xuất `#14` (tự động áp nhạc đã nhớ cho mọi Chén mới — tắt mặc định, chưa làm) tại [DE-XUAT.md](file:///Volumes/Data/Quotes/docs/DE-XUAT.md#L23).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ33-nho-nhac/`)
+
+- **Ảnh kiểm thử đủ 5 bước (a)–(e)**: [bang-chung-tq33-a-den-e.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ33-nho-nhac/bang-chung-tq33-a-den-e.png) & [tq33-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ33-nho-nhac/tq33-summary.json):
+  - `(a)` Chén A (`quote-017`): chọn `audio01-cut-14-34.mp3`, `MIX`, `2.5s`, `-14 dB` → `localStorage['tn.bgm.lastChoice']` lưu đủ 4 trường.
+  - `(b)` Chuyển Chén B (`quote-010`, chưa có nhạc): hiện nút **`Dùng lại: audio01-cut-14-34.mp3 · MIX · 2.5s · -14 dB`**, bấm xong áp khớp đủ 4 trường.
+  - `(c)` Tải lại trang, sang Chén `39` chưa có nhạc: nút **"Dùng lại"** vẫn còn, dropdown giữ trống (`""`, **không tự bật nhạc**).
+  - `(d)` Bấm **"Không dùng nhạc"** ở Chén A rồi sang Chén C (`quote-032`): nút **"Dùng lại"** vẫn còn nguyên.
+  - `(e)` Đổi tên tạm file trong `nhac-nen/` rồi bấm Quét lại: nút **"Dùng lại"** tự ẩn sạch, `hasMusicCardError = false`, không báo lỗi, khôi phục tên file ngay trong `finally`.
+- **Chứng minh không bật ngầm**: Chén `39` (`Yêu ai`, chưa chọn nhạc) dù đang có `tn.bgm.lastChoice` trong trình duyệt vẫn giữ `props.bgm.trackFile = null`, xuất thử tạo đúng bản sạch `Chén 39 - Yêu ai.mp4` (`hasMusicTrackInMetadata = false`, không sinh `(nhac).mp4`).
+- **Dọn trùng Gate 1**: đã xoá bản sao dư `public/audio/audio01-cut-14-34.mp3` (trùng SHA-256 `8f8db258...` với `nhac-nen/audio01-cut-14-34.mp3`).
+- **Thay đổi hành vi**: thêm nhớ lựa chọn nhạc cuối trong Studio (`localStorage` `tn.bgm.lastChoice`), **không tự bật nhạc** cho Chén mới; khi không chọn `trackFile` cho Chén vẫn giữ mặc định TẮT & xuất bản sạch bit-exact.
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`48/48` PASS**) và [tq33-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq33-verify.mjs) đều **PASS**.
+
+
 
 

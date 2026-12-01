@@ -125,6 +125,7 @@ export function dehydrateCupForDisk(
   const canOmitInlineScript =
     !activeSceneId.startsWith('SCRIPT_') || Boolean(scriptsMap[activeSceneId]);
 
+  const compactTrackFile = cup.props.bgm?.trackFile?.trim();
   return {
     ...cup,
     props: {
@@ -132,6 +133,20 @@ export function dehydrateCupForDisk(
       bgm: {
         audioMode: cup.props.bgm?.audioMode ?? 'PIVOT_ACCENT',
         foleyPivotStyle: cup.props.bgm?.foleyPivotStyle ?? 'AUTO',
+        ...(compactTrackFile
+          ? {
+              trackFile: compactTrackFile,
+              ...(cup.props.bgm?.trackStartSec !== undefined
+                ? { trackStartSec: cup.props.bgm.trackStartSec }
+                : {}),
+              ...(cup.props.bgm?.trackGainDb !== undefined
+                ? { trackGainDb: cup.props.bgm.trackGainDb }
+                : {}),
+              ...(cup.props.bgm?.trackMode !== undefined
+                ? { trackMode: cup.props.bgm.trackMode }
+                : {}),
+            }
+          : {}),
       },
       motion: {
         ...cup.props.motion,
