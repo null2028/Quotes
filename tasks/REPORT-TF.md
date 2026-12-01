@@ -2141,6 +2141,32 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 - **Thay đổi hành vi**: thêm nhớ lựa chọn nhạc cuối trong Studio (`localStorage` `tn.bgm.lastChoice`), **không tự bật nhạc** cho Chén mới; khi không chọn `trackFile` cho Chén vẫn giữ mặc định TẮT & xuất bản sạch bit-exact.
 - **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`48/48` PASS**) và [tq33-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq33-verify.mjs) đều **PASS**.
 
+## TQ34 — Tự động dùng lại nhạc lần trước cho Chén mới chưa render (`tn.bgm.autoReuse`, mặc định BẬT)
+
+### 1. Đã làm gì
+
+- **Tuỳ chọn `"Tự dùng nhạc lần trước cho Chén mới"` (mặc định BẬT)** tại [StoryDirectorDesk.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/StoryDirectorDesk.tsx#L82-L3435):
+  - Thêm đọc/ghi `localStorage` cho `tn.bgm.autoReuse` (`'1'` / `'0'`, **mặc định `'1'`** khi khoá chưa tồn tại; bỏ tick lưu `'0'` và giữ qua các lần mở Studio) và `tn.bgm.optOutCups` (danh sách id Chén đã bấm **"Không dùng nhạc"**). Ô tick luôn hiện ngay trong khối "Nhạc nền tuỳ chọn" khi có `tn.bgm.lastChoice`.
+  - Khi đang bật và mở Chén thoả đủ 3 điều kiện (chưa có `props.bgm.trackFile`, `status !== 'completed'`, không nằm trong `tn.bgm.optOutCups`) kèm file nhớ còn trong `nhac-nen/` → tự áp đủ 4 trường và hiện rõ dòng **`tự áp từ lần trước · bấm "Không dùng nhạc" để gỡ`** (`data-testid="bgm-auto-applied-note"`).
+  - Bấm **"Không dùng nhạc"** ghi id Chén vào `tn.bgm.optOutCups` (rời/quay lại không tự áp lại); chọn lại nhạc cho Chén đó sẽ gỡ id khỏi `optOutCups`. Nút **"Dùng lại"** (TQ33) giữ nguyên cho lúc bỏ tick hoặc Chén `completed` / `optOut`.
+- **Gate 1 miễn trừ `trackFile` hợp lệ trong `data/cups/`** tại [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs#L139-L147): miễn kiểm tra chuỗi `.mp3` cho riêng dòng `"trackFile": ...` trong `data/cups/*.json` (do Chén 39 đã chọn nhạc `nhac-nen/` từ Studio), vẫn chặn mọi file/tham chiếu `.mp3` khác ngoài `nhac-nen/`.
+- **Tài liệu & đề xuất**: cập nhật dòng `#21` + `"Thay đổi hành vi"` tại [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md#L71) và đánh dấu mục `#14` tại [DE-XUAT.md](file:///Volumes/Data/Quotes/docs/DE-XUAT.md#L23) thành `đã thành task TQ34 (mặc định BẬT, bỏ tick để tắt)`.
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ34-tu-dung-nhac/`)
+
+- **Ảnh kiểm thử đủ 6 bước (a)–(f)**: [bang-chung-tq34-a-den-f.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ34-tu-dung-nhac/bang-chung-tq34-a-den-f.png) & [tq34-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ34-tu-dung-nhac/tq34-summary.json):
+  - `(a)` Bỏ tick (`tn.bgm.autoReuse = "0"`): mở Chén `39` (`draft`) → không tự áp nhạc (`selectVal = ""`), hiện nút **"Dùng lại"**.
+  - `(b)` Mặc định BẬT (chưa đặt khoá `tn.bgm.autoReuse`): mở Chén `39` chưa render → ô tick BẬT, tự áp đủ `audio01-cut-14-34.mp3 · MIX · 2.5s · -14 dB` và hiện dòng `tự áp từ lần trước · bấm "Không dùng nhạc" để gỡ`.
+  - `(c)` Mở Chén đã render (`quote-017`, `completed`) → không tự áp (`selectVal = ""`).
+  - `(d)` Bấm **"Không dùng nhạc"** ở Chén `39` (`optOutCups = ["quote-039"]`), rời sang Chén `10` rồi quay lại Chén `39` → không tự áp lại.
+  - `(e)` Tải lại trang → ô tick vẫn BẬT (`true`).
+  - `(f)` Đổi tên tạm file trong `nhac-nen/` → mở Chén `32` (`draft`): không áp, nút **"Dùng lại"** ẩn sạch, `hasMusicCardError = false`.
+- **Đối chứng xuất bản sạch vs `(nhac).mp4` trên Chén `39`**:
+  - Xuất đồng thời bản sạch `Chén 39 - Yêu ai.mp4` (`aac-128k-48khz`) và bản có nhạc tự áp `Chén 39 - Yêu ai (nhac).mp4` (`aac-192k-48khz`, `trackFile = audio01-cut-14-34.mp3`, `MIX`, `2.5s`, `-14 dB`); đối chiếu `f=600` của bản sạch trước/sau: `shaMatch = true`, **`diffPx = 0 / 2,073,600`**.
+- **Thay đổi hành vi**: thêm tự áp nhạc nhớ cho Chén mới chưa render (**mặc định BẬT**, bỏ tick để tắt); không đổi `BgmController`, schema, thứ tự file hay bản sạch TikTok.
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`48/48` PASS**) và [tq34-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq34-verify.mjs) đều **PASS**.
+
+
 
 
 

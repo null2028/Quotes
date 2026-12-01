@@ -136,10 +136,13 @@ async function runGate1() {
     lines.forEach((line, idx) => {
       if (!/\.mp3\b/i.test(line)) return;
       const trimmed = line.trim();
+      const isOptionalNhacNenCupRef =
+        rel.startsWith('data/cups/') && /^"trackFile"\s*:/.test(trimmed);
       const isCommentOrGuard =
         trimmed.startsWith('//') ||
         trimmed.startsWith('*') ||
         trimmed.startsWith('/*') ||
+        isOptionalNhacNenCupRef ||
         /không.*\.mp3|ban|forbid|exclude|clean|regex/i.test(trimmed);
 
       const item = {

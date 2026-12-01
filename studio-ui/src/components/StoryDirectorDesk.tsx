@@ -80,12 +80,65 @@ import { resolveStageScript } from '../../../src/stage/stageScriptRegistry';
 import { synthesizeCupAudioByMode } from '../../../src/engine/foleyEngine';
 
 const LAST_BGM_CHOICE_STORAGE_KEY = 'tn.bgm.lastChoice';
+const AUTO_REUSE_BGM_STORAGE_KEY = 'tn.bgm.autoReuse';
+const OPT_OUT_BGM_CUPS_STORAGE_KEY = 'tn.bgm.optOutCups';
 
 interface LastBgmChoice {
   trackFile: string;
   trackMode: 'MIX' | 'ONLY';
   trackStartSec: number;
   trackGainDb: number;
+}
+
+function readAutoReuseBgm(): boolean {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return true;
+    const raw = window.localStorage.getItem(AUTO_REUSE_BGM_STORAGE_KEY);
+    // TQ34: Mặc định BẬT khi khoá chưa tồn tại; chỉ tắt khi người dùng bỏ tick ('0')
+    return raw !== '0';
+  } catch {
+    return true;
+  }
+}
+
+function writeAutoReuseBgm(enabled: boolean): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(AUTO_REUSE_BGM_STORAGE_KEY, enabled ? '1' : '0');
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn localStorage
+  }
+}
+
+function readOptOutBgmCups(): string[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(OPT_OUT_BGM_CUPS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return Array.from(
+      new Set(
+        parsed
+          .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+          .map((x) => x.trim())
+      )
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeOptOutBgmCups(ids: string[]): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(
+      OPT_OUT_BGM_CUPS_STORAGE_KEY,
+      JSON.stringify(Array.from(new Set(ids)))
+    );
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn localStorage
+  }
 }
 
 function normalizeBgmChoice(raw: Partial<LastBgmChoice>): LastBgmChoice | null {
@@ -249,13 +302,22 @@ export const StoryDirectorDesk: React.FC<Props> = ({
     setDragFontPx(null);
   }, [cup.id]);
 
-  // TQ24 + TQ33: Danh sách nhạc nền tuỳ chọn trong nhac-nen/ (mặc định TẮT; nhớ lựa chọn cuối vào localStorage)
+  // TQ24 + TQ33 + TQ34: Danh sách nhạc nền tuỳ chọn trong nhac-nen/ (nhớ lựa chọn cuối + mặc định BẬT tự dùng lại cho Chén mới chưa render)
   const [musicTracks, setMusicTracks] = useState<MusicTrackMeta[]>([]);
   const [loadingMusicTracks, setLoadingMusicTracks] = useState(false);
   const [uploadingMusic, setUploadingMusic] = useState(false);
   const [musicError, setMusicError] = useState<string | null>(null);
   const [lastBgmChoice, setLastBgmChoice] = useState<LastBgmChoice | null>(() =>
     readLastBgmChoice()
+  );
+  const [autoReuseBgm, setAutoReuseBgm] = useState<boolean>(() =>
+    readAutoReuseBgm()
+  );
+  const [bgmOptOutCups, setBgmOptOutCups] = useState<string[]>(() =>
+    readOptOutBgmCups()
+  );
+  const [autoAppliedCupIds, setAutoAppliedCupIds] = useState<Record<string, boolean>>(
+    {}
   );
   const musicUploadInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -266,7 +328,11 @@ export const StoryDirectorDesk: React.FC<Props> = ({
     setLastBgmChoice(clean);
   };
 
-  const applyBgmChoiceToCup = (choice: LastBgmChoice, remember = true) => {
+  const applyBgmChoiceToCup = (
+    choice: LastBgmChoice,
+    remember = true,
+    fromAutoReuse = false
+  ) => {
     onUpdateProps({
       ...props,
       bgm: {
@@ -280,6 +346,24 @@ export const StoryDirectorDesk: React.FC<Props> = ({
     });
     if (remember) {
       rememberBgmChoice(choice);
+    }
+    if (fromAutoReuse) {
+      setAutoAppliedCupIds((prev) =>
+        prev[cup.id] ? prev : { ...prev, [cup.id]: true }
+      );
+    } else {
+      setBgmOptOutCups((prev) => {
+        if (!prev.includes(cup.id)) return prev;
+        const next = prev.filter((id) => id !== cup.id);
+        writeOptOutBgmCups(next);
+        return next;
+      });
+      setAutoAppliedCupIds((prev) => {
+        if (!prev[cup.id]) return prev;
+        const next = { ...prev };
+        delete next[cup.id];
+        return next;
+      });
     }
   };
 
@@ -311,7 +395,36 @@ export const StoryDirectorDesk: React.FC<Props> = ({
       foleyPivotStyle: 'AUTO',
     };
     onUpdateProps({ ...props, bgm: restBgm });
+    setBgmOptOutCups((prev) => {
+      const next = prev.includes(cup.id) ? prev : [...prev, cup.id];
+      writeOptOutBgmCups(next);
+      return next;
+    });
+    setAutoAppliedCupIds((prev) => {
+      if (!prev[cup.id]) return prev;
+      const next = { ...prev };
+      delete next[cup.id];
+      return next;
+    });
   };
+
+  useEffect(() => {
+    if (!autoReuseBgm || !lastBgmChoice) return;
+    if (props.bgm?.trackFile) return;
+    if (cup.status === 'completed') return;
+    if (bgmOptOutCups.includes(cup.id)) return;
+    if (!musicTracks.some((t) => t.fileName === lastBgmChoice.trackFile)) return;
+    applyBgmChoiceToCup(lastBgmChoice, false, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    cup.id,
+    cup.status,
+    autoReuseBgm,
+    lastBgmChoice,
+    props.bgm?.trackFile,
+    bgmOptOutCups,
+    musicTracks,
+  ]);
 
   const refreshMusicTracks = async () => {
     setLoadingMusicTracks(true);
@@ -3213,25 +3326,44 @@ export const StoryDirectorDesk: React.FC<Props> = ({
               )}
             </div>
 
-            {!props.bgm?.trackFile &&
-              lastBgmChoice &&
-              musicTracks.some((t) => t.fileName === lastBgmChoice.trackFile) && (
-                <div className="flex items-center">
-                  <button
-                    type="button"
-                    data-testid="bgm-reuse-last"
-                    onClick={() => applyBgmChoiceToCup(lastBgmChoice, false)}
-                    className="px-2.5 py-1 rounded-lg border border-tea-accent/40 bg-tea-accent/5 text-[11px] font-semibold text-tea-ink hover:bg-tea-accent/15 hover:border-tea-accent transition-colors"
-                    title="Áp dụng lại lựa chọn nhạc nền cuối cùng của bạn cho Chén này"
-                  >
-                    Dùng lại: {lastBgmChoice.trackFile} · {lastBgmChoice.trackMode}
-                    {lastBgmChoice.trackStartSec > 0
-                      ? ` · ${lastBgmChoice.trackStartSec}s`
-                      : ''}{' '}
-                    · {lastBgmChoice.trackGainDb} dB
-                  </button>
-                </div>
-              )}
+            {lastBgmChoice && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  data-testid="bgm-auto-reuse-label"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-tea-ink cursor-pointer select-none"
+                >
+                  <input
+                    type="checkbox"
+                    data-testid="bgm-auto-reuse-checkbox"
+                    checked={autoReuseBgm}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setAutoReuseBgm(next);
+                      writeAutoReuseBgm(next);
+                    }}
+                    className="accent-tea-accent rounded cursor-pointer"
+                  />
+                  <span>Tự dùng nhạc lần trước cho Chén mới</span>
+                </label>
+
+                {!props.bgm?.trackFile &&
+                  musicTracks.some((t) => t.fileName === lastBgmChoice.trackFile) && (
+                    <button
+                      type="button"
+                      data-testid="bgm-reuse-last"
+                      onClick={() => applyBgmChoiceToCup(lastBgmChoice, false)}
+                      className="px-2.5 py-1 rounded-lg border border-tea-accent/40 bg-tea-accent/5 text-[11px] font-semibold text-tea-ink hover:bg-tea-accent/15 hover:border-tea-accent transition-colors"
+                      title="Áp dụng lại lựa chọn nhạc nền cuối cùng của bạn cho Chén này"
+                    >
+                      Dùng lại: {lastBgmChoice.trackFile} · {lastBgmChoice.trackMode}
+                      {lastBgmChoice.trackStartSec > 0
+                        ? ` · ${lastBgmChoice.trackStartSec}s`
+                        : ''}{' '}
+                      · {lastBgmChoice.trackGainDb} dB
+                    </button>
+                  )}
+              </div>
+            )}
 
             {props.bgm?.trackFile && (() => {
               const activeTrackFile = props.bgm.trackFile;
@@ -3247,9 +3379,18 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                   ? curTrackMeta.durationSec - curStart
                   : null;
               const isShort = availDur !== null && availDur < totalDurSec - 0.05;
+              const isAutoApplied = Boolean(autoAppliedCupIds[cup.id]);
 
               return (
                 <div className="p-2.5 rounded-lg bg-amber-50/60 border border-amber-500/30 space-y-2 text-[11px]">
+                  {isAutoApplied && (
+                    <div
+                      data-testid="bgm-auto-applied-note"
+                      className="text-[10.5px] font-semibold text-amber-900 bg-amber-200/50 border border-amber-500/30 rounded px-2 py-0.5"
+                    >
+                      tự áp từ lần trước · bấm "Không dùng nhạc" để gỡ
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <span className="font-semibold text-tea-muted">Chế độ:</span>
