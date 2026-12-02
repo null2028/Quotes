@@ -2381,6 +2381,30 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 - **Kiểm tra tự động**: `npm run typecheck` **PASS** (0 lỗi), `npm run ui:build` **PASS** (`✓ built in 2.93s`), `npm run qa:ci` **PASS** (Gate 1 & Gate 2 PASS, `51/51` unit tests PASS).
 - **Thay đổi hành vi**: không có (chỉ nhãn truy cập, vòng `:focus-visible`, bố cục cột phải gọn để không che `Xuất bìa`/`Caption`, tiếng Việt hoá nhãn phụ và gỡ icon lấp lánh thừa).
 
+## TQ40 — Dán Gói Chén bằng `Cmd+V` ở bất kỳ đâu trong Studio
+
+- **Cài đặt** (không dựng cơ chế thứ hai):
+  - Tách phần xử lý sau bước đọc clipboard của `handleQuickPasteGemini` thành hàm dùng chung `importBundleFromText(rawText)` trong [App.tsx](file:///Volumes/Data/Quotes/studio-ui/src/App.tsx) (`sanitizeAndNormalizeCupBundle` → `resolveBundleImportTarget` → `executeGeminiImport` kèm thông báo lý do chọn đích `same_quote` / `fresh_kho_cau_cup` / `different_quote`, lỗi mở hộp thoại `handleOpenManualGeminiImport`).
+  - Tạo [globalPasteBundleGuard.ts](file:///Volumes/Data/Quotes/studio-ui/src/utils/globalPasteBundleGuard.ts) và gắn trình nghe `paste` trên `window` (đọc `event.clipboardData.getData('text')`, không xin quyền clipboard), chỉ kích hoạt khi: chưa tắt qua `localStorage` `tn.pasteImport="0"`, không có hộp thoại/modal đang mở, không đang nhập (`quickPastingGeminiRef`), không focus trong `INPUT`/`TEXTAREA`/`SELECT`/`contenteditable`, và `looksLikeCupBundlePaste(text)` khớp JSON Gói Chén/`stageScript`.
+  - Cập nhật tooltip nút `"Dán Gói Chén"` trong [CupQueueSidebar.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/CupQueueSidebar.tsx) thêm `"— hoặc nhấn Cmd+V ở bất kỳ đâu"`. Không thêm nút hay tuỳ chọn giao diện mới.
+
+- **Kiểm thử sống đủ 7 ca `(a)–(g)` trên Studio UI thật** (`dist-studio` + `createStudioApiApp`, ảnh tại `qa-artifacts-ci/TQ40-cmd-v/`, dùng bản sao Gói Chén/script thật của Chén 45 & Chén 44):
+  - **(a) Cmd+V Gói Chén ngoài vùng nhập**:
+    - Cùng câu đang mở (`Chén 45 — Đông chạm hiên`): `defaultPrevented = true`, `POST /api/bundles/import` nhận `mode = "overwrite_cup"`, `targetCupId = "quote-045"`, banner: `"Đã nạp vào Chén 45 — "Đông chạm hiên" (ghi vào Chén đang mở — cùng câu)"` (`case-a-cmdv-success.png`).
+    - Khác câu (`Chén 44 — Trái Đất bỗng vắng`): `defaultPrevented = true`, `mode = "create_new"`, banner: `"...(tạo mới vì khác câu Chén đang mở)"`.
+  - **(b) Cmd+V khi đang focus trong `<textarea>` (`Nội dung câu` & `Caption TikTok`)**: `defaultPrevented = false`, `0` request nhập Gói, dán văn bản bình thường không bị chặn.
+  - **(c) Cmd+V chữ thường & JSON không liên quan (`{"hello": "world", "count": 42}`) ngoài ô nhập**: `defaultPrevented = false`, `0` request, không mở modal.
+  - **(d) Cmd+V Gói Chén lỗi** (`{"phien_ban_goi": 1, "cau": ["Dòng 1"],` và JSON thiếu `segments`): `defaultPrevented = true`, hộp thoại `GeminiBundleImportModal` tự mở giữ nguyên nội dung vừa dán và hiện đúng thông báo lỗi tiếng Việt (`case-d-broken-modal.png`).
+  - **(e) Khi mở hộp thoại `Kho Cảnh`**: `defaultPrevented = false`, `0` request nhập ngầm.
+  - **(f) Bấm nút `"Dán Gói Chén"` với cùng clipboard của (a)**: tooltip hiển thị `"— hoặc nhấn Cmd+V ở bất kỳ đâu"`; payload gửi `/api/bundles/import` (`rawText`, `mode = "overwrite_cup"`, `targetCupId = "quote-045"`) và chuỗi banner kết quả **trùng khớp 100%** với ca (a).
+  - **(g) Công tắc tắt `localStorage.setItem('tn.pasteImport', '0')`**: `defaultPrevented = false`, `0` request nhập Gói.
+
+- **Kiểm định & hồ sơ**:
+  - `git diff --stat studio-ui/src src/` chỉ nằm trong `studio-ui/src/**` (`globalPasteBundleGuard.ts`, `App.tsx`, `CupQueueSidebar.tsx`), **`src/**` không đổi** (`git status -s src/` trống).
+  - `npm run typecheck` **PASS**, `npm run ui:build` **PASS**, `npm run qa:ci` **PASS** (Gate 1 & Gate 2 PASS, `51/51` unit tests PASS).
+  - Cập nhật dòng `#28` trong [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md). **Thay đổi hành vi**: thêm dán Gói Chén bằng `Cmd+V` ở bất kỳ đâu ngoài ô nhập/modal (tắt được bằng `localStorage` `tn.pasteImport="0"`).
+
+
 
 
 

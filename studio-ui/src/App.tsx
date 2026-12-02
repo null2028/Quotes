@@ -33,6 +33,11 @@ import {
   resolveBundleImportTarget,
 } from './utils/bundleTargetMatcher';
 import {
+  isEditableElement,
+  isGlobalPasteImportEnabled,
+  looksLikeCupBundlePaste,
+} from './utils/globalPasteBundleGuard';
+import {
   AirtableSyncModal,
   TOKEN_STORAGE_KEY,
   runPendingAirtableBatchJob,
@@ -142,6 +147,7 @@ export const App: React.FC = () => {
   );
   const [paperEnvNen, setPaperEnvNen] = useState<string>('');
   const [quickPastingGemini, setQuickPastingGemini] = useState(false);
+  const quickPastingGeminiRef = useRef(false);
   const [pullingFromAirtable, setPullingFromAirtable] = useState(false);
   const [isAirtableOpen, setIsAirtableOpen] = useState(false);
   const [airtableInitialTableId, setAirtableInitialTableId] = useState<
@@ -719,7 +725,11 @@ export const App: React.FC = () => {
 
       const actionTag =
         mode === 'overwrite_cup'
-          ? 'đã cập nhật'
+          ? reason === 'same_quote'
+            ? 'ghi vào Chén đang mở — cùng câu'
+            : reason === 'fresh_kho_cau_cup'
+              ? 'ghi vào Chén đang mở — mới dựng từ Kho câu'
+              : 'đã cập nhật'
           : reason === 'different_quote'
             ? 'tạo mới vì khác câu Chén đang mở'
             : 'tạo mới';
@@ -823,77 +833,128 @@ export const App: React.FC = () => {
     [cups, activeCupId, applyCupTrackMeta]
   );
 
+  const importBundleFromText = useCallback(
+    async (rawText: string) => {
+      if (quickPastingGeminiRef.current) return;
+      quickPastingGeminiRef.current = true;
+      setQuickPastingGemini(true);
+      try {
+        if (!rawText.trim()) {
+          handleOpenManualGeminiImport(
+            '',
+            'Clipboard đang trống — dán khối JSON từ Gemini vào ô bên dưới.'
+          );
+          return;
+        }
+
+        const currentActiveCup =
+          cups.find((c) => c.id === activeCupId) || cups[0];
+
+        let parsed;
+        try {
+          parsed = sanitizeAndNormalizeCupBundle(rawText, {
+            defaultMode: 'create_new',
+            targetCupId: currentActiveCup?.id,
+            fallbackCupProps: currentActiveCup
+              ? {
+                  title: currentActiveCup.props.title,
+                  segments: currentActiveCup.props.segments,
+                  pivotWord: currentActiveCup.props.pivotWord,
+                  textFormat: currentActiveCup.props.textFormat,
+                }
+              : undefined,
+          });
+        } catch {
+          // Mở hộp thoại gọn kèm nội dung đã đọc để hiện rõ lỗi kiểm hợp lệ
+          handleOpenManualGeminiImport(rawText, null);
+          return;
+        }
+
+        const decision = resolveBundleImportTarget(
+          parsed.segments,
+          currentActiveCup
+        );
+        try {
+          await executeGeminiImport({
+            rawText,
+            mode: decision.mode,
+            targetCupId: decision.targetCupId,
+            autoFixHeadroom: true,
+            reason: decision.reason,
+          });
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err);
+          handleOpenManualGeminiImport(rawText, msg);
+        }
+      } finally {
+        quickPastingGeminiRef.current = false;
+        setQuickPastingGemini(false);
+      }
+    },
+    [cups, activeCupId, handleOpenManualGeminiImport, executeGeminiImport]
+  );
+
   const handleQuickPasteGemini = useCallback(async () => {
-    if (quickPastingGemini) return;
-    setQuickPastingGemini(true);
+    if (quickPastingGeminiRef.current) return;
+    let clip = '';
     try {
-      let clip = '';
-      try {
-        clip = await navigator.clipboard.readText();
-      } catch {
-        handleOpenManualGeminiImport(
-          '',
-          'Không đọc được Clipboard tự động — nhấn Cmd+V vào ô bên dưới.'
-        );
-        return;
-      }
-
-      if (!clip.trim()) {
-        handleOpenManualGeminiImport(
-          '',
-          'Clipboard đang trống — dán khối JSON từ Gemini vào ô bên dưới.'
-        );
-        return;
-      }
-
-      const currentActiveCup =
-        cups.find((c) => c.id === activeCupId) || cups[0];
-
-      let parsed;
-      try {
-        parsed = sanitizeAndNormalizeCupBundle(clip, {
-          defaultMode: 'create_new',
-          targetCupId: currentActiveCup?.id,
-          fallbackCupProps: currentActiveCup
-            ? {
-                title: currentActiveCup.props.title,
-                segments: currentActiveCup.props.segments,
-                pivotWord: currentActiveCup.props.pivotWord,
-                textFormat: currentActiveCup.props.textFormat,
-              }
-            : undefined,
-        });
-      } catch {
-        // Mở hộp thoại gọn kèm nội dung đã đọc để hiện rõ lỗi kiểm hợp lệ
-        handleOpenManualGeminiImport(clip, null);
-        return;
-      }
-
-      const decision = resolveBundleImportTarget(
-        parsed.segments,
-        currentActiveCup
+      clip = await navigator.clipboard.readText();
+    } catch {
+      handleOpenManualGeminiImport(
+        '',
+        'Không đọc được Clipboard tự động — nhấn Cmd+V vào ô bên dưới.'
       );
-      try {
-        await executeGeminiImport({
-          rawText: clip,
-          mode: decision.mode,
-          targetCupId: decision.targetCupId,
-          autoFixHeadroom: true,
-          reason: decision.reason,
-        });
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
-        handleOpenManualGeminiImport(clip, msg);
-      }
-    } finally {
-      setQuickPastingGemini(false);
+      return;
     }
+    await importBundleFromText(clip);
+  }, [handleOpenManualGeminiImport, importBundleFromText]);
+
+  useEffect(() => {
+    const handleWindowPaste = (event: ClipboardEvent) => {
+      if (!isGlobalPasteImportEnabled()) return;
+      if (
+        isGeminiImportOpen ||
+        isAirtableOpen ||
+        isVaultOpen ||
+        isSkillInstallOpen ||
+        isTikTokIntelOpen ||
+        isShutDown
+      ) {
+        return;
+      }
+      if (document.querySelector('[role="dialog"], [aria-modal="true"]')) {
+        return;
+      }
+      if (quickPastingGeminiRef.current) return;
+      if (
+        isEditableElement(event.target) ||
+        isEditableElement(document.activeElement)
+      ) {
+        return;
+      }
+
+      const text =
+        event.clipboardData?.getData('text') ||
+        event.clipboardData?.getData('text/plain') ||
+        '';
+      if (!looksLikeCupBundlePaste(text)) return;
+
+      event.preventDefault();
+      void importBundleFromText(text);
+    };
+
+    window.addEventListener('paste', handleWindowPaste);
+    return () => {
+      window.removeEventListener('paste', handleWindowPaste);
+    };
   }, [
-    quickPastingGemini,
-    cups,
-    activeCupId,
-    handleOpenManualGeminiImport,
-    executeGeminiImport,
+    isGeminiImportOpen,
+    isAirtableOpen,
+    isVaultOpen,
+    isSkillInstallOpen,
+    isTikTokIntelOpen,
+    isShutDown,
+    importBundleFromText,
   ]);
 
   const handleLoadAllKhoCauForPicker = useCallback(async (): Promise<

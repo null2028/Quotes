@@ -737,7 +737,7 @@ export const CupQueueSidebar: React.FC<Props> = ({
                 disabled={quickPastingGemini}
                 onClick={onQuickPasteGemini}
                 className="flex-[1.25] py-2 px-2.5 rounded-xl bg-tea-accent text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-tea-accentHover shadow-xs transition disabled:opacity-60"
-                title="Đọc JSON từ Clipboard và nạp ngay vào Chén (1 chạm)"
+                title="Đọc JSON từ Clipboard và nạp ngay vào Chén (1 chạm) — hoặc nhấn Cmd+V ở bất kỳ đâu"
               >
                 {quickPastingGemini ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
