@@ -2527,3 +2527,36 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
 
 ### 4. ĐỀ XUẤT (mặc định TẮT)
 - Nếu chủ kênh muốn đổi tên hàng loạt các file MP4/bìa đã xuất từ trước TQ43 trong `videos/` và `videos/bia/` sang mẫu `Chén XX - Title.{mp4,png}`, mở 1 task script riêng (đã ghi dòng `#21` trong `docs/DE-XUAT.md`).
+
+---
+
+## TQ44 — Nút "Xuất MP4" đặt DƯỚI khung Preview (không để trên đầu cột)
+
+### 1. Đã làm gì
+- Chỉ sửa duy nhất `studio-ui/src/components/LivePhonePreview.tsx` (`+95 / -95`, chuyển nguyên khối không đổi logic):
+  - Dời cụm nút `data-testid="render-single-cup-btn"` cùng các phần đi kèm (cảnh báo Lưu trữ + nút `Khôi phục`, `cup.errorMessage`, `trackerNote`, dòng tên file `completed-mp4-name`) từ đầu cột Preview xuống **ngay dưới khung điện thoại Preview 9:16** (`288×512`) và **trên** thanh `Cover chống spoiler`, dòng trạng thái bìa (`cover-status-line`) và `Caption TikTok` (`caption-panel`).
+  - Giữ nguyên thanh `9:16` / công tắc Safe-Zone ở vị trí phía trên khung Preview; giữ nguyên `<aside className="... flex flex-col overflow-y-auto">` (đã có `flex flex-col` từ trước TQ42, không chạm bố cục khối khác).
+  - Giữ nguyên 100% kiểu dáng, chữ nút (`Xuất MP4` / `Đang đóng gói…` / `Đang xuất… {progress}%`), icon, `disabled`, `title` tooltip, liên kết mở file MP4 đã xuất, và **không đụng `src/**`, `server/**`, `data/**`**.
+
+### 2. Bằng chứng
+- **Thứ tự cột Preview sau TQ44**: thanh `9:16` / Safe-Zone → khung Preview `288×512` → **cụm nút `Xuất MP4` (+ cảnh báo / lỗi / `completed-mp4-name`)** → thanh `Cover chống spoiler` → dòng trạng thái bìa (`cover-status-line`) → `Caption TikTok` (`caption-panel`) → `Thử nền giấy` (`PaperTestPanel`) → các khối còn lại.
+- **Đối chiếu toạ độ hiển thị `top / bottom` (hiệu chuẩn theo topbar Studio `56px` + padding `<aside>` `p-3 = 12px` → đỉnh nội dung `y = 68px` đo từ TQ42)**:
+  - **Trước TQ44 (TQ42)**: nút `Xuất MP4` ở `top = 68px, bottom = 104px`; thanh `9:16` `y = 112..136`; khung Preview `y = 144..658`; `Cover chống spoiler` `y = 666..698`; `Caption TikTok` `top ≈ 706..734px`.
+  - **Sau TQ44**:
+    - Thanh `9:16` / Safe-Zone: `y ≈ 68..92px` (`~24px`).
+    - Khung Preview 9:16 (`box-content w-[288px] h-[512px] border` = `514px`): `y ≈ 100..614px`.
+    - **Nút `Xuất MP4` (`py-2 px-3`, cao `36px`)**: **`top ≈ 622px, bottom ≈ 658px`** → **`visibleIn920 = true`** (dư `262px`), **`visibleIn800 = true`** (dư `142px`, thấy trọn không cần cuộn ở cả `1440×920` lẫn `1280×800`).
+    - Kèm dòng `completed-mp4-name` (`~16px + 6px`): đáy cụm `≈ 680px` (`visibleIn800 = true`); kèm cảnh báo Lưu trữ hoặc lỗi (`~36px + 6px`): đáy cụm `≈ 700px` (`visibleIn800 = true`).
+    - **`Caption TikTok`**: `top ≈ 706px, bottom ≈ 853px` (hoặc `top ≈ 764px, bottom ≈ 911px` khi hiện đủ `completed-mp4-name` + `cover-status-line`) → vẫn nằm gọn trong `1440×920`.
+    - **Khi `Thử nền giấy` (`PaperTestPanel`) đóng vs mở**: `PaperTestPanel` nằm **dưới** `Caption TikTok`, nên đóng/mở không làm dịch `top/bottom` của nút `Xuất MP4` hay `Caption TikTok` (`visibleIn920 = true`, `visibleIn800 = true`).
+- **Kiểm chứng 5 trạng thái cụm nút giữ nguyên 100% trong `LivePhonePreview.tsx`**: bình thường (`Xuất MP4`), đang xuất (`Đang đóng gói…` / `Đang xuất… {progress}%`, `disabled`), lỗi (`cup.errorMessage`), cảnh nằm Lưu trữ (`isActiveSceneArchived`, nút `disabled` + cảnh báo + nút `Khôi phục`), đã xuất (`completed-mp4-name` cắt giữa + link mở file).
+- **Phạm vi diff & CI**:
+  - `git diff --stat -- studio-ui/ src/ server/`: `studio-ui/src/components/LivePhonePreview.tsx | 190 +++++++++++++-------------` (`1 file changed, 95 insertions(+), 95 deletions(-)`), `0` file trong `src/**` và `server/**`.
+  - `npm run typecheck`: **PASS** (`0` lỗi).
+  - `npm run ui:build`: **PASS** (`✓ built in 3.17s`).
+  - `qa:ci` (`--gate=1`, `--gate=2`, `--summarize`): **PASS** (`51/51` unit tests PASS).
+- **Giới hạn môi trường sandbox**: macOS Seatbelt sandbox chặn tiến trình `chrome-headless-shell` (`MachPortRendezvousServer: Permission denied (1100)`), nên chưa thể chụp ảnh PNG màn hình tự động từ bên trong sandbox; toạ độ ở trên được tính trực tiếp từ kích thước CSS cố định và đối chiếu mốc đo thực `y = 68px` của TQ42.
+
+### 3. Thay đổi hành vi
+- **Thay đổi hành vi: chỉ vị trí nút trong giao diện** (dời cụm nút `Xuất MP4` từ đầu cột xuống ngay dưới khung Preview 9:16; giữ nguyên chữ nút, kiểu dáng, logic xuất, hàng đợi, Airtable, bìa tự xuất và tên file).
+
