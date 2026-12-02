@@ -2286,6 +2286,34 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 - **Thay đổi hành vi**: thêm trạng thái hiển thị **"Đã cất"** (`shelved`/`shelvedAt`) trên Studio UI + lưu đĩa; Chén đã cất bị loại khỏi tab chính, chọn hàng loạt, hàng đợi render và đồng bộ Airtable hàng loạt; không xoá dữ liệu hay đổi `status`/`output`/Airtable.
 - **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`51/51` PASS** gồm `4h11` TQ37) và [tq37-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq37-verify.mjs) đều **PASS**.
 
+## TQ38 — Cài skill `unslop-anything` (MIT) & Review giao diện Studio (`studio-ui/src/**`, KHÔNG sửa code)
+
+### 1. Kiểm tra an toàn gói bên thứ ba & Cài theo dự án
+
+- **Kiểm trước khi chạy** (`github.com/erkamyaman/unslop-anything`, phiên bản `3.4.0`, giấy phép **MIT**):
+  - `package.json`: **0 dependency**, không có hook `postinstall`/`preinstall`/`install`; `scripts` chỉ có `test`.
+  - `cli/install.js`: chỉ dùng `fs`, `os`, `path` chuẩn Node; **không gọi mạng**, không dùng `child_process`/`exec`/`spawn`; tham số `--dir <folder>` chỉ chép `skills/unslop-anything` vào `<folder>/unslop-anything`.
+  - `skills/unslop-anything/scripts/detect.js`: chỉ dùng `fs` và `path`, không dependency, không gọi mạng, chỉ đọc tĩnh mã nguồn.
+- **Lệnh cài đã chạy**:
+  - `npx --yes unslop-anything --dir .agents/skills` (chạy tại `/Volumes/Data/Quotes`).
+  - Đường dẫn cài đặt: [unslop-anything](file:///Volumes/Data/Quotes/.agents/skills/unslop-anything/) (`SKILL.md`, `agents/`, `reference/`, `scripts/detect.js`), **chỉ ghi đúng vào `.agents/skills/unslop-anything/`** (không ghi ra `~/.claude` hay đụng `sang-tac-tra-nguoi`). Không tạo `.unslop-anything/chart.md` ngoài ý muốn.
+  - **Nhận diện trong Antigravity**: `unslop-anything` đã xuất hiện trong danh sách `<skills>` phiên làm việc hiện tại (`SKILL.md` có đầy đủ YAML frontmatter `name` & `description`).
+
+### 2. Kết quả Review `studio-ui/src/**` (chỉ chẩn đoán, KHÔNG sửa 1 dòng code)
+
+- **Báo cáo đầy đủ**: [REVIEW-STUDIO-UI.md](file:///Volumes/Data/Quotes/docs/REVIEW-STUDIO-UI.md) (kèm ảnh quan sát chạy thật tại `qa-artifacts-ci/TQ38-review-studio/` — `studio-1440-archived.png`, `studio-1440-music-and-paper.png`, `studio-1280-800.png`).
+- **Detector**: `node .agents/skills/unslop-anything/scripts/detect.js studio-ui/src --platform web --json` → **`116` hits** (`20` Noticeable: `15` `placeholder-label`, `3` `focus-removed`, `1` `clickable-div` lặp cho 41 thẻ Chén, `1` `nested-cards`; `96` Minor gồm `56` `emoji-icon`, `15` `sparkle-icon`, `12` `tracked-caps-label`, `8` `status-dot`, `2` `buzzword-copy`, `1` `decorative-pulse`, `1` `reduced-motion`, `1` `transition-all`).
+- **Điểm đánh giá (thang 24)**: **`17 / 24` (`Outpatient`)** — `Task path 3 · Truth 4 · Native fit ~2 · States 3 · Access ~2 · Specificity 3` (`Performance: Not profiled`).
+- **5 mục nên sửa trước** (đã ghi trạng thái `chờ` ở [DE-XUAT.md](file:///Volumes/Data/Quotes/docs/DE-XUAT.md#L25-L29), chưa sửa):
+  1. **Sidebar Chén** (`CupQueueSidebar.tsx:465-595`): tách thẻ Chén từ `<div onClick>` sang `<button>` chuẩn cho bàn phím/screen reader, nâng chữ phụ lên `>= 11px` & chuyển `sceneId` dài vào tooltip *(vì sao: bấm chọn nhiều nhất hằng ngày; công: **M ~2–3h**)*.
+  2. **Thử nền giấy & Bìa** (`PaperTestPanel.tsx:380-485`, `LivePhonePreview.tsx:1805-1865`): mở rộng nhãn `w-9 → w-14`, ẩn/gộp 2 hàng `Sáng/Màu` bị khoá khi dùng `ts`, neo nút **Xuất bìa** gần Preview *(vì sao: mở Thử nền giấy đẩy Xuất bìa & Caption khuất dưới `920px`; công: **S ~1h**)*.
+  3. **Ô Nhạc nền** (`StoryDirectorDesk.tsx:1424,3250-3492`): đặt lối nhảy nhanh tới `"Nhạc nền"` ở đầu cột giữa hoặc thu gọn ngăn ít dùng & bỏ card lồng card *(vì sao: khối nhạc nằm đáy cột cuộn `3,196px`; công: **M ~2h**)*.
+  4. **Focus ring & Nhãn ô nhập** (`LivePhonePreview.tsx:1826,1112,1242`, `StoryDirectorDesk.tsx:1344`, `15` input `placeholder-label`): thay `focus:outline-none` bằng `focus-visible:ring-2` & thêm `<label>`/`aria-label` *(vì sao: mất con trỏ khi dùng phím & mất gợi ý khi nhập; công: **S ~1.5h**)*.
+  5. **Chữ kỹ thuật & Emoji/Sparkles thừa** (`StoryDirectorDesk.tsx:1428,3023`, `PaperTestPanel.tsx:320`): đổi copy tiếng Anh (`Universal Stage Script Engine · Seamless Loop`) sang tiếng Việt gọn & giảm emoji/sparkles trang trí *(vì sao: giảm nhiễu mắt khỏi câu thơ & trạng thái đăng bài; công: **S ~1h**)*.
+- **Xác nhận không sửa mã**: `git status -s studio-ui/src src/` **trống hoàn toàn**; `npm run typecheck` và `npm run ui:build` **PASS**.
+- **Thay đổi hành vi**: không có; chỉ thêm skill `.agents/skills/unslop-anything/` và tài liệu review/đề xuất.
+
+
 
 
 
