@@ -2166,6 +2166,69 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 - **Thay đổi hành vi**: thêm tự áp nhạc nhớ cho Chén mới chưa render (**mặc định BẬT**, bỏ tick để tắt); không đổi `BgmController`, schema, thứ tự file hay bản sạch TikTok.
 - **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`48/48` PASS**) và [tq34-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq34-verify.mjs) đều **PASS**.
 
+## TQ35 — Bỏ 2 tấm nền H5 (`H5 mành thưa`) & G1 (`G1 khung cửa`) khỏi thư viện `ts` (còn 5 tấm)
+
+### 1. Đã làm gì
+
+- **Thu gọn thư viện về 5 tấm** tại [paperLibrary.ts](file:///Volumes/Data/Quotes/src/theme/paperLibrary.ts#L1-L185):
+  - Bỏ `'h5'` và `'g1'` khỏi `PAPER_LIBRARY_IDS` (thứ tự xoay vòng mới: `['g3', 'g5', 'h6', 'h1', 'g4']`, công thức `(hashPaperSeed(jobId) >>> 9) % 5`), `PAPER_LIBRARY_DISPLAY_ORDER` (`['g3', 'g4', 'g5', 'h1', 'h6']`), `PAPER_LIBRARY_META` và `PAPER_TEXTURE_VALUES`.
+  - Đồng bộ mảng `ids` xuất mặt nạ mực còn 5 tấm tại [nen-chinh-tam.mjs](file:///Volumes/Data/Quotes/scripts/nen-chinh-tam.mjs#L318-L325). Studio UI [PaperTestPanel.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/PaperTestPanel.tsx#L401-L428) đọc trực tiếp từ `PAPER_LIBRARY_DISPLAY_ORDER` nên ô **Ép tấm** tự động chỉ còn 5 nút `G3, G4, G5, H1, H6`.
+- **Chuyển ảnh cũ sang thư mục lưu trữ (KHÔNG xoá)**:
+  - Chuyển nguyên file `public/nen-giay/thu-vien/{h5,g1}.png` và `public/nen-giay/thu-vien/muc/{h5,g1}.png` sang [thu-vien-loai/](file:///Volumes/Data/Quotes/public/nen-giay/thu-vien-loai/) (`h5.png`, `g1.png`, `muc/h5.png`, `muc/g1.png`), và ghi rõ lý do + ngày `02/12` tại [README.md](file:///Volumes/Data/Quotes/public/nen-giay/thu-vien/README.md).
+- **Tương thích ngược không crash khi gặp `ts:h5` / `ts:g1`**:
+  - Bổ sung `DEPRECATED_PAPER_LIBRARY_IDS` & `isDeprecatedTsPaperTexture` ở [paperLibrary.ts](file:///Volumes/Data/Quotes/src/theme/paperLibrary.ts#L19-L185): `normalizePaperTexture`, `resolveTsLibrarySheet`, [videoSchema.ts](file:///Volumes/Data/Quotes/src/schemas/videoSchema.ts#L170-L176) (`z.preprocess` cho `paperTexture`) và `sanitizePaperOverride` ở [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts#L381-L389) khi nhận `ts:h5` / `ts:g1` đều tự đưa về `'ts'` (xoay vòng 5 tấm) và in cảnh báo `[nen-giay] ts:<id> đã bị loại (TQ35), dùng xoay vòng`, không ném lỗi.
+- **Tài liệu & kiểm thử tự động**: cập nhật dòng 26 và hàng `#29` tại [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md#L79), cập nhật assertion `quote-030` (`h1` dưới mod 5) và bổ sung unit test `4h2b` TQ35 tại [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs#L1331-L1522).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ35-bo-h5-g1/`)
+
+- **Unit test 250 `jobId` + fallback** (`4h2b` trong `npm run qa:ci`, tổng **`49/49` unit checks PASS**):
+  - Duyệt `quote-001..quote-250`: chỉ trả về 5 tấm `g3, g5, h6, h1, g4` (tuyệt đối không ra `h5`/`g1`), tất định 100%, phân bố đều **`{ g3: 45, g5: 39, h6: 58, h1: 56, g4: 52 }`**.
+  - Truyền `ts:h5` / `ts:g1` vào `normalizePaperTexture`, `resolvePaperBgConfig`, `resolveTsLibrarySheet`, `sanitizePaperOverride`, `VideoInputSchema.safeParse`: không lỗi, đều trả `'ts'` (hoặc tấm xoay vòng) và in đủ log `[nen-giay] ts:h5 đã bị loại (TQ35), dùng xoay vòng` / `[nen-giay] ts:g1 đã bị loại (TQ35), dùng xoay vòng`.
+- **Đối chứng bit-exact `f=600`** ([tq35-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ35-bo-h5-g1/tq35-summary.json)):
+  - `quote-019` (`TN_NEN_TAM=ts:g3`): `shaMatch = true`, **`diffPx = 0 / 2,073,600`**.
+  - `quote-019` (`TN_NEN_TAM=ts:g4`): `shaMatch = true`, **`diffPx = 0 / 2,073,600`**.
+  - `quote-032` (`TN_NEN_TAM=ts:g3`, nạp từ `HEAD` do `quote-032.json` vắng trên workspace): `shaMatch = true`, **`diffPx = 0 / 2,073,600`**.
+  - Chén cũ `quote-007` (mặc định `p5`): `shaMatch = true`, **`diffPx = 0 / 2,073,600`**; cả `quote-001..007` giữ `paperTexture = 'p5'`.
+- **Ảnh chụp Studio UI panel `"Thử nền giấy"`**: [studio-thu-nen-5-tam.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ35-bo-h5-g1/studio-thu-nen-5-tam.png) — xác nhận DOM và hình ảnh chỉ hiện đúng 5 nút Ép tấm (`G3 rèm mỏng`, `G4 một vệt`, `G5 chiều muộn`, `H1 góc chạm`, `H6 kính mờ`), không còn `H5` hay `G1`.
+- **Bảng hệ quả tất cả Chén `MINIMAL_LIGHT` hiện có trong `data/cups/*.json`** (34 Chén trên disk: **12 giữ nguyên**, **22 đổi tấm** gồm **7 Chén trước đây dùng `g1`/`h5`**; không làm cơ chế ghim Chén):
+
+| Chén | Tên | Trước (`% 7`) | Sau (`% 5`) | Lật X | Trạng thái |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `quote-001..007` (7 Chén) | Câu đơn / Ngược lối / Câu đơn / Lốp / Trốn / Say / Chấm công | `p5` (cũ) | `p5` (cũ) | theo seed | Giữ nguyên `p5` (legacy) |
+| `quote-010` | Người nhà | `g5` | `h6` | Có | Đổi tấm |
+| `quote-012` | Vitamin Em | `h1` | `g3` | Có | Đổi tấm |
+| `quote-014` | Thứ 2 | `g5` | `h6` | Có | Đổi tấm |
+| **`quote-017`** | **Cập nhật** | **`g1` (đã loại)** | **`g5`** | Không | **Trước dùng `g1` -> đổi tấm** |
+| `quote-018` | Đường lui | `g5` | `h6` | Có | Đổi tấm |
+| `quote-019` | Điều kỳ diệu | `g3` | `g4` | Không | Đổi tấm |
+| **`quote-020`** | **Dừng lại cũng là bản lĩnh** | **`g1` (đã loại)** | **`g5`** | Không | **Trước dùng `g1` -> đổi tấm** |
+| `quote-021` | Câu dặn | `h1` | `g3` | Có | Đổi tấm |
+| `quote-022` | Phò mã | `g3` | `g4` | Không | Đổi tấm |
+| **`quote-023`** | **Góc nghiêng** | **`h5` (đã loại)** | **`h1`** | Có | **Trước dùng `h5` -> đổi tấm** |
+| `quote-024` | Nốt ruồi | `h6` | `h6` | Không | Giữ nguyên `h6` |
+| `quote-025` | Trung hoà | `h1` | `g3` | Có | Đổi tấm |
+| `quote-026` | Chủ ngữ | `g3` | `g4` | Không | Đổi tấm |
+| **`quote-027`** | **Danh xưng** | **`h5` (đã loại)** | **`h1`** | Có | **Trước dùng `h5` -> đổi tấm** |
+| **`quote-028`** | **Lỗi tại em** | **`g1` (đã loại)** | **`g5`** | Không | **Trước dùng `g1` -> đổi tấm** |
+| `quote-029` | Đảo cực | `h1` | `g3` | Có | Đổi tấm |
+| `quote-030` | Chữ ngỡ | `g5` | `h1` | Có | Đổi tấm |
+| `quote-031` | Ghé qua | `g4` | `g4` | Không | Giữ nguyên `g4` |
+| **`quote-033`** | **Hoang đường** | **`g1` (đã loại)** | **`h6`** | Không | **Trước dùng `g1` -> đổi tấm** |
+| `quote-034` | Mấy mùa | `g5` | `h1` | Có | Đổi tấm |
+| `quote-035` | Cần thơ | `g3` | `g3` | Không | Giữ nguyên `g3` |
+| `quote-036` | Giữa dòng | `h1` | `g5` | Có | Đổi tấm |
+| **`quote-037`** | **Gần hơn** | **`g1` (đã loại)** | **`h6`** | Không | **Trước dùng `g1` -> đổi tấm** |
+| `quote-038` | Cầm thì khổ | `g5` | `h1` | Có | Đổi tấm |
+| `quote-039` | Yêu ai | `g4` | `g4` | Không | Giữ nguyên `g4` |
+| `quote-040` | Lời hẹn cũ | `h6` | `h6` | Không | Giữ nguyên `h6` |
+| `quote-041` | Thuyền giấy | `g4` | `g5` | Có | Đổi tấm |
+
+> *Ghi chú*: `quote-032.json` hiện đã bị xoá khỏi workspace (nên không tính vào 34 Chén trên disk); đối chiếu theo `HEAD`: `quote-032` (`MINIMAL_LIGHT`, `flipX = true`) chuyển từ `h1` (`% 7`) sang `g5` (`% 5`). Các Chén `MINIMAL_DARK`/`WARM_NOIR` (`008`, `009`, `011`, `015`) vẫn giữ nền cũ, không đổi.
+
+- **Thay đổi hành vi**: thư viện `ts` chuyển từ xoay vòng 7 tấm sang 5 tấm (`g3, g5, h6, h1, g4`), các Chén `MINIMAL_LIGHT` không phải legacy/không ép tấm `ts:<id>` khi xuất lại sẽ chia lại trên 5 tấm (video đã xuất sẵn không đổi); mọi giá trị cũ `ts:h5` / `ts:g1` không lỗi mà tự rơi về `'ts'` kèm log `[nen-giay]`.
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`49/49` PASS**) và [tq35-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq35-verify.mjs) đều **PASS**.
+
+
 
 
 

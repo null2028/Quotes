@@ -27,6 +27,7 @@ import {
   PAPER_INK_VALUES,
   QUOTE_FONT_VALUES,
   QUOTE_SIZE_MODE_VALUES,
+  isDeprecatedTsPaperTexture,
   isTsPaperTexture,
   normalizePaperInk,
   normalizePaperTexture,
@@ -379,8 +380,11 @@ export function sanitizePaperOverride(
 
   if (typeof obj.texture === 'string') {
     const t = obj.texture.trim().toLowerCase();
-    if ((PAPER_TEXTURE_VALUES as readonly string[]).includes(t)) {
-      out.texture = t as PaperTextureValue;
+    if (
+      (PAPER_TEXTURE_VALUES as readonly string[]).includes(t) ||
+      isDeprecatedTsPaperTexture(t)
+    ) {
+      out.texture = normalizePaperTexture(t);
     }
   }
   if (typeof obj.light === 'string') {

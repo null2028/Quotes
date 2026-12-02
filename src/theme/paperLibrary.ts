@@ -1,5 +1,5 @@
 /**
- * TQ15 (27/11): Thư viện 7 tấm nền giấy GPT đã lọc (mặc định TẮT).
+ * TQ15 (27/11) + TQ21 (30/11) + TQ35 (02/12): Thư viện 5 tấm nền giấy GPT đã lọc (đã loại H5 & G1 ở TQ35).
  * Kích hoạt qua `TN_NEN_TAM=ts` (xoay vòng tất định theo mã Chén) hoặc `TN_NEN_TAM=ts:<id>` (ép 1 tấm),
  * hoặc qua ô "Thử nền giấy" trên Studio UI (`paperOverride.texture`).
  */
@@ -7,8 +7,6 @@
 export const PAPER_LIBRARY_IDS = [
   'g3',
   'g5',
-  'h5',
-  'g1',
   'h6',
   'h1',
   'g4',
@@ -16,12 +14,12 @@ export const PAPER_LIBRARY_IDS = [
 
 export type PaperLibraryId = (typeof PAPER_LIBRARY_IDS)[number];
 
+export const DEPRECATED_PAPER_LIBRARY_IDS = ['h5', 'g1'] as const;
+
 export const PAPER_LIBRARY_DISPLAY_ORDER: readonly PaperLibraryId[] = [
   'g3',
   'g4',
   'g5',
-  'h5',
-  'g1',
   'h1',
   'h6',
 ] as const;
@@ -30,8 +28,6 @@ export const PAPER_LIBRARY_META: Record<PaperLibraryId, { label: string }> = {
   g3: { label: 'G3 rèm mỏng' },
   g4: { label: 'G4 một vệt' },
   g5: { label: 'G5 chiều muộn' },
-  h5: { label: 'H5 mành thưa' },
-  g1: { label: 'G1 khung cửa' },
   h1: { label: 'H1 góc chạm' },
   h6: { label: 'H6 kính mờ' },
 };
@@ -43,8 +39,6 @@ export const PAPER_TEXTURE_VALUES = [
   'ts',
   'ts:g3',
   'ts:g5',
-  'ts:h5',
-  'ts:g1',
   'ts:h6',
   'ts:h1',
   'ts:g4',
@@ -144,11 +138,24 @@ export function isTsPaperTexture(
   return false;
 }
 
+export function isDeprecatedTsPaperTexture(
+  raw: string | undefined | null
+): boolean {
+  const norm = (raw ?? '').trim().toLowerCase();
+  return (DEPRECATED_PAPER_LIBRARY_IDS as readonly string[]).some(
+    (id) => norm === `ts:${id}`
+  );
+}
+
 export function normalizePaperTexture(
   raw: string | undefined,
   fallback: PaperTextureValue = 'p5'
 ): PaperTextureValue {
   const norm = (raw ?? '').trim().toLowerCase();
+  if (isDeprecatedTsPaperTexture(norm)) {
+    console.warn(`[nen-giay] ${norm} đã bị loại (TQ35), dùng xoay vòng`);
+    return 'ts';
+  }
   if ((PAPER_TEXTURE_VALUES as readonly string[]).includes(norm)) {
     return norm as PaperTextureValue;
   }
@@ -159,6 +166,14 @@ export function resolveTsLibrarySheet(
   paperTexture: string | undefined,
   jobId: string
 ): { sheetId: PaperLibraryId; flipX: boolean } | null {
+  const norm = (paperTexture ?? '').trim().toLowerCase();
+  if (isDeprecatedTsPaperTexture(norm)) {
+    console.warn(`[nen-giay] ${norm} đã bị loại (TQ35), dùng xoay vòng`);
+    const seed = hashPaperSeed(jobId);
+    const flipX = (seed & 1) === 1;
+    const idx = (seed >>> 9) % PAPER_LIBRARY_IDS.length;
+    return { sheetId: PAPER_LIBRARY_IDS[idx], flipX };
+  }
   if (!isTsPaperTexture(paperTexture)) return null;
   const seed = hashPaperSeed(jobId);
   const flipX = (seed & 1) === 1;

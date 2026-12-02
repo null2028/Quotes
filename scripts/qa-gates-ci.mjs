@@ -1331,10 +1331,18 @@ async function runGate2() {
   // 4h2. TQ15 Unit Tests: resolvePaperBgConfig & PaperLibrary cho ts / ts:<id> (mặc định TẮT, ép light=off & tone=xam, hậu tố in id tấm thực)
   const {
     resolvePaperBgWithOverride,
+    sanitizePaperOverride,
     formatPaperOverrideSuffix,
     formatPaperOverrideLogLine,
   } = await import('../server/renderQueueService.ts');
-  const { resolveTsLibrarySheet } = await import('../src/theme/paperLibrary.ts');
+  const {
+    PAPER_LIBRARY_IDS,
+    PAPER_LIBRARY_DISPLAY_ORDER,
+    PAPER_TEXTURE_VALUES,
+    normalizePaperTexture: tq35NormalizePaperTexture,
+    resolveTsLibrarySheet,
+  } = await import('../src/theme/paperLibrary.ts');
+  const { VideoInputSchema: Tq35VideoInputSchema } = await import('../src/schemas/videoSchema.ts');
   const tq15TsRot = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts', 'n3', 'am');
   const tq15TsForced = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', 'n5', 'giua');
   const tq15TsInvalid = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:khong_ton_tai', 'n3', 'am');
@@ -1358,11 +1366,11 @@ async function runGate2() {
       tq15TsForced.paperLight === 'off' &&
       tq15TsForced.paperTone === 'xam' &&
       tq15TsInvalid.paperTexture === 'p5' &&
-      tq15Resolved30?.sheetId === 'g5' &&
+      tq15Resolved30?.sheetId === 'h1' &&
       tq15Resolved30?.sheetId === tq15Resolved30Again?.sheetId &&
       tq15Resolved30?.flipX === tq15Resolved30Again?.flipX &&
-      tq15Suffix30 === '-ts-g5-off-xam' &&
-      tq15Log30.includes('[nen-thu] ts-g5 · off · xam') &&
+      tq15Suffix30 === '-ts-h1-off-xam' &&
+      tq15Log30.includes('[nen-thu] ts-h1 · off · xam') &&
       tq15UiOverride.appliedOverride === true &&
       tq15UiOverride.paperCfg.paperLight === 'off' &&
       tq15UiOverride.paperCfg.paperTone === 'xam',
@@ -1374,6 +1382,114 @@ async function runGate2() {
       tq15Suffix30,
       tq15Log30,
       tq15UiOverride,
+    })
+  );
+
+  // 4h2b. TQ35 Unit Tests: Thư viện 5 tấm (g3, g5, h6, h1, g4), bỏ h5 & g1 (lưu ở thu-vien-loai/), fallback không crash + log
+  const tq35SampleCounts = Object.fromEntries(PAPER_LIBRARY_IDS.map((id) => [id, 0]));
+  let tq35Deterministic = true;
+  let tq35ForbiddenHit = false;
+  for (let idx = 1; idx <= 250; idx++) {
+    const sampleId = `quote-${String(idx).padStart(3, '0')}`;
+    const r1 = resolveTsLibrarySheet('ts', sampleId);
+    const r2 = resolveTsLibrarySheet('ts', sampleId);
+    if (!r1 || !r2 || r1.sheetId !== r2.sheetId || r1.flipX !== r2.flipX) {
+      tq35Deterministic = false;
+    }
+    if (!r1 || r1.sheetId === 'h5' || r1.sheetId === 'g1' || !(r1.sheetId in tq35SampleCounts)) {
+      tq35ForbiddenHit = true;
+    } else {
+      tq35SampleCounts[r1.sheetId] += 1;
+    }
+  }
+  const tq35CountsArr = Object.values(tq35SampleCounts);
+  const tq35UniformOk =
+    tq35CountsArr.every((n) => n >= 30 && n <= 75) &&
+    tq35CountsArr.reduce((a, b) => a + b, 0) === 250;
+
+  const tq35WarnLogs = [];
+  const origWarnTq35 = console.warn;
+  let tq35FallbackOk = false;
+  try {
+    console.warn = (...args) => {
+      tq35WarnLogs.push(args.map((a) => String(a)).join(' '));
+    };
+    const normH5 = tq35NormalizePaperTexture('ts:h5', 'p5');
+    const normG1 = tq35NormalizePaperTexture('TS:G1', 'p5');
+    const cfgH5 = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:h5');
+    const cfgG1 = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g1');
+    const resH5 = resolveTsLibrarySheet('ts:h5', 'quote-017');
+    const resG1 = resolveTsLibrarySheet('ts:g1', 'quote-017');
+    const sanH5 = sanitizePaperOverride({ texture: 'ts:h5' });
+    const sanG1 = sanitizePaperOverride({ texture: 'ts:g1' });
+    const tq35BaseMotion = {
+      archetype: 'TENSION_RELEASE',
+      stageProp: 'Chén trà',
+      metaphor: 'Tĩnh lặng',
+    };
+    const parsedH5 = Tq35VideoInputSchema.safeParse({
+      id: 'quote-999',
+      segments: ['Một câu ngắn', 'chậm lại thôi'],
+      pivotWord: 'chậm',
+      motion: tq35BaseMotion,
+      paperTexture: 'ts:h5',
+    });
+    const parsedG1 = Tq35VideoInputSchema.safeParse({
+      id: 'quote-999',
+      segments: ['Một câu ngắn', 'chậm lại thôi'],
+      pivotWord: 'chậm',
+      motion: tq35BaseMotion,
+      paperTexture: 'ts:g1',
+    });
+    tq35FallbackOk =
+      normH5 === 'ts' &&
+      normG1 === 'ts' &&
+      sanH5?.texture === 'ts' &&
+      sanG1?.texture === 'ts' &&
+      cfgH5.paperTexture === 'ts' &&
+      cfgG1.paperTexture === 'ts' &&
+      Boolean(resH5 && resH5.sheetId !== 'h5' && resH5.sheetId !== 'g1') &&
+      Boolean(resG1 && resG1.sheetId !== 'h5' && resG1.sheetId !== 'g1') &&
+      parsedH5.success &&
+      parsedH5.data.paperTexture === 'ts' &&
+      parsedG1.success &&
+      parsedG1.data.paperTexture === 'ts';
+  } finally {
+    console.warn = origWarnTq35;
+  }
+  const tq35FilesArchivedOk =
+    !fs.existsSync(path.join(ROOT, 'public/nen-giay/thu-vien/h5.png')) &&
+    !fs.existsSync(path.join(ROOT, 'public/nen-giay/thu-vien/g1.png')) &&
+    !fs.existsSync(path.join(ROOT, 'public/nen-giay/thu-vien/muc/h5.png')) &&
+    !fs.existsSync(path.join(ROOT, 'public/nen-giay/thu-vien/muc/g1.png')) &&
+    fs.existsSync(path.join(ROOT, 'public/nen-giay/thu-vien-loai/h5.png')) &&
+    fs.existsSync(path.join(ROOT, 'public/nen-giay/thu-vien-loai/g1.png')) &&
+    fs.existsSync(path.join(ROOT, 'public/nen-giay/thu-vien-loai/muc/h5.png')) &&
+    fs.existsSync(path.join(ROOT, 'public/nen-giay/thu-vien-loai/muc/g1.png'));
+
+  assertCheck(
+    unitChecks,
+    'TQ35 Bỏ h5 & g1: chỉ còn 5 tấm (g3,g5,h6,h1,g4), phân bố đều trên 250 jobId, ảnh cất vào thu-vien-loai/ & ts:h5/ts:g1 tự rơi về ts kèm log cảnh báo',
+    PAPER_LIBRARY_IDS.join(',') === 'g3,g5,h6,h1,g4' &&
+      PAPER_LIBRARY_DISPLAY_ORDER.join(',') === 'g3,g4,g5,h1,h6' &&
+      !PAPER_TEXTURE_VALUES.includes('ts:h5') &&
+      !PAPER_TEXTURE_VALUES.includes('ts:g1') &&
+      tq35Deterministic &&
+      !tq35ForbiddenHit &&
+      tq35UniformOk &&
+      tq35FallbackOk &&
+      tq35FilesArchivedOk &&
+      tq35WarnLogs.some((l) => l.includes('[nen-giay] ts:h5 đã bị loại (TQ35), dùng xoay vòng')) &&
+      tq35WarnLogs.some((l) => l.includes('[nen-giay] ts:g1 đã bị loại (TQ35), dùng xoay vòng')),
+    JSON.stringify({
+      PAPER_LIBRARY_IDS,
+      tq35SampleCounts,
+      tq35Deterministic,
+      tq35ForbiddenHit,
+      tq35UniformOk,
+      tq35FallbackOk,
+      tq35FilesArchivedOk,
+      warnCount: tq35WarnLogs.length,
     })
   );
 
@@ -1458,8 +1574,8 @@ async function runGate2() {
       tq17BvpGiu.quoteFont === 'bvp' &&
       tq17BvpGiu.quoteSizeMode === 'giu' &&
       tq16SuffixOff === '-ts-g5-off-xam' &&
-      tq16SuffixActive === '-ts-g5-off-xam-mnhe-fmay' &&
-      tq16LogActive.includes('[nen-thu] ts-g5 · off · xam · muc=nhe · font=may') &&
+      tq16SuffixActive === '-ts-h1-off-xam-mnhe-fmay' &&
+      tq16LogActive.includes('[nen-thu] ts-h1 · off · xam · muc=nhe · font=may') &&
       tq17SuffixBvpGiu === '-ts-g5-off-xam-fbvp-cgiu' &&
       tq17LogBvpGiu.includes('[nen-thu] ts-g5 · off · xam · font=bvp · co=giu') &&
       tq17WarNoirOverride.appliedOverride === true &&

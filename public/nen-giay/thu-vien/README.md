@@ -1,25 +1,30 @@
-# Thư viện 7 tấm nền giấy (`TQ15` — mặc định TẮT)
+# Thư viện 5 tấm nền giấy (`TQ15` · `TQ21` · `TQ35`)
 
-Bộ 7 tấm nền giấy GPT đã lọc qua `TQ15a` / `TQ15b` (cỡ chuẩn `1080×1920`, chỉnh ánh sáng tần thấp `lp σ≈40px` và giữ nguyên thớ giấy `chi_tiet` bằng `scripts/nen-chinh-tam.mjs`).
+Bộ 5 tấm nền giấy GPT đang dùng chính thức (cỡ chuẩn `1080×1920`, chỉnh ánh sáng tần thấp `lp σ≈40px` và giữ nguyên thớ giấy `chi_tiet` bằng `scripts/nen-chinh-tam.mjs`). Ngày 02/12 (`TQ35`), 2 tấm `h5` và `g1` đã được loại khỏi xoay vòng và chuyển sang `public/nen-giay/thu-vien-loai/`.
 
-## Danh sách 7 tấm & tham số tạo
+## Danh sách 5 tấm đang dùng & tham số tạo
 
 | id | Tấm | Tệp nguồn | Mức chỉnh | Tham số (`scripts/nen-chinh-tam.mjs`) |
 | :--- | :--- | :--- | :--- | :--- |
 | `g3` | G3 rèm mỏng | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3/G3-rem-mong.png` | gốc | không chỉnh (`cp` nguyên bản) |
 | `g4` | G4 một vệt | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3/G4-mot-vet.png` | gốc | không chỉnh (`cp` nguyên bản) |
 | `g5` | G5 chiều muộn | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3/G5-chieu-muon.png` | gốc | không chỉnh (`cp` nguyên bản) |
-| `h5` | H5 mành thưa | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4/H5-manh-thua.png` | gốc | không chỉnh (`cp` nguyên bản) |
-| `g1` | G1 khung cửa | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3/G1-khung-cua.png` | mạnh | `--as 0.78 --sm 28` |
 | `h1` | H1 góc chạm | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4/H1-goc-cham.png` | nhẹ | `--ah 0.60` |
 | `h6` | H6 kính mờ | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4/H6-kinh-mo.png` | nhẹ | `--ah 0.88` |
 
+## Tấm đã loại (cất tại `public/nen-giay/thu-vien-loai/`, KHÔNG xoá)
+
+| id | Tấm | Ngày loại | Lý do loại & tương thích ngược (`TQ35`) |
+| :--- | :--- | :--- | :--- |
+| `h5` | H5 mành thưa | `02/12` (`TQ35`) | Vân dọc mạnh làm rối chữ & tranh; chuyển `h5.png` và `muc/h5.png` sang `public/nen-giay/thu-vien-loai/` để phòng hồi phục. `ts:h5` rơi về xoay vòng `'ts'` kèm log `[nen-giay]`. |
+| `g1` | G1 khung cửa | `02/12` (`TQ35`) | Vệt khung hình học quá rõ, áp đảo bố cục tối giản; chuyển `g1.png` và `muc/g1.png` sang `public/nen-giay/thu-vien-loai/` để phòng hồi phục. `ts:g1` rơi về xoay vòng `'ts'` kèm log `[nen-giay]`. |
+
 ## Cơ chế xoay vòng & kích hoạt (`TN_NEN_TAM`)
 
-- **Mặc định TẮT** (khi không đặt `TN_NEN_TAM=ts...` hoặc không chọn `paperOverride` trong Studio UI thì `MINIMAL_LIGHT` giữ nguyên `p5`, `strength=0.6`).
+- **Mặc định từ TQ21 (30/11)**: `MINIMAL_LIGHT` (trừ 7 Chén cũ đã đăng `quote-001..007` giữ `p5`) mặc định dùng `TN_NEN_TAM=ts` (đặt `TN_NEN_TAM=p5` hoặc `TN_NEN=cu` để quay lại nền cũ).
 - Khi bật `TN_NEN_TAM=ts`:
-  - Thứ tự xoay vòng 7 tấm: `g3, g5, h5, g1, h6, h1, g4`.
-  - Công thức chọn tất định theo `jobId`: `index = (hashPaperSeed(jobId) >>> 9) % 7`.
+  - Thứ tự xoay vòng 5 tấm: `g3, g5, h6, h1, g4`.
+  - Công thức chọn tất định theo `jobId`: `index = (hashPaperSeed(jobId) >>> 9) % 5`.
   - Lật ngang nhân đôi kiểu: `paperFlipX = (hashPaperSeed(jobId) & 1) === 1` (`scaleX(-1)`).
-- Có thể ép cố định 1 tấm bằng `TN_NEN_TAM=ts:<id>` (ví dụ `ts:g5`).
+- Có thể ép cố định 1 tấm bằng `TN_NEN_TAM=ts:<id>` (ví dụ `ts:g5`). Nếu truyền `ts:h5` hoặc `ts:g1`, engine tự rơi về xoay vòng `'ts'` và in `[nen-giay] ts:<id> đã bị loại (TQ35), dùng xoay vòng`.
 - Khi dùng `ts` / `ts:<id>`: ánh sáng đã nướng sẵn trong tấm nên engine tự ép `paperLight = 'off'` (bỏ qua `TN_NEN_SANG`) và không áp `TN_NEN_MAU`, chữ/mực nhân (`multiply`) lên tấm nền, không đụng sân khấu.
