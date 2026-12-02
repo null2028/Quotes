@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Film, Sparkles, Check, Archive, RotateCcw, Loader2, AlertTriangle } from 'lucide-react';
+import { X, Film, Check, Archive, RotateCcw, Loader2, AlertTriangle } from 'lucide-react';
 import { VaultSceneMeta } from '../types';
 
 interface Props {
@@ -154,7 +154,7 @@ export const VaultExplorerModal: React.FC<Props> = ({
                         </span>
                         {scene.origin === 'script' && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-tea-accent/15 text-tea-accent">
-                            <Sparkles className="w-3 h-3" /> Stage Script JSON
+                            Stage Script JSON
                           </span>
                         )}
                         {scene.origin === 'custom' && (

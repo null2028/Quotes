@@ -13,7 +13,6 @@ import {
   ClipboardPaste,
   Clock,
   Moon,
-  Sparkles,
   Flame,
   Archive,
   Search,
@@ -396,7 +395,7 @@ export const CupQueueSidebar: React.FC<Props> = ({
     if (isPinnedJustRendered(cup)) {
       return (
         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-500/18 px-2 py-0.5 rounded-full shrink-0">
-          ✨ Vừa xuất xong
+          <CheckCircle2 className="w-2.5 h-2.5 text-emerald-700" /> Vừa xuất xong
         </span>
       );
     }
@@ -790,7 +789,7 @@ export const CupQueueSidebar: React.FC<Props> = ({
                   }}
                   className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-tea-bg transition flex items-start gap-2"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-tea-accent shrink-0 mt-0.5" />
+                  <Bot className="w-3.5 h-3.5 text-tea-accent shrink-0 mt-0.5" />
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-semibold text-tea-ink">
                       Dán Gói Chén từ Gemini
@@ -861,21 +860,23 @@ export const CupQueueSidebar: React.FC<Props> = ({
 
             <input
               type="text"
+              aria-label="Tiêu đề ngắn cho Chén mới"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Tiêu đề ngắn (VD: Về, Đủ ấm, Nghỉ...)"
-              className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-tea-border bg-tea-bg/30 focus:outline-none focus:border-tea-accent"
+              className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-tea-border bg-tea-bg/30 focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
             />
 
             <textarea
               rows={5}
+              aria-label="Nội dung đoạn thơ hoặc quote cho Chén mới"
               value={newRawText}
               onChange={(e) => setNewRawText(e.target.value)}
               placeholder={
                 'Dán nguyên cả bài thơ 4 câu hoặc đoạn quote nhiều dòng vào đây...\nHệ thống tự tách dòng & gán pivotWord!'
               }
               autoFocus
-              className="w-full font-serif text-xs leading-relaxed p-2.5 rounded-lg border border-tea-border bg-tea-bg/20 focus:outline-none focus:border-tea-accent"
+              className="w-full font-serif text-xs leading-relaxed p-2.5 rounded-lg border border-tea-border bg-tea-bg/20 focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
             />
 
             <button
@@ -1101,8 +1102,9 @@ export const CupQueueSidebar: React.FC<Props> = ({
 
             {pinnedJustRenderedCount > 0 && (
               <div className="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-[10.5px] text-emerald-900">
-                <span className="font-medium truncate">
-                  ✨ {pinnedJustRenderedCount} Chén vừa xuất xong MP4
+                <span className="font-medium truncate inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-700 shrink-0" />
+                  {pinnedJustRenderedCount} Chén vừa xuất xong MP4
                 </span>
                 {onDismissJustRendered && (
                   <button
@@ -1386,10 +1388,11 @@ export const CupQueueSidebar: React.FC<Props> = ({
                 <Search className="w-3.5 h-3.5 text-tea-muted absolute left-2.5 pointer-events-none" />
                 <input
                   type="text"
+                  aria-label="Tìm Chén trong danh sách Đã làm"
                   value={archiveSearch}
                   onChange={(e) => setArchiveSearch(e.target.value)}
                   placeholder="Tìm số chén, tiêu đề, câu thơ..."
-                  className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-tea-border bg-white text-[11px] text-tea-ink placeholder:text-tea-muted/80 focus:outline-none focus:border-tea-accent"
+                  className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-tea-border bg-white text-[11px] text-tea-ink placeholder:text-tea-muted/80 focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
                 />
                 {archiveSearch && (
                   <button

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, RotateCcw, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import { isLegacyPublishedCupId } from '../../../src/engine/visualDnaResolver';
 import {
   PAPER_INK_VALUES,
@@ -272,7 +272,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
       className={`flex items-center gap-1.5 ${disabled ? 'opacity-45 pointer-events-none' : ''}`}
       data-testid={groupTestId}
     >
-      <span className="w-9 shrink-0 text-[10px] font-semibold text-tea-muted">
+      <span className="w-14 shrink-0 text-[10px] font-semibold text-tea-muted whitespace-nowrap">
         {label}
       </span>
       <div className={`flex-1 grid ${options.length === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-1`}>
@@ -317,7 +317,6 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
           className="flex-1 min-w-0 flex items-center justify-between gap-1.5 text-left"
         >
           <span className="flex items-center gap-1.5 min-w-0">
-            <Sparkles className="w-3.5 h-3.5 text-tea-accent shrink-0" />
             <span className="text-[11px] font-bold text-tea-ink truncate">
               Thử nền giấy
             </span>
@@ -395,7 +394,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
             className="flex items-start gap-1.5"
             data-testid="paper-test-library-forced"
           >
-            <span className="w-9 shrink-0 pt-1 text-[10px] font-semibold text-tea-muted">
+            <span className="w-14 shrink-0 pt-1 text-[10px] font-semibold text-tea-muted whitespace-nowrap">
               Ép tấm
             </span>
             <div className="flex-1 flex flex-wrap gap-1">
@@ -429,30 +428,30 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
             </div>
           </div>
 
-          {isTsMode && (
+          {isTsMode ? (
             <div
               data-testid="paper-test-ts-note"
               className="px-2 py-1 rounded-lg bg-tea-bg/60 border border-tea-border/70 text-[9.5px] text-tea-muted"
             >
-              Tấm thư viện đã có sẵn ánh sáng &amp; màu giấy (Sáng = Tắt)
+              Sáng &amp; Màu: đã khoá theo nền ts (Tắt · Xám kem)
             </div>
-          )}
-
-          {renderRow(
-            'Sáng',
-            'paper-test-light',
-            effectiveLight,
-            LIGHT_OPTIONS,
-            (light) => onChange({ ...value, light }),
-            isTsMode
-          )}
-          {renderRow(
-            'Màu',
-            'paper-test-tone',
-            effectiveTone,
-            TONE_OPTIONS,
-            (tone) => onChange({ ...value, tone }),
-            isTsMode
+          ) : (
+            <>
+              {renderRow(
+                'Sáng',
+                'paper-test-light',
+                effectiveLight,
+                LIGHT_OPTIONS,
+                (light) => onChange({ ...value, light })
+              )}
+              {renderRow(
+                'Màu',
+                'paper-test-tone',
+                effectiveTone,
+                TONE_OPTIONS,
+                (tone) => onChange({ ...value, tone })
+              )}
+            </>
           )}
 
           {renderRow(
@@ -475,7 +474,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
             className="flex items-start gap-1.5"
             data-testid="paper-test-font"
           >
-            <span className="w-9 shrink-0 pt-1 text-[10px] font-semibold text-tea-muted">
+            <span className="w-14 shrink-0 pt-1 text-[10px] font-semibold text-tea-muted whitespace-nowrap">
               Kiểu chữ
             </span>
             <div className="flex-1 flex flex-wrap gap-1">
@@ -505,7 +504,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
             className="flex items-center gap-1.5"
             data-testid="paper-test-size-mode"
           >
-            <span className="w-9 shrink-0 text-[10px] font-semibold text-tea-muted">
+            <span className="w-14 shrink-0 text-[10px] font-semibold text-tea-muted whitespace-nowrap">
               Cỡ chữ
             </span>
             <div className="flex-1 flex flex-wrap items-center gap-1">

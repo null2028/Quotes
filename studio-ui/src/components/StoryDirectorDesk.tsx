@@ -16,7 +16,6 @@ import {
   Bold,
   Target,
   Film,
-  Sparkles,
   AlertTriangle,
   User,
   Package,
@@ -1335,13 +1334,14 @@ export const StoryDirectorDesk: React.FC<Props> = ({
 
           <textarea
             ref={quoteTextareaRef}
+            aria-label="Nội dung câu thơ hoặc quote của Chén"
             rows={Math.max(5, Math.min(10, props.segments.length + 1))}
             value={unifiedQuoteText}
             onChange={(e) => handleUnifiedQuoteChange(e.target.value)}
             placeholder={
               'Gõ hoặc dán nguyên đoạn thơ / quote vào đây...\n• Dòng 1 hiện rõ ngay tại 0.0s (OCR Hook).\n• Để 1 dòng trống (Enter 2 lần) -> tạo khoảng thoáng tách khổ 20px.'
             }
-            className="w-full font-serif text-base leading-relaxed p-4 bg-white text-tea-ink focus:outline-none resize-y"
+            className="w-full font-serif text-base leading-relaxed p-4 bg-white text-tea-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-tea-accent/60 resize-y"
           />
 
           <div className="px-3.5 py-1.5 bg-tea-bg/30 border-t border-tea-border/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-tea-muted">
@@ -1425,7 +1425,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="text-[11px] font-semibold uppercase tracking-widest text-tea-muted">
-              Ngăn 2 · Universal Stage Script Engine · Zoom Pivot +4.8% · Seamless Loop
+              Ngăn 2 · Kịch bản sân khấu · Phóng nhẹ tại Pivot (+4.8%) · Vòng lặp liền mạch
             </span>
             <h2 className="font-serif text-lg font-semibold text-tea-ink">
               🎬 Kịch Bản Đạo Diễn (Stage Script JSON) &amp; Sân Khấu
@@ -1625,7 +1625,6 @@ export const StoryDirectorDesk: React.FC<Props> = ({
             <div className="p-4 rounded-xl bg-white/95 border border-tea-accent/35 shadow-2xs space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-tea-ink">
-                  <Sparkles className="w-3.5 h-3.5 text-tea-accent" />
                   Vi Chỉnh Từng Nhân Vật &amp; Đạo Cụ (Kéo 60fps · Tự lưu không cần sửa JSON)
                 </div>
                 <span className="text-[10.5px] text-tea-muted">
@@ -1652,7 +1651,6 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                         onClick={handleAutoFixHeadroom}
                         className="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-[11px] font-semibold hover:bg-amber-700 flex items-center gap-1 shrink-0 shadow-2xs"
                       >
-                        <Sparkles className="w-3 h-3" />
                         Tự nâng thoáng đầu nhân vật
                       </button>
                     )}
@@ -2187,7 +2185,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
               <span className="text-xs font-bold text-tea-ink flex items-center gap-1.5">
                 <Film className="w-3.5 h-3.5 text-tea-accent" />
                 {isCreatingBlankScript
-                  ? '✨ Tạo Cảnh Kịch Bản Mới (Dán hoặc gõ StageScript JSON -> Lưu & Xem Ngay 0.01s)'
+                  ? 'Tạo Cảnh Kịch Bản Mới (Dán hoặc gõ StageScript JSON -> Lưu & Xem Ngay 0.01s)'
                   : '🎬 Kịch Bản Đạo Diễn (Stage Script JSON · Phản hồi 0.01s không cần biên dịch tsc)'}
               </span>
 
@@ -2211,34 +2209,43 @@ export const StoryDirectorDesk: React.FC<Props> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-tea-muted mb-1">
+                <label
+                  htmlFor="stage-script-scene-name"
+                  className="block text-[11px] font-semibold text-tea-muted mb-1"
+                >
                   Tên Cảnh Kịch Bản (Hiển thị trong Kho Cảnh)
                 </label>
                 <input
+                  id="stage-script-scene-name"
                   type="text"
                   value={scriptSceneName}
                   onChange={(e) => setScriptSceneName(e.target.value)}
                   placeholder={`VD: Kịch Bản — ${props.title || 'Thiệp Hồng'}`}
-                  className="w-full text-xs px-3 py-2 rounded-lg border border-tea-border bg-tea-bg/30 focus:outline-none focus:border-tea-accent"
+                  className="w-full text-xs px-3 py-2 rounded-lg border border-tea-border bg-tea-bg/30 focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-tea-muted mb-1">
+                <label
+                  htmlFor="stage-script-scene-id"
+                  className="block text-[11px] font-semibold text-tea-muted mb-1"
+                >
                   Mã Cảnh `SCRIPT_*` (Để trống tự tạo từ Tên Cảnh)
                 </label>
                 <input
+                  id="stage-script-scene-id"
                   type="text"
                   value={scriptSceneId}
                   onChange={(e) => setScriptSceneId(e.target.value)}
                   placeholder="VD: SCRIPT_THIEP_HONG_NGUOI_XUA"
-                  className="w-full font-mono text-xs px-3 py-2 rounded-lg border border-tea-border bg-tea-bg/30 focus:outline-none focus:border-tea-accent"
+                  className="w-full font-mono text-xs px-3 py-2 rounded-lg border border-tea-border bg-tea-bg/30 focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
                 />
               </div>
             </div>
 
             <textarea
               rows={15}
+              aria-label="Nội dung JSON kịch bản sân khấu"
               value={scriptJsonText}
               onChange={(e) => {
                 const val = e.target.value;
@@ -2254,7 +2261,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
               }}
               placeholder={`{\n  "name": "Tên cảnh",\n  "terrain": "flat",\n  "actors": [{ "id": "hero", "x": "left", "facing": "right", "pose": "walk" }],\n  "props": [{ "id": "jar", "type": "wine_jar", "x": "center", "y": 0 }],\n  "timeline": [\n    { "at": "pivot", "duration": 2.2, "target": "hero", "toX": "center_left", "sitProgress": 1, "showTeaCup": 1 }\n  ]\n}`}
               spellCheck={false}
-              className="w-full font-mono text-xs leading-relaxed p-3 rounded-xl border border-tea-border bg-tea-bg/20 focus:outline-none focus:border-tea-accent"
+              className="w-full font-mono text-xs leading-relaxed p-3 rounded-xl border border-tea-border bg-tea-bg/20 focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
             />
 
             {scriptNotice && (
@@ -2467,7 +2474,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-tea-ink">
                 {isCreatingBlankScene
-                  ? '✨ Tạo Cảnh Mới Từ Code .tsx (Chỉ cần Paste code .tsx rồi bấm Lưu & Áp Dụng)'
+                  ? 'Tạo Cảnh Mới Từ Code .tsx (Chỉ cần Paste code .tsx rồi bấm Lưu & Áp Dụng)'
                   : '</> Trình Biên Tập Code Cảnh .tsx (Tự động kiểm tra tsc --noEmit & HMR)'}
               </span>
               <div className="flex items-center gap-2">
@@ -2490,38 +2497,47 @@ export const StoryDirectorDesk: React.FC<Props> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-tea-muted mb-1">
+                <label
+                  htmlFor="custom-tsx-scene-id"
+                  className="block text-[11px] font-semibold text-tea-muted mb-1"
+                >
                   Mã Cảnh (Để trống sẽ tự lấy theo tên `export const ...Scene`)
                 </label>
                 <input
+                  id="custom-tsx-scene-id"
                   type="text"
                   value={editorSceneId}
                   onChange={(e) => setEditorSceneId(e.target.value)}
                   placeholder="VD: CUSTOM_VE_NHA_ME (Tùy chọn)"
-                  className="w-full font-mono text-xs px-3 py-2 rounded-lg border border-tea-border bg-tea-bg/30 focus:outline-none focus:border-tea-accent"
+                  className="w-full font-mono text-xs px-3 py-2 rounded-lg border border-tea-border bg-tea-bg/30 focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-tea-muted mb-1">
+                <label
+                  htmlFor="custom-tsx-scene-name"
+                  className="block text-[11px] font-semibold text-tea-muted mb-1"
+                >
                   Tên hiển thị trong Kho Cảnh (Tùy chọn)
                 </label>
                 <input
+                  id="custom-tsx-scene-name"
                   type="text"
                   value={editorSceneName}
                   onChange={(e) => setEditorSceneName(e.target.value)}
                   placeholder={`VD: Cảnh — ${props.title || 'Mới'}`}
-                  className="w-full text-xs px-3 py-2 rounded-lg border border-tea-border bg-tea-bg/30 focus:outline-none focus:border-tea-accent"
+                  className="w-full text-xs px-3 py-2 rounded-lg border border-tea-border bg-tea-bg/30 focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
                 />
               </div>
             </div>
 
             <textarea
               rows={15}
+              aria-label="Mã nguồn TSX cho cảnh tuỳ biến"
               value={editorTsxCode}
               onChange={(e) => setEditorTsxCode(e.target.value)}
               placeholder={`Paste toàn bộ code file .tsx vào đây...`}
               spellCheck={false}
-              className="w-full font-mono text-xs leading-relaxed p-3 rounded-xl border border-tea-border bg-tea-bg/20 focus:outline-none focus:border-tea-accent"
+              className="w-full font-mono text-xs leading-relaxed p-3 rounded-xl border border-tea-border bg-tea-bg/20 focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
             />
 
             {codeNotice && (
@@ -3020,7 +3036,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                 Thời lượng &amp; Phá chữ ký 15.0s (`{(sync.durationInFrames / sync.fps).toFixed(2)}s · {sync.durationInFrames} frames`)
               </div>
               <div className="text-[11px] text-tea-muted">
-                Tự động giãn theo trọng số âm tiết từng nhịp (4 dải 8.5–24.0s, né mốc cứng 15.0s) và giữ đủ khoảng lắng hậu vị + Seamless Loop
+                Tự động giãn theo trọng số âm tiết từng nhịp (4 dải 8.5–24.0s, né mốc cứng 15.0s) và giữ đủ khoảng lắng hậu vị + vòng lặp liền mạch
               </div>
             </div>
             <div className="inline-flex rounded-lg border border-tea-border bg-tea-paper p-0.5 text-[11px] font-semibold shrink-0">
@@ -3161,7 +3177,7 @@ export const StoryDirectorDesk: React.FC<Props> = ({
                 </span>
                 {(
                   [
-                    { id: 'AUTO' as FoleyPivotStyle, label: '✨ Tự động theo Mood' },
+                    { id: 'AUTO' as FoleyPivotStyle, label: 'Tự động theo Mood' },
                     { id: 'TEA_CUP' as FoleyPivotStyle, label: '🍵 Chén sứ khay gỗ' },
                     { id: 'WIND_CHIME' as FoleyPivotStyle, label: '🎐 Chuông đồng trầm' },
                     { id: 'WOOD_SEAL' as FoleyPivotStyle, label: '🟥 Đóng triện gỗ' },

@@ -2313,6 +2313,75 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 - **Xác nhận không sửa mã**: `git status -s studio-ui/src src/` **trống hoàn toàn**; `npm run typecheck` và `npm run ui:build` **PASS**.
 - **Thay đổi hành vi**: không có; chỉ thêm skill `.agents/skills/unslop-anything/` và tài liệu review/đề xuất.
 
+## TQ39 — Sửa nhanh giao diện Studio: mục 2, 4, 5 của `docs/REVIEW-STUDIO-UI.md`
+
+- **Phạm vi**: chỉ sửa trong `studio-ui/src/components/**` (8 file); **không** đụng `src/**`, video, bìa, nền giấy, chữ quote, sân khấu, Sidebar Chén (mục 1), hay ô Nhạc nền (mục 3); cập nhật trạng thái mục `2, 4, 5` trong [DE-XUAT.md](file:///Volumes/Data/Quotes/docs/DE-XUAT.md#L26-L29) thành `đã làm TQ39` (giữ mục `#16` và `#18` ở trạng thái `chờ`).
+
+### 1. Mục 2 — "Thử nền giấy" & Xuất bìa + Caption (`1440×920` & `1280×800`)
+
+- [PaperTestPanel.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/PaperTestPanel.tsx):
+  - Nới nhãn hàng `w-9` → `w-14 whitespace-nowrap` (`Giấy`, `Ép tấm`, `Sáng`, `Màu`, `Mực`, `Kiểu chữ`, `Cỡ chữ`): đo DOM sau sửa toàn bộ nhãn **1 dòng** (`width: 56px`, `"Kiểu chữ"` từ `height: 34px` xuống `19px`, `singleLine: true`).
+  - Khi nền là `ts` (`isTsMode = true`): ẩn 2 hàng `Sáng` và `Màu` bị khoá, thay bằng 1 dòng chú thích gọn `[data-testid="paper-test-ts-note"]`: `"Sáng & Màu: đã khoá theo nền ts (Tắt · Xám kem)"`; logic khoá (`normalizePanelSelection`, `effectiveLight`, `effectiveTone`) giữ nguyên 100% — kiểm click sang `Nền cũ (p5)` vẫn mở lại `Sáng` & `Màu`, bấm về `Như hiện tại (ts)` ẩn lại gọn.
+- [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx):
+  - Neo cụm **`Kiểu bìa / Xuất bìa`** và **`Caption TikTok`** (`p-2`, textarea `rows={2}`) lên ngay dưới thanh `Cover chống spoiler / Xem Cover 3:4` (phía trên `Thử nền giấy` — không còn bị đẩy xuống đáy khi mở `Thử nền giấy`).
+- **Ảnh & toạ độ trước / sau** (`qa-artifacts-ci/TQ39-studio-ui/`):
+  - Trước (`before-1440x920-paper-open.png`, `before-1280x800-paper-open.png`, cuộn `0` với `Thử nền giấy` mở):
+    - `export-cover-btn`: `top=1820, bottom=1856` (`visibleIn920 = false`, `visibleIn800 = false`).
+    - `caption-panel`: `top=1329, bottom=1544` (`visibleIn920 = false`).
+  - Sau (`after-1440x920-paper-open.png`, `after-1440x920-paper-open-scrolled.png`, `after-1280x800-paper-open.png`, cuộn `0` với `Thử nền giấy` mở):
+    - `1440×920`: `export-cover-btn` ở `top=664, bottom=696` (`visibleIn920 = true`), `caption-panel` ở `top=704, bottom=851` (`visibleIn920 = true`), thanh mở `Thử nền giấy` bắt đầu ở `top=859` (hiện ngay trong cửa sổ 920px).
+    - `1280×800`: `export-cover-btn` ở `top=664, bottom=696` (`visibleIn800 = true`), `caption-panel` bắt đầu ở `top=704` ngay dưới Preview.
+
+### 2. Mục 4 — Focus bàn phím (`:focus-visible`) & 15 ô nhập có nhãn truy cập
+
+- **Kiểm tra phím `Tab` (ảnh `after-1440x920-focus-visible.png`)**:
+  - `cover-style-select` (`LivePhonePreview.tsx`), `quoteTextareaRef` (`StoryDirectorDesk.tsx`), `SKILL.md` readOnly textarea (`GeminiSkillInstallModal.tsx`) và các ô nhập vừa gắn nhãn đều giữ nguyên giao diện khi dùng chuột (`focus:outline-none`) và hiện rõ vòng ring màu `tea-accent` khi điều hướng bằng phím `Tab` (`matches(':focus-visible') === true`, `boxShadow` đo thực tế tại Chrome headless: `rgba(206, 71, 46, 0.5–0.6) 0px 0px 0px 2px`).
+- **Đối chiếu đủ 15 ô nhập `placeholder-label` đã có nhãn** (kèm 3 `<textarea>` bổ sung không đổi chữ hiển thị):
+  1. `AirtableSyncModal.tsx` (`tokenInput`): `aria-label="Mã Personal Access Token Airtable"`
+  2. `AirtableSyncModal.tsx` (`searchQuery`): `aria-label={isKhoCauActive ? 'Tìm kiếm trong Kho câu' : 'Tìm kiếm trong bảng Airtable'}`
+  3. `CupQueueSidebar.tsx` (`newTitle`): `aria-label="Tiêu đề ngắn cho Chén mới"`
+  4. `CupQueueSidebar.tsx` (`newRawText`): `aria-label="Nội dung đoạn thơ hoặc quote cho Chén mới"`
+  5. `CupQueueSidebar.tsx` (`archiveSearch`): `aria-label="Tìm Chén trong danh sách Đã làm"`
+  6. `GeminiBundleImportModal.tsx` (`rawPaste`): `aria-label="Nội dung JSON Gói Chén từ Gemini"`
+  7. `LivePhonePreview.tsx` (`attachSearch`): `aria-label="Tìm câu trong Kho câu để gắn vào Chén"`
+  8. `LivePhonePreview.tsx` (`mood-single-input`): `<label htmlFor="mood-single-input">` + `id="mood-single-input"` + `aria-label="Mood của Chén"`
+  9. `StoryDirectorDesk.tsx` (`unifiedQuoteText`): `aria-label="Nội dung câu thơ hoặc quote của Chén"`
+  10. `StoryDirectorDesk.tsx` (`scriptSceneName`): `htmlFor="stage-script-scene-name"` + `id="stage-script-scene-name"`
+  11. `StoryDirectorDesk.tsx` (`scriptSceneId`): `htmlFor="stage-script-scene-id"` + `id="stage-script-scene-id"`
+  12. `StoryDirectorDesk.tsx` (`scriptJsonText`): `aria-label="Nội dung JSON kịch bản sân khấu"`
+  13. `StoryDirectorDesk.tsx` (`editorSceneId`): `htmlFor="custom-tsx-scene-id"` + `id="custom-tsx-scene-id"`
+  14. `StoryDirectorDesk.tsx` (`editorSceneName`): `htmlFor="custom-tsx-scene-name"` + `id="custom-tsx-scene-name"`
+  15. `StoryDirectorDesk.tsx` (`editorTsxCode`): `aria-label="Mã nguồn TSX cho cảnh tuỳ biến"`
+  - *Bổ sung thêm*: `caption-textarea` (`aria-label="Caption TikTok"`), `seed-comment-textarea` (`aria-label="Bình luận mồi Quán Trà"`), và `GeminiSkillInstallModal.tsx` readOnly textarea (`aria-label="Nội dung SKILL.md"`).
+
+### 3. Mục 5 — Chữ kỹ thuật (`buzzword-copy`) & Icon lấp lánh (`sparkle-icon`)
+
+- **Bảng đổi chữ hiển thị (cũ → mới)**:
+
+| Tệp | Chữ cũ | Chữ mới |
+| :--- | :--- | :--- |
+| `StoryDirectorDesk.tsx` | `Ngăn 2 · Universal Stage Script Engine · Zoom Pivot +4.8% · Seamless Loop` | `Ngăn 2 · Kịch bản sân khấu · Phóng nhẹ tại Pivot (+4.8%) · Vòng lặp liền mạch` |
+| `StoryDirectorDesk.tsx` | `...và giữ đủ khoảng lắng hậu vị + Seamless Loop` | `...và giữ đủ khoảng lắng hậu vị + vòng lặp liền mạch` |
+| `PaperTestPanel.tsx` | `Tấm thư viện đã có sẵn ánh sáng & màu giấy (Sáng = Tắt)` | `Sáng & Màu: đã khoá theo nền ts (Tắt · Xám kem)` |
+| `StoryDirectorDesk.tsx` | `✨ Tạo Cảnh Kịch Bản Mới (Dán hoặc gõ StageScript JSON -> Lưu & Xem Ngay 0.01s)` | `Tạo Cảnh Kịch Bản Mới (Dán hoặc gõ StageScript JSON -> Lưu & Xem Ngay 0.01s)` |
+| `StoryDirectorDesk.tsx` | `✨ Tạo Cảnh Mới Từ Code .tsx (Chỉ cần Paste code .tsx rồi bấm Lưu & Áp Dụng)` | `Tạo Cảnh Mới Từ Code .tsx (Chỉ cần Paste code .tsx rồi bấm Lưu & Áp Dụng)` |
+| `StoryDirectorDesk.tsx` | `✨ Tự động theo Mood` | `Tự động theo Mood` |
+| `CupQueueSidebar.tsx` | `✨ Vừa xuất xong` / `✨ {n} Chén vừa xuất xong MP4` | Icon `<CheckCircle2>` + `Vừa xuất xong` / `{n} Chén vừa xuất xong MP4` |
+
+- **Icon đã bỏ / thay / giữ**:
+  - **Đã bỏ/thay toàn bộ `Sparkles` & `✨`**: gỡ import `Sparkles` khỏi `PaperTestPanel.tsx`, `LivePhonePreview.tsx`, `VaultExplorerModal.tsx`, `StoryDirectorDesk.tsx`, `CupQueueSidebar.tsx`; bỏ `<Sparkles>` trang trí ở tiêu đề `Thử nền giấy`, nhãn `Stage Script JSON` (`VaultExplorerModal`), đầu mục `Vi Chỉnh Từng Nhân Vật & Đạo Cụ` và nút `Tự nâng thoáng đầu nhân vật` (`StoryDirectorDesk`); thay `<Sparkles>` ở nút `Dán Gói Chén từ Gemini` (`CupQueueSidebar`) bằng `<Bot>`; thay `✨` ở nhãn `Vừa xuất xong` bằng `<CheckCircle2>`.
+  - **Đã giữ nguyên**: `🍵` (`Mode 3 · Foley Đầy Đủ`, `Chén sứ khay gỗ`), chấm đỏ thương hiệu cạnh `"TRÀ NGUỘI WORKBENCH"` (`App.tsx`), các emoji/icon mang nghĩa trạng thái & chế độ (`CheckCircle2`, `AlertTriangle`, `AlertCircle`, `Clock`, `Loader2`, `✅ Kho Q`, buổi đăng `🌤/☀️/🌙`, `🎬`, `🎲`, `📌`, `🎯`, `🔇`, `🎐`, `🟥`), và toàn bộ choice có emoji thật trong `airtableCupTracker.ts`.
+
+### 4. Đối chiếu `detect.js` & Kiểm định sau cùng
+
+- **So sánh `node .agents/skills/unslop-anything/scripts/detect.js studio-ui/src --platform web --json`**:
+  - **Trước TQ39**: **`116` hits** (`placeholder-label`: `15`, `focus-removed`: `3`, `sparkle-icon`: `15`, `buzzword-copy`: `2`; phần còn lại: `emoji-icon` 56, `tracked-caps-label` 12, `status-dot` 8, `clickable-div` 1, `nested-cards` 1, `decorative-pulse` 1, `reduced-motion` 1, `transition-all` 1).
+  - **Sau TQ39**: **`81` hits** (**`placeholder-label`: `0`**, **`focus-removed`: `0`**, **`sparkle-icon`: `0`**, **`buzzword-copy`: `0`**; giữ nguyên 8 quy tắc ngoài phạm vi Mục 1/3/Airtable: `emoji-icon` 56, `tracked-caps-label` 12, `status-dot` 8, `clickable-div` 1, `nested-cards` 1, `decorative-pulse` 1, `reduced-motion` 1, `transition-all` 1).
+- **Phạm vi diff**: `git diff --stat studio-ui/src src/` chỉ gồm 8 file trong `studio-ui/src/components/**` (`+355 / -319`), **`src/**` không thay đổi** (`git status -s src/` trống).
+- **Kiểm tra tự động**: `npm run typecheck` **PASS** (0 lỗi), `npm run ui:build` **PASS** (`✓ built in 2.93s`), `npm run qa:ci` **PASS** (Gate 1 & Gate 2 PASS, `51/51` unit tests PASS).
+- **Thay đổi hành vi**: không có (chỉ nhãn truy cập, vòng `:focus-visible`, bố cục cột phải gọn để không che `Xuất bìa`/`Caption`, tiếng Việt hoá nhãn phụ và gỡ icon lấp lánh thừa).
+
+
 
 
 

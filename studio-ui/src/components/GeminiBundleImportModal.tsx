@@ -223,6 +223,7 @@ export const GeminiBundleImportModal: React.FC<Props> = ({
           <textarea
             ref={textareaRef}
             data-testid="gemini-import-textarea"
+            aria-label="Nội dung JSON Gói Chén từ Gemini"
             rows={9}
             value={rawPaste}
             onChange={(e) => {
@@ -231,7 +232,7 @@ export const GeminiBundleImportModal: React.FC<Props> = ({
             }}
             placeholder="Nhấn Cmd+V để dán khối JSON từ Gemini vào đây..."
             spellCheck={false}
-            className="w-full font-mono text-xs leading-relaxed p-3 rounded-xl border border-tea-border bg-white focus:outline-none focus:border-tea-accent"
+            className="w-full font-mono text-xs leading-relaxed p-3 rounded-xl border border-tea-border bg-white focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
           />
 
           {/* 1 dòng trạng thái kiểm hợp lệ */}

@@ -221,9 +221,10 @@ export const GeminiSkillInstallModal: React.FC<Props> = ({
 
             <textarea
               readOnly
+              aria-label="Nội dung SKILL.md"
               rows={9}
               value={skillMdContent}
-              className="w-full font-mono text-[11px] leading-relaxed p-3 rounded-xl border border-tea-border bg-white/85 text-tea-ink focus:outline-none"
+              className="w-full font-mono text-[11px] leading-relaxed p-3 rounded-xl border border-tea-border bg-white/85 text-tea-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-tea-accent/60"
             />
           </div>
         </div>

@@ -11,7 +11,6 @@ import {
   Share2,
   Search,
   Loader2,
-  Sparkles,
   FileText,
   Scan,
   ChevronLeft,
@@ -642,8 +641,8 @@ export const LivePhonePreview: React.FC<Props> = ({
         };
 
   return (
-    <aside className="w-[405px] shrink-0 border-l border-tea-border bg-tea-paper/95 p-4 flex flex-col justify-between overflow-y-auto">
-      <div className="space-y-3">
+    <aside className="w-[405px] shrink-0 border-l border-tea-border bg-tea-paper/95 p-3 flex flex-col justify-between overflow-y-auto">
+      <div className="space-y-2">
         {/* Thanh tiêu đề Preview chuẩn 9:16 + Công tắc 4 chế độ thước ngắm Safe-Zone */}
         <div className="flex items-center justify-between gap-1">
           <div className="flex items-center gap-1 text-[11px] font-semibold text-tea-ink shrink-0">
@@ -952,6 +951,262 @@ export const LivePhonePreview: React.FC<Props> = ({
           </button>
         </div>
 
+        {/* Kiểu bìa & Xuất ảnh bìa + Caption TikTok neo ngay dưới Preview (không bị đẩy khuất khi mở Thử nền giấy) */}
+        <div className="flex items-stretch gap-1.5">
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-tea-border bg-white text-[11px] shrink-0">
+            <label
+              htmlFor="cover-style-select"
+              className="text-tea-muted font-medium whitespace-nowrap"
+            >
+              Kiểu bìa
+            </label>
+            <select
+              id="cover-style-select"
+              data-testid="cover-style-select"
+              value={activeCoverStyle}
+              disabled={exportingCover}
+              onChange={(e) => {
+                const nextStyle: 'nhan' | 'lon' =
+                  e.target.value === 'lon' ? 'lon' : 'nhan';
+                onUpdateProps({
+                  ...cup.props,
+                  coverStyle: nextStyle,
+                });
+              }}
+              className="bg-transparent text-tea-ink font-semibold rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-tea-accent/60 cursor-pointer"
+            >
+              <option value="nhan">Nhãn hộp trà</option>
+              <option value="lon">Tiêu đề lớn</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            data-testid="export-cover-btn"
+            disabled={exportingCover || isActiveSceneArchived}
+            onClick={async () => {
+              setExportingCover(true);
+              setCoverExportError(null);
+              try {
+                const res = await studioApi.exportCupCover(cup.id, {
+                  coverStyle: activeCoverStyle,
+                });
+                setCoverExportResult({
+                  coverStyle: res.coverStyle,
+                  coverFile: res.coverFile,
+                  coverUrl: res.coverUrl,
+                  coverFrame: res.coverFrame,
+                  contrastRatio: res.contrastRatio,
+                  warnings: res.warnings || [],
+                });
+              } catch (err: unknown) {
+                setCoverExportError(
+                  err instanceof Error ? err.message : String(err)
+                );
+              } finally {
+                setExportingCover(false);
+              }
+            }}
+            className="flex-1 py-1.5 px-3 rounded-xl border border-tea-accent/60 bg-white text-tea-accent text-[12px] font-semibold flex items-center justify-center gap-1.5 hover:bg-tea-accent/10 transition disabled:opacity-60"
+            title="Xuất ảnh bìa PNG riêng (chen-XX-bia.png) — mặc định kiểu Nhãn hộp trà"
+          >
+            {exportingCover ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Đang xuất bìa...
+              </>
+            ) : (
+              <>
+                <Camera className="w-3.5 h-3.5" />
+                Xuất bìa
+              </>
+            )}
+          </button>
+        </div>
+
+        {coverExportError && (
+          <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/30 text-[11px] text-red-700">
+            {coverExportError}
+          </div>
+        )}
+
+        {coverExportResult && (
+          <div className="space-y-1">
+            <a
+              href={coverExportResult.coverUrl}
+              download={coverExportResult.coverFile}
+              className="w-full py-1.5 px-2.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 text-[11px] font-medium flex items-center justify-between gap-1.5 hover:bg-emerald-100 transition"
+            >
+              <span className="truncate flex items-center gap-1">
+                <Download className="w-3 h-3 shrink-0" />
+                {coverExportResult.coverFile} ({coverExportResult.coverStyle} ·{' '}
+                {coverExportResult.coverFrame}f
+                {typeof coverExportResult.contrastRatio === 'number'
+                  ? ` · ${coverExportResult.contrastRatio}:1`
+                  : ''}
+                )
+              </span>
+              <span className="text-[10px] text-emerald-600 shrink-0">
+                videos/bia/
+              </span>
+            </a>
+            {coverExportResult.warnings.length > 0 && (
+              <div className="p-2 rounded-lg bg-amber-50 border border-amber-300 text-[10.5px] text-amber-900 space-y-0.5">
+                {coverExportResult.warnings.map((w, i) => (
+                  <div key={i} className="flex items-start gap-1">
+                    <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
+                    <span>{w}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* KHUNG CAPTION TIKTOK — NHẬN TỪ SKILL SÁNG TÁC, KIỂM CẢNH BÁO VÀNG, LƯU */}
+        <div
+          data-testid="caption-panel"
+          className="rounded-xl border border-tea-border bg-white/90 shadow-2xs p-2 space-y-1.5"
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <FileText className="w-3.5 h-3.5 text-tea-accent shrink-0" />
+              <span className="text-[11px] font-bold text-tea-ink truncate">
+                Caption TikTok
+              </span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold ${
+                  !activeCaption
+                    ? 'bg-amber-500/15 text-amber-800'
+                    : captionWarnings.length === 0
+                      ? 'bg-emerald-500/12 text-emerald-700'
+                      : 'bg-amber-500/15 text-amber-800'
+                }`}
+                title="Kiểm định cảnh báo vàng: 3–5 hashtag có #tranguoi không dấu/không thẻ cấm, không lặp quote, dòng 1 ≤ 25 chữ, không lặp khuôn, khớp khung giờ"
+              >
+                {!activeCaption
+                  ? 'Trống'
+                  : captionWarnings.length === 0
+                    ? `Sạch · ${seoAudit.hashtagCount} thẻ`
+                    : `${captionWarnings.length} cảnh báo`}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                data-testid="caption-check-btn"
+                onClick={() => handleRunPublishingAudit('caption')}
+                className="px-2 py-0.5 rounded-lg border border-tea-border bg-tea-bg/60 text-[10px] font-medium text-tea-ink hover:border-tea-accent flex items-center gap-1 transition"
+                title="Kiểm tra cảnh báo vàng cho Caption & Hashtag (không chặn)"
+              >
+                <CheckCircle2 className="w-2.5 h-2.5 text-tea-accent" />
+                {auditFlash === 'caption' ? 'Đã kiểm' : 'Kiểm'}
+              </button>
+
+              <button
+                type="button"
+                data-testid="copy-hashtags-btn"
+                disabled={extractCaptionHashtags(activeCaption).length === 0}
+                onClick={async () => {
+                  const tags = extractCaptionHashtags(activeCaption).join(' ');
+                  if (!tags) return;
+                  await navigator.clipboard.writeText(tags);
+                  setCopiedHashtags(true);
+                  setTimeout(() => setCopiedHashtags(false), 1800);
+                }}
+                className="px-2 py-0.5 rounded-lg border border-tea-border bg-tea-bg/60 text-[10px] font-medium text-tea-ink hover:border-tea-accent flex items-center gap-1 transition disabled:opacity-40"
+                title="Copy riêng danh sách hashtag"
+              >
+                {copiedHashtags ? (
+                  <>
+                    <Check className="w-2.5 h-2.5 text-emerald-600" /> Đã Copy
+                  </>
+                ) : (
+                  <>
+                    <Hash className="w-2.5 h-2.5 text-tea-accent" /> Copy
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopyCaption}
+                disabled={!activeCaption}
+                className="px-2 py-0.5 rounded-lg bg-tea-ink text-tea-paper text-[10px] font-semibold hover:bg-tea-accent flex items-center gap-1 transition disabled:opacity-40"
+              >
+                {copiedCaption ? (
+                  <>
+                    <Check className="w-2.5 h-2.5 text-emerald-300" /> Đã Copy
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-2.5 h-2.5" /> Copy
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            data-testid="caption-textarea"
+            aria-label="Caption TikTok"
+            value={cup.props.customCaption ?? ''}
+            onChange={(e) =>
+              onUpdateProps({
+                ...cup.props,
+                customCaption: e.target.value,
+              })
+            }
+            onBlur={() =>
+              syncTrackIfConnected({
+                publishStatus,
+                slot: publishSlot,
+                gioDang: activeGioDang,
+                kieuMoi: activeKieuMoi,
+                mood: publishMood,
+                seedComment,
+              })
+            }
+            rows={2}
+            placeholder="Dán caption 2 dòng + hashtag từ skill sáng tác..."
+            className="w-full rounded-lg border border-tea-border/80 bg-tea-bg/35 px-2.5 py-1.5 text-[11px] leading-snug text-tea-ink focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50 resize-y"
+          />
+
+          {!activeCaption ? (
+            <div className="px-2 py-1 rounded-lg bg-amber-500/12 border border-amber-500/35 text-[10px] text-amber-900 flex items-center gap-1.5">
+              <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
+              <span>Chưa có caption/bình luận — dán từ skill sáng tác</span>
+            </div>
+          ) : captionWarnings.length > 0 ? (
+            <div className="px-2 py-1 rounded-lg bg-amber-500/12 border border-amber-500/35 text-[10px] text-amber-900 space-y-0.5">
+              {captionWarnings.map((w, idx) => (
+                <div key={`${w.code}-${idx}`} className="flex items-start gap-1.5">
+                  <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
+                  <span>{w.message}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-[10px] text-emerald-800 flex items-center gap-1.5">
+              <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+              <span>
+                Caption sạch · dòng 1: {publishingAudit.captionLine1Words}/25 chữ ·{' '}
+                {seoAudit.hashtagCount} hashtag
+              </span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between text-[10px] text-tea-muted px-0.5">
+            <span className="truncate" title={videoDownloadName}>
+              File MP4: <code className="text-tea-ink">{videoDownloadName}</code>
+            </span>
+            <span className="shrink-0 ml-1">
+              {publishingAudit.captionLine1Words} chữ dòng 1 · {activeCaption.length} ký tự
+            </span>
+          </div>
+        </div>
+
         {/* TQ12: Ô Thử nền giấy (xem trước trực tiếp + xuất thử hậu tố, mặc định = như hiện tại) */}
         {onChangePaperTest && onResetPaperTest && (
           <PaperTestPanel
@@ -1111,10 +1366,11 @@ export const LivePhonePreview: React.FC<Props> = ({
                     <div className="flex items-center gap-1.5">
                       <input
                         type="text"
+                        aria-label="Tìm câu trong Kho câu để gắn vào Chén"
                         value={attachSearch}
                         onChange={(e) => setAttachSearch(e.target.value)}
                         placeholder="Tìm tên bài hoặc nội dung câu..."
-                        className="flex-1 min-w-0 rounded-md border border-tea-border bg-white px-2 py-1 text-[11px] text-tea-ink focus:outline-none focus:border-tea-accent"
+                        className="flex-1 min-w-0 rounded-md border border-tea-border bg-white px-2 py-1 text-[11px] text-tea-ink focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
                       />
                       <button
                         type="button"
@@ -1238,9 +1494,16 @@ export const LivePhonePreview: React.FC<Props> = ({
 
           {/* 1 ô Mood duy nhất (chọn nhanh preset qua datalist hoặc gõ tự do, giữ nguyên giá trị đang lưu) */}
           <div className="flex items-center gap-1.5">
-            <span className="text-[10.5px] text-tea-muted shrink-0">Mood:</span>
+            <label
+              htmlFor="mood-single-input"
+              className="text-[10.5px] text-tea-muted shrink-0"
+            >
+              Mood:
+            </label>
             <input
+              id="mood-single-input"
               type="text"
+              aria-label="Mood của Chén"
               list="tra-nguoi-mood-presets"
               data-testid="mood-single-input"
               value={publishMood}
@@ -1259,156 +1522,13 @@ export const LivePhonePreview: React.FC<Props> = ({
                 })
               }
               placeholder="Nhẹ nhàng, Hoài niệm..."
-              className="flex-1 min-w-0 rounded-lg border border-tea-border bg-tea-bg/35 px-2 py-1 text-[11px] font-medium text-tea-ink focus:outline-none focus:border-tea-accent"
+              className="flex-1 min-w-0 rounded-lg border border-tea-border bg-tea-bg/35 px-2 py-1 text-[11px] font-medium text-tea-ink focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
             />
             <datalist id="tra-nguoi-mood-presets">
               {MOOD_PRESETS.map((m) => (
                 <option key={m} value={m} />
               ))}
             </datalist>
-          </div>
-        </div>
-
-        {/* KHUNG CAPTION TIKTOK — NHẬN TỪ SKILL SÁNG TÁC, KIỂM CẢNH BÁO VÀNG, LƯU */}
-        <div
-          data-testid="caption-panel"
-          className="rounded-xl border border-tea-border bg-white/90 shadow-2xs p-2.5 space-y-2"
-        >
-          <div className="flex items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <FileText className="w-3.5 h-3.5 text-tea-accent shrink-0" />
-              <span className="text-[11px] font-bold text-tea-ink truncate">
-                Caption TikTok
-              </span>
-              <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold ${
-                  !activeCaption
-                    ? 'bg-amber-500/15 text-amber-800'
-                    : captionWarnings.length === 0
-                      ? 'bg-emerald-500/12 text-emerald-700'
-                      : 'bg-amber-500/15 text-amber-800'
-                }`}
-                title="Kiểm định cảnh báo vàng: 3–5 hashtag có #tranguoi không dấu/không thẻ cấm, không lặp quote, dòng 1 ≤ 25 chữ, không lặp khuôn, khớp khung giờ"
-              >
-                {!activeCaption
-                  ? 'Trống'
-                  : captionWarnings.length === 0
-                    ? `Sạch · ${seoAudit.hashtagCount} thẻ`
-                    : `${captionWarnings.length} cảnh báo`}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                data-testid="caption-check-btn"
-                onClick={() => handleRunPublishingAudit('caption')}
-                className="px-2 py-1 rounded-lg border border-tea-border bg-tea-bg/60 text-[10.5px] font-medium text-tea-ink hover:border-tea-accent flex items-center gap-1 transition"
-                title="Kiểm tra cảnh báo vàng cho Caption & Hashtag (không chặn)"
-              >
-                <CheckCircle2 className="w-3 h-3 text-tea-accent" />
-                {auditFlash === 'caption' ? 'Đã kiểm' : 'Kiểm'}
-              </button>
-
-              <button
-                type="button"
-                data-testid="copy-hashtags-btn"
-                disabled={extractCaptionHashtags(activeCaption).length === 0}
-                onClick={async () => {
-                  const tags = extractCaptionHashtags(activeCaption).join(' ');
-                  if (!tags) return;
-                  await navigator.clipboard.writeText(tags);
-                  setCopiedHashtags(true);
-                  setTimeout(() => setCopiedHashtags(false), 1800);
-                }}
-                className="px-2 py-1 rounded-lg border border-tea-border bg-tea-bg/60 text-[10.5px] font-medium text-tea-ink hover:border-tea-accent flex items-center gap-1 transition disabled:opacity-40"
-                title="Copy riêng danh sách hashtag"
-              >
-                {copiedHashtags ? (
-                  <>
-                    <Check className="w-3 h-3 text-emerald-600" /> Đã Copy
-                  </>
-                ) : (
-                  <>
-                    <Hash className="w-3 h-3 text-tea-accent" /> Copy
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyCaption}
-                disabled={!activeCaption}
-                className="px-2.5 py-1 rounded-lg bg-tea-ink text-tea-paper text-[10.5px] font-semibold hover:bg-tea-accent flex items-center gap-1 transition disabled:opacity-40"
-              >
-                {copiedCaption ? (
-                  <>
-                    <Check className="w-3 h-3 text-emerald-300" /> Đã Copy
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3" /> Copy
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-
-          <textarea
-            data-testid="caption-textarea"
-            value={cup.props.customCaption ?? ''}
-            onChange={(e) =>
-              onUpdateProps({
-                ...cup.props,
-                customCaption: e.target.value,
-              })
-            }
-            onBlur={() =>
-              syncTrackIfConnected({
-                publishStatus,
-                slot: publishSlot,
-                gioDang: activeGioDang,
-                kieuMoi: activeKieuMoi,
-                mood: publishMood,
-                seedComment,
-              })
-            }
-            rows={4}
-            placeholder="Dán caption 2 dòng + hashtag từ skill sáng tác..."
-            className="w-full rounded-lg border border-tea-border/80 bg-tea-bg/35 px-2.5 py-2 text-[11.5px] leading-relaxed text-tea-ink focus:outline-none focus:border-tea-accent resize-y"
-          />
-
-          {!activeCaption ? (
-            <div className="px-2 py-1.5 rounded-lg bg-amber-500/12 border border-amber-500/35 text-[10.5px] text-amber-900 flex items-center gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span>Chưa có caption/bình luận — dán từ skill sáng tác</span>
-            </div>
-          ) : captionWarnings.length > 0 ? (
-            <div className="px-2 py-1.5 rounded-lg bg-amber-500/12 border border-amber-500/35 text-[10.5px] text-amber-900 space-y-1">
-              {captionWarnings.map((w, idx) => (
-                <div key={`${w.code}-${idx}`} className="flex items-start gap-1.5">
-                  <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
-                  <span>{w.message}</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-[10px] text-emerald-800 flex items-center gap-1.5">
-              <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-              <span>
-                Caption sạch · dòng 1: {publishingAudit.captionLine1Words}/25 chữ ·{' '}
-                {seoAudit.hashtagCount} hashtag
-              </span>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between text-[10px] text-tea-muted px-0.5">
-            <span className="truncate" title={videoDownloadName}>
-              File MP4: <code className="text-tea-ink">{videoDownloadName}</code>
-            </span>
-            <span className="shrink-0 ml-1">
-              {publishingAudit.captionLine1Words} chữ dòng 1 · {activeCaption.length} ký tự
-            </span>
           </div>
         </div>
 
@@ -1468,6 +1588,7 @@ export const LivePhonePreview: React.FC<Props> = ({
 
           <textarea
             data-testid="seed-comment-textarea"
+            aria-label="Bình luận mồi Quán Trà"
             value={seedComment}
             onChange={(e) => {
               const nextVal = e.target.value;
@@ -1497,7 +1618,7 @@ export const LivePhonePreview: React.FC<Props> = ({
             }
             rows={2}
             placeholder="Dán bình luận mồi từ skill sáng tác (≤ 25 chữ)..."
-            className="w-full rounded-lg border border-tea-border/80 bg-tea-bg/30 px-2.5 py-1.5 text-[11px] leading-relaxed text-tea-ink focus:outline-none focus:border-tea-accent resize-y"
+            className="w-full rounded-lg border border-tea-border/80 bg-tea-bg/30 px-2.5 py-1.5 text-[11px] leading-relaxed text-tea-ink focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50 resize-y"
           />
 
           {!seedComment.trim() ? (
@@ -1801,117 +1922,6 @@ export const LivePhonePreview: React.FC<Props> = ({
             </>
           )}
         </button>
-
-        <div className="flex items-stretch gap-1.5">
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-tea-border bg-white text-[11px] shrink-0">
-            <label
-              htmlFor="cover-style-select"
-              className="text-tea-muted font-medium whitespace-nowrap"
-            >
-              Kiểu bìa
-            </label>
-            <select
-              id="cover-style-select"
-              data-testid="cover-style-select"
-              value={activeCoverStyle}
-              disabled={exportingCover}
-              onChange={(e) => {
-                const nextStyle: 'nhan' | 'lon' =
-                  e.target.value === 'lon' ? 'lon' : 'nhan';
-                onUpdateProps({
-                  ...cup.props,
-                  coverStyle: nextStyle,
-                });
-              }}
-              className="bg-transparent text-tea-ink font-semibold focus:outline-none cursor-pointer"
-            >
-              <option value="nhan">Nhãn hộp trà</option>
-              <option value="lon">Tiêu đề lớn</option>
-            </select>
-          </div>
-
-          <button
-            type="button"
-            data-testid="export-cover-btn"
-            disabled={exportingCover || isActiveSceneArchived}
-            onClick={async () => {
-              setExportingCover(true);
-              setCoverExportError(null);
-              try {
-                const res = await studioApi.exportCupCover(cup.id, {
-                  coverStyle: activeCoverStyle,
-                });
-                setCoverExportResult({
-                  coverStyle: res.coverStyle,
-                  coverFile: res.coverFile,
-                  coverUrl: res.coverUrl,
-                  coverFrame: res.coverFrame,
-                  contrastRatio: res.contrastRatio,
-                  warnings: res.warnings || [],
-                });
-              } catch (err: unknown) {
-                setCoverExportError(
-                  err instanceof Error ? err.message : String(err)
-                );
-              } finally {
-                setExportingCover(false);
-              }
-            }}
-            className="flex-1 py-2 px-3 rounded-xl border border-tea-accent/60 bg-white text-tea-accent text-[12px] font-semibold flex items-center justify-center gap-1.5 hover:bg-tea-accent/10 transition disabled:opacity-60"
-            title="Xuất ảnh bìa PNG riêng (chen-XX-bia.png) — mặc định kiểu Nhãn hộp trà"
-          >
-            {exportingCover ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Đang xuất bìa...
-              </>
-            ) : (
-              <>
-                <Camera className="w-3.5 h-3.5" />
-                Xuất bìa
-              </>
-            )}
-          </button>
-        </div>
-
-        {coverExportError && (
-          <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/30 text-[11px] text-red-700">
-            {coverExportError}
-          </div>
-        )}
-
-        {coverExportResult && (
-          <div className="space-y-1">
-            <a
-              href={coverExportResult.coverUrl}
-              download={coverExportResult.coverFile}
-              className="w-full py-1.5 px-2.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 text-[11px] font-medium flex items-center justify-between gap-1.5 hover:bg-emerald-100 transition"
-            >
-              <span className="truncate flex items-center gap-1">
-                <Download className="w-3 h-3 shrink-0" />
-                {coverExportResult.coverFile} ({coverExportResult.coverStyle} ·{' '}
-                {coverExportResult.coverFrame}f
-                {typeof coverExportResult.contrastRatio === 'number'
-                  ? ` · ${coverExportResult.contrastRatio}:1`
-                  : ''}
-                )
-              </span>
-              <span className="text-[10px] text-emerald-600 shrink-0">
-                videos/bia/
-              </span>
-            </a>
-            {coverExportResult.warnings.length > 0 && (
-              <div className="p-2 rounded-lg bg-amber-50 border border-amber-300 text-[10.5px] text-amber-900 space-y-0.5">
-                {coverExportResult.warnings.map((w, i) => (
-                  <div key={i} className="flex items-start gap-1">
-                    <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
-                    <span>{w}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
 
         {cup.errorMessage && (
           <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-[11px] text-red-700">

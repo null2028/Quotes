@@ -1029,10 +1029,11 @@ export const AirtableSyncModal: React.FC<AirtableSyncModalProps> = ({
               <KeyRound className="w-3.5 h-3.5 text-tea-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="password"
+                aria-label="Mã Personal Access Token Airtable"
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
                 placeholder="Dán mã Personal Access Token (pat...) của Airtable vào đây"
-                className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-tea-border bg-white text-xs text-tea-ink focus:outline-none focus:border-tea-accent"
+                className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-tea-border bg-white text-xs text-tea-ink focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
               />
             </div>
 
@@ -1192,6 +1193,11 @@ export const AirtableSyncModal: React.FC<AirtableSyncModalProps> = ({
                   <Search className="w-3.5 h-3.5 text-tea-muted absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
+                    aria-label={
+                      isKhoCauActive
+                        ? 'Tìm kiếm trong Kho câu'
+                        : 'Tìm kiếm trong bảng Airtable'
+                    }
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={
@@ -1199,7 +1205,7 @@ export const AirtableSyncModal: React.FC<AirtableSyncModalProps> = ({
                         ? 'Tìm tên bài, câu thơ, loạt...'
                         : 'Tìm theo mã chén, câu chữ...'
                     }
-                    className="w-full pl-8 pr-2.5 py-1 rounded-lg border border-tea-border bg-white text-xs text-tea-ink focus:outline-none focus:border-tea-accent"
+                    className="w-full pl-8 pr-2.5 py-1 rounded-lg border border-tea-border bg-white text-xs text-tea-ink focus:outline-none focus:border-tea-accent focus-visible:ring-2 focus-visible:ring-tea-accent/50"
                   />
                 </div>
               </div>
