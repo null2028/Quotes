@@ -499,7 +499,7 @@ export function createStudioApiApp() {
     res.json({ cups });
   });
 
-  // 5b. TQ25: Xuất Ảnh Bìa riêng (CHÉN XX + title + hình cảnh) thành chen-XX-bia.png
+  // 5b. TQ25/TQ43: Xuất Ảnh Bìa riêng (CHÉN XX + title + hình cảnh) thành Chén XX - Title.png
   app.post('/api/cups/:id/cover', async (req, res) => {
     try {
       const rawFrame = req.body?.coverFrame;

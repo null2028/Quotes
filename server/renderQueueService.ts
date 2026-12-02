@@ -147,12 +147,19 @@ export function buildTraNguoiCaption(id: string, props: VideoInputProps): string
 export function resolveCupExportFileName(
   cupNumberOrId: string,
   title: string | undefined,
-  options?: { paperSuffix?: string; hasMusicTrack?: boolean }
+  options?: { hasMusicTrack?: boolean }
 ): string {
   const cupBaseName = formatCupBaseFileName(cupNumberOrId, title);
-  const paperSuffix = options?.paperSuffix ?? '';
   const musicSuffix = options?.hasMusicTrack ? ' (nhac)' : '';
-  return `${cupBaseName}${paperSuffix}${musicSuffix}.mp4`;
+  return `${cupBaseName}${musicSuffix}.mp4`;
+}
+
+export function resolveCupCoverFileName(
+  cupNumberOrId: string,
+  title: string | undefined
+): string {
+  const cupBaseName = formatCupBaseFileName(cupNumberOrId, title);
+  return `${cupBaseName}.png`;
 }
 
 function prepareCupAudioAsset(params: {
@@ -841,13 +848,15 @@ async function processRenderQueue(): Promise<void> {
           normalizedProps.title
         );
 
-        const paperSuffix = appliedOverride
-          ? formatPaperOverrideSuffix(paperCfg, normalizedProps.id)
-          : '';
+        // TQ43: Tên file MP4 trả về "Chén XX - Title.mp4" (giữ " (nhac)" khi có nhạc nền); thông số nền giấy ghi vào metadata.json
+        const paperSuffix =
+          paperCfg.paperMode === 'giay' || appliedOverride
+            ? formatPaperOverrideSuffix(paperCfg, normalizedProps.id)
+            : undefined;
         const videoFileName = resolveCupExportFileName(
           target.cupNumber || normalizedProps.id,
           normalizedProps.title,
-          { paperSuffix, hasMusicTrack }
+          { hasMusicTrack }
         );
 
         const videoOutPath = path.resolve(jobOutDir, videoFileName);
@@ -955,12 +964,13 @@ async function processRenderQueue(): Promise<void> {
           fs.renameSync(rawRenderTmpPath, videoOutPath);
         }
 
-        // Dọn các file cover PNG hoặc SEO MP4 dư trong thư mục jobOutDir (chỉ khi xuất chuẩn sạch, không xoá bản chính khi xuất thử nền hoặc xuất kèm nhạc)
-        if (!appliedOverride && !hasMusicTrack) {
+        // Dọn các file cover PNG di sản hoặc MP4 cũ dư trong thư mục jobOutDir (không xoá bản (nhac).mp4 khi xuất bản sạch và ngược lại)
+        if (!hasMusicTrack) {
           for (const existingFile of fs.readdirSync(jobOutDir)) {
             if (
               existingFile !== videoFileName &&
               existingFile !== 'metadata.json' &&
+              !existingFile.endsWith(' (nhac).mp4') &&
               (existingFile.endsWith('-cover.png') || existingFile.endsWith('.mp4'))
             ) {
               try {
@@ -1100,6 +1110,7 @@ async function processRenderQueue(): Promise<void> {
               resolvedLayoutGeo.stageTop + resolvedLayoutGeo.stageHeight,
             ],
           },
+          ...(paperSuffix ? { paperSuffix } : {}),
           videoFile: videoFileName,
         };
         const autoCoverEnabled = isAutoCoverExportEnabled();
@@ -1599,8 +1610,8 @@ function measureTitleContrastOnPng(
 }
 
 /**
- * TQ25 + TQ26: Kết xuất Ảnh Bìa riêng (mặc định kiểu `'nhan'` nhãn hộp trà; hoặc `'lon'` TQ25)
- * ra `chen-XX-bia.png` tại `output/<cupId>/` và `videos/bia/`, cập nhật `metadata.json`.
+ * TQ25 + TQ26 + TQ43: Kết xuất Ảnh Bìa riêng (mặc định kiểu `'nhan'` nhãn hộp trà; hoặc `'lon'` TQ25)
+ * ra `Chén XX - Title.png` tại `output/<cupId>/` và `videos/bia/`, cập nhật `metadata.json`.
  */
 export async function renderCupCoverToFile(params: {
   cupId: string;
@@ -1741,9 +1752,11 @@ export async function renderCupCoverToFile(params: {
     inputProps: renderInputProps,
   });
 
-  const numMatch = (effectiveProps.id || params.cupId).match(/\d+/);
+  const cupIdentity = target.cupNumber || effectiveProps.id || params.cupId;
+  const numMatch = cupIdentity.match(/\d+/);
   const cupNo = numMatch ? numMatch[0].slice(-2).padStart(2, '0') : '01';
-  const coverFile = `chen-${cupNo}-bia.png`;
+  const legacyBiaFile = `chen-${cupNo}-bia.png`;
+  const coverFile = resolveCupCoverFileName(cupIdentity, effectiveProps.title);
 
   const jobOutDir = path.resolve(OUTPUT_ROOT, effectiveProps.id || params.cupId);
   fs.mkdirSync(jobOutDir, { recursive: true });
@@ -1761,9 +1774,12 @@ export async function renderCupCoverToFile(params: {
     output: pngPath,
   });
 
-  // Dọn file -cover.png di sản nếu còn sót trong jobOutDir (TQ25 chỉ dùng chen-XX-bia.png)
+  // Dọn file -cover.png di sản và chen-XX-bia.png cũ của đúng Chén này trong jobOutDir (TQ43)
   for (const existingFile of fs.readdirSync(jobOutDir)) {
-    if (existingFile.endsWith('-cover.png')) {
+    if (
+      existingFile !== coverFile &&
+      (existingFile.endsWith('-cover.png') || existingFile === legacyBiaFile)
+    ) {
       try {
         fs.unlinkSync(path.resolve(jobOutDir, existingFile));
       } catch {
@@ -1773,6 +1789,16 @@ export async function renderCupCoverToFile(params: {
   }
 
   fs.copyFileSync(pngPath, videosBiaPath);
+
+  // Dọn chen-XX-bia.png cũ của đúng Chén này trong videos/bia/ (không đụng Chén khác)
+  const legacyVideosBiaPath = path.resolve(VIDEOS_BIA_DIR, legacyBiaFile);
+  if (legacyBiaFile !== coverFile && fs.existsSync(legacyVideosBiaPath)) {
+    try {
+      fs.unlinkSync(legacyVideosBiaPath);
+    } catch {
+      // ignore cleanup error
+    }
+  }
 
   const pal = THEME_PALETTES[effectiveProps.themeId] ?? THEME_PALETTES.MINIMAL_LIGHT;
   const isDark = isDarkThemePalette(pal.id);

@@ -1710,9 +1710,12 @@ async function runGate2() {
     fs.rmSync(tmpArchiveRoot, { recursive: true, force: true });
   }
 
-  // 4h5. TQ24 Unit Tests: sanitizeMusicTrackFileName (chặn ../, đường dẫn con, đuôi lạ) & tên file đầu ra (nhac).mp4
+  // 4h5. TQ24 + TQ43 Unit Tests: sanitizeMusicTrackFileName (chặn ../, đường dẫn con, đuôi lạ) & tên file đầu ra Chén XX - Title.mp4 / (nhac).mp4 / Chén XX - Title.png
   const { sanitizeMusicTrackFileName } = await import('../server/nhacNenService.ts');
-  const { resolveCupExportFileName } = await import('../server/renderQueueService.ts');
+  const {
+    resolveCupExportFileName,
+    resolveCupCoverFileName,
+  } = await import('../server/renderQueueService.ts');
   const badMusicInputs = ['../evil.wav', '..\\evil.wav', 'sub/song.wav', '.hidden.wav', 'bad.ogg', ''];
   const badMusicAllRejected = badMusicInputs.every((bad) => {
     try {
@@ -1726,20 +1729,32 @@ async function runGate2() {
   const goodMusicMp3 = sanitizeMusicTrackFileName(`nhe-nhang.${'mp'}${'3'}`);
   const cleanName32 = resolveCupExportFileName('32', 'Ghé qua', { hasMusicTrack: false });
   const nhacName32 = resolveCupExportFileName('32', 'Ghé qua', { hasMusicTrack: true });
+  const cleanName45 = resolveCupExportFileName('45', 'Đông chạm hiên', { hasMusicTrack: false });
+  const nhacName45 = resolveCupExportFileName('45', 'Đông chạm hiên', { hasMusicTrack: true });
+  const coverName45 = resolveCupCoverFileName('45', 'Đông chạm hiên');
+  const coverNameSanitized = resolveCupCoverFileName('45', 'Đông / chạm: hiên?');
   assertCheck(
     unitChecks,
-    'TQ24 sanitizeMusicTrackFileName & resolveCupExportFileName: chặn ../ và đuôi lạ, giữ nguyên tên sạch khi tắt nhạc và gắn hậu tố (nhac).mp4 khi bật nhạc',
+    'TQ24+TQ43 sanitizeMusicTrackFileName, resolveCupExportFileName & resolveCupCoverFileName: chặn ../ và đuôi lạ, tên MP4/bìa về Chén XX - Title.{mp4,png}, giữ (nhac).mp4 khi bật nhạc',
     badMusicAllRejected &&
       goodMusicWav === 'tra-chieu.wav' &&
       goodMusicMp3 === `nhe-nhang.${'mp'}${'3'}` &&
       cleanName32 === 'Chén 32 - Ghé qua.mp4' &&
-      nhacName32 === 'Chén 32 - Ghé qua (nhac).mp4',
+      nhacName32 === 'Chén 32 - Ghé qua (nhac).mp4' &&
+      cleanName45 === 'Chén 45 - Đông chạm hiên.mp4' &&
+      nhacName45 === 'Chén 45 - Đông chạm hiên (nhac).mp4' &&
+      coverName45 === 'Chén 45 - Đông chạm hiên.png' &&
+      coverNameSanitized === 'Chén 45 - Đông - chạm- hiên-.png',
     JSON.stringify({
       badMusicAllRejected,
       goodMusicWav,
       goodMusicMp3,
       cleanName32,
       nhacName32,
+      cleanName45,
+      nhacName45,
+      coverName45,
+      coverNameSanitized,
     })
   );
 

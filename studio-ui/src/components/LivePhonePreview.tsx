@@ -713,7 +713,18 @@ export const LivePhonePreview: React.FC<Props> = ({
               title={videoDownloadName}
               className="text-[10.5px] font-mono text-tea-muted px-0.5 truncate"
             >
-              {truncateMiddle(videoDownloadName, 46)}
+              {downloadHref ? (
+                <a
+                  href={downloadHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-tea-accent hover:underline"
+                >
+                  {truncateMiddle(videoDownloadName, 46)}
+                </a>
+              ) : (
+                truncateMiddle(videoDownloadName, 46)
+              )}
             </div>
           )}
         </div>
@@ -1042,11 +1053,16 @@ export const LivePhonePreview: React.FC<Props> = ({
             data-testid="cover-status-line"
             className="px-2.5 py-1 rounded-lg border border-tea-border/80 bg-white/75 text-[10.5px] text-tea-muted flex items-center justify-between gap-2"
           >
-            <span className="truncate">
+            <span className="truncate" title={cup.coverMeta.coverFile}>
               Bìa:{' '}
-              <strong className="font-mono text-tea-ink">
+              <a
+                href={`/output/${cup.id}/${encodeURIComponent(cup.coverMeta.coverFile)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono font-semibold text-tea-ink hover:text-tea-accent hover:underline"
+              >
                 {cup.coverMeta.coverFile}
-              </strong>{' '}
+              </a>{' '}
               (tự xuất cùng video)
             </span>
             {typeof cup.coverMeta.coverFrame === 'number' && (

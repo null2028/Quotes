@@ -335,8 +335,11 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
           className="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-[10px] font-bold text-amber-950 flex items-center justify-between gap-1.5"
         >
           <span className="truncate">{formatPaperTestBadge(value, cupId)}</span>
-          <span className="font-mono text-[9.5px] shrink-0 text-amber-900">
-            -{fileSuffixTag}-{effectiveLight}-{effectiveTone}{suffixMuc}{suffixFont}{suffixCo}.mp4
+          <span
+            className="font-mono text-[9.5px] shrink-0 text-amber-900"
+            title="Thông số nền giấy được lưu vào metadata.json (tên file vẫn là Chén XX - Title.mp4)"
+          >
+            {fileSuffixTag}-{effectiveLight}-{effectiveTone}{suffixMuc}{suffixFont}{suffixCo}
           </span>
         </div>
       ) : (
@@ -541,7 +544,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
             <span className="text-[9.5px] text-tea-muted truncate">
               {isDefault
                 ? 'Đang dùng mặc định kênh'
-                : 'Xuất thử có hậu tố, không đè bản chính'}
+                : 'Ghi thông số nền vào metadata.json'}
             </span>
             <button
               type="button"

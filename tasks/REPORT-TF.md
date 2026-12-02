@@ -2497,3 +2497,33 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
 
 
 
+
+## TQ43 — Trả tên file MP4 và bìa về "Chén XX - Title"
+
+### 1. Đã làm gì
+- **MP4 (`server/renderQueueService.ts`)**:
+  - Bỏ `paperSuffix` khỏi `resolveCupExportFileName()` và lời gọi trong `processRenderQueue()`: tên file trả về `Chén XX - Title.mp4` (giữ nguyên hậu tố ` (nhac).mp4` khi có nhạc nền; bảo vệ file ` (nhac).mp4` không bị xoá khi xuất bản sạch và ngược lại).
+  - Thông số nền giấy không mất: ghi chuỗi `formatPaperOverrideSuffix(paperCfg, id)` vào trường mới `paperSuffix` trong `output/<cup>/metadata.json` (kết hợp giữ đủ `encodingSpec.paperTexture/paperLibrarySheet/paperInk/quoteFont/quoteSizeMode`).
+- **Bìa (`server/renderQueueService.ts`, `server/index.ts`, `scripts/xuat-bia.mjs`)**:
+  - Thêm `resolveCupCoverFileName()` dùng chung `formatCupBaseFileName()` (cùng chuẩn lọc ký tự cấm), đổi `coverFile` trong `renderCupCoverToFile()` từ `chen-XX-bia.png` sang `Chén XX - Title.png` tại cả `output/<cup>/` và `videos/bia/`; xuất lại ghi đè cùng tên; `metadata.coverFile` và `coverUrl` (`encodeURIComponent`) khớp tên mới.
+  - Giữ bước dọn `-cover.png` di sản và bổ sung dọn `chen-XX-bia.png` cũ của **đúng Chén đang xuất** ở cả `output/<cup>/` và `videos/bia/` (không đụng bìa Chén khác, không xoá hàng loạt).
+- **Studio UI (`studio-ui/src/components/LivePhonePreview.tsx`, `studio-ui/src/components/PaperTestPanel.tsx`)**:
+  - Gắn liên kết mở file (`encodeURIComponent`) trên cả dòng tên MP4 đã xuất (`completed-mp4-name`) và dòng trạng thái bìa (`cover-status-line`, kèm `title` tooltip) để mở đúng file tiếng Việt có dấu & khoảng trắng.
+  - Bỏ đuôi `.mp4` khỏi nhãn thông số nền trong `PaperTestPanel` và đổi ghi chú sang *"Ghi thông số nền vào metadata.json"*.
+- **Tài liệu & Unit test**: cập nhật cơ chế `#20` và `#29` trong `docs/BAN-DO-HE-THONG.md`, bổ sung unit test `resolveCupExportFileName` + `resolveCupCoverFileName` trong `scripts/qa-gates-ci.mjs`, ghi đề xuất đổi tên hàng loạt file cũ (mặc định tắt) vào `docs/DE-XUAT.md` (`#21`). **Không sửa `src/**`** (video bit-exact 100%).
+
+### 2. Bằng chứng
+- `npm run typecheck`: **PASS** (0 lỗi).
+- `npm run ui:build`: **PASS** (`✓ built in 3.63s`).
+- `qa:ci` (`node --import ./node_modules/tsx/dist/loader.mjs scripts/qa-gates-ci.mjs --gate=1/--gate=2/--summarize`): **PASS** — Gate 1 PASS (`0` `.mp3`, `0` lỗi `tsc`), Gate 2 PASS (`51/51` unit tests PASS, gồm test TQ24+TQ43 cho `Chén 32 - Ghé qua.mp4`, `Chén 45 - Đông chạm hiên.mp4`, `Chén 45 - Đông chạm hiên (nhac).mp4`, `Chén 45 - Đông chạm hiên.png` và lọc ký tự cấm `Chén 45 - Đông - chạm- hiên-.png`).
+- Kiểm chứng tổ hợp tên file + `paperSuffix` + URL tiếng Việt (`encodeURIComponent` / `decodeURIComponent`):
+  - Chén 38 (`Cầm thì khổ`, thường, có override `ts:g5+vua+dan+giu`): `mp4 = "Chén 38 - Cầm thì khổ.mp4"`, `png = "Chén 38 - Cầm thì khổ.png"`, `paperSuffix = "-ts-g5-off-xam-mvua-fdan-cgiu"`, không đè nhau (`mp4 !== png`).
+  - Chén 45 (`Đông chạm hiên`, có nhạc nền + override): `mp4 = "Chén 45 - Đông chạm hiên (nhac).mp4"`, `png = "Chén 45 - Đông chạm hiên.png"`, `paperSuffix = "-ts-g5-off-xam-mvua-fdan-cgiu"`.
+- **Giới hạn môi trường sandbox**: khi chạy xuất thật MP4/PNG qua Remotion trong sandbox macOS, `chrome-headless-shell` bị Seatbelt chặn ở `bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer: Permission denied (1100)`, nên chưa thể hoàn tất render MP4/PNG thực tế trực tiếp từ bên trong sandbox. Chủ kênh có thể xuất thử Chén 38 (thường) và Chén 45 (nhạc nền) trên `Trà Nguội.app` cục bộ để kiểm tra file thật trong `output/`, `videos/`, `videos/bia/`.
+
+### 3. Thay đổi hành vi
+- Tên file MP4 xuất từ hàng đợi bỏ hậu tố thử nền giấy, trả về `Chén XX - Title.mp4` (hoặc `Chén XX - Title (nhac).mp4` khi có nhạc nền); thông số nền giấy lưu vào trường `paperSuffix` trong `metadata.json`.
+- Tên file bìa đổi từ `chen-XX-bia.png` sang `Chén XX - Title.png` (ghi đè cùng tên khi xuất lại) và tự dọn `chen-XX-bia.png` cũ của đúng Chén đó tại `output/<cup>/` và `videos/bia/`.
+
+### 4. ĐỀ XUẤT (mặc định TẮT)
+- Nếu chủ kênh muốn đổi tên hàng loạt các file MP4/bìa đã xuất từ trước TQ43 trong `videos/` và `videos/bia/` sang mẫu `Chén XX - Title.{mp4,png}`, mở 1 task script riêng (đã ghi dòng `#21` trong `docs/DE-XUAT.md`).
