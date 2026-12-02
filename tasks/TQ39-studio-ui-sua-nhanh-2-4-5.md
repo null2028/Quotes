@@ -1,6 +1,6 @@
 # TQ39 — Sửa nhanh giao diện Studio: mục 2, 4, 5 của `docs/REVIEW-STUDIO-UI.md`
 
-Chủ kênh duyệt (2/12): làm gộp **mục 2, 4, 5** (rủi ro thấp, ~3.5h). **Chưa làm** mục 1 (Sidebar Chén, vừa đổi ở TQ37) và mục 3 (ô Nhạc nền). Chỉ sửa giao diện `studio-ui/src/**`. KHÔNG bật chế độ Treat/Style của skill, KHÔNG áp phong cách có sẵn, KHÔNG đổi màu thương hiệu, KHÔNG đụng video/bìa/engine (`src/**`).
+Chủ kênh duyệt (2/12): làm gộp **mục 2, 4, 5** (rủi ro thấp, ~3.5h). Mục 1 (Sidebar Chén) và mục 3 (ô Nhạc nền): **chủ kênh quyết định KHÔNG cần điều chỉnh**; trong `docs/DE-XUAT.md` đổi trạng thái hai mục này thành "không làm (chủ kênh 2/12)", không sửa mã. Chỉ sửa giao diện `studio-ui/src/**`. KHÔNG bật chế độ Treat/Style của skill, KHÔNG áp phong cách có sẵn, KHÔNG đổi màu thương hiệu, KHÔNG đụng video/bìa/engine (`src/**`).
 
 Nguyên tắc chung: mỗi sửa phải nhỏ, giữ nguyên hành vi và bố cục tổng thể; không thêm tính năng. Chỗ nào không chắc, để nguyên và ghi vào `docs/DE-XUAT.md`.
 
