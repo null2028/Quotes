@@ -173,11 +173,6 @@ export const LivePhonePreview: React.FC<Props> = ({
   } | null>(null);
 
   useEffect(() => {
-    setCoverExportResult(null);
-    setCoverExportError(null);
-  }, [cup.id]);
-
-  useEffect(() => {
     let active = true;
     setTrackerNote(null);
     void loadCachedAirtableWorkspace().then((cache) => {
@@ -258,18 +253,6 @@ export const LivePhonePreview: React.FC<Props> = ({
   const activeKieuMoi = cup.props.kieuMoi ?? cup.publishTrack?.kieuMoi;
 
   const [restoringScene, setRestoringScene] = useState(false);
-  const [exportingCover, setExportingCover] = useState(false);
-  const [coverExportResult, setCoverExportResult] = useState<{
-    coverStyle: 'nhan' | 'lon';
-    coverFile: string;
-    coverUrl: string;
-    coverFrame: number;
-    contrastRatio?: number;
-    warnings: string[];
-  } | null>(null);
-  const [coverExportError, setCoverExportError] = useState<string | null>(null);
-  const activeCoverStyle: 'nhan' | 'lon' =
-    cup.props.coverStyle === 'lon' ? 'lon' : 'nhan';
   const isActiveSceneArchived = Boolean(
     activeSceneId &&
       archivedScenes.some((s) => s.sceneId === activeSceneId)
@@ -951,117 +934,36 @@ export const LivePhonePreview: React.FC<Props> = ({
           </button>
         </div>
 
-        {/* Kiểu bìa & Xuất ảnh bìa + Caption TikTok neo ngay dưới Preview (không bị đẩy khuất khi mở Thử nền giấy) */}
-        <div className="flex items-stretch gap-1.5">
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-tea-border bg-white text-[11px] shrink-0">
-            <label
-              htmlFor="cover-style-select"
-              className="text-tea-muted font-medium whitespace-nowrap"
-            >
-              Kiểu bìa
-            </label>
-            <select
-              id="cover-style-select"
-              data-testid="cover-style-select"
-              value={activeCoverStyle}
-              disabled={exportingCover}
-              onChange={(e) => {
-                const nextStyle: 'nhan' | 'lon' =
-                  e.target.value === 'lon' ? 'lon' : 'nhan';
-                onUpdateProps({
-                  ...cup.props,
-                  coverStyle: nextStyle,
-                });
-              }}
-              className="bg-transparent text-tea-ink font-semibold rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-tea-accent/60 cursor-pointer"
-            >
-              <option value="nhan">Nhãn hộp trà</option>
-              <option value="lon">Tiêu đề lớn</option>
-            </select>
-          </div>
-
-          <button
-            type="button"
-            data-testid="export-cover-btn"
-            disabled={exportingCover || isActiveSceneArchived}
-            onClick={async () => {
-              setExportingCover(true);
-              setCoverExportError(null);
-              try {
-                const res = await studioApi.exportCupCover(cup.id, {
-                  coverStyle: activeCoverStyle,
-                });
-                setCoverExportResult({
-                  coverStyle: res.coverStyle,
-                  coverFile: res.coverFile,
-                  coverUrl: res.coverUrl,
-                  coverFrame: res.coverFrame,
-                  contrastRatio: res.contrastRatio,
-                  warnings: res.warnings || [],
-                });
-              } catch (err: unknown) {
-                setCoverExportError(
-                  err instanceof Error ? err.message : String(err)
-                );
-              } finally {
-                setExportingCover(false);
-              }
-            }}
-            className="flex-1 py-1.5 px-3 rounded-xl border border-tea-accent/60 bg-white text-tea-accent text-[12px] font-semibold flex items-center justify-center gap-1.5 hover:bg-tea-accent/10 transition disabled:opacity-60"
-            title="Xuất ảnh bìa PNG riêng (chen-XX-bia.png) — mặc định kiểu Nhãn hộp trà"
+        {/* TQ41: Dòng trạng thái bìa tự xuất cùng video (đọc từ metadata của Chén; không còn nút Xuất bìa) */}
+        {cup.coverMeta?.coverError ? (
+          <div
+            data-testid="cover-status-line"
+            className="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-[10.5px] text-amber-900 flex items-start gap-1.5"
           >
-            {exportingCover ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Đang xuất bìa...
-              </>
-            ) : (
-              <>
-                <Camera className="w-3.5 h-3.5" />
-                Xuất bìa
-              </>
-            )}
-          </button>
-        </div>
-
-        {coverExportError && (
-          <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/30 text-[11px] text-red-700">
-            {coverExportError}
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+            <span className="leading-snug">
+              Bìa chưa xuất được: {cup.coverMeta.coverError}
+            </span>
           </div>
-        )}
-
-        {coverExportResult && (
-          <div className="space-y-1">
-            <a
-              href={coverExportResult.coverUrl}
-              download={coverExportResult.coverFile}
-              className="w-full py-1.5 px-2.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 text-[11px] font-medium flex items-center justify-between gap-1.5 hover:bg-emerald-100 transition"
-            >
-              <span className="truncate flex items-center gap-1">
-                <Download className="w-3 h-3 shrink-0" />
-                {coverExportResult.coverFile} ({coverExportResult.coverStyle} ·{' '}
-                {coverExportResult.coverFrame}f
-                {typeof coverExportResult.contrastRatio === 'number'
-                  ? ` · ${coverExportResult.contrastRatio}:1`
-                  : ''}
-                )
+        ) : cup.coverMeta?.coverFile ? (
+          <div
+            data-testid="cover-status-line"
+            className="px-2.5 py-1 rounded-lg border border-tea-border/80 bg-white/75 text-[10.5px] text-tea-muted flex items-center justify-between gap-2"
+          >
+            <span className="truncate">
+              Bìa:{' '}
+              <strong className="font-mono text-tea-ink">
+                {cup.coverMeta.coverFile}
+              </strong>{' '}
+              (tự xuất cùng video)
+            </span>
+            {typeof cup.coverMeta.coverFrame === 'number' && (
+              <span className="font-mono text-[9.5px] shrink-0 text-tea-muted">
+                F{cup.coverMeta.coverFrame}
               </span>
-              <span className="text-[10px] text-emerald-600 shrink-0">
-                videos/bia/
-              </span>
-            </a>
-            {coverExportResult.warnings.length > 0 && (
-              <div className="p-2 rounded-lg bg-amber-50 border border-amber-300 text-[10.5px] text-amber-900 space-y-0.5">
-                {coverExportResult.warnings.map((w, i) => (
-                  <div key={i} className="flex items-start gap-1">
-                    <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0 mt-0.5" />
-                    <span>{w}</span>
-                  </div>
-                ))}
-              </div>
             )}
           </div>
-        )}
+        ) : null}
 
         {/* KHUNG CAPTION TIKTOK — NHẬN TỪ SKILL SÁNG TÁC, KIỂM CẢNH BÁO VÀNG, LƯU */}
         <div

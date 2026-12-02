@@ -81,8 +81,16 @@ import {
   updateCupInStore,
 } from './cupStore';
 
-export type { CupRecord, RenderJobStatus } from './cupStore';
+export type { CupCoverMeta, CupRecord, RenderJobStatus } from './cupStore';
 export { loadCups, saveCups, updateCupInStore } from './cupStore';
+
+/** TQ41: Công tắc tắt bước tự xuất bìa cùng mỗi lần xuất video (`TN_BIA=off` để tắt; mặc định BẬT). */
+export function isAutoCoverExportEnabled(
+  rawEnv: string | undefined = process.env.TN_BIA
+): boolean {
+  const norm = (rawEnv ?? '').trim().toLowerCase();
+  return !(norm === 'off' || norm === '0' || norm === 'false');
+}
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const STAGE_SCRIPTS_PATH = path.resolve(PROJECT_ROOT, 'data/stage-scripts.json');
@@ -1094,6 +1102,7 @@ async function processRenderQueue(): Promise<void> {
           },
           videoFile: videoFileName,
         };
+        const autoCoverEnabled = isAutoCoverExportEnabled();
         if (fs.existsSync(metaOutPath)) {
           try {
             const existingMeta = JSON.parse(
@@ -1123,11 +1132,63 @@ async function processRenderQueue(): Promise<void> {
               (metadata as Record<string, unknown>).coverSafeZone =
                 existingMeta.coverSafeZone;
             }
+            if (!autoCoverEnabled && typeof existingMeta.coverError === 'string') {
+              (metadata as Record<string, unknown>).coverError =
+                existingMeta.coverError;
+            }
           } catch {
             // ignore corrupted prior metadata
           }
         }
         fs.writeFileSync(metaOutPath, JSON.stringify(metadata, null, 2), 'utf-8');
+
+        // TQ41: Tự xuất ảnh bìa kiểu `nhan` độc lập sau khi MP4 đã hoàn tất; lỗi bìa KHÔNG làm hỏng video.
+        if (autoCoverEnabled) {
+          const coverStartMs = Date.now();
+          try {
+            const coverRes = await renderCupCoverToFile({
+              cupId: nextCupId,
+              coverStyle: 'nhan',
+              ...(queuedPaperOverride ? { paperOverride: queuedPaperOverride } : {}),
+            });
+            const coverElapsedMs = Date.now() - coverStartMs;
+            console.log(
+              `[RenderQueue] Tự xuất bìa ${coverRes.coverFile} (style=${coverRes.coverStyle}, F${coverRes.coverFrame}${typeof coverRes.contrastRatio === 'number' ? `, contrast=${coverRes.contrastRatio}:1` : ''}${typeof coverRes.footScreenY === 'number' ? `, footY=${coverRes.footScreenY}px` : ''}) trong ${coverElapsedMs}ms`
+            );
+          } catch (coverErr: unknown) {
+            const coverErrMsg =
+              coverErr instanceof Error ? coverErr.message : String(coverErr);
+            const coverElapsedMs = Date.now() - coverStartMs;
+            console.warn(
+              `[RenderQueue] Lỗi tự xuất bìa cho ${nextCupId} (${coverElapsedMs}ms) — video vẫn hoàn tất: ${coverErrMsg}`
+            );
+            try {
+              const currentMeta = fs.existsSync(metaOutPath)
+                ? (JSON.parse(
+                    fs.readFileSync(metaOutPath, 'utf-8')
+                  ) as Record<string, unknown>)
+                : { ...metadata };
+              delete currentMeta.coverFile;
+              delete currentMeta.coverStyle;
+              delete currentMeta.coverFrame;
+              delete currentMeta.coverFootY;
+              delete currentMeta.coverContrastRatio;
+              delete currentMeta.coverSafeZone;
+              currentMeta.coverError = coverErrMsg;
+              fs.writeFileSync(
+                metaOutPath,
+                JSON.stringify(currentMeta, null, 2),
+                'utf-8'
+              );
+            } catch {
+              // không để lỗi ghi metadata bìa ảnh hưởng trạng thái video
+            }
+          }
+        } else {
+          console.log(
+            `[RenderQueue] Bỏ qua tự xuất bìa (TN_BIA=off) cho ${nextCupId}`
+          );
+        }
 
         incrementSceneUsage(activeSceneId);
 
@@ -1756,8 +1817,10 @@ export async function renderCupCoverToFile(params: {
     ...layout.safeZone34,
     safeZone11: layout.safeZone11,
   };
+  const { coverError: _omitCoverError, ...existingWithoutCoverError } =
+    existingMeta;
   const nextMeta = {
-    ...existingMeta,
+    ...existingWithoutCoverError,
     id: effectiveProps.id,
     title: layout.titleText,
     coverStyle: activeCoverStyle,

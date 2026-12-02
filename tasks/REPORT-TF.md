@@ -2404,6 +2404,51 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
   - `npm run typecheck` **PASS**, `npm run ui:build` **PASS**, `npm run qa:ci` **PASS** (Gate 1 & Gate 2 PASS, `51/51` unit tests PASS).
   - Cập nhật dòng `#28` trong [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md). **Thay đổi hành vi**: thêm dán Gói Chén bằng `Cmd+V` ở bất kỳ đâu ngoài ô nhập/modal (tắt được bằng `localStorage` `tn.pasteImport="0"`).
 
+## TQ41 — Bìa tự xuất cùng mỗi lần xuất video (bỏ nút "Xuất bìa")
+
+### 1. Thay đổi đã làm (`server/` + `studio-ui/src/`, giữ nguyên `src/**`)
+
+- [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts):
+  - Thêm `isAutoCoverExportEnabled` (mặc định **BẬT**; đặt biến môi trường `TN_BIA=off` để tắt).
+  - Sau khi `processRenderQueue` xuất xong MP4, chép ra `videos/` và ghi `metadata.json`, gọi tiếp `renderCupCoverToFile({ cupId: nextCupId, coverStyle: 'nhan', ... })` bên trong khối `try/catch` riêng: dùng khung mặc định `recommendedCoverFrame`, ghi đè `chen-XX-bia.png` vào `output/<cup>/` và `videos/bia/`, cập nhật `metadata.json` (`coverFile`, `coverStyle`, `coverFrame`, `coverFootY`, `coverContrastRatio`, `coverSafeZone`, xoá `coverError` cũ nếu thành công).
+  - Bọc lỗi hoàn toàn độc lập: nếu bước bìa lỗi (thiếu `props.title`, vỡ bố cục…), chỉ ghi `coverError` vào `metadata.json` + log `[RenderQueue] Lỗi tự xuất bìa...`, **không** đổi `status` (`completed`) hay xoá/đè MP4. Bản `(nhac).mp4` dùng chung 1 tên `chen-XX-bia.png`, không sinh thêm bìa riêng.
+  - Khi thành công từ chối xoá `-bia.png` ở bước dọn `-cover.png`.
+- [cupStore.ts](file:///Volumes/Data/Quotes/server/cupStore.ts) & [types.ts](file:///Volumes/Data/Quotes/studio-ui/src/types.ts):
+  - Nạp động `coverMeta` (`coverFile`, `coverStyle`, `coverFrame`, `coverContrastRatio`, `coverFootY`, `coverError`) từ `output/<cupId>/metadata.json` trong `hydrateCupInMemory` (không ghi thừa vào `data/cups/*.json` nhờ `dehydrateCupForDisk`).
+- [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx):
+  - Bỏ nút `"Xuất bìa"` và ô chọn `"Kiểu bìa"` khỏi cột Preview; thay bằng dòng trạng thái `[data-testid="cover-status-line"]`: `"Bìa: chen-XX-bia.png (tự xuất cùng video) · F<frame>"` khi có bìa, hoặc cảnh báo vàng `"Bìa chưa xuất được: <coverError>"` khi lỗi; giữ `Caption TikTok` sát ngay dưới Preview. Giữ API `POST /api/cups/:id/cover` ([server/index.ts](file:///Volumes/Data/Quotes/server/index.ts)) & CLI `npm run bia` ([scripts/xuat-bia.mjs](file:///Volumes/Data/Quotes/scripts/xuat-bia.mjs)).
+
+### 2. Nguyên nhân nút "Xuất bìa" mất sau TQ39 (`5736aa0`)
+
+- Kiểm tra diff commit `5736aa0` trên [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx): **không có điều kiện logic hay CSS `overflow: hidden` nào ẩn nút** (`<aside>` dùng `overflow-y-auto`, chỉ đổi `disabled` khi `isActiveSceneArchived`).
+- Nguyên nhân thực tế do **2 yếu tố hiển thị**:
+  1. TQ39 đã dời cụm `Kiểu bìa / Xuất bìa` lên **~1,150px phía trên** (từ dưới cụm `Xuất MP4` ở `top=1820px` lên `top=664..696px` ngay dưới Video Player `512px`) — khi cuộn xuống cụm `Xuất MP4` như thói quen cũ thì vị trí cũ không còn nút.
+  2. Trên cửa sổ trình duyệt laptop phổ biến (vùng nội dung cao ~`680–700px`), `top=664..696px` nằm ngay mép dưới màn hình trước khi cuộn (`scrollTop = 0`).
+- Không có lỗi bố cục hay cắt cột nào ảnh hưởng `Caption TikTok` hay `Thử nền giấy`; sau khi bỏ nút ở TQ41, `Caption TikTok` trồi sát dưới dòng trạng thái bìa (`top=698..845px` ở `1440×920`, thấy hoàn toàn trong khung hình).
+
+### 3. Bằng chứng chạy thật & đối chiếu bit-exact (`qa-artifacts-ci/TQ41-auto-cover/`)
+
+- **Xuất hàng loạt 3 Chén thật (`quote-019` thường, `quote-042` có phần dưới chân + nhạc nền `(nhac).mp4`, `quote-044` có phần dưới chân + nhạc nền)** qua `enqueueCupsForRender`:
+  - **Chén 19** (`quote-019`): `status=completed`, MP4 `output/quote-019/Chén 19 - Điều kỳ diệu.mp4`; tự xuất `output/quote-019/chen-19-bia.png` (`2,992,166 bytes`) & `videos/bia/chen-19-bia.png`; `coverStyle='nhan'`, `coverFrame=522`, `coverFootY=960px`, `coverContrastRatio=9.65:1`, không cảnh báo, thời gian bước bìa **`1,258 ms`**.
+  - **Chén 42** (`quote-042`): `status=completed`, MP4 `output/quote-042/Chén 42 - Say cả đời (nhac).mp4`; chỉ sinh đúng **1 bìa** `chen-42-bia.png` (`3,002,321 bytes`) ở `output/quote-042/` & `videos/bia/` (không sinh `(nhac)-bia.png`); `coverStyle='nhan'`, `coverFrame=425`, `coverFootY=943px`, `coverContrastRatio=9.72:1`, cảnh báo `[xuat-bia:quote-042] Cảnh có phần dưới chân nhân vật (34px): đã nâng cảnh 17px`, thời gian **`1,397 ms`**.
+  - **Chén 44** (`quote-044`): `status=completed`; tự xuất `chen-44-bia.png` (`3,129,789 bytes`) ở `output/quote-044/` & `videos/bia/`; `coverFrame=342`, `coverFootY=919px`, `coverContrastRatio=8.98:1`, cảnh báo `đã nâng cảnh 41px`, thời gian **`1,545 ms`**.
+- **Trùng khớp `sha256` với xuất thủ công (`npm run bia`)**:
+  - Chén 19: tự xuất & `npm run bia -- quote-019` & `videos/bia/chen-19-bia.png` cùng `sha256 = 10a3a9bb821a7e518b377c93af88e06f7b6927e514be9a2a4a138d2bb066b99d`.
+  - Chén 42: tự xuất & `npm run bia -- quote-042` & `videos/bia/chen-42-bia.png` cùng `sha256 = 2011199fafd1a1a59e8cb0295d95a4ea0af418e8fc1507ec426ae95228921cde`.
+- **Chén cố tình không có tiêu đề (`quote-991`, `props.title = ""`)**:
+  - `status = "completed"`, MP4 vẫn xuất đủ, **không** sinh `chen-91-bia.png` (`62 ms`), `output/quote-991/metadata.json` ghi `coverError: "Chén chưa có tiêu đề (props.title) — không thể xuất ảnh bìa."` và không có `coverFile`; Studio UI hiện đúng dòng cảnh báo vàng (`studio-cover-error-1440x920.png`).
+- **Bit-exact video `f=600` (`diffPx=0`)**:
+  - **Chén 32**: so MP4 trước TQ41 (`before-32.mp4`) và sau TQ41 (`output/quote-032/...`, có tự xuất `chen-32-bia.png` `F222, contrast=10.32:1` trong `1,767 ms`) → **`diffPx = 0`, `maxDelta = 0`**.
+  - **Chén 19**: so cùng đường hàng đợi `processRenderQueue` giữa `TN_BIA=off` và TQ41 (`TN_BIA=on`) tại `f=600` → **`diffPx = 0`, `maxDelta = 0`** *(ghi chú kỹ thuật: `renderCupWithProfileToFile` trước đó có chênh `569 bytes` VBV lookahead ở nửa dưới `y >= 736` so với `processRenderQueue` trên Chén 19, trong khi `processRenderQueue` `TN_BIA=off` vs `TN_BIA=on` khớp từng pixel `diffPx = 0`)*.
+- **`TN_BIA=off` (`quote-992`)**: `status = "completed"`, MP4 tồn tại, không sinh `chen-92-bia.png`, `metadata.json` không có `coverFile` hay `coverError`.
+- **Ảnh Studio UI (`studio-cover-ok-1440x920.png`, `studio-cover-ok-1280x800.png`, `studio-cover-error-1440x920.png`)**: không còn nút `"Xuất bìa"` hay ô `"Kiểu bìa"`; dòng `Bìa: chen-42-bia.png (tự xuất cùng video) · F425` ở `top=664..690px`, `Caption TikTok` ở `top=698..845px` (`visibleIn920 = true`).
+
+### 4. Kiểm định & Hồ sơ
+
+- `npm run typecheck` **PASS**, `npm run ui:build` **PASS**, `npm run qa:ci` **PASS** (Gate 1 & Gate 2 PASS, `51/51` unit tests PASS). `git status -s src/` trống hoàn toàn.
+- Cập nhật dòng `#20` trong [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md#L70). **Thay đổi hành vi**: xuất video qua hàng đợi tự động xuất luôn ảnh bìa `chen-XX-bia.png` (`coverStyle='nhan'`, mặc định bật, `TN_BIA=off` để tắt) và bỏ nút **"Xuất bìa"** / ô **"Kiểu bìa"** khỏi Studio UI.
+
+
 
 
 

@@ -59,6 +59,15 @@ export interface CauDaChotMeta {
   tenBai: string;
 }
 
+export interface CupCoverMeta {
+  coverFile?: string;
+  coverStyle?: 'nhan' | 'lon';
+  coverFrame?: number;
+  coverContrastRatio?: number;
+  coverFootY?: number;
+  coverError?: string;
+}
+
 export interface CauDaChotRecord {
   recordId: string;
   tenBai: string;
@@ -102,6 +111,7 @@ export interface CupRecord {
   publishTrack?: CupAirtableTrackMeta;
   shelved?: boolean;
   shelvedAt?: string;
+  coverMeta?: CupCoverMeta;
   props: VideoInputProps;
 }
 

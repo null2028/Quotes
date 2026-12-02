@@ -20,6 +20,15 @@ export interface CauDaChotMeta {
   tenBai: string;
 }
 
+export interface CupCoverMeta {
+  coverFile?: string;
+  coverStyle?: 'nhan' | 'lon';
+  coverFrame?: number;
+  coverContrastRatio?: number;
+  coverFootY?: number;
+  coverError?: string;
+}
+
 export interface CupRecord {
   id: string;
   cupNumber: string;
@@ -40,10 +49,13 @@ export interface CupRecord {
   /** TQ37: Cờ cất Chén khỏi tab "Đang làm"/"Đã làm" mà không xoá dữ liệu hoặc đổi `status` */
   shelved?: boolean;
   shelvedAt?: string;
+  /** TQ41: Trạng thái bìa đọc động từ `output/<cupId>/metadata.json` khi nạp RAM (không ghi vào data/cups/*.json) */
+  coverMeta?: CupCoverMeta;
   props: VideoInputProps;
 }
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
+const OUTPUT_ROOT_PATH = path.resolve(PROJECT_ROOT, 'output');
 export const CUPS_DIR_PATH = path.resolve(PROJECT_ROOT, 'data/cups');
 export const LEGACY_CUPS_JSON_PATH = path.resolve(
   PROJECT_ROOT,
@@ -129,7 +141,12 @@ export function dehydrateCupForDisk(
     !activeSceneId.startsWith('SCRIPT_') || Boolean(scriptsMap[activeSceneId]);
 
   const compactTrackFile = cup.props.bgm?.trackFile?.trim();
-  const { shelved: rawShelved, shelvedAt: rawShelvedAt, ...cupWithoutShelve } = cup;
+  const {
+    shelved: rawShelved,
+    shelvedAt: rawShelvedAt,
+    coverMeta: _omitCoverMeta,
+    ...cupWithoutShelve
+  } = cup;
   return {
     ...cupWithoutShelve,
     ...(rawShelved
@@ -168,31 +185,84 @@ export function dehydrateCupForDisk(
   };
 }
 
+function readCoverMetaFromOutput(cupId: string): CupCoverMeta | undefined {
+  const metaPath = path.resolve(OUTPUT_ROOT_PATH, cupId, 'metadata.json');
+  if (!fs.existsSync(metaPath)) return undefined;
+  try {
+    const raw = JSON.parse(fs.readFileSync(metaPath, 'utf-8')) as Record<
+      string,
+      unknown
+    >;
+    const coverFile =
+      typeof raw.coverFile === 'string' && raw.coverFile.trim()
+        ? raw.coverFile.trim()
+        : undefined;
+    const coverError =
+      typeof raw.coverError === 'string' && raw.coverError.trim()
+        ? raw.coverError.trim()
+        : undefined;
+    if (!coverFile && !coverError) return undefined;
+    const coverStyle =
+      raw.coverStyle === 'nhan' || raw.coverStyle === 'lon'
+        ? raw.coverStyle
+        : undefined;
+    const coverFrame =
+      typeof raw.coverFrame === 'number' && Number.isFinite(raw.coverFrame)
+        ? raw.coverFrame
+        : undefined;
+    const coverContrastRatio =
+      typeof raw.coverContrastRatio === 'number' &&
+      Number.isFinite(raw.coverContrastRatio)
+        ? raw.coverContrastRatio
+        : undefined;
+    const coverFootY =
+      typeof raw.coverFootY === 'number' && Number.isFinite(raw.coverFootY)
+        ? raw.coverFootY
+        : undefined;
+    return {
+      ...(coverFile ? { coverFile } : {}),
+      ...(coverStyle ? { coverStyle } : {}),
+      ...(coverFrame !== undefined ? { coverFrame } : {}),
+      ...(coverContrastRatio !== undefined ? { coverContrastRatio } : {}),
+      ...(coverFootY !== undefined ? { coverFootY } : {}),
+      ...(coverError ? { coverError } : {}),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * Ghép kịch bản sân khấu và đạo cụ customPropsResolved trên RAM để <Player> phản hồi 0.01s.
+ * Ghép kịch bản sân khấu, đạo cụ customPropsResolved và metadata bìa trên RAM để <Player> & UI đọc tức thì.
  */
 export function hydrateCupInMemory(
   cup: CupRecord,
   scriptsMap: Record<string, StageScript>,
   customPropsMap: Record<string, CustomPropDefinition>
 ): CupRecord {
+  const coverMeta = readCoverMetaFromOutput(cup.id);
+  const attachCover = (target: CupRecord): CupRecord => {
+    const { coverMeta: _drop, ...clean } = target;
+    return coverMeta ? { ...clean, coverMeta } : clean;
+  };
+
   const activeSceneId =
     cup.props.motion.sceneId || cup.props.motion.archetype || '';
   if (!activeSceneId.startsWith('SCRIPT_')) {
-    return cup;
+    return attachCover(cup);
   }
 
   const baseScript = scriptsMap[activeSceneId] ?? cup.props.motion.stageScript;
   if (!baseScript) {
-    return cup;
+    return attachCover(cup);
   }
 
   const parsed = StageScriptSchema.safeParse(baseScript);
   if (!parsed.success) {
-    return cup;
+    return attachCover(cup);
   }
 
-  return {
+  return attachCover({
     ...cup,
     props: {
       ...cup.props,
@@ -208,7 +278,7 @@ export function hydrateCupInMemory(
         },
       },
     },
-  };
+  });
 }
 
 function listCupJsonFiles(): string[] {
