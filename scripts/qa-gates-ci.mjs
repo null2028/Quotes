@@ -2062,9 +2062,11 @@ async function runGate2() {
     })
   );
 
-  // 4h8. TQ30–TQ32 Unit Tests: normalizeQuoteBlockAlign, resolveQuoteBlockAlignEnv (mặc định mới 'ngang', TN_KHOI=cu quay lại) & computeQuoteBlockPlacement (tâm x=480 = (80+880)/2 kẹp [80..880], W=800->left=80, ngang+khe 110->40 trước co chữ, bỏ qua non-CLASSIC / legacy)
+  // 4h8. TQ30–TQ32 + TQ45 Unit Tests: normalizeQuoteBlockAlign, resolveQuoteBlockAlignEnv (mặc định mới 'co', ngang/cu/ngang+khe vẫn chọn được) & computeQuoteBlockPlacement (co: W<=732->left=132, 732..800 nội suy 132..80 giữ mép phải <=880; ngang tâm 480; ngang+khe 110->40; bỏ qua non-CLASSIC / legacy)
   const {
     DEFAULT_QUOTE_BLOCK_ALIGN,
+    QUOTE_BLOCK_DEFAULT_LEFT_PX,
+    QUOTE_BLOCK_DEFAULT_WIDTH_PX,
     QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX,
     QUOTE_BLOCK_STAGE_GAP_MIN_PX,
     QUOTE_BLOCK_TARGET_CENTER_X,
@@ -2081,6 +2083,48 @@ async function runGate2() {
     typographyTop: 862,
     typographyMaxBottom: 1538,
   };
+  const tq45Co700 = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'co',
+    isEligible: true,
+    maxVisualLineWidthPx: 678, // W = 700 <= 732 => left = 132 cố định
+    estimatedBlockHeightPx: 320,
+  });
+  const tq45Co732 = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'co',
+    isEligible: true,
+    maxVisualLineWidthPx: 710, // W = 732 => left = 132, right = 864
+    estimatedBlockHeightPx: 320,
+  });
+  const tq45Co766 = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'co',
+    isEligible: true,
+    maxVisualLineWidthPx: 744, // W = 766 => 132 - 34 * 52 / 68 = 106, right = 872
+    estimatedBlockHeightPx: 320,
+  });
+  const tq45Co800 = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'co',
+    isEligible: true,
+    maxVisualLineWidthPx: 778, // W = 800 => left = 80, right = 880
+    estimatedBlockHeightPx: 320,
+  });
+  const tq45Co900 = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'co',
+    isEligible: true,
+    maxVisualLineWidthPx: 878, // W_raw = 900 clamped to W = 800 => left = 80, right = 880
+    estimatedBlockHeightPx: 320,
+  });
+  const tq45CoIneligible = computeQuoteBlockPlacement({
+    ...tq30GeometryOpts,
+    mode: 'co',
+    isEligible: false,
+    maxVisualLineWidthPx: 380,
+    estimatedBlockHeightPx: 320,
+  });
   const tq30CuDef = computeQuoteBlockPlacement({
     ...tq30GeometryOpts,
     mode: 'cu',
@@ -2146,21 +2190,44 @@ async function runGate2() {
   });
   assertCheck(
     unitChecks,
-    'TQ30–TQ32 TN_KHOI=ngang (mặc định, tâm 480) | cu (quay lại) | ngang+khe: không đặt/rỗng/lạ -> ngang, cu -> cu, kẹp [80..880], bỏ qua non-eligible',
-    DEFAULT_QUOTE_BLOCK_ALIGN === 'ngang' &&
-      normalizeQuoteBlockAlign(undefined) === 'ngang' &&
-      normalizeQuoteBlockAlign('') === 'ngang' &&
-      normalizeQuoteBlockAlign('invalid') === 'ngang' &&
+    'TQ30–TQ32 + TQ45 TN_KHOI=co (mặc định, W<=732->132, 732..800->132..80) | ngang (tâm 480) | cu | ngang+khe: không đặt/rỗng/lạ -> co, giữ nguyên ngang/cu/khe, bỏ qua non-eligible',
+    DEFAULT_QUOTE_BLOCK_ALIGN === 'co' &&
+      QUOTE_BLOCK_DEFAULT_LEFT_PX === 132 &&
+      QUOTE_BLOCK_DEFAULT_WIDTH_PX === 732 &&
+      normalizeQuoteBlockAlign(undefined) === 'co' &&
+      normalizeQuoteBlockAlign('') === 'co' &&
+      normalizeQuoteBlockAlign('invalid') === 'co' &&
+      normalizeQuoteBlockAlign('co') === 'co' &&
       normalizeQuoteBlockAlign('cu') === 'cu' &&
       normalizeQuoteBlockAlign('ngang') === 'ngang' &&
       normalizeQuoteBlockAlign('ngang+khe') === 'ngang+khe' &&
-      resolveQuoteBlockAlignEnv(undefined) === 'ngang' &&
-      resolveQuoteBlockAlignEnv('') === 'ngang' &&
+      resolveQuoteBlockAlignEnv(undefined) === 'co' &&
+      resolveQuoteBlockAlignEnv('') === 'co' &&
+      resolveQuoteBlockAlignEnv('co') === 'co' &&
+      resolveQuoteBlockAlignEnv('ngang') === 'ngang' &&
       resolveQuoteBlockAlignEnv('cu') === 'cu' &&
       resolveQuoteBlockAlignEnv('ngang+khe') === 'ngang+khe' &&
       QUOTE_BLOCK_TARGET_CENTER_X === 480 &&
       QUOTE_BLOCK_STAGE_GAP_DEFAULT_PX === 110 &&
       QUOTE_BLOCK_STAGE_GAP_MIN_PX === 40 &&
+      tq45Co700.appliedMode === 'co' &&
+      tq45Co700.blockWidthPx === 700 &&
+      tq45Co700.left === 132 &&
+      tq45Co700.left + tq45Co700.blockWidthPx === 832 &&
+      tq45Co732.blockWidthPx === 732 &&
+      tq45Co732.left === 132 &&
+      tq45Co732.left + tq45Co732.blockWidthPx === 864 &&
+      tq45Co766.blockWidthPx === 766 &&
+      tq45Co766.left === 106 &&
+      tq45Co766.left + tq45Co766.blockWidthPx === 872 &&
+      tq45Co800.blockWidthPx === 800 &&
+      tq45Co800.left === 80 &&
+      tq45Co800.left + tq45Co800.blockWidthPx === 880 &&
+      tq45Co900.blockWidthPx === 800 &&
+      tq45Co900.left === 80 &&
+      tq45Co900.left + tq45Co900.blockWidthPx === 880 &&
+      tq45CoIneligible.appliedMode === 'cu' &&
+      tq45CoIneligible.left === 80 &&
       tq30CuDef.appliedMode === 'cu' &&
       tq30CuDef.left === 80 &&
       tq30CuDef.useFlexTopSpacer === true &&
@@ -2186,6 +2253,12 @@ async function runGate2() {
       tq30Ineligible.left === 80 &&
       tq30Ineligible.useFlexTopSpacer === true,
     JSON.stringify({
+      tq45Co700,
+      tq45Co732,
+      tq45Co766,
+      tq45Co800,
+      tq45Co900,
+      tq45CoIneligible,
       tq30ShortNgang,
       tq31C17Ngang,
       tq30Wide740,

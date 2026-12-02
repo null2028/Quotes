@@ -179,11 +179,14 @@ export function formatQuoteTextStyleLogLine(rawMode?: string): string {
   return `Chữ: TN_CHU=${cfg.mode} (${cfg.bodyWeight}/${cfg.boldWeight} sàn ${cfg.poemMinFontSize}px)`;
 }
 
-// TQ30 + TQ31 + TQ32: Căn khối chữ ngang theo bề rộng thực W (tâm vùng chữ x=480 = (80+880)/2, kẹp [80..880]); TQ32 chốt mặc định 'ngang' ('cu' quay lại hành vi trước TQ30, 'ngang+khe' tắt mặc định)
-export const QUOTE_BLOCK_ALIGN_VALUES = ['cu', 'ngang', 'ngang+khe'] as const;
+// TQ30 + TQ31 + TQ32 + TQ45: Căn khối chữ ngang theo bề rộng thực W; TQ45 chốt mặc định 'co' (khung mặc định Chén 10 W<=732 giữ left=132,
+// câu dài 732..800 giãn mượt tuyến tính từ left=132..80 giữ mép phải <=880; hết giãn mới co chữ; 'ngang' tâm 480, 'cu' trước TQ30, 'ngang+khe' vẫn chọn được qua TN_KHOI)
+export const QUOTE_BLOCK_ALIGN_VALUES = ['cu', 'co', 'ngang', 'ngang+khe'] as const;
 export type QuoteBlockAlignMode = (typeof QUOTE_BLOCK_ALIGN_VALUES)[number];
-export const DEFAULT_QUOTE_BLOCK_ALIGN: QuoteBlockAlignMode = 'ngang';
+export const DEFAULT_QUOTE_BLOCK_ALIGN: QuoteBlockAlignMode = 'co';
 
+export const QUOTE_BLOCK_DEFAULT_LEFT_PX = 132;
+export const QUOTE_BLOCK_DEFAULT_WIDTH_PX = 732;
 export const QUOTE_BLOCK_TARGET_CENTER_X =
   (LAYOUT_TOKENS.swissGrid.marginLeft + LAYOUT_TOKENS.swissGrid.typographyRight) /
   2;
@@ -196,6 +199,8 @@ export function normalizeQuoteBlockAlign(
 ): QuoteBlockAlignMode {
   const norm = (rawMode ?? '').trim().toLowerCase();
   if (norm === 'cu') return 'cu';
+  if (norm === 'co') return 'co';
+  if (norm === 'ngang') return 'ngang';
   if (norm === 'ngang+khe') return 'ngang+khe';
   return DEFAULT_QUOTE_BLOCK_ALIGN;
 }
@@ -271,6 +276,40 @@ export function computeQuoteBlockPlacement(
     quoteBlockWidth,
     Math.max(railOffsetPx, Math.ceil(maxVisualLineWidthPx) + railOffsetPx)
   );
+
+  if (mode === 'co') {
+    // TQ45: Khung mặc định Chén 10 W<=732 giữ left=132; câu dài 732..800 giãn tuyến tính về left=80 (mép phải 864..880).
+    const defaultWidth = Math.min(quoteBlockWidth, QUOTE_BLOCK_DEFAULT_WIDTH_PX);
+    const defaultLeft = Math.max(
+      marginLeft,
+      Math.min(QUOTE_BLOCK_DEFAULT_LEFT_PX, typographyRight - defaultWidth)
+    );
+    const expandSpanW = quoteBlockWidth - defaultWidth;
+    const expandSpanLeft = defaultLeft - marginLeft;
+    const rawLeft =
+      blockWidthPx <= defaultWidth || expandSpanW <= 0
+        ? defaultLeft
+        : defaultLeft -
+          ((blockWidthPx - defaultWidth) * expandSpanLeft) / expandSpanW;
+    const maxLeft = Math.max(marginLeft, typographyRight - blockWidthPx);
+    const left = Math.round(Math.max(marginLeft, Math.min(maxLeft, rawLeft)));
+    const containerWidthPx = Math.min(
+      quoteBlockWidth,
+      Math.max(blockWidthPx, typographyRight - left)
+    );
+    return {
+      appliedMode: 'co',
+      blockWidthPx,
+      containerWidthPx,
+      left,
+      containerTop: typographyTop,
+      firstLineTop: typographyTop,
+      maxAllowedHeight: defaultMaxAllowedHeight,
+      stageGapPx: null,
+      useFlexTopSpacer: true,
+    };
+  }
+
   // TQ31: Tâm mục tiêu nằm giữa vùng chữ [marginLeft..typographyRight] (480px trên [80..880]),
   // nên với W <= typographyRight - marginLeft thì mép phải không bao giờ vượt typographyRight.
   const targetCenterX = (marginLeft + typographyRight) / 2;

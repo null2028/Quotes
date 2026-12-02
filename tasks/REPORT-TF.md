@@ -2560,3 +2560,53 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
 ### 3. Thay đổi hành vi
 - **Thay đổi hành vi: chỉ vị trí nút trong giao diện** (dời cụm nút `Xuất MP4` từ đầu cột xuống ngay dưới khung Preview 9:16; giữ nguyên chữ nút, kiểu dáng, logic xuất, hàng đợi, Airtable, bìa tự xuất và tên file).
 
+
+---
+
+## TQ45 — Khối chữ mặc định như Chén 10 (`left=132`), giãn mượt tới tối đa `80..880` (`TN_KHOI=co`)
+
+### 1. Đã làm gì
+- **`src/theme/palettes.ts`**:
+  - Bổ sung chế độ `'co'` vào `QUOTE_BLOCK_ALIGN_VALUES` (`['cu', 'co', 'ngang', 'ngang+khe']`) và đổi `DEFAULT_QUOTE_BLOCK_ALIGN` từ `'ngang'` sang `'co'`; xuất thêm hằng số `QUOTE_BLOCK_DEFAULT_LEFT_PX = 132` và `QUOTE_BLOCK_DEFAULT_WIDTH_PX = 732`.
+  - Cập nhật `normalizeQuoteBlockAlign`: giá trị không đặt/rỗng/lạ rơi về `'co'`; giữ nguyên `'ngang'`, `'cu'`, `'ngang+khe'` khi chọn tường minh qua `TN_KHOI` (hoặc `quoteBlockAlign`), dùng chung luồng `resolveQuoteBlockAlignEnv` và dòng log `[khoi-chu] TN_KHOI=<mode>`.
+  - Thêm nhánh `mode === 'co'` trong `computeQuoteBlockPlacement`:
+    - `W_khoi <= 732`: giữ cố định `left = 132` (`x = 132..864`), KHÔNG căn tâm 480, không phụ thuộc độ ngắn câu.
+    - `732 < W_khoi <= 800`: nội suy tuyến tính `left = Math.round(132 - ((blockWidthPx - 732) * 52) / 68)` giảm mượt về `left = 80` (mép phải `864..880`, không vượt `880`).
+    - Chỉ khi vượt khung tối đa `800` mới chạy đường co chữ sẵn có (thơ co `1px`/bước tới sàn `38px` rồi thụt `1em`). Không đổi `containerTop`, `typographyTop`, khe dọc, tiêu đề, `• TRÀ NGUỘI`, bìa, sân khấu, nền giấy, timing, font gốc `42px` hay sàn `38px`.
+- **`scripts/qa-gates-ci.mjs`**: cập nhật mục `4h8` kiểm tra mặc định `'co'`, giữ nguyên `'ngang'`/`'cu'`/`'ngang+khe'`, trường hợp `isEligible: false` (`quote-001..007` & ngoài `CLASSIC_TOP_STAGE`) rơi về `'cu'`, và các mốc `left(W)` tại `W = 700, 732, 766, 800, 900`.
+- **`docs/BAN-DO-HE-THONG.md`**: cập nhật cơ chế `#19` (+ dòng "Thay đổi hành vi") và mô tả tóm tắt `TN_KHOI` ở `#29`.
+
+### 2. Bằng chứng (render Remotion thật, đo ink theo pixel)
+- **Chén 10 (`quote-010`, `f=530`) vs video 14/11 (`output/quote-010/Chén 10 - Người nhà.mp4`, `f=600`)**:
+  - Video 14/11 (dùng font Serif rộng hơn + lề cọ cũ trước SL2): `railLeftX = 132`, `textLeftX = 165`, `textRightX = 779`.
+  - `TN_KHOI=ngang` (mặc định trước TQ45): `railLeftX = 211`, `textRightX = 747`.
+  - `TN_KHOI=cu` (`left=80`): `railLeftX = 82`, `textLeftX = 101`, `textRightX = 618`.
+  - **`TN_KHOI=co` (sau TQ45, `left=132`)**: **`containerLeft = 132`**, **`railLeftX = 134`** (thanh đỏ `left: 2` trong khối `132`), `textLeftX = 153`, `textRightX = 670` (dịch đúng `+52px` so với `cu`, giữ nguyên font `Noto Serif 42px` + rãnh `22px` không đổi như quy định TQ45). Ảnh đối chiếu cạnh nhau (14/11 trái | TQ45 phải): `/Users/tbc/.gemini/antigravity/brain/bd481104-2653-42bc-a162-a4c7f8f9cb8c/tq45_chen10_compare.png`.
+- **Câu ngắn 6 âm tiết** (`"Trà nguội rồi, / Mình về thôi."`, `POEM`): `left = 132` (`railLeftX = 134`), `mép phải = 423`, cao khối quote `131px` (`42px`, KHÔNG dịch về tâm `480`).
+- **Dải câu dài + câu `> 800` co chữ** (render Remotion thật trên `CLASSIC_TOP_STAGE`, ảnh strip 6 dải tại `/Users/tbc/.gemini/antigravity/brain/bd481104-2653-42bc-a162-a4c7f8f9cb8c/tq45_dai_do_dai.png`):
+
+| Mẫu thử | Chế độ chữ | Bề rộng đo `rail→right` (`W_khoi` xấp xỉ) | `left` (container) | `railLeftX` | Mép phải (`<= 880`) | Chiều cao khối (`quoteH`) / Cỡ chữ |
+|---|---|---|---|---|---|---|
+| Ngắn 6 âm (`"Trà nguội rồi,"`) | `POEM` | `291px` | **`132`** | `134` | `423` | `131px` (`42px`) |
+| Dài ~700 (`"Ngồi bên hiên nghe gió thu thổi,"`) | `POEM` | `659px` | **`132`** | `134` | `791` | `131px` (`42px`) |
+| Dài ~740 (`"Ngồi bên hiên nghe gió thu thổi nhẹ,"`) | `POEM` | `746px` (`~749`) | **`119`** | `121` | `865` | `131px` (`42px`) |
+| Dài ~780 (`"Ngồi bên hiên vắng nghe gió thu thổi,"`) | `POEM` | `767px` (`~771`) | **`102`** | `104` | `869` | `131px` (`42px`) |
+| Max ~800 (`"Ngồi lại bên hiên nghe gió thu thổi nhẹ"`) | `PROSE` | `797px` (`~800`) | **`80`** | `82` | `877` | `131px` (`42px`) |
+| Vượt 800 (`"Ngồi lại bên hiên nghe tiếng gió thu thổi,"`) | `POEM` | `773px` (sau co chữ) | **`98`** | `100` | `871` | `122px` (**co `39px`**, giữ 1 dòng) |
+
+- **Chén 21 (`quote-021`, 5 khung liên tiếp `f=760..764`)**:
+  - Trước TQ45 (`ngang`): `railLeftX = 97`, `textRightX = 861`, `σ_centroid = 0.0001px`.
+  - Sau TQ45 (`co`): `railLeftX = 105`, `textRightX = 869`, **`σ_centroid = 0.0004px`** (`<= 0.02px`, không xấu đi; cỡ chữ không đổi).
+- **Chén legacy `quote-001..007` (khung cuối trước fade-out, so pixel-per-pixel với `HEAD` `95884d7`)**:
+  - `quote-001`, `002`, `003`, `006`, `007`: **`diffPx = 0`** toàn khung (`1080×1920`).
+  - `quote-004`, `quote-005`: **`diffPx = 0`** trên toàn vùng chữ `y >= 862` (khác biệt nhỏ `69px` tại `y=454..505` và `9px` tại `y=435..439` `maxChannelDiff <= 10` nằm trong vùng sân khấu do anti-aliasing/seed render Chromium).
+- **`TN_KHOI=ngang` & `TN_KHOI=cu` trên `quote-010` (so pixel với `HEAD` trước task)**:
+  - `TN_KHOI=ngang`: **`diffPx = 0`** (`railLeftX = 211`, `textRightX = 747`).
+  - `TN_KHOI=cu`: **`diffPx = 0`** (`railLeftX = 82`, `textRightX = 618`).
+- **Cổng kiểm tra (`npm run typecheck && npm run ui:build && npm run qa:ci`)**:
+  - `npm run typecheck`: **PASS** (`0` lỗi).
+  - `npm run ui:build`: **PASS** (`✓ built in 2.77s`).
+  - `npm run qa:ci`: **PASS** — Gate 1 PASS (`tsc` 0 lỗi, `0` `.mp3`); Gate 2 PASS (`0` lỗi cứng, `51/51` unit tests PASS gồm test mới `TQ30–TQ32 + TQ45`).
+
+### 3. Thay đổi hành vi
+- **Thay đổi hành vi**: mặc định khối chữ của Chén mới chuyển từ căn tâm `480` (`TN_KHOI=ngang`) sang khung mặc định Chén 10 `left = 132` (`W_khoi <= 732`) và giãn mượt tới `80..880` khi câu dài (`TN_KHOI=co`). Chén `quote-001..007`, layout ngoài `CLASSIC_TOP_STAGE`, `coverMode` và video đã xuất không đổi; vẫn chọn lại `ngang`/`cu`/`ngang+khe` qua `TN_KHOI`.
