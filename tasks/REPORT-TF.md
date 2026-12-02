@@ -2448,6 +2448,44 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 - `npm run typecheck` **PASS**, `npm run ui:build` **PASS**, `npm run qa:ci` **PASS** (Gate 1 & Gate 2 PASS, `51/51` unit tests PASS). `git status -s src/` trống hoàn toàn.
 - Cập nhật dòng `#20` trong [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md#L70). **Thay đổi hành vi**: xuất video qua hàng đợi tự động xuất luôn ảnh bìa `chen-XX-bia.png` (`coverStyle='nhan'`, mặc định bật, `TN_BIA=off` để tắt) và bỏ nút **"Xuất bìa"** / ô **"Kiểu bìa"** khỏi Studio UI.
 
+## TQ42 — Nút "Xuất MP4" lên trên Preview, chữ gọn, bỏ "Tải MP4" & "Lưu lên Airtable"
+
+### 1. Kiểm toán 4 trường đồng bộ Airtable (trước khi quyết định bỏ nút)
+
+Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pushTrackPatch({ publishStatus, slot, mood, seedComment }, true)` trong [LivePhonePreview.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/LivePhonePreview.tsx). Kiểm tra cả 4 trường đều đã có đường tự đồng bộ đầy đủ:
+
+| Trường | Đường tự đồng bộ khi sửa / chạy | Vị trí trong code | Kết luận |
+| :--- | :--- | :--- | :--- |
+| `publishStatus` | Bấm 1 trong 4 nút trạng thái gọi `handleSelectPublishStatus` → `pushTrackPatch`; polling `App.tsx` tự đẩy `"🎬 Đã xuất MP4"` (`rendered`) ngay khi xuất video xong | `LivePhonePreview.tsx:545-553` (gắn `:1361`); `App.tsx:329-347` | Đã phủ đủ |
+| `slot` | Bấm chọn khung giờ gọi `handleChangeSlot` → `syncTrackIfConnected` → `pushTrackPatch`; `executeGeminiImport` tự đồng bộ khi nhập Gói Chén | `LivePhonePreview.tsx:555-577` (gắn `:1383`); `App.tsx:813-821` | Đã phủ đủ |
+| `mood` | Chọn preset gọi `handleChangeMood(..., true)` → `pushTrackPatch`; gõ tự do `onBlur` gọi `syncTrackIfConnected`; `executeGeminiImport` tự đồng bộ | `LivePhonePreview.tsx:579-593, 1414-1417`; `App.tsx:813-821` | Đã phủ đủ |
+| `seedComment` | Sửa bình luận mồi hoặc caption `onBlur` đều gọi `syncTrackIfConnected` → `pushTrackPatch`; `executeGeminiImport` tự đồng bộ khi nhập | `LivePhonePreview.tsx:1064, 1512`; `App.tsx:813-821` | Đã phủ đủ |
+
+→ **An toàn để bỏ hẳn** `"Lưu lên Airtable"`, `"Lưu nháp Airtable"`, ô `"Chưa xuất MP4"`, và nút `"Tải MP4 (...)"` (giữ nguyên biến `downloadHref`, `videoDownloadName`). Không thêm mục tồn đọng vào `DE-XUAT.md`.
+
+### 2. Thay đổi giao diện (`LivePhonePreview.tsx`) & Ảnh trước/sau (`qa-artifacts-ci/TQ42-render-btn/`)
+
+- Đưa nút `onRenderSingleCup(cup.id)` (`data-testid="render-single-cup-btn"`) lên **đầu cột Preview**, ngay trên thanh `9:16` / công tắc Safe-Zone; đổi `<aside>` từ `justify-between` sang `flex-col`.
+- **Chữ gọn trên nút**: bình thường `Xuất MP4`; `status === 'bundling'` → `Đang đóng gói…`; đang xuất → `Đang xuất… ${cup.progress}%`; đưa `"Xuất MP4 Chén {n} · 9:16 · bt709"` vào `title` tooltip.
+- Giữ ngay dưới nút: cảnh báo `isActiveSceneArchived` + nút `Khôi phục`, `cup.errorMessage`, `trackerNote`, và thêm dòng chữ mờ `[data-testid="completed-mp4-name"]` hiển thị `truncateMiddle(videoDownloadName, 46)` khi `status === 'completed'`.
+- **Ảnh trước / sau (`1440×920` & `1280×800`, `Thử nền giấy` mở & đóng)**:
+  - Trước (`before-1440x920.png`, `before-1280x800.png`): nút nằm đáy cột phải tại `top=1343, bottom=1383` (`visibleIn920 = false`, `visibleIn800 = false`).
+  - Sau (`after-1440x920-closed.png`, `after-1440x920-paper-open.png`, `after-1280x800-closed.png`, `after-1280x800-paper-open.png`): nút luôn cố định ở **`top=68, bottom=104`** (`visibleIn920 = true`, `visibleIn800 = true`); không bị `Thử nền giấy` hay `Caption TikTok` đẩy khuất (`Caption TikTok` ở `top=730..877`, vẫn trọn trong `920px`).
+- **6 trạng thái nút đã chụp & kiểm chứng**:
+  - Bình thường (`state-normal.png`): `"Xuất MP4"`, enabled.
+  - Đang đóng gói (`state-bundling.png`): `"Đang đóng gói…"`, disabled.
+  - Đang xuất (`state-rendering.png`): `"Đang xuất… 42%"`, disabled.
+  - Lỗi (`state-error.png`): khung đỏ hiện ngay dưới nút.
+  - Cảnh nằm Lưu trữ (`state-archived-scene.png`): nút `disabled = true` + khung vàng `"Cảnh ... nằm trong Lưu trữ."` + nút `"Khôi phục"`.
+  - Đã xuất (`state-completed.png`): dòng tên file cắt giữa `"Chén 42 - Say cả đời-ts-g…fdan-cgiu (nhac).mp4"`.
+
+### 3. Xuất thật 1 Chén qua nút mới & Kiểm định sau cùng
+
+- **Xuất thật Chén 19** (`after-real-export-19.png`, interceptor cục bộ tại `/airtable-api/*`): bấm `[data-testid="render-single-cup-btn"]` tạo xong `Chén 19 - Điều kỳ diệu.mp4`, tự xuất bìa `chen-19-bia.png (style=nhan, F522, contrast=9.65:1, footY=960px)` trong `1,363 ms`, hiện banner `"🍵 Đã xuất xong MP4 Chén 19 & cập nhật trạng thái \"Đã xuất MP4\" lên Airtable!"`, và gửi `POST /app9rk1rYkbXuIi3e/recMock19` với `"Trạng thái": "🎬 Đã xuất MP4"`, `"Khung giờ hợp": "🌤️ Trưa–Chiều"`, `"Mood": "Nhẹ nhàng"`.
+- **Phạm vi diff & CI**: `git diff --stat` chỉ gồm `studio-ui/src/components/LivePhonePreview.tsx` (`+94 / -144`, cùng `tasks/REPORT-TF.md`), **`src/**` & `server/**` không đổi**; `npm run typecheck` **PASS**, `npm run ui:build` **PASS** (`✓ built in 2.97s`), `npm run qa:ci` **PASS** (Gate 1 & Gate 2 PASS, `51/51` unit tests PASS).
+- **Thay đổi hành vi**: chỉ giao diện (dời nút `Xuất MP4` với nhãn gọn lên trên Preview kèm dòng tên file khi đã xuất, bỏ `"Tải MP4"` và `"Lưu lên Airtable"` / `"Chưa xuất MP4"`).
+
+
 
 
 

@@ -4,7 +4,6 @@ import {
   Film,
   Copy,
   Check,
-  Download,
   Heart,
   MessageCircle,
   Bookmark,
@@ -118,6 +117,15 @@ interface Props {
   onChangePaperTest?: (next: PaperTestSelection) => void;
   onResetPaperTest?: () => void;
   paperEnvNen?: string;
+}
+
+/** Cắt giữa tên file MP4 khi dài để luôn thấy rõ mã Chén đầu và hậu tố cuối. */
+function truncateMiddle(text: string, maxLen = 46): string {
+  if (text.length <= maxLen) return text;
+  const keep = maxLen - 1;
+  const front = Math.ceil(keep * 0.55);
+  const back = keep - front;
+  return `${text.slice(0, front)}…${text.slice(text.length - back)}`;
 }
 
 export const LivePhonePreview: React.FC<Props> = ({
@@ -624,8 +632,92 @@ export const LivePhonePreview: React.FC<Props> = ({
         };
 
   return (
-    <aside className="w-[405px] shrink-0 border-l border-tea-border bg-tea-paper/95 p-3 flex flex-col justify-between overflow-y-auto">
+    <aside className="w-[405px] shrink-0 border-l border-tea-border bg-tea-paper/95 p-3 flex flex-col overflow-y-auto">
       <div className="space-y-2">
+        {/* TQ42: Nút Xuất MP4 gọn đặt cố định trên đầu cột Preview kèm cảnh báo / tên file đã xuất */}
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            data-testid="render-single-cup-btn"
+            disabled={isBusy || isActiveSceneArchived}
+            onClick={() => void onRenderSingleCup(cup.id)}
+            title={`Xuất MP4 Chén ${cup.cupNumber} · 9:16 · bt709`}
+            className="w-full py-2 px-3 rounded-xl bg-tea-accent text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-tea-accentHover shadow-sm transition disabled:opacity-60"
+          >
+            {isBusy ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {cup.status === 'bundling'
+                  ? 'Đang đóng gói…'
+                  : `Đang xuất… ${cup.progress}%`}
+              </>
+            ) : (
+              <>
+                <Film className="w-4 h-4" /> Xuất MP4
+              </>
+            )}
+          </button>
+
+          {isActiveSceneArchived && (
+            <div className="p-2 rounded-lg bg-amber-50 border border-amber-400 text-[11px] text-amber-900 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span className="truncate">
+                  Cảnh <strong>{activeSceneId}</strong> nằm trong Lưu trữ.
+                </span>
+              </div>
+              {onRestoreStageScript && activeSceneId && (
+                <button
+                  type="button"
+                  disabled={restoringScene}
+                  onClick={async () => {
+                    setRestoringScene(true);
+                    try {
+                      await onRestoreStageScript(activeSceneId);
+                    } finally {
+                      setRestoringScene(false);
+                    }
+                  }}
+                  className="px-2 py-0.5 rounded bg-amber-600 text-white text-[10px] font-semibold hover:bg-amber-700 shrink-0 disabled:opacity-50"
+                >
+                  {restoringScene ? 'Đang khôi phục...' : 'Khôi phục'}
+                </button>
+              )}
+            </div>
+          )}
+
+          {cup.errorMessage && (
+            <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/30 text-[11px] text-red-700">
+              {cup.errorMessage}
+            </div>
+          )}
+
+          {trackerNote && (
+            <div
+              className={`p-2 rounded-lg border text-[11px] flex items-center gap-1.5 ${
+                trackerNote.tone === 'ok'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-amber-50 border-amber-200 text-amber-800'
+              }`}
+            >
+              {trackerNote.tone === 'ok' && (
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              )}
+              <span>{trackerNote.text}</span>
+            </div>
+          )}
+
+          {cup.status === 'completed' && (
+            <div
+              data-testid="completed-mp4-name"
+              title={videoDownloadName}
+              className="text-[10.5px] font-mono text-tea-muted px-0.5 truncate"
+            >
+              {truncateMiddle(videoDownloadName, 46)}
+            </div>
+          )}
+        </div>
+
         {/* Thanh tiêu đề Preview chuẩn 9:16 + Công tắc 4 chế độ thước ngắm Safe-Zone */}
         <div className="flex items-center justify-between gap-1">
           <div className="flex items-center gap-1 text-[11px] font-semibold text-tea-ink shrink-0">
@@ -1773,148 +1865,6 @@ export const LivePhonePreview: React.FC<Props> = ({
             </div>
           )}
         </div>
-      </div>
-
-      {/* Cụm nút Xuất MP4, Tải File Master SEO & Đồng bộ lên Tủ Chén Airtable */}
-      <div className="space-y-2 pt-3 border-t border-tea-border mt-3">
-        {isActiveSceneArchived && (
-          <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-400 text-[11px] text-amber-900 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>
-                Cảnh <strong>{activeSceneId}</strong> nằm trong Lưu trữ.
-              </span>
-            </div>
-            {onRestoreStageScript && activeSceneId && (
-              <button
-                type="button"
-                disabled={restoringScene}
-                onClick={async () => {
-                  setRestoringScene(true);
-                  try {
-                    await onRestoreStageScript(activeSceneId);
-                  } finally {
-                    setRestoringScene(false);
-                  }
-                }}
-                className="px-2 py-1 rounded bg-amber-600 text-white text-[10px] font-semibold hover:bg-amber-700 shrink-0 disabled:opacity-50"
-              >
-                {restoringScene ? 'Đang khôi phục...' : 'Khôi phục'}
-              </button>
-            )}
-          </div>
-        )}
-
-        <button
-          type="button"
-          disabled={isBusy || isActiveSceneArchived}
-          onClick={() => void onRenderSingleCup(cup.id)}
-          className="w-full py-2.5 px-4 rounded-xl bg-tea-accent text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-tea-accentHover shadow-sm transition disabled:opacity-60"
-        >
-          {isBusy ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              {cup.status === 'bundling'
-                ? 'Đang đóng gói Bundle...'
-                : `Đang kết xuất MP4 (${cup.progress}%)...`}
-            </>
-          ) : (
-            <>
-              <Film className="w-4 h-4" /> Xuất MP4 Chén {cup.cupNumber} (9:16 · bt709)
-            </>
-          )}
-        </button>
-
-        {cup.errorMessage && (
-          <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-[11px] text-red-700">
-            {cup.errorMessage}
-          </div>
-        )}
-
-        {trackerNote && (
-          <div
-            className={`p-2 rounded-lg border text-[11px] flex items-center gap-1.5 ${
-              trackerNote.tone === 'ok'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-amber-50 border-amber-200 text-amber-800'
-            }`}
-          >
-            {trackerNote.tone === 'ok' && (
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            )}
-            <span>{trackerNote.text}</span>
-          </div>
-        )}
-
-        {cup.status === 'completed' && downloadHref ? (
-          <div className="space-y-1.5">
-            <a
-              href={downloadHref}
-              download={videoDownloadName}
-              className="w-full py-2 px-2.5 rounded-xl bg-tea-ink text-tea-paper text-[11.5px] font-semibold hover:bg-tea-accent transition flex items-center justify-center gap-1.5"
-              title={`Tải file video: ${videoDownloadName}`}
-            >
-              <Download className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Tải MP4 ({videoDownloadName})</span>
-            </a>
-
-            <button
-              type="button"
-              disabled={syncingTracker}
-              onClick={() =>
-                void pushTrackPatch(
-                  {
-                    publishStatus,
-                    slot: publishSlot,
-                    mood: publishMood,
-                    seedComment,
-                  },
-                  true
-                )
-              }
-              className="w-full py-2 px-2.5 rounded-xl border border-tea-accent/50 bg-tea-accent/10 text-tea-accent text-[11.5px] font-semibold hover:bg-tea-accent hover:text-white transition flex items-center justify-center gap-1.5 disabled:opacity-60"
-              title='Cập nhật thông tin Chén này lên bảng "Tủ Chén & Lịch Đăng" trên Airtable'
-            >
-              {syncingTracker ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                  <span className="truncate">Đang lưu...</span>
-                </>
-              ) : (
-                <>
-                  <Database className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Lưu lên Airtable</span>
-                </>
-              )}
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-1.5">
-            <div className="py-1.5 px-2.5 rounded-xl border border-dashed border-tea-border text-[11px] text-tea-muted flex items-center justify-center">
-              Chưa xuất MP4
-            </div>
-
-            <button
-              type="button"
-              disabled={syncingTracker}
-              onClick={() =>
-                void pushTrackPatch(
-                  {
-                    publishStatus,
-                    slot: publishSlot,
-                    mood: publishMood,
-                    seedComment,
-                  },
-                  true
-                )
-              }
-              className="py-1.5 px-2.5 rounded-xl border border-tea-border bg-white text-[11px] font-semibold text-tea-ink hover:border-tea-accent hover:text-tea-accent transition flex items-center justify-center gap-1 disabled:opacity-60"
-            >
-              <Database className="w-3 h-3 text-tea-accent shrink-0" />
-              <span className="truncate">Lưu nháp Airtable</span>
-            </button>
-          </div>
-        )}
       </div>
     </aside>
   );
