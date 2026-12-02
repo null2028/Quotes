@@ -1907,6 +1907,146 @@ async function runGate2() {
     })
   );
 
+  // 4h7b. TQ36 Unit Tests: Bìa 'nhan' tự nâng cảnh khi có vật nằm dưới chân nhân vật (y1 > 977 -> nâng delta, hạ scale nếu chạm đỉnh 640, validator vẫn chặn nếu không vừa, cảnh đã vừa giữ footY=960)
+  const tq36DeepBottomScript = {
+    sceneId: 'TQ36_TEST_DEEP_BOTTOM',
+    name: 'Test vật dưới chân',
+    che_do: 'tu_do',
+    terrain: { type: 'flat', y: 350, startX: 62, endX: 478 },
+    actors: [
+      { id: 'hero', role: 'lu_khach', x: 270, scale: 1.3, facing: 'right', pose: 'sit_lean', sitProgress: 1, seatedOn: 'mai_duoi_chan', layer: 'mid', colorRole: 'ink' },
+    ],
+    props: [
+      {
+        id: 'mai_duoi_chan',
+        type: 'custom_tq36_mai',
+        anchorType: 'center',
+        layer: 'mid',
+        x: 270,
+        y: 355,
+        opacity: 1,
+        shapes: [{ d: 'M -120 -26 L 120 -26 L 120 12 L -120 12 Z', fill: 'none', role: 'ink' }],
+      },
+    ],
+    timeline: [],
+  };
+  const tq36TooTallStepScript = {
+    sceneId: 'TQ36_TEST_TALL_SCALE_DOWN',
+    name: 'Test cao chạm đỉnh cần hạ scale',
+    che_do: 'tu_do',
+    terrain: { type: 'flat', y: 350, startX: 220, endX: 320 },
+    actors: [
+      { id: 'hero', role: 'lu_khach', x: 270, scale: 1.0, facing: 'right', pose: 'sit_lean', sitProgress: 1, seatedOn: 'coc_bot', layer: 'mid', colorRole: 'ink' },
+    ],
+    props: [
+      {
+        id: 'coc_top',
+        type: 'custom_tq36_coc_top',
+        anchorType: 'center',
+        layer: 'mid',
+        x: 270,
+        y: -220,
+        opacity: 1,
+        shapes: [{ d: 'M -10 -6 L 10 -6 L 10 6 L -10 6 Z', fill: 'none', role: 'ink' }],
+      },
+      {
+        id: 'coc_bot',
+        type: 'custom_tq36_coc_bot',
+        anchorType: 'center',
+        layer: 'mid',
+        x: 270,
+        y: 22,
+        opacity: 1,
+        shapes: [{ d: 'M -10 -4 L 10 -4 L 10 4 L -10 4 Z', fill: 'none', role: 'ink' }],
+      },
+    ],
+    timeline: [],
+  };
+  const tq36PropsDeep = {
+    ...tq25Parsed,
+    id: 'quote-942',
+    title: 'Say cả đời',
+    motion: {
+      ...tq25Parsed.motion,
+      sceneId: 'TQ36_TEST_DEEP_BOTTOM',
+      stageScript: tq36DeepBottomScript,
+    },
+  };
+  const tq36DeepLayout = computeCoverLayout({
+    props: tq36PropsDeep,
+    sync: tq25Sync,
+    script: tq36DeepBottomScript,
+    visualDNA: tq25Dna,
+    coverFrame: tq25DefFrame.frame,
+    quoteFontId: 'cu',
+    coverStyle: 'nhan',
+  });
+  const tq36DeepVal = validateCoverLayout(tq36DeepLayout, tq25DefFrame, 6.0);
+
+  const tq36TallProps = {
+    ...tq25Parsed,
+    id: 'quote-943',
+    title: 'Vách cao',
+    motion: {
+      ...tq25Parsed.motion,
+      sceneId: 'TQ36_TEST_TALL_SCALE_DOWN',
+      stageScript: tq36TooTallStepScript,
+    },
+  };
+  const tq36TallLayout = computeCoverLayout({
+    props: tq36TallProps,
+    sync: tq25Sync,
+    script: tq36TooTallStepScript,
+    visualDNA: tq25Dna,
+    coverFrame: tq25DefFrame.frame,
+    quoteFontId: 'cu',
+    coverStyle: 'nhan',
+  });
+  const tq36TallVal = validateCoverLayout(tq36TallLayout, tq25DefFrame, 6.0);
+
+  const tq36ImpossibleLayout = {
+    ...tq36TallLayout,
+    stage: {
+      ...tq36TallLayout.stage,
+      screenBBox: { ...tq36TallLayout.stage.screenBBox, y1: 992 },
+    },
+  };
+  const tq36ImpossibleVal = validateCoverLayout(tq36ImpossibleLayout, tq25DefFrame, 6.0);
+
+  assertCheck(
+    unitChecks,
+    'TQ36 nhan tự nâng cảnh khi đáy vượt 977: footY < 960, y1 <= 977, cảnh báo vàng không chặn, hạ scale khi chạm đỉnh, sàn 0.5 vẫn chặn nếu quá cao, cảnh vừa giữ 960',
+    Boolean(
+      tq36DeepLayout.stageLiftDeltaPx &&
+        tq36DeepLayout.stageLiftDeltaPx > 0 &&
+        typeof tq36DeepLayout.footScreenY === 'number' &&
+        tq36DeepLayout.footScreenY < 960 &&
+        tq36DeepLayout.stage.screenBBox.y1 <= 977 &&
+        tq36DeepLayout.stage.screenBBox.y0 >= 640 &&
+        tq36DeepVal.valid === true &&
+        tq36DeepVal.warnings.some((w) =>
+          w.includes('Cảnh có phần dưới chân nhân vật') && w.includes(`đã nâng cảnh ${tq36DeepLayout.stageLiftDeltaPx}px`)
+        ) &&
+        tq36TallLayout.stage.scale < 1.42 &&
+        tq36TallLayout.stage.screenBBox.y0 >= 640 &&
+        tq36TallLayout.stage.screenBBox.y1 <= 977 &&
+        tq36TallVal.valid === true &&
+        tq36ImpossibleVal.valid === false &&
+        tq36ImpossibleVal.errors.some((e) => e.includes('lọt ngoài cửa sổ hình')) &&
+        tq26NhanDefaultLayout.stageLiftDeltaPx === undefined &&
+        tq26NhanDefaultLayout.footScreenY === 960
+    ),
+    JSON.stringify({
+      deepFootY: tq36DeepLayout.footScreenY,
+      deepDelta: tq36DeepLayout.stageLiftDeltaPx,
+      deepBBox: tq36DeepLayout.stage.screenBBox,
+      deepWarnings: tq36DeepVal.warnings,
+      tallScale: tq36TallLayout.stage.scale,
+      tallBBox: tq36TallLayout.stage.screenBBox,
+      tallValid: tq36TallVal.valid,
+    })
+  );
+
   // 4h8. TQ30–TQ32 Unit Tests: normalizeQuoteBlockAlign, resolveQuoteBlockAlignEnv (mặc định mới 'ngang', TN_KHOI=cu quay lại) & computeQuoteBlockPlacement (tâm x=480 = (80+880)/2 kẹp [80..880], W=800->left=80, ngang+khe 110->40 trước co chữ, bỏ qua non-CLASSIC / legacy)
   const {
     DEFAULT_QUOTE_BLOCK_ALIGN,

@@ -2228,6 +2228,31 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 - **Thay đổi hành vi**: thư viện `ts` chuyển từ xoay vòng 7 tấm sang 5 tấm (`g3, g5, h6, h1, g4`), các Chén `MINIMAL_LIGHT` không phải legacy/không ép tấm `ts:<id>` khi xuất lại sẽ chia lại trên 5 tấm (video đã xuất sẵn không đổi); mọi giá trị cũ `ts:h5` / `ts:g1` không lỗi mà tự rơi về `'ts'` kèm log `[nen-giay]`.
 - **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`49/49` PASS**) và [tq35-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq35-verify.mjs) đều **PASS**.
 
+## TQ36 — Bìa "nhãn hộp trà": tự nâng cảnh khi có vật nằm dưới chân nhân vật (Chén 42)
+
+### 1. Đã làm gì
+
+- **Mở rộng `computeNhanCoverLayout` & `validateCoverLayout`** tại [coverLayout.ts](file:///Volumes/Data/Quotes/src/theme/coverLayout.ts#L87-L1115):
+  - Thêm `bottomPadding: 8` (`maxAllowedBottom = 985 - 8 = 977`) và `minScale: 0.5` vào `COVER_NHAN_LAYOUT.stageWindow`; thêm `stageLiftDeltaPx` và `depthBelowFootPx` vào `ComputedCoverLayout`.
+  - Giữ nguyên công thức `footTargetY = 960` cho mọi cảnh đã vừa (`screenBBox.y1 <= 977`, 0 pixel đổi trên 7 bìa cũ). Khi có vật nằm dưới chân khiến `screenBBox.y1 > 977`, tự nâng cả cảnh (`containerTop`, `footScreenY`, `screenBBox`) lên `delta = screenBBox.y1 - 977`; nếu sau khi nâng mà chạm đỉnh `y0 < 640`, hạ dần `scale` từng bước `0.02` tới sàn `0.5` để thu vừa cửa sổ (`y0 >= 640`, `y1 <= 977`). Khi tới sàn `0.5` vẫn không vừa, `validateCoverLayout` vẫn giữ nguyên điều kiện chặn như cũ.
+  - Khi có nâng cảnh (`stageLiftDeltaPx > 0`), thêm cảnh báo vàng không chặn: `Cảnh có phần dưới chân nhân vật (<N>px): đã nâng cảnh <delta>px`.
+- **Lưu & bảo toàn `coverFootY` trong `metadata.json`** tại [renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts#L1118-L1770): ghi `coverFootY` (= `layout.footScreenY`) khi xuất bìa và bảo toàn trường này khi render lại video.
+- **Tài liệu & kiểm thử tự động**: cập nhật hàng `#20` + `"Thay đổi hành vi"` tại [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md#L70) và thêm unit test `4h7b` (nhánh nâng cảnh, hạ `scale` chạm đỉnh `640`, chặn khi vẫn vượt ở sàn `0.5`, cảnh vừa giữ `960`) tại [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs#L1910-L2020).
+
+### 2. Bằng chứng thực tế (`qa-artifacts-ci/TQ36-bia/`)
+
+- **Xuất bìa Chén 42 (`Say cả đời`) thành công cả qua CLI & Studio API**:
+  - CLI `npm run bia -- quote-042` & Studio endpoint `POST /api/cups/quote-042/cover`: xuất thành công `chen-42-bia.png` (lưu bản đối chứng tại [chen-42-bia.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ36-bia/chen-42-bia.png)), `metadata.json` ghi rõ `"coverFootY": 943`.
+  - Thông số Chén 42 ([tq36-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ36-bia/tq36-summary.json)): `coverFrame = 425f` (`pivot = 619f`), `scale = 1.06`, `depthBelowFootPx = 34px`, **`delta = 17px`**, **`coverFootY = 943px`**, `screenBBox = { x0: 140, y0: 812, x1: 940, y1: 977 }`, `contrastRatio = 9.72:1`, cảnh báo vàng: `Cảnh có phần dưới chân nhân vật (34px): đã nâng cảnh 17px`.
+- **Đo mực thật dưới cùng Chén 42 vs `screenBBox.y1`**:
+  - Mực thật mép đáy mái ngói nằm tại **`actualInkMaxY = 974px`** (`y = 972..974`, `0px` mực từ `y = 975..985`), so với `screenBBox.y1 = 977px` chỉ chênh **`3px`** (`<= 6px`). Vì ước lượng sát mực thật, **không cần ghi đề xuất mới** vào `docs/DE-XUAT.md`.
+- **7 bìa cũ xuất lại bit-exact (`diffPx = 0 / 2,073,600`)** so với baseline trước sửa:
+  - `quote-015`: `diffPx = 0`, `quote-017`: `diffPx = 0`, `quote-019`: `diffPx = 0`, `quote-021`: `diffPx = 0`, `quote-032` (từ `HEAD`): `diffPx = 0`, `quote-011`: `diffPx = 0`, `quote-008`: `diffPx = 0`.
+- **Ảnh so sánh 2× cạnh nhau**: [so-sanh-2x-chen42-va-chen17.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ36-bia/so-sanh-2x-chen42-va-chen17.png) — kiểm tra mắt xác nhận mái ngói cổ ở Chén 42 nằm trọn vẹn trong cửa sổ hình, không bị cắt mép dưới, cách xa tiêu đề `SAY CẢ ĐỜI`; Chén 17 giữ nguyên từng pixel.
+- **Thay đổi hành vi**: bìa `nhan` tự nâng cảnh (và hạ `scale` tối đa về sàn `0.5` nếu chạm đỉnh `640`) khi có phần nằm dưới chân nhân vật đẩy đáy vượt `977`, đồng thời ghi `coverFootY` vào `metadata.json`; cảnh đã vừa, kiểu `lon` và video thường (`coverMode=false`) không đổi.
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`50/50` PASS** gồm `4h7b` TQ36) và [tq36-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq36-verify.mjs) đều **PASS**.
+
+
 
 
 

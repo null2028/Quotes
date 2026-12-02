@@ -92,7 +92,9 @@ export const COVER_NHAN_LAYOUT = {
     width: 840,
     height: 345,
     footTargetY: 960,
+    bottomPadding: 8,
     maxContentWidth: 800,
+    minScale: 0.5,
     maxScale: 1.42,
   },
   title: {
@@ -175,6 +177,8 @@ export interface ComputedCoverLayout {
   titleText: string;
   brandText: string;
   footScreenY?: number;
+  stageLiftDeltaPx?: number;
+  depthBelowFootPx?: number;
   nhanFrame?: {
     left: number;
     right: number;
@@ -650,98 +654,157 @@ function computeNhanCoverLayout(params: {
   const vbW = 416;
   const vbH = 250;
 
-  let clampedScale: number;
-  let pxPerUnit: number;
-  let containerWidth: number;
-  let containerHeight: number;
-  let containerLeft: number;
-  let containerTop: number;
-  let screenBBox: RectBBox;
-  let footScreenY: number;
+  const win = COVER_NHAN_LAYOUT.stageWindow;
+  const maxAllowedBottom = win.bottom - win.bottomPadding;
 
-  if (script) {
-    const basePxPerUnit = Math.min(
-      LAYOUT_TOKENS.swissGrid.stageWidth / vbW,
-      LAYOUT_TOKENS.swissGrid.stageHeight / vbH
-    );
-    const baseContentWidthPx = worldW * basePxPerUnit;
-    const maxScaleByWidth =
-      COVER_NHAN_LAYOUT.stageWindow.maxContentWidth / baseContentWidthPx;
-    clampedScale = Number(
-      Math.max(
-        0.5,
-        Math.min(COVER_NHAN_LAYOUT.stageWindow.maxScale, maxScaleByWidth)
-      ).toFixed(3)
-    );
-    pxPerUnit = basePxPerUnit * clampedScale;
-    containerWidth = Math.round(vbW * pxPerUnit);
-    containerHeight = Math.round(vbH * pxPerUnit);
-
-    const worldCenterX = (worldBBox.x0 + worldBBox.x1) / 2;
-    containerLeft = Math.round(
-      COVER_LAYOUT.canvasWidth / 2 - (worldCenterX - vbX) * pxPerUnit
-    );
-    containerTop = Math.round(
-      COVER_NHAN_LAYOUT.stageWindow.footTargetY - (footWorldY - vbY) * pxPerUnit
-    );
-    footScreenY = Math.round(
-      containerTop + (footWorldY - vbY) * pxPerUnit
-    );
-    screenBBox = {
-      x0: Math.round(containerLeft + (worldBBox.x0 - vbX) * pxPerUnit),
-      y0: Math.round(containerTop + (worldBBox.y0 - vbY) * pxPerUnit),
-      x1: Math.round(containerLeft + (worldBBox.x1 - vbX) * pxPerUnit),
-      y1: Math.round(containerTop + (worldBBox.y1 - vbY) * pxPerUnit),
-    };
-  } else {
-    // Legacy TSX scenes (vd: CustomTanLaiGapDoiScene 552x498 viewBox='62 126 416 250')
-    containerWidth = 552;
-    containerHeight = 498;
-    const svgScale = containerWidth / vbW;
-    const offsetYInSvg = (containerHeight - vbH * svgScale) / 2;
+  const computeInitialScale = (): number => {
+    if (script) {
+      const basePxPerUnit = Math.min(
+        LAYOUT_TOKENS.swissGrid.stageWidth / vbW,
+        LAYOUT_TOKENS.swissGrid.stageHeight / vbH
+      );
+      const baseContentWidthPx = worldW * basePxPerUnit;
+      const maxScaleByWidth = win.maxContentWidth / baseContentWidthPx;
+      return Number(
+        Math.max(win.minScale, Math.min(win.maxScale, maxScaleByWidth)).toFixed(3)
+      );
+    }
+    const svgScale = 552 / vbW;
     const baseContentWidthPx = worldW * svgScale;
-    const maxScaleByWidth =
-      COVER_NHAN_LAYOUT.stageWindow.maxContentWidth / baseContentWidthPx;
-    clampedScale = Number(
-      Math.max(
-        0.5,
-        Math.min(COVER_NHAN_LAYOUT.stageWindow.maxScale, maxScaleByWidth)
-      ).toFixed(3)
+    const maxScaleByWidth = win.maxContentWidth / baseContentWidthPx;
+    return Number(
+      Math.max(win.minScale, Math.min(win.maxScale, maxScaleByWidth)).toFixed(3)
     );
-    pxPerUnit = svgScale * clampedScale;
+  };
 
+  const computePlacementForScale = (scaleValue: number) => {
+    if (script) {
+      const basePxPerUnit = Math.min(
+        LAYOUT_TOKENS.swissGrid.stageWidth / vbW,
+        LAYOUT_TOKENS.swissGrid.stageHeight / vbH
+      );
+      const pxPerUnitVal = basePxPerUnit * scaleValue;
+      const cWidth = Math.round(vbW * pxPerUnitVal);
+      const cHeight = Math.round(vbH * pxPerUnitVal);
+      const worldCenterX = (worldBBox.x0 + worldBBox.x1) / 2;
+      const cLeft = Math.round(
+        COVER_LAYOUT.canvasWidth / 2 - (worldCenterX - vbX) * pxPerUnitVal
+      );
+      const cTop = Math.round(
+        win.footTargetY - (footWorldY - vbY) * pxPerUnitVal
+      );
+      const footY = Math.round(cTop + (footWorldY - vbY) * pxPerUnitVal);
+      const bbox: RectBBox = {
+        x0: Math.round(cLeft + (worldBBox.x0 - vbX) * pxPerUnitVal),
+        y0: Math.round(cTop + (worldBBox.y0 - vbY) * pxPerUnitVal),
+        x1: Math.round(cLeft + (worldBBox.x1 - vbX) * pxPerUnitVal),
+        y1: Math.round(cTop + (worldBBox.y1 - vbY) * pxPerUnitVal),
+      };
+      return {
+        scale: scaleValue,
+        pxPerUnit: pxPerUnitVal,
+        containerWidth: cWidth,
+        containerHeight: cHeight,
+        containerLeft: cLeft,
+        containerTop: cTop,
+        footScreenY: footY,
+        screenBBox: bbox,
+      };
+    }
+
+    // Legacy TSX scenes (vd: CustomTanLaiGapDoiScene 552x498 viewBox='62 126 416 250')
+    const cWidth = 552;
+    const cHeight = 498;
+    const svgScale = cWidth / vbW;
+    const offsetYInSvg = (cHeight - vbH * svgScale) / 2;
+    const pxPerUnitVal = svgScale * scaleValue;
     const unscaledCenterX = ((worldBBox.x0 + worldBBox.x1) / 2 - vbX) * svgScale;
-    containerLeft = Math.round(
+    const cLeft = Math.round(
       COVER_LAYOUT.canvasWidth / 2 -
-        containerWidth / 2 -
-        (unscaledCenterX - containerWidth / 2) * clampedScale
+        cWidth / 2 -
+        (unscaledCenterX - cWidth / 2) * scaleValue
     );
     const unscaledFootY = offsetYInSvg + (footWorldY - vbY) * svgScale;
-    const deltaFootFromCenterY = unscaledFootY - containerHeight / 2;
-    containerTop = Math.round(
-      COVER_NHAN_LAYOUT.stageWindow.footTargetY -
-        containerHeight / 2 -
-        deltaFootFromCenterY * clampedScale
+    const deltaFootFromCenterY = unscaledFootY - cHeight / 2;
+    const cTop = Math.round(
+      win.footTargetY - cHeight / 2 - deltaFootFromCenterY * scaleValue
     );
-    footScreenY = Math.round(
-      containerTop + containerHeight / 2 + deltaFootFromCenterY * clampedScale
+    const footY = Math.round(
+      cTop + cHeight / 2 + deltaFootFromCenterY * scaleValue
     );
     const mapLegacyPoint = (wx: number, wy: number) => {
       const ux = (wx - vbX) * svgScale;
       const uy = offsetYInSvg + (wy - vbY) * svgScale;
       return {
-        x: Math.round(
-          containerLeft + containerWidth / 2 + (ux - containerWidth / 2) * clampedScale
-        ),
-        y: Math.round(
-          containerTop + containerHeight / 2 + (uy - containerHeight / 2) * clampedScale
-        ),
+        x: Math.round(cLeft + cWidth / 2 + (ux - cWidth / 2) * scaleValue),
+        y: Math.round(cTop + cHeight / 2 + (uy - cHeight / 2) * scaleValue),
       };
     };
     const p0 = mapLegacyPoint(worldBBox.x0, worldBBox.y0);
     const p1 = mapLegacyPoint(worldBBox.x1, worldBBox.y1);
-    screenBBox = { x0: p0.x, y0: p0.y, x1: p1.x, y1: p1.y };
+    return {
+      scale: scaleValue,
+      pxPerUnit: pxPerUnitVal,
+      containerWidth: cWidth,
+      containerHeight: cHeight,
+      containerLeft: cLeft,
+      containerTop: cTop,
+      footScreenY: footY,
+      screenBBox: { x0: p0.x, y0: p0.y, x1: p1.x, y1: p1.y },
+    };
+  };
+
+  let placement = computePlacementForScale(computeInitialScale());
+  let stageLiftDeltaPx = 0;
+  let depthBelowFootPx = Math.max(
+    0,
+    placement.screenBBox.y1 - placement.footScreenY
+  );
+
+  // TQ36: Khi cảnh có vật nằm dưới chân nhân vật (vd mái ngói, bậc thềm) khiến đáy vượt (win.bottom - 8),
+  // nâng cả cảnh lên sao cho đáy <= 977; nếu chạm đỉnh win.top thì hạ scale về sàn 0.5 để thu gọn vừa cửa sổ.
+  if (placement.screenBBox.y1 > maxAllowedBottom) {
+    let candidate = placement;
+    let delta = candidate.screenBBox.y1 - maxAllowedBottom;
+    while (
+      candidate.screenBBox.y0 - delta < win.top &&
+      candidate.scale > win.minScale
+    ) {
+      const nextScale = Number(
+        Math.max(win.minScale, candidate.scale - 0.02).toFixed(3)
+      );
+      if (nextScale === candidate.scale) break;
+      candidate = computePlacementForScale(nextScale);
+      delta = Math.max(0, candidate.screenBBox.y1 - maxAllowedBottom);
+    }
+
+    const maxSafeLift = Math.max(0, candidate.screenBBox.y0 - win.top);
+    const appliedDelta =
+      candidate.screenBBox.y0 - delta >= win.top
+        ? delta
+        : maxSafeLift;
+    depthBelowFootPx = Math.max(0, candidate.screenBBox.y1 - candidate.footScreenY);
+    stageLiftDeltaPx = appliedDelta;
+    placement = {
+      ...candidate,
+      containerTop: candidate.containerTop - appliedDelta,
+      footScreenY: candidate.footScreenY - appliedDelta,
+      screenBBox: {
+        ...candidate.screenBBox,
+        y0: candidate.screenBBox.y0 - appliedDelta,
+        y1: candidate.screenBBox.y1 - appliedDelta,
+      },
+    };
   }
+
+  const clampedScale = placement.scale;
+  const pxPerUnit = placement.pxPerUnit;
+  const containerWidth = placement.containerWidth;
+  const containerHeight = placement.containerHeight;
+  const containerLeft = placement.containerLeft;
+  const containerTop = placement.containerTop;
+  const footScreenY = placement.footScreenY;
+  const screenBBox = placement.screenBBox;
 
   const lineCenterYs =
     titleLayout.lines.length <= 1
@@ -769,6 +832,9 @@ function computeNhanCoverLayout(params: {
     titleText,
     brandText,
     footScreenY,
+    ...(stageLiftDeltaPx > 0
+      ? { stageLiftDeltaPx, depthBelowFootPx }
+      : {}),
     nhanFrame: {
       left: COVER_NHAN_LAYOUT.frame.left,
       right: COVER_NHAN_LAYOUT.frame.right,
@@ -1039,6 +1105,14 @@ export function validateCoverLayout(
     if (s.x0 < win.left || s.x1 > win.right || s.y1 > win.bottom) {
       errors.push(
         `Hình cảnh (${s.x0}..${s.x1}, ${s.y0}..${s.y1}) lọt ngoài cửa sổ hình (${win.left}..${win.right}, ${win.top}..${win.bottom}).`
+      );
+    }
+    if (typeof layout.stageLiftDeltaPx === 'number' && layout.stageLiftDeltaPx > 0) {
+      const belowPx = Math.round(
+        layout.depthBelowFootPx ?? Math.max(0, s.y1 - (layout.footScreenY ?? s.y1))
+      );
+      warnings.push(
+        `Cảnh có phần dưới chân nhân vật (${belowPx}px): đã nâng cảnh ${layout.stageLiftDeltaPx}px`
       );
     }
     const innerRight = f.right - f.innerInset;

@@ -1115,6 +1115,10 @@ async function processRenderQueue(): Promise<void> {
               (metadata as Record<string, unknown>).coverContrastRatio =
                 existingMeta.coverContrastRatio;
             }
+            if (typeof existingMeta.coverFootY === 'number') {
+              (metadata as Record<string, unknown>).coverFootY =
+                existingMeta.coverFootY;
+            }
             if (existingMeta.coverSafeZone !== undefined) {
               (metadata as Record<string, unknown>).coverSafeZone =
                 existingMeta.coverSafeZone;
@@ -1759,6 +1763,9 @@ export async function renderCupCoverToFile(params: {
     coverStyle: activeCoverStyle,
     coverFile,
     coverFrame: coverFrameInfo.frame,
+    ...(typeof layout.footScreenY === 'number'
+      ? { coverFootY: layout.footScreenY }
+      : {}),
     ...(typeof contrastRatio === 'number'
       ? { coverContrastRatio: contrastRatio }
       : {}),
