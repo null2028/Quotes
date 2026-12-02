@@ -669,7 +669,7 @@ export function enqueueCupsForRender(
 
   for (const id of cupIds) {
     const cup = cups.find((c) => c.id === id);
-    if (!cup) continue;
+    if (!cup || cup.shelved) continue;
     cup.status = 'queued';
     cup.progress = 0;
     cup.errorMessage = undefined;

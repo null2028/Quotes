@@ -37,6 +37,9 @@ export interface CupRecord {
   scriptGoc?: Record<string, unknown>;
   /** Metadata liên kết nguồn câu đã chốt từ Airtable (TK1 — chỉ lưu ở metadata cup, ngoài Gói Chén/StageScript) */
   cauDaChot?: CauDaChotMeta;
+  /** TQ37: Cờ cất Chén khỏi tab "Đang làm"/"Đã làm" mà không xoá dữ liệu hoặc đổi `status` */
+  shelved?: boolean;
+  shelvedAt?: string;
   props: VideoInputProps;
 }
 
@@ -126,8 +129,17 @@ export function dehydrateCupForDisk(
     !activeSceneId.startsWith('SCRIPT_') || Boolean(scriptsMap[activeSceneId]);
 
   const compactTrackFile = cup.props.bgm?.trackFile?.trim();
+  const { shelved: rawShelved, shelvedAt: rawShelvedAt, ...cupWithoutShelve } = cup;
   return {
-    ...cup,
+    ...cupWithoutShelve,
+    ...(rawShelved
+      ? {
+          shelved: true,
+          ...(typeof rawShelvedAt === 'string' && rawShelvedAt.trim()
+            ? { shelvedAt: rawShelvedAt.trim() }
+            : {}),
+        }
+      : {}),
     props: {
       ...cup.props,
       bgm: {

@@ -100,6 +100,8 @@ export interface CupRecord {
   scriptGoc?: unknown;
   cauDaChot?: CauDaChotMeta;
   publishTrack?: CupAirtableTrackMeta;
+  shelved?: boolean;
+  shelvedAt?: string;
   props: VideoInputProps;
 }
 

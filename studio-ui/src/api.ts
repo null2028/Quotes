@@ -200,6 +200,15 @@ export const studioApi = {
       }
     ),
 
+  setCupShelved: (id: string, shelved: boolean) =>
+    requestJson<{ cup: CupRecord; cups?: CupRecord[] }>(
+      `/api/cups/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ shelved }),
+      }
+    ),
+
   deleteCup: (id: string) =>
     requestJson<{ cups: CupRecord[] }>(`/api/cups/${encodeURIComponent(id)}`, {
       method: 'DELETE',

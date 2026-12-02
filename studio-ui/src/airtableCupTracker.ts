@@ -1028,11 +1028,13 @@ export async function syncAllCupsToAirtableTracker(
       fields: Record<string, unknown>;
     }> = [];
 
-    const sortedCups = [...cups].sort((a, b) => {
-      const na = extractCupNumberInt(a.cupNumber || a.id) ?? 999;
-      const nb = extractCupNumberInt(b.cupNumber || b.id) ?? 999;
-      return na - nb;
-    });
+    const sortedCups = [...cups]
+      .filter((c) => !c.shelved)
+      .sort((a, b) => {
+        const na = extractCupNumberInt(a.cupNumber || a.id) ?? 999;
+        const nb = extractCupNumberInt(b.cupNumber || b.id) ?? 999;
+        return na - nb;
+      });
 
     for (const cup of sortedCups) {
       const cupInt = extractCupNumberInt(cup.cupNumber || cup.id);

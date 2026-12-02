@@ -411,6 +411,24 @@ export function createStudioApiApp() {
         return;
       }
 
+      const hasShelvedFlag = typeof req.body?.shelved === 'boolean';
+      const shelvedPatch = hasShelvedFlag
+        ? req.body.shelved
+          ? { shelved: true as const, shelvedAt: new Date().toISOString() }
+          : { shelved: undefined, shelvedAt: undefined }
+        : {};
+
+      // TQ37: Khi chỉ đổi cờ cất/bỏ cất (không kèm props), giữ nguyên hoàn toàn nội dung, status, progress, captionText
+      if (hasShelvedFlag && !req.body?.props && !req.body?.resetToDraft && !req.body?.cauDaChot) {
+        cups[idx] = {
+          ...cups[idx],
+          ...shelvedPatch,
+        };
+        saveCups(cups);
+        res.json({ cup: cups[idx], cups });
+        return;
+      }
+
       const incomingProps = VideoInputSchema.parse({
         ...cups[idx].props,
         ...(req.body?.props || {}),
@@ -454,6 +472,7 @@ export function createStudioApiApp() {
           : undefined;
       cups[idx] = {
         ...cups[idx],
+        ...shelvedPatch,
         ...(incomingCauDaChot ? { cauDaChot: incomingCauDaChot } : {}),
         ...(resetToDraft
           ? {

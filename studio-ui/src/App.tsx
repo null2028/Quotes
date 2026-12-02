@@ -67,14 +67,16 @@ function getCupNumericOrder(cup: CupRecord): number {
 
 function isCupWorking(cup: CupRecord): boolean {
   return (
+    !cup.shelved &&
     cup.publishTrack?.publishStatus !== 'published' &&
     cup.status !== 'completed'
   );
 }
 
 function pickDefaultActiveCupId(list: CupRecord[]): string {
-  if (list.length === 0) return '';
-  const sortedDesc = [...list].sort((a, b) => {
+  const nonShelved = list.filter((c) => !c.shelved);
+  if (nonShelved.length === 0) return '';
+  const sortedDesc = [...nonShelved].sort((a, b) => {
     const diff = getCupNumericOrder(b) - getCupNumericOrder(a);
     return diff !== 0 ? diff : b.id.localeCompare(a.id);
   });
@@ -111,6 +113,7 @@ async function enqueueRenderWithPaperOverride(
 export const App: React.FC = () => {
   const [cups, setCups] = useState<CupRecord[]>([]);
   const [activeCupId, setActiveCupId] = useState<string>('');
+  const [isSelectionCleared, setIsSelectionCleared] = useState<boolean>(false);
   const [selectedCupIds, setSelectedCupIds] = useState<string[]>([]);
   const [justRenderedCupIds, setJustRenderedCupIds] = useState<string[]>([]);
   const [editedArchivedCupIds, setEditedArchivedCupIds] = useState<string[]>(
@@ -366,10 +369,12 @@ export const App: React.FC = () => {
     clearPaperTestSelection();
   }, []);
 
-  const activeCup =
-    cups.find((c) => c.id === activeCupId) ||
-    cups.find((c) => c.id === pickDefaultActiveCupId(cups)) ||
-    cups[0];
+  const nonShelvedCups = cups.filter((c) => !c.shelved);
+  const activeCup = isSelectionCleared
+    ? undefined
+    : cups.find((c) => c.id === activeCupId) ||
+      cups.find((c) => c.id === pickDefaultActiveCupId(cups)) ||
+      nonShelvedCups[0];
 
   const handleUpdateActiveCupProps = (nextProps: VideoInputProps) => {
     if (!activeCup) return;
@@ -1120,7 +1125,52 @@ export const App: React.FC = () => {
     });
     setJustRenderedCupIds((prev) => prev.filter((id) => id !== cupId));
     setEditedArchivedCupIds((prev) => prev.filter((id) => id !== cupId));
+    setIsSelectionCleared(false);
     setActiveCupId(cupId);
+  };
+
+  const handleSetCupShelved = async (
+    cupId: string,
+    shelved: boolean,
+    currentTab?: 'working' | 'archived' | 'shelved'
+  ) => {
+    const res = await studioApi.setCupShelved(cupId, shelved);
+    const hydrated = hydrateCupsWithLocalTrack(
+      res.cups ?? cups.map((c) => (c.id === res.cup.id ? res.cup : c))
+    );
+    setCups(hydrated);
+
+    if (shelved) {
+      setSelectedCupIds((prev) => prev.filter((x) => x !== cupId));
+      setJustRenderedCupIds((prev) => prev.filter((x) => x !== cupId));
+      setEditedArchivedCupIds((prev) => prev.filter((x) => x !== cupId));
+      if (activeCupId === cupId) {
+        const sortNewest = (arr: CupRecord[]) =>
+          [...arr].sort((a, b) => {
+            const diff = getCupNumericOrder(b) - getCupNumericOrder(a);
+            return diff !== 0 ? diff : b.id.localeCompare(a.id);
+          });
+        const isArchivedItem = (c: CupRecord) =>
+          !c.shelved &&
+          (c.publishTrack?.publishStatus === 'published' || c.status === 'completed');
+        const nextTabPool = sortNewest(
+          hydrated.filter((c) => {
+            if (c.shelved) return false;
+            if (currentTab === 'archived') return isArchivedItem(c);
+            return !isArchivedItem(c);
+          })
+        );
+        if (nextTabPool.length > 0) {
+          setIsSelectionCleared(false);
+          setActiveCupId(nextTabPool[0].id);
+        } else {
+          setIsSelectionCleared(true);
+          setActiveCupId('');
+        }
+      }
+    } else {
+      setIsSelectionCleared(false);
+    }
   };
 
   if (isShutDown) {
@@ -1140,7 +1190,7 @@ export const App: React.FC = () => {
 
   const airtableConnected = hasSavedAirtableToken();
   const publishedCount = cups.filter(
-    (c) => c.publishTrack?.publishStatus === 'published'
+    (c) => !c.shelved && c.publishTrack?.publishStatus === 'published'
   ).length;
 
   return (
@@ -1284,7 +1334,10 @@ export const App: React.FC = () => {
           khoCauActionError={khoCauActionError}
           buildingCauId={buildingCauId}
           hasAirtablePat={airtableConnected}
-          onSelectCup={(id) => setActiveCupId(id)}
+          onSelectCup={(id) => {
+            setIsSelectionCleared(false);
+            setActiveCupId(id);
+          }}
           onOpenGeminiImport={() => handleOpenManualGeminiImport('', null)}
           onQuickPasteGemini={() => void handleQuickPasteGemini()}
           quickPastingGemini={quickPastingGemini}
@@ -1298,11 +1351,14 @@ export const App: React.FC = () => {
             )
           }
           onReopenCupAsDraft={handleReopenCupAsDraft}
-          onToggleBatchSelect={(id) =>
+          onToggleShelveCup={handleSetCupShelved}
+          onToggleBatchSelect={(id) => {
+            const target = cups.find((c) => c.id === id);
+            if (target?.shelved) return;
             setSelectedCupIds((prev) =>
               prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-            )
-          }
+            );
+          }}
           onCreateNewCupFromPaste={async ({
             title,
             segments,
@@ -1343,6 +1399,7 @@ export const App: React.FC = () => {
             });
             const hydrated = hydrateCupsWithLocalTrack(res.cups);
             setCups(hydrated);
+            setIsSelectionCleared(false);
             setActiveCupId(res.cup.id);
             if (hasSavedAirtableToken()) {
               void upsertSingleCupOnAirtableTracker(res.cup).then((meta) =>
@@ -1359,6 +1416,7 @@ export const App: React.FC = () => {
             });
             const hydrated = hydrateCupsWithLocalTrack(res.cups);
             setCups(hydrated);
+            setIsSelectionCleared(false);
             setActiveCupId(res.cup.id);
             if (hasSavedAirtableToken()) {
               void upsertSingleCupOnAirtableTracker(res.cup).then((meta) =>
@@ -1379,14 +1437,19 @@ export const App: React.FC = () => {
             void handleRefreshKhoCau(hydrated);
           }}
           onEnqueueBatchRender={async (ids) => {
+            const eligibleIds = ids.filter((id) => {
+              const target = cups.find((c) => c.id === id);
+              return Boolean(target && !target.shelved);
+            });
+            if (eligibleIds.length === 0) return;
             setJustRenderedCupIds((prev) =>
-              prev.filter((x) => !ids.includes(x))
+              prev.filter((x) => !eligibleIds.includes(x))
             );
             setEditedArchivedCupIds((prev) =>
-              prev.filter((x) => !ids.includes(x))
+              prev.filter((x) => !eligibleIds.includes(x))
             );
             const res = await enqueueRenderWithPaperOverride(
-              ids,
+              eligibleIds,
               toPaperOverridePayload(paperTest)
             );
             setCups(hydrateCupsWithLocalTrack(res.cups));
@@ -1485,6 +1548,8 @@ export const App: React.FC = () => {
               }}
               onUpdateProps={handleUpdateActiveCupProps}
               onRenderSingleCup={async (cupId) => {
+                const targetCup = cups.find((c) => c.id === cupId);
+                if (targetCup?.shelved) return;
                 setJustRenderedCupIds((prev) =>
                   prev.filter((x) => x !== cupId)
                 );

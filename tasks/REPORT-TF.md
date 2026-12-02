@@ -2252,6 +2252,41 @@ Kỹ thuật `lp (σ≈40px)` giữ nguyên **`chi_tiet`** hoạt động sạch
 - **Thay đổi hành vi**: bìa `nhan` tự nâng cảnh (và hạ `scale` tối đa về sàn `0.5` nếu chạm đỉnh `640`) khi có phần nằm dưới chân nhân vật đẩy đáy vượt `977`, đồng thời ghi `coverFootY` vào `metadata.json`; cảnh đã vừa, kiểu `lon` và video thường (`coverMode=false`) không đổi.
 - **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`50/50` PASS** gồm `4h7b` TQ36) và [tq36-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq36-verify.mjs) đều **PASS**.
 
+## TQ37 — Trạng thái "Đã cất" cho Chén (`shelved`) & Điều tra nguyên nhân Chén 32 về `draft`
+
+### 1. Đã làm gì
+
+- **Cờ hiển thị `shelved?: boolean` + `shelvedAt?: string`** (không đổi `status` hay `publishTrack`, không xoá dữ liệu):
+  - Bổ sung vào `CupRecord` tại [cupStore.ts](file:///Volumes/Data/Quotes/server/cupStore.ts#L40-L43) và [types.ts](file:///Volumes/Data/Quotes/studio-ui/src/types.ts#L103-L104); `dehydrateCupForDisk` ([cupStore.ts](file:///Volumes/Data/Quotes/server/cupStore.ts#L129-L143)) giữ nguyên `shelved: true` & `shelvedAt` khi lưu và xoá sạch trường thừa khi bỏ cất.
+  - Cập nhật `PUT /api/cups/:id` tại [server/index.ts](file:///Volumes/Data/Quotes/server/index.ts#L414-L432) & thêm `studioApi.setCupShelved` tại [api.ts](file:///Volumes/Data/Quotes/studio-ui/src/api.ts#L203-L210): khi chỉ đổi `shelved`, giữ nguyên hoàn toàn `status`, `progress`, `videoUrl`, `captionText`, `props` và không đụng `output/`/Airtable.
+- **Sidebar `"Cất"` / `"Đã cất (N)"` / `"Bỏ cất"`** tại [CupQueueSidebar.tsx](file:///Volumes/Data/Quotes/studio-ui/src/components/CupQueueSidebar.tsx#L127-L1490):
+  - Thêm nút nhỏ **`Cất`** trên từng Chén ở cả tab `"Đang làm"` và `"Đã làm"`, hiện chip **`Đã cất (N)`** dưới thanh tab chính khi có Chén đang cất (`N > 0`), trong tab `"Đã cất"` hiện nhãn trạng thái gốc (`Nháp` / `Đã xuất` / `Đã đăng` / `Lỗi`) kèm nút **`Bỏ cất`** trả về đúng tab cũ.
+  - Đếm `"Đang làm"`, `"Đã làm"`, `"Tất cả / Chờ đăng / Đã đăng"`, tỷ trọng `40·30·20·10` và cảnh báo DNA đều lọc `!cup.shelved`. Nếu đang mở đúng Chén vừa cất, `handleSetCupShelved` tại [App.tsx](file:///Volumes/Data/Quotes/studio-ui/src/App.tsx#L1135-L1178) chuyển sang Chén kế tiếp trong cùng tab (hoặc trạng thái rỗng nếu hết).
+- **Loại khỏi mọi thao tác hàng loạt & tự động**:
+  - Bỏ checkbox chọn hàng loạt & ẩn nút Xuất Lô ở tab `"Đã cất"`; chặn chọn/nạp hàng loạt trong [App.tsx](file:///Volumes/Data/Quotes/studio-ui/src/App.tsx#L68-L1460); `enqueueCupsForRender` ([renderQueueService.ts](file:///Volumes/Data/Quotes/server/renderQueueService.ts#L670-L673)) bỏ qua mọi Chén có `cup.shelved === true`; `syncAllCupsToAirtableTracker` ([airtableCupTracker.ts](file:///Volumes/Data/Quotes/studio-ui/src/airtableCupTracker.ts#L1031-L1037)) bỏ qua Chén đã cất.
+- **Kiểm thử & tài liệu**: thêm unit test `4h11` tại [qa-gates-ci.mjs](file:///Volumes/Data/Quotes/scripts/qa-gates-ci.mjs#L2260-L2318) và cập nhật hàng `#28` + `"Thay đổi hành vi"` tại [BAN-DO-HE-THONG.md](file:///Volumes/Data/Quotes/docs/BAN-DO-HE-THONG.md#L78).
+
+### 2. Kết quả điều tra nguyên nhân Chén 32 tự về `draft` (chỉ báo cáo, không sửa)
+
+- **Nguồn gốc trong code**: hàm `setCupDraftOnDisk(cupId)` tại [tq34-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq34-verify.mjs#L209-L243):
+  - Dòng 242–243 gọi `setCupDraftOnDisk('quote-039')` và `setCupDraftOnDisk('quote-032')` **trước** khối `try/finally` sao lưu/khôi phục file. Hàm này đặt `d.status = 'draft'` trực tiếp lên `data/cups/quote-032.json` mà **giữ nguyên** `d.progress` (`100`) và `d.videoUrl`.
+- **Dấu vân tay khớp 100% `HEAD:data/cups/quote-032.json` (commit `540d688`)**:
+  - `status: "draft"`, nhưng vẫn còn `"progress": 100` và `"videoUrl": "/output/quote-032/...mp4?v=1795869690449"` (`2026-11-28T12:41:30.449Z`). Các đường UI/API chính thức khác như `reopenCupAsDraft` (`PUT /api/cups/:id` `resetToDraft: true`) đều đặt `progress: 0`, còn nạp Gói Chén mới tạo object không có `videoUrl` — chỉ `setCupDraftOnDisk` trong `tq34-verify.mjs` để lại cặp `status: "draft"` + `progress: 100` + `videoUrl`.
+- **Điều kiện có thể xảy ra lại**: (1) `tq34-verify.mjs` gặp lỗi trước khi vào `try` (ví dụ chưa `npm run ui:build` ở dòng 250–252 sau khi dòng 243 đã ghi đĩa), (2) script bị ngắt ngang bằng `SIGKILL`/timeout giữa lúc chạy khiến `finally` không kịp khôi phục, hoặc (3) chạy `tq34-verify.mjs` song song khi Studio đang mở/lưu Chén.
+- **Đề xuất**: đã ghi dòng `#15` tại [DE-XUAT.md](file:///Volumes/Data/Quotes/docs/DE-XUAT.md#L24) (chỉ báo cáo, chưa sửa `tq34-verify.mjs`).
+
+### 3. Bằng chứng thực tế (`qa-artifacts-ci/TQ37-da-cat/`)
+
+- **Ảnh kiểm thử đủ bước (a)–(e)**: [bang-chung-tq37-a-den-e.png](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ37-da-cat/bang-chung-tq37-a-den-e.png) & [tq37-summary.json](file:///Volumes/Data/Quotes/qa-artifacts-ci/TQ37-da-cat/tq37-summary.json):
+  - `(a)` Cất Chén nháp (`quote-996-tq37-draft`, `Nháp`): biến khỏi `"Đang làm"` (`1 → 0`), chuyển giao diện chính, hiện trong `"Đã cất (1)"` giữ nguyên trạng thái `Nháp`.
+  - `(b)` Cất Chén `completed` (`quote-044`, `Đã xuất`): biến khỏi `"Đã làm"` (`41 → 40`), hiện trong `"Đã cất (2)"`.
+  - `(c)` Dừng hẳn server 1, khởi động server 2 và tải lại trang: cả 2 Chén vẫn ở `"Đã cất (2)"`. Trích `data/cups/quote-044.json` lúc đang cất: `{ "id": "quote-044", "status": "completed", "shelved": true, "shelvedAt": "2026-12-02T03:30:55.663Z" }` (và nháp: `{ "id": "quote-996-tq37-draft", "status": "draft", "shelved": true, "shelvedAt": "2026-12-02T03:30:54.774Z" }`).
+  - `(d)` Bỏ cất cả 2 Chén: `quote-996-tq37-draft` trở về `"Đang làm (1)"`, `quote-044` trở về `"Đã làm (41)"`, nội dung và `status` nguyên vẹn.
+  - `(e)` Tab `"Đã cất"` không có ô tick chọn hàng loạt; `POST /api/render/enqueue` gửi cả 2 id đang cất trả `enqueued: []` (`0` Chén vào hàng đợi); **`output/` không đổi** (`outputUntouched = true`) và **không có request Airtable nào được gửi** (`airtableCallCount = 0`).
+- **Thay đổi hành vi**: thêm trạng thái hiển thị **"Đã cất"** (`shelved`/`shelvedAt`) trên Studio UI + lưu đĩa; Chén đã cất bị loại khỏi tab chính, chọn hàng loạt, hàng đợi render và đồng bộ Airtable hàng loạt; không xoá dữ liệu hay đổi `status`/`output`/Airtable.
+- **Kiểm tra tự động**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` (Gate 1 & Gate 2 **PASS**, unit tests **`51/51` PASS** gồm `4h11` TQ37) và [tq37-verify.mjs](file:///Volumes/Data/Quotes/scripts/tq37-verify.mjs) đều **PASS**.
+
+
 
 
 

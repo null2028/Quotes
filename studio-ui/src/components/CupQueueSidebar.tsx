@@ -124,8 +124,12 @@ function isCupPublished(cup: CupRecord): boolean {
   return cup.publishTrack?.publishStatus === 'published';
 }
 
-function isCupArchivedBase(cup: CupRecord): boolean {
-  return isCupPublished(cup) || cup.status === 'completed';
+export function isCupShelved(cup: CupRecord): boolean {
+  return Boolean(cup.shelved);
+}
+
+export function isCupArchivedBase(cup: CupRecord): boolean {
+  return !isCupShelved(cup) && (isCupPublished(cup) || cup.status === 'completed');
 }
 
 interface Props {
@@ -160,6 +164,11 @@ interface Props {
   onEnqueueBatchRender: (ids: string[]) => Promise<void>;
   onDismissJustRendered?: (cupId?: string) => void;
   onReopenCupAsDraft?: (cupId: string) => Promise<void>;
+  onToggleShelveCup?: (
+    cupId: string,
+    shelved: boolean,
+    currentTab?: 'working' | 'archived' | 'shelved'
+  ) => Promise<void>;
 }
 
 export const CupQueueSidebar: React.FC<Props> = ({
@@ -189,10 +198,12 @@ export const CupQueueSidebar: React.FC<Props> = ({
   onEnqueueBatchRender,
   onDismissJustRendered,
   onReopenCupAsDraft,
+  onToggleShelveCup,
 }) => {
-  const [activeTab, setActiveTab] = useState<'working' | 'archived' | 'kho_cau'>(
-    'working'
-  );
+  const [activeTab, setActiveTab] = useState<
+    'working' | 'archived' | 'kho_cau' | 'shelved'
+  >('working');
+  const [shelvingCupId, setShelvingCupId] = useState<string | null>(null);
   const [khoCauLoadedOnce, setKhoCauLoadedOnce] = useState(false);
   const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
   const createMenuRef = useRef<HTMLDivElement | null>(null);
@@ -248,18 +259,27 @@ export const CupQueueSidebar: React.FC<Props> = ({
     }
   }, [activeTab, khoCauLoadedOnce, khoCauLoading, onRefreshKhoCau]);
 
+  const nonShelvedCups = cups.filter((c) => !isCupShelved(c));
+  const shelvedCups = sortCupsNewestFirst(cups.filter(isCupShelved));
+  const shelvedCount = shelvedCups.length;
+
   const isPinnedJustRendered = (cup: CupRecord): boolean =>
+    !isCupShelved(cup) &&
     cup.status === 'completed' &&
     !isCupPublished(cup) &&
     justRenderedCupIds.includes(cup.id);
 
-  const unrenderedCount = cups.filter((c) => !isCupArchivedBase(c)).length;
+  const unrenderedCount = nonShelvedCups.filter(
+    (c) => !isCupArchivedBase(c)
+  ).length;
   const workingCups = sortCupsNewestFirst(
-    cups.filter((c) => !isCupArchivedBase(c) || isPinnedJustRendered(c))
+    nonShelvedCups.filter((c) => !isCupArchivedBase(c) || isPinnedJustRendered(c))
   );
   const pinnedJustRenderedCount = workingCups.filter(isPinnedJustRendered).length;
 
-  const archivedBaseCups = sortCupsNewestFirst(cups.filter(isCupArchivedBase));
+  const archivedBaseCups = sortCupsNewestFirst(
+    nonShelvedCups.filter(isCupArchivedBase)
+  );
   const archivedTotalCount = archivedBaseCups.length;
   const publishedCount = archivedBaseCups.filter(isCupPublished).length;
   const readyCount = archivedTotalCount - publishedCount;
@@ -286,11 +306,30 @@ export const CupQueueSidebar: React.FC<Props> = ({
   });
 
   const activeCupObj = cups.find((c) => c.id === activeCupId);
-  const portfolioMix = computePortfolioMixSummary(cups);
-  const activeSomberWarning = detectConsecutiveSomberNightWarning(cups, {
-    onlyActiveDrafts: true,
-  });
-  const dnaWarnings = detectVisualDnaSequenceWarnings(cups);
+  const portfolioMix = computePortfolioMixSummary(nonShelvedCups);
+  const activeSomberWarning = detectConsecutiveSomberNightWarning(
+    nonShelvedCups,
+    {
+      onlyActiveDrafts: true,
+    }
+  );
+  const dnaWarnings = detectVisualDnaSequenceWarnings(nonShelvedCups);
+
+  const handleToggleShelve = async (cupId: string, shelved: boolean) => {
+    if (!onToggleShelveCup) return;
+    setShelvingCupId(cupId);
+    try {
+      const originTab =
+        activeTab === 'shelved'
+          ? 'shelved'
+          : activeTab === 'archived'
+            ? 'archived'
+            : 'working';
+      await onToggleShelveCup(cupId, shelved, originTab);
+    } finally {
+      setShelvingCupId(null);
+    }
+  };
 
   const handleSubmitNewCup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -393,14 +432,15 @@ export const CupQueueSidebar: React.FC<Props> = ({
 
   const renderCupCard = (
     cup: CupRecord,
-    variant: 'working' | 'archived'
+    variant: 'working' | 'archived' | 'shelved'
   ) => {
     const isActive = cup.id === activeCupId;
-    const isChecked = selectedCupIds.includes(cup.id);
-    const pinnedJustDone = isPinnedJustRendered(cup);
+    const isChecked = variant !== 'shelved' && selectedCupIds.includes(cup.id);
+    const pinnedJustDone = variant === 'working' && isPinnedJustRendered(cup);
     const isEditedArchived =
       variant === 'archived' && editedArchivedCupIds.includes(cup.id);
     const isReopening = reopeningCupId === cup.id;
+    const isShelving = shelvingCupId === cup.id;
 
     const slotShort =
       cup.publishTrack?.slot === 'Morning'
@@ -424,6 +464,7 @@ export const CupQueueSidebar: React.FC<Props> = ({
     return (
       <div
         key={cup.id}
+        data-testid={`cup-card-${cup.id}`}
         onClick={() => onSelectCup(cup.id)}
         className={`group p-2.5 rounded-xl border cursor-pointer transition ${
           isActive
@@ -435,25 +476,35 @@ export const CupQueueSidebar: React.FC<Props> = ({
       >
         <div className="flex items-center justify-between gap-1.5 mb-1">
           <div className="flex items-center gap-1.5 min-w-0">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleBatchSelect(cup.id);
-              }}
-              className="text-tea-muted hover:text-tea-accent shrink-0"
-              title={
-                variant === 'working'
-                  ? 'Chọn để xuất hàng loạt'
-                  : 'Chọn để xuất lại hàng loạt'
-              }
-            >
-              {isChecked ? (
-                <CheckSquare className="w-3.5 h-3.5 text-tea-accent" />
-              ) : (
-                <Square className="w-3.5 h-3.5" />
-              )}
-            </button>
+            {variant !== 'shelved' ? (
+              <button
+                type="button"
+                data-testid={`batch-select-${cup.id}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleBatchSelect(cup.id);
+                }}
+                className="text-tea-muted hover:text-tea-accent shrink-0"
+                title={
+                  variant === 'working'
+                    ? 'Chọn để xuất hàng loạt'
+                    : 'Chọn để xuất lại hàng loạt'
+                }
+              >
+                {isChecked ? (
+                  <CheckSquare className="w-3.5 h-3.5 text-tea-accent" />
+                ) : (
+                  <Square className="w-3.5 h-3.5" />
+                )}
+              </button>
+            ) : (
+              <span
+                className="text-tea-muted shrink-0"
+                title="Chén đã cất (không nằm trong thao tác hàng loạt)"
+              >
+                <Archive className="w-3.5 h-3.5" />
+              </span>
+            )}
             <span className="text-xs font-bold tracking-wider uppercase text-tea-ink truncate">
               CHÉN {cup.cupNumber} — {cup.props.title || 'TRÀ NGUỘI'}
             </span>
@@ -524,9 +575,9 @@ export const CupQueueSidebar: React.FC<Props> = ({
 
           <div
             className={`flex items-center gap-0.5 shrink-0 transition ${
-              isActive || pinnedJustDone
+              isActive || pinnedJustDone || variant === 'shelved'
                 ? 'opacity-100'
-                : 'opacity-0 group-hover:opacity-100'
+                : 'opacity-75 group-hover:opacity-100'
             }`}
           >
             {pinnedJustDone && onDismissJustRendered && (
@@ -537,9 +588,39 @@ export const CupQueueSidebar: React.FC<Props> = ({
                   onDismissJustRendered(cup.id);
                 }}
                 className="px-1.5 py-0.5 rounded bg-emerald-100/90 text-emerald-900 font-semibold text-[9.5px] hover:bg-emerald-200 transition mr-0.5"
-                title="Cất Chén này sang Kho Đã làm"
+                title="Đưa Chén vừa xuất vào tab Đã làm"
               >
-                Cất
+                Ẩn ghim
+              </button>
+            )}
+            {variant !== 'shelved' && onToggleShelveCup && (
+              <button
+                type="button"
+                data-testid={`shelve-cup-${cup.id}`}
+                disabled={isShelving}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleToggleShelve(cup.id, true);
+                }}
+                className="px-1.5 py-0.5 rounded border border-tea-border/80 bg-tea-bg/70 text-[9.5px] font-semibold text-tea-muted hover:text-tea-ink hover:border-tea-accent/70 transition disabled:opacity-50"
+                title="Cất Chén này sang mục Đã cất (không xoá dữ liệu)"
+              >
+                {isShelving ? '...' : 'Cất'}
+              </button>
+            )}
+            {variant === 'shelved' && onToggleShelveCup && (
+              <button
+                type="button"
+                data-testid={`unshelve-cup-${cup.id}`}
+                disabled={isShelving}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleToggleShelve(cup.id, false);
+                }}
+                className="px-2 py-0.5 rounded border border-amber-500/50 bg-amber-50 text-[9.5px] font-semibold text-amber-950 hover:bg-amber-100 transition disabled:opacity-50"
+                title="Bỏ cất để trả Chén về đúng tab ban đầu"
+              >
+                {isShelving ? '...' : 'Bỏ cất'}
               </button>
             )}
             {variant === 'archived' && onReopenCupAsDraft && (
@@ -957,11 +1038,33 @@ export const CupQueueSidebar: React.FC<Props> = ({
             </span>
           </button>
         </div>
+
+        {(shelvedCount > 0 || activeTab === 'shelved') && (
+          <button
+            type="button"
+            data-testid="tab-shelved"
+            onClick={() => setActiveTab('shelved')}
+            className={`w-full py-1 px-2.5 rounded-lg border text-[10.5px] font-semibold flex items-center justify-between transition ${
+              activeTab === 'shelved'
+                ? 'border-tea-ink bg-tea-ink text-tea-paper shadow-2xs'
+                : 'border-tea-border bg-white/80 text-tea-muted hover:text-tea-ink hover:border-tea-accent/60'
+            }`}
+            title="Danh sách Chén đã cất (kể cả nháp/đã xuất, không nằm trong luồng hàng loạt)"
+          >
+            <span className="flex items-center gap-1.5">
+              <Archive className="w-3 h-3 shrink-0" />
+              <span>Đã cất ({shelvedCount})</span>
+            </span>
+            <span className="text-[9.5px] opacity-80">
+              {activeTab === 'shelved' ? 'Đang xem' : 'Xem lại →'}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* 2. Vùng Danh sách Chén / Kho câu theo Tab Đang chọn */}
       <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
-        {activeTab !== 'kho_cau' && dnaWarnings.length > 0 && (
+        {activeTab !== 'kho_cau' && activeTab !== 'shelved' && dnaWarnings.length > 0 && (
           <div className="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300/80 text-[10px] text-amber-950 flex items-start gap-1.5 leading-snug">
             <Layers className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5" />
             <span>
@@ -1275,7 +1378,7 @@ export const CupQueueSidebar: React.FC<Props> = ({
               )
             )}
           </div>
-        ) : (
+        ) : activeTab === 'archived' ? (
           <>
             {/* Thanh Tra Cứu Kho Đã Làm (Tìm nhanh + Lọc Chờ đăng / Đã đăng) */}
             <div className="sticky top-0 z-10 -mx-0.5 px-0.5 pb-1.5 bg-tea-paper/95 backdrop-blur-xs space-y-1.5">
@@ -1348,11 +1451,33 @@ export const CupQueueSidebar: React.FC<Props> = ({
               </div>
             )}
           </>
-        )}
+        ) : activeTab === 'shelved' ? (
+          <div data-testid="shelved-panel" className="space-y-2">
+            <div className="px-2.5 py-1.5 rounded-lg bg-white/80 border border-tea-border/80 text-[10px] text-tea-muted flex items-center justify-between gap-2">
+              <span>Chén đã cất ({shelvedCount}) · không vào luồng hàng loạt</span>
+            </div>
+            {shelvedCups.length > 0 ? (
+              shelvedCups.map((cup) => renderCupCard(cup, 'shelved'))
+            ) : (
+              <div className="mt-4 px-3 py-5 rounded-xl border border-dashed border-tea-border bg-white/50 text-center space-y-2">
+                <p className="text-[11px] text-tea-muted">
+                  Chưa có Chén nào đang cất.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('working')}
+                  className="px-2.5 py-1 rounded-lg border border-tea-border bg-white text-[10.5px] font-semibold text-tea-ink hover:border-tea-accent transition"
+                >
+                  Về Đang làm
+                </button>
+              </div>
+            )}
+          </div>
+        ) : null}
       </div>
 
       {/* 3. Nút Xuất Hàng Loạt Thông Minh ở Đáy Cột Trái */}
-      {activeTab !== 'kho_cau' && (
+      {activeTab !== 'kho_cau' && activeTab !== 'shelved' && (
         <div className="p-3 border-t border-tea-border bg-tea-bg/60">
           <button
             type="button"

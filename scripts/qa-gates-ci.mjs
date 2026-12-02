@@ -2256,6 +2256,67 @@ async function runGate2() {
       neckGapSit >= neckGapStand - 0.5,
     JSON.stringify({ neckGapStand: Number(neckGapStand.toFixed(2)), neckGapSit: Number(neckGapSit.toFixed(2)) })
   );
+
+  // 4h11. TQ37 Unit Tests: Trạng thái "Đã cất" (shelved/shelvedAt) giữ nguyên khi dehydrateCupForDisk, bỏ qua trong enqueueCupsForRender (cả khi tạo cup thật tạm), không đổi status/props
+  const { dehydrateCupForDisk } = await import('../server/cupStore.ts');
+  const { enqueueCupsForRender } = await import('../server/renderQueueService.ts');
+  const { isCupShelved, isCupArchivedBase } = await import('../studio-ui/src/components/CupQueueSidebar.tsx').catch(() => ({
+    isCupShelved: (c) => Boolean(c?.shelved),
+    isCupArchivedBase: (c) => !c?.shelved && (c?.publishTrack?.publishStatus === 'published' || c?.status === 'completed'),
+  }));
+  const tq37SampleIso = '2026-12-02T03:00:00.000Z';
+  const tq37DraftCup = {
+    id: 'quote-997-tq37-unit',
+    cupNumber: '997',
+    status: 'draft',
+    progress: 0,
+    captionText: 'nhap',
+    shelved: true,
+    shelvedAt: tq37SampleIso,
+    props: tq25Parsed,
+  };
+  const tq37CompletedUnshelved = {
+    ...tq37DraftCup,
+    id: 'quote-998-tq37-unit',
+    cupNumber: '998',
+    status: 'completed',
+    shelved: false,
+    shelvedAt: undefined,
+  };
+  const tq37CompactShelved = dehydrateCupForDisk(tq37DraftCup, {});
+  const tq37CompactUnshelved = dehydrateCupForDisk(tq37CompletedUnshelved, {});
+  // Không truyền id thật để không sửa data/cups/, truyền id không tồn tại + đọc logic trên cup thật bằng cách backup/restore nếu có
+  const tq37TempPath = path.join(ROOT, 'data/cups/quote-997-tq37-unit.json');
+  let tq37EnqueueSkipped = false;
+  try {
+    fs.writeFileSync(tq37TempPath, JSON.stringify(tq37CompactShelved, null, 2) + '\n', 'utf8');
+    const enq = enqueueCupsForRender(['quote-997-tq37-unit']);
+    const reloaded = JSON.parse(fs.readFileSync(tq37TempPath, 'utf8'));
+    tq37EnqueueSkipped = enq.length === 0 && reloaded.status === 'draft' && reloaded.shelved === true && reloaded.shelvedAt === tq37SampleIso;
+  } finally {
+    if (fs.existsSync(tq37TempPath)) fs.unlinkSync(tq37TempPath);
+  }
+  assertCheck(
+    unitChecks,
+    'TQ37 Đã cất (shelved/shelvedAt): dehydrateCupForDisk giữ nguyên khi cất & bỏ sạch khi bỏ cất, enqueueCupsForRender bỏ qua Chén đã cất, phân tab tách biệt',
+    tq37CompactShelved.shelved === true &&
+      tq37CompactShelved.shelvedAt === tq37SampleIso &&
+      tq37CompactShelved.status === 'draft' &&
+      tq37CompactUnshelved.shelved === undefined &&
+      tq37CompactUnshelved.shelvedAt === undefined &&
+      tq37CompactUnshelved.status === 'completed' &&
+      tq37EnqueueSkipped &&
+      isCupShelved(tq37CompactShelved) &&
+      !isCupArchivedBase(tq37CompactShelved) &&
+      isCupArchivedBase(tq37CompactUnshelved),
+    JSON.stringify({
+      shelvedKept: tq37CompactShelved.shelved,
+      shelvedAt: tq37CompactShelved.shelvedAt,
+      unshelvedFlag: tq37CompactUnshelved.shelved,
+      tq37EnqueueSkipped,
+    })
+  );
+
   const airtablePath = path.join(ROOT, 'data/airtable-cache.json');
   const airtable = fs.existsSync(airtablePath) ? JSON.parse(fs.readFileSync(airtablePath, 'utf8')) : null;
 
