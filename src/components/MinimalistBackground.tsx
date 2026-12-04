@@ -365,8 +365,7 @@ export const PaperHeaderOverlay: React.FC<{
     : `CHÉN ${issueNumber}  —  TRÀ NGUỘI`;
 
   if (isB1Header) {
-    // TQ52: Trên nền ts:b1 — chấm đỏ treo trước chữ "CHÉN" (tâm x≈116, chữ giữ x=132),
-    // gạch dưới dài đúng bề rộng dòng chữ thật (bỏ tracking thừa 0.20em cuối, tối đa x=948).
+    // TQ52 + TQ55: Trên nền ts:b1 — chấm đỏ treo trước chữ "CHÉN" (tâm x≈116, chữ giữ x=132), không gạch dưới.
     return (
       <div
         style={{
@@ -398,40 +397,19 @@ export const PaperHeaderOverlay: React.FC<{
             transform: `translateY(-50%) scale(${dotScale.toFixed(3)})`,
           }}
         />
-        <div
+        <span
           style={{
-            position: 'relative',
-            display: 'inline-flex',
-            alignItems: 'center',
-            height: '100%',
-            maxWidth: swissGrid.headerWidth,
+            fontFamily: `${beVietnamProFontFamily}, 'Be Vietnam Pro', sans-serif`,
+            fontSize: 21,
+            fontWeight: 500,
+            letterSpacing: '0.20em',
+            color: palette.inkSecondary,
+            textTransform: 'uppercase',
+            whiteSpace: 'nowrap',
           }}
         >
-          <span
-            style={{
-              fontFamily: `${beVietnamProFontFamily}, 'Be Vietnam Pro', sans-serif`,
-              fontSize: 21,
-              fontWeight: 500,
-              letterSpacing: '0.20em',
-              color: palette.inkSecondary,
-              textTransform: 'uppercase',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {headerLabel}
-          </span>
-          <span
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: '0.20em',
-              bottom: 0,
-              height: 1.5,
-              backgroundColor: palette.inkSecondary,
-            }}
-          />
-        </div>
+          {headerLabel}
+        </span>
       </div>
     );
   }

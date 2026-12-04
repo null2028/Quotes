@@ -2756,6 +2756,15 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
   - **Bit-exact & cổng kiểm tra**: bìa `nhan` (`ts` xoay vòng) và `lon` trên `quote-010` vs `HEAD` (`3efece9`) giữ `0` pixel lệch trên nền giấy, khung và chữ; `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS** (`summary.json`).
 - **Thay đổi hành vi**: riêng bìa `coverStyle='sach'` trên nền `ts:b1` dùng ảnh nền bìa riêng `thu-vien/bia/b1.png` + mặt nạ mực `bia/muc/b1*.png` (không lật); video trên `ts:b1`, bìa `nhan`/`lon` và mọi nền khác giữ nguyên.
 
+---
+
+## TQ55 — Bỏ gạch dưới header video trên nền `b1`
+
+- **Đã làm**: xoá gạch dưới và khung bọc phục vụ gạch khỏi nhánh `isB1Header` của `PaperHeaderOverlay` (`src/components/MinimalistBackground.tsx`), giữ nguyên chấm đỏ treo đầu dòng (tâm `x≈116`), chữ ở `x=132` và nhịp hiện/tan; cập nhật `docs/BAN-DO-HE-THONG.md` (`#20`).
+- **Bằng chứng (`qa-artifacts-ci/TQ55-header-b1/`, gitignored)**: Chén 21 (`ts:b1 + in`, `f=60`, `header-c21-tq52-vs-tq55.png`) khớp từng pixel với TQ52 ở vùng chữ + chấm (`diffPx = 0`) và sạch gạch hoàn toàn so với nền `b1.png` ở `y=316..323` (`diffPx = 0`); dải header `quote-010` trên `ts` xoay vòng và `ts:g3` khớp từng pixel với `HEAD` (`f26827f`, `diffPx = 0`); `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS** (`summary.json`).
+- **Thay đổi hành vi**: bỏ gạch dưới header video trên nền `ts:b1` (giữ chấm đỏ đầu dòng & chữ ở `x=132`); mọi nền khác giữ nguyên bit-exact.
+
+
 
 ---
 
