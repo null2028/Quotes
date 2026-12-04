@@ -61,7 +61,7 @@ export interface CauDaChotMeta {
 
 export interface CupCoverMeta {
   coverFile?: string;
-  coverStyle?: 'nhan' | 'lon';
+  coverStyle?: 'nhan' | 'lon' | 'sach';
   coverFrame?: number;
   coverContrastRatio?: number;
   coverFootY?: number;

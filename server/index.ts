@@ -523,7 +523,9 @@ export function createStudioApiApp() {
           ? req.body.quoteFontOverride
           : undefined;
       const coverStyle =
-        req.body?.coverStyle === 'lon' || req.body?.coverStyle === 'nhan'
+        req.body?.coverStyle === 'lon' ||
+        req.body?.coverStyle === 'nhan' ||
+        req.body?.coverStyle === 'sach'
           ? req.body.coverStyle
           : undefined;
       const result = await renderCupCoverToFile({

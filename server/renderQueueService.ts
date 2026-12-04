@@ -11,6 +11,7 @@ import {
   CoverStyleId,
   normalizeCoverStyle,
   resolveCoverFrame,
+  resolveDefaultCoverStyleForTexture,
   validateCoverLayout,
 } from '../src/theme/coverLayout';
 import {
@@ -1245,18 +1246,21 @@ async function processRenderQueue(): Promise<void> {
         }
         fs.writeFileSync(metaOutPath, JSON.stringify(metadata, null, 2), 'utf-8');
 
-        // TQ41: Tự xuất ảnh bìa kiểu `nhan` độc lập sau khi MP4 đã hoàn tất; lỗi bìa KHÔNG làm hỏng video.
+        // TQ41 + TQ50: Tự xuất ảnh bìa độc lập sau khi MP4 đã hoàn tất (`sach` khi nền là `ts:b1`, còn lại `nhan`); lỗi bìa KHÔNG làm hỏng video.
         if (autoCoverEnabled) {
           const coverStartMs = Date.now();
+          const autoCoverStyle = resolveDefaultCoverStyleForTexture(
+            paperCfg.paperTexture
+          );
           try {
             const coverRes = await renderCupCoverToFile({
               cupId: nextCupId,
-              coverStyle: 'nhan',
+              coverStyle: autoCoverStyle,
               ...(queuedPaperOverride ? { paperOverride: queuedPaperOverride } : {}),
             });
             const coverElapsedMs = Date.now() - coverStartMs;
             console.log(
-              `[RenderQueue] Tự xuất bìa ${coverRes.coverFile} (style=${coverRes.coverStyle}, F${coverRes.coverFrame}${typeof coverRes.contrastRatio === 'number' ? `, contrast=${coverRes.contrastRatio}:1` : ''}${typeof coverRes.footScreenY === 'number' ? `, footY=${coverRes.footScreenY}px` : ''}) trong ${coverElapsedMs}ms`
+              `[RenderQueue] Tự xuất bìa ${coverRes.coverFile} (style=${coverRes.coverStyle}${autoCoverStyle === 'sach' ? ' (nen b1)' : ''}, F${coverRes.coverFrame}${typeof coverRes.contrastRatio === 'number' ? `, contrast=${coverRes.contrastRatio}:1` : ''}${typeof coverRes.footScreenY === 'number' ? `, footY=${coverRes.footScreenY}px` : ''}) trong ${coverElapsedMs}ms`
             );
           } catch (coverErr: unknown) {
             const coverErrMsg =
@@ -1767,9 +1771,24 @@ export async function renderCupCoverToFile(params: {
   const dwellOverrideSec = resolveDwellOverrideEnv();
   const dwellProp: number | 'cu' =
     dwellOverrideSec === undefined ? 'cu' : dwellOverrideSec;
-  const activeCoverStyle = normalizeCoverStyle(
-    params.coverStyle ?? normalizedProps.coverStyle
+  const rawPaperCfg = resolvePaperBgConfig(
+    normalizedProps.themeId,
+    params.paperOverride ? 'giay' : undefined,
+    undefined,
+    params.paperOverride?.texture,
+    params.paperOverride?.light,
+    params.paperOverride?.tone,
+    params.paperOverride?.muc,
+    params.paperOverride?.font,
+    params.paperOverride?.co,
+    normalizedProps.id
   );
+  const { paperCfg } = resolvePaperCfgForRender(rawPaperCfg, normalizedProps.id);
+  const hasExplicitStyle =
+    params.coverStyle !== undefined || normalizedProps.coverStyle !== undefined;
+  const activeCoverStyle = hasExplicitStyle
+    ? normalizeCoverStyle(params.coverStyle ?? normalizedProps.coverStyle)
+    : resolveDefaultCoverStyleForTexture(paperCfg.paperTexture);
 
   const effectiveProps: VideoInputProps = {
     ...normalizedProps,
@@ -1792,20 +1811,6 @@ export async function renderCupCoverToFile(params: {
     effectiveProps.motion.stageScript
   );
   const visualDNA = resolveVisualDNA(effectiveProps, resolvedScript);
-
-  const rawPaperCfg = resolvePaperBgConfig(
-    effectiveProps.themeId,
-    params.paperOverride ? 'giay' : undefined,
-    undefined,
-    params.paperOverride?.texture,
-    params.paperOverride?.light,
-    params.paperOverride?.tone,
-    params.paperOverride?.muc,
-    params.paperOverride?.font,
-    params.paperOverride?.co,
-    effectiveProps.id
-  );
-  const { paperCfg } = resolvePaperCfgForRender(rawPaperCfg, effectiveProps.id);
   const activeQuoteFont: QuoteFontId =
     params.quoteFontOverride ??
     (paperCfg.quoteFont !== 'cu'
@@ -1952,6 +1957,13 @@ export async function renderCupCoverToFile(params: {
       console.warn(`[xuat-bia:${effectiveProps.id}] ${w}`);
     }
   }
+  console.log(
+    `[xuat-bia] ${coverFile} style=${activeCoverStyle}${
+      activeCoverStyle === 'sach' && paperCfg.paperTexture === 'ts:b1'
+        ? ' (nen b1)'
+        : ''
+    }`
+  );
 
   const metaOutPath = path.resolve(jobOutDir, 'metadata.json');
   let existingMeta: Record<string, unknown> = {};

@@ -2708,5 +2708,20 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
   - **Studio UI & cổng kiểm tra**: `studio-ui-b1.png` (1440×920) xác nhận 6 nút Ép tấm kết thúc bằng `"B1 giấy trên bàn gỗ"`, badge `ts-b1-off-xam`, Mực giữ nguyên `Tắt`; `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS**.
 - **Thay đổi hành vi**: thêm nút thứ 6 `"B1 giấy trên bàn gỗ"` (`ts:b1`, chỉ ép, không xoay vòng, `flipX=false`, không đổi mực) vào mục "Ép tấm"; không đổi bất kỳ Chén nào dùng xoay vòng `ts`. **ĐỀ XUẤT (mặc định TẮT, đã ghi `#25–#26` trong `docs/DE-XUAT.md`)**: (1) tự gợi ý/chọn mực "In sách" khi ép `b1`; (2) đưa `b1` vào vòng xoay `% 5 → % 6`.
 
+---
+
+## TQ50 — Bìa kiểu "sách" (`coverStyle='sach'`) cho nền `b1`
+
+- **Đã làm**: mở rộng cơ chế bìa sẵn có (`CoverStyleId = 'nhan' | 'lon' | 'sach'`, `COVER_SACH_LAYOUT`, `resolveDefaultCoverStyleForTexture`, `extractCoverPivotSubtitle`, `layoutSachTitleLines`, `layoutSachSubtitleLines`, `computeSachCoverLayout` trong `src/theme/coverLayout.ts`; nhánh `sach` nạp `Literata 400` + `Noto Serif 500` + `Be Vietnam Pro 300` trong `src/components/CoverOverlay.tsx`; `videoSchema.ts`). Bố cục `sach`: không khung, header `• TRÀ NGUỘI` `y=566` (điểm đỏ duy nhất), cửa sổ hình `x120–960 × y640–985` dùng chung TQ36, tên Chén UPPERCASE `Noto Serif 500 80/66→52px`, phụ đề = câu lật (`Literata 400 29→24px` `inkSecondary`, bỏ `/` `+` & dấu chấm cuối, rỗng thì kéo số lên), số chén `XX` (`Literata 400 96px` + 2 gạch `80px`). Nối vào tự xuất TQ41 (`server/renderQueueService.ts` tự chọn `sach` khi `paperTexture === 'ts:b1'` kèm log `[xuat-bia] ... style=sach (nen b1)`), CLI `scripts/xuat-bia.mjs`, API `POST /api/cups/:id/cover` (`server/index.ts`), `studio-ui` types, unit test `qa-gates-ci.mjs` (`4h7c`), và `docs/BAN-DO-HE-THONG.md` (`#20`).
+- **Bằng chứng 4 biến thể `sach` trên `ts:b1 + TN_MUC=in` (`qa-artifacts-ci/TQ50-bia-sach/`, gitignored)**:
+  - **Chén 21 chuẩn** (`1-c21-chuan.png`, đặt cạnh `bia-B-chot.png` tại `so-sanh-c21-vs-bia-B-chot.png`): `CÂU DẶN` `80px`, phụ đề `"câu dặn vẫn còn bên tai"` `29px`, số `21` baseline `1310`, contrast **`12.58:1`**, `0` cảnh báo, cách cảnh `97px`, cách mép giấy `294px`, thoáng hoàn toàn khỏi góc hoa.
+  - **Tên 2 dòng (`quote-020`)** (`2-c20-ten-2-dong-3x4.png`): `DỪNG LẠI CŨNG / LÀ BẢN LĨNH` `66px` + `"cũng là bản lĩnh"` `29px` + `20` (`1360`), contrast **`12.37:1`**, `0` cảnh báo, cách cảnh `89px`, mép giấy `205px`, thoáng góc hoa.
+  - **Câu lật dài** (`3-cau-lat-dai-3x4.png`): tự co `24px` chia 2 dòng cân + `21` (`1344`), contrast **`12.58:1`**, `0` cảnh báo, cách cảnh `94px`, mép giấy `291px`.
+  - **Không có câu lật** (`4-khong-cau-lat-3x4.png`): bỏ phụ đề, kéo số `21` lên `1250`, contrast **`12.58:1`**, `0` cảnh báo, cách cảnh `94px`, mép giấy `294px`. Tổng hợp 4 bản cắt 3:4 (`y240–1680`): `so-sanh-4-bien-the-3x4.png`; đúng 1 chấm đỏ duy nhất tại header `[x434..443, y561..570]`.
+- **Xuất thật video + tự xuất bìa (`quote-010`)**: trên `ts:b1 + in` log `[xuat-bia] Chén 10 - Người nhà.png style=sach (nen b1)`, `metadata.json` ghi `coverStyle: "sach"`, `contrast=11.74:1`; trên `ts:g3` log `[xuat-bia] Chén 10 - Người nhà.png style=nhan`, `coverStyle: "nhan"`, `contrast=7.82:1` (đã khôi phục sạch `output/` & `videos/`).
+- **Bit-exact & cổng kiểm tra**: bìa `nhan` (`ts` xoay vòng) và `lon` của `quote-010` vs `HEAD` (`11d33b7`) giữ `0` pixel lệch trên toàn bộ giấy, khung và chữ (chỉ `585px`/`527px` ở nhân vật do thay đổi có sẵn trước task tại `CloakedTraveler.tsx`/`src/stage/`); `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS**.
+- **Thay đổi hành vi**: bìa tự xuất dùng kiểu `'sach'` khi nền xuất là `ts:b1` (mọi nền khác giữ `'nhan'`, `nhan`/`lon` giữ nguyên bit-exact); CLI & API chấp nhận `coverStyle='sach'`.
+
+
 
 

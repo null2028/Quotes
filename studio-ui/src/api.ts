@@ -230,7 +230,7 @@ export const studioApi = {
   exportCupCover: (
     cupId: string,
     options?: {
-      coverStyle?: 'nhan' | 'lon';
+      coverStyle?: 'nhan' | 'lon' | 'sach';
       coverFrame?: number;
       titleOverride?: string;
     }
@@ -238,7 +238,7 @@ export const studioApi = {
     requestJson<{
       ok: boolean;
       cupId: string;
-      coverStyle: 'nhan' | 'lon';
+      coverStyle: 'nhan' | 'lon' | 'sach';
       coverFile: string;
       coverUrl: string;
       pngPath: string;

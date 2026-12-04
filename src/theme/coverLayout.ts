@@ -1,4 +1,4 @@
-import { TimelineSyncResult } from '../engine/timelineSync';
+import { stripInlineMarkdown, TimelineSyncResult } from '../engine/timelineSync';
 import { ResolvedVisualDNA } from '../engine/visualDnaResolver';
 import { VideoInputProps } from '../schemas/videoSchema';
 import { isLegacyStageScript } from '../stage/legacySceneIds';
@@ -9,11 +9,25 @@ import { evaluateStageScriptAtFrame } from '../stage/trackCompiler';
 import { LAYOUT_TOKENS, THEME_PALETTES } from './palettes';
 import { QuoteFontId } from './paperLibrary';
 
-export type CoverStyleId = 'nhan' | 'lon';
+export type CoverStyleId = 'nhan' | 'lon' | 'sach';
 export const DEFAULT_COVER_STYLE: CoverStyleId = 'nhan';
 
 export function normalizeCoverStyle(raw?: unknown): CoverStyleId {
-  return raw === 'lon' ? 'lon' : 'nhan';
+  if (raw === 'lon') return 'lon';
+  if (raw === 'sach') return 'sach';
+  return 'nhan';
+}
+
+/**
+ * TQ50: Chọn kiểu bìa mặc định theo nền giấy của lần xuất.
+ * - Nền `ts:b1` -> `'sach'` (bỏ khung, tên lớn, phụ đề cú lật, số chén).
+ * - Mọi nền khác -> `'nhan'` (giữ nguyên như cũ).
+ */
+export function resolveDefaultCoverStyleForTexture(
+  paperTexture?: string | null
+): CoverStyleId {
+  const norm = (paperTexture ?? '').trim().toLowerCase();
+  return norm === 'ts:b1' ? 'sach' : DEFAULT_COVER_STYLE;
 }
 
 export const COVER_LAYOUT = {
@@ -128,6 +142,52 @@ export const COVER_NHAN_LAYOUT = {
   minContrastRatio: 4.5,
 } as const;
 
+/**
+ * TQ50: Hằng số cố định cho kiểu bìa "sách" (`coverStyle = 'sach'`, dùng cho nền `ts:b1`).
+ */
+export const COVER_SACH_LAYOUT = {
+  header: {
+    centerY: 566,
+    fontSize: 22,
+    fontWeight: 300,
+    letterSpacing: '0.40em',
+    dotDiameter: 10,
+    dotGap: 10,
+  },
+  stageWindow: COVER_NHAN_LAYOUT.stageWindow,
+  title: {
+    singleLineFontSize: 80,
+    singleLineBaselineY: 1120,
+    twoLineStartFontSize: 66,
+    twoLineBaselineYs: [1100, 1170] as const,
+    minFontSize: 52,
+    fontStep: 2,
+    fontWeight: 500,
+    letterSpacing: '0.075em',
+    letterSpacingEm: 0.075,
+    lineHeight: 1.06,
+    maxWidth: 760,
+  },
+  subtitle: {
+    startFontSize: 29,
+    minFontSize: 24,
+    fontStep: 1,
+    fontWeight: 400,
+    maxWidth: 760,
+    gapBelowTitleBaseline: 60,
+    twoLineStepY: 34,
+  },
+  cupNumber: {
+    fontSize: 96,
+    fontWeight: 400,
+    gapBelowPrevBaseline: 130,
+    ruleWidth: 80,
+    ruleHeight: 1.5,
+    ruleGap: 40,
+  },
+  minContrastRatio: 4.5,
+} as const;
+
 export interface RectBBox {
   x0: number;
   y0: number;
@@ -204,6 +264,25 @@ export interface ComputedCoverLayout {
     dotDiameter: number;
     dotGap: number;
   };
+  /** TQ50: Phụ đề là câu lật cho kiểu bìa `'sach'` (rỗng nếu Chén không có câu lật) */
+  subtitle?: {
+    text: string;
+    lines: string[];
+    fontSize: number;
+    baselineYs: number[];
+    maxLineWidthPx: number;
+    bbox: RectBBox;
+  };
+  /** TQ50: Số chén lớn (`21`) kèm 2 gạch ngang hai bên cho kiểu bìa `'sach'` */
+  cupNumberBlock?: {
+    text: string;
+    fontSize: number;
+    baselineY: number;
+    ruleWidth: number;
+    ruleHeight: number;
+    ruleGap: number;
+    bbox: RectBBox;
+  };
   stage: CoverStageOverride;
   cupLabel: {
     text: string;
@@ -226,6 +305,7 @@ export interface ComputedCoverLayout {
     maxLineWidthPx: number;
     overflowedFloor: boolean;
     lineCenterYs?: number[];
+    lineBaselineYs?: number[];
     bbox: RectBBox;
   };
   safeZone34: typeof COVER_LAYOUT.safeZone34;
@@ -295,6 +375,210 @@ export function estimateCoverTextWidthPx(
       ? (chars.length - 1) * letterSpacingEm * fontSize
       : 0;
   return w * factor * weightFactor + trackingPx;
+}
+
+/**
+ * TQ50: Trích phụ đề = đúng đoạn chữ đỏ/pivot của câu thơ mà video đang tô đỏ.
+ * Bỏ ký hiệu nhịp (`/` `+`), markdown `*`, giữ nguyên chữ thường như trong thơ, bỏ dấu chấm cuối.
+ */
+export function extractCoverPivotSubtitle(
+  props: Pick<VideoInputProps, 'segments' | 'pivotWord'>,
+  sync?: TimelineSyncResult
+): string {
+  let raw = '';
+  if (sync?.segmentTimings) {
+    const pivSeg = sync.segmentTimings.find(
+      (s) =>
+        s.containsPivot &&
+        s.pivotCharStartIndex >= 0 &&
+        s.pivotCharEndIndex > s.pivotCharStartIndex
+    );
+    if (pivSeg) {
+      const cleanLine = stripInlineMarkdown(pivSeg.text);
+      raw = cleanLine.slice(pivSeg.pivotCharStartIndex, pivSeg.pivotCharEndIndex);
+    }
+  }
+  if (!raw && typeof props.pivotWord === 'string') {
+    raw = stripInlineMarkdown(props.pivotWord);
+  }
+  return raw
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\.+$/, '')
+    .trim();
+}
+
+/**
+ * TQ50: Chia dòng tiêu đề kiểu sách (UPPERCASE Noto Serif 500, tracking 0.075em, maxWidth 760):
+ * - 1 dòng 80px baseline 1120; 2 dòng 66px (baseline 1100/1170) co dần tới sàn 52px.
+ */
+export function layoutSachTitleLines(
+  rawTitle: string,
+  fontId: QuoteFontId = 'cu'
+): CoverTitleLayoutResult {
+  const upperTitle = String(rawTitle ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleUpperCase('vi');
+  const {
+    singleLineFontSize,
+    twoLineStartFontSize,
+    minFontSize,
+    fontStep,
+    fontWeight,
+    letterSpacingEm,
+    lineHeight,
+    maxWidth,
+  } = COVER_SACH_LAYOUT.title;
+
+  if (!upperTitle) {
+    const lh = Math.round(singleLineFontSize * lineHeight);
+    return {
+      lines: [],
+      fontSize: singleLineFontSize,
+      lineHeightPx: lh,
+      maxLineWidthPx: 0,
+      blockHeightPx: 0,
+      overflowedFloor: false,
+    };
+  }
+
+  const singleW = estimateCoverTextWidthPx(
+    upperTitle,
+    singleLineFontSize,
+    fontId,
+    letterSpacingEm,
+    fontWeight
+  );
+  if (singleW <= maxWidth) {
+    const lh = Math.round(singleLineFontSize * lineHeight);
+    return {
+      lines: [upperTitle],
+      fontSize: singleLineFontSize,
+      lineHeightPx: lh,
+      maxLineWidthPx: Number(singleW.toFixed(1)),
+      blockHeightPx: lh,
+      overflowedFloor: false,
+    };
+  }
+
+  const words = upperTitle.split(' ').filter(Boolean);
+  const splitBalanced = (fs: number): { lines: string[]; maxWidthPx: number } => {
+    if (words.length <= 1) {
+      return {
+        lines: [upperTitle],
+        maxWidthPx: estimateCoverTextWidthPx(
+          upperTitle,
+          fs,
+          fontId,
+          letterSpacingEm,
+          fontWeight
+        ),
+      };
+    }
+    let bestIdx = 1;
+    let bestScore = Infinity;
+    let bestMaxW = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const l1 = words.slice(0, i).join(' ');
+      const l2 = words.slice(i).join(' ');
+      const w1 = estimateCoverTextWidthPx(l1, fs, fontId, letterSpacingEm, fontWeight);
+      const w2 = estimateCoverTextWidthPx(l2, fs, fontId, letterSpacingEm, fontWeight);
+      const maxW = Math.max(w1, w2);
+      const score = maxW + Math.abs(w1 - w2) * 0.12;
+      if (score < bestScore) {
+        bestScore = score;
+        bestMaxW = maxW;
+        bestIdx = i;
+      }
+    }
+    return {
+      lines: [words.slice(0, bestIdx).join(' '), words.slice(bestIdx).join(' ')],
+      maxWidthPx: bestMaxW,
+    };
+  };
+
+  const twoLineGapY =
+    COVER_SACH_LAYOUT.title.twoLineBaselineYs[1] -
+    COVER_SACH_LAYOUT.title.twoLineBaselineYs[0];
+
+  for (let fs = twoLineStartFontSize; fs >= minFontSize; fs -= fontStep) {
+    const split = splitBalanced(fs);
+    if (split.maxWidthPx <= maxWidth) {
+      const lh = Math.round(fs * lineHeight);
+      return {
+        lines: split.lines,
+        fontSize: fs,
+        lineHeightPx: lh,
+        maxLineWidthPx: Number(split.maxWidthPx.toFixed(1)),
+        blockHeightPx: split.lines.length > 1 ? twoLineGapY + lh : lh,
+        overflowedFloor: false,
+      };
+    }
+  }
+
+  const floorSplit = splitBalanced(minFontSize);
+  const lh = Math.round(minFontSize * lineHeight);
+  return {
+    lines: floorSplit.lines,
+    fontSize: minFontSize,
+    lineHeightPx: lh,
+    maxLineWidthPx: Number(floorSplit.maxWidthPx.toFixed(1)),
+    blockHeightPx: floorSplit.lines.length > 1 ? twoLineGapY + lh : lh,
+    overflowedFloor: floorSplit.maxWidthPx > maxWidth,
+  };
+}
+
+/**
+ * TQ50: Bố trí phụ đề câu lật (Literata 400 29px, maxWidth 760):
+ * - Nếu quá 760px: co dần về 24px (1 dòng); nếu vẫn quá thì chia cân 2 dòng ở 24px.
+ */
+export function layoutSachSubtitleLines(rawSubtitle: string): {
+  lines: string[];
+  fontSize: number;
+  maxLineWidthPx: number;
+} {
+  const clean = String(rawSubtitle ?? '').replace(/\s+/g, ' ').trim();
+  const { startFontSize, minFontSize, fontStep, fontWeight, maxWidth } =
+    COVER_SACH_LAYOUT.subtitle;
+  if (!clean) {
+    return { lines: [], fontSize: startFontSize, maxLineWidthPx: 0 };
+  }
+
+  for (let fs = startFontSize; fs >= minFontSize; fs -= fontStep) {
+    const w = estimateCoverTextWidthPx(clean, fs, 'sach', 0, fontWeight);
+    if (w <= maxWidth) {
+      return { lines: [clean], fontSize: fs, maxLineWidthPx: Number(w.toFixed(1)) };
+    }
+  }
+
+  const words = clean.split(' ').filter(Boolean);
+  if (words.length <= 1) {
+    const w = estimateCoverTextWidthPx(clean, minFontSize, 'sach', 0, fontWeight);
+    return { lines: [clean], fontSize: minFontSize, maxLineWidthPx: Number(w.toFixed(1)) };
+  }
+
+  let bestIdx = 1;
+  let bestScore = Infinity;
+  let bestMaxW = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const l1 = words.slice(0, i).join(' ');
+    const l2 = words.slice(i).join(' ');
+    const w1 = estimateCoverTextWidthPx(l1, minFontSize, 'sach', 0, fontWeight);
+    const w2 = estimateCoverTextWidthPx(l2, minFontSize, 'sach', 0, fontWeight);
+    const maxW = Math.max(w1, w2);
+    const score = maxW + Math.abs(w1 - w2) * 0.15;
+    if (score < bestScore) {
+      bestScore = score;
+      bestMaxW = maxW;
+      bestIdx = i;
+    }
+  }
+  return {
+    lines: [words.slice(0, bestIdx).join(' '), words.slice(bestIdx).join(' ')],
+    fontSize: minFontSize,
+    maxLineWidthPx: Number(bestMaxW.toFixed(1)),
+  };
 }
 
 /**
@@ -915,6 +1199,166 @@ function computeNhanCoverLayout(params: {
   };
 }
 
+function computeSachCoverLayout(params: {
+  props: VideoInputProps;
+  sync: TimelineSyncResult;
+  script: StageScript | null;
+  visualDNA: ResolvedVisualDNA;
+  coverFrame: number;
+  quoteFontId: QuoteFontId;
+}): ComputedCoverLayout {
+  // Dùng chung cửa sổ sân khấu & thuật toán tự nâng TQ36 với `nhan`
+  const nhanBase = computeNhanCoverLayout(params);
+  const { props, sync, quoteFontId } = params;
+  const issueNumber = nhanBase.issueNumber;
+  const titleText = nhanBase.titleText;
+  const brandText = nhanBase.brandText;
+
+  const titleLayout = layoutSachTitleLines(titleText, quoteFontId);
+  const lineBaselineYs =
+    titleLayout.lines.length <= 1
+      ? [COVER_SACH_LAYOUT.title.singleLineBaselineY]
+      : [...COVER_SACH_LAYOUT.title.twoLineBaselineYs];
+  const titleAscent = Math.round(titleLayout.fontSize * 0.78);
+  const titleDescent = Math.round(titleLayout.fontSize * 0.24);
+  const titleTop = lineBaselineYs[0] - titleAscent;
+  const titleBottom = lineBaselineYs[lineBaselineYs.length - 1] + titleDescent;
+  const actualTitleW = Math.min(
+    COVER_SACH_LAYOUT.title.maxWidth,
+    titleLayout.maxLineWidthPx
+  );
+  const titleX0 = Math.round((COVER_LAYOUT.canvasWidth - actualTitleW) / 2);
+
+  const rawSubtitle = extractCoverPivotSubtitle(props, sync);
+  const subLayout = layoutSachSubtitleLines(rawSubtitle);
+  const lastTitleBaseline = lineBaselineYs[lineBaselineYs.length - 1];
+  const hasSubtitle = subLayout.lines.length > 0;
+  const subBaselineYs = hasSubtitle
+    ? subLayout.lines.map(
+        (_, i) =>
+          lastTitleBaseline +
+          COVER_SACH_LAYOUT.subtitle.gapBelowTitleBaseline +
+          i * COVER_SACH_LAYOUT.subtitle.twoLineStepY
+      )
+    : [];
+  const subAscent = Math.round(subLayout.fontSize * 0.78);
+  const subDescent = Math.round(subLayout.fontSize * 0.26);
+  const subActualW = Math.min(
+    COVER_SACH_LAYOUT.subtitle.maxWidth,
+    subLayout.maxLineWidthPx
+  );
+  const subX0 = Math.round((COVER_LAYOUT.canvasWidth - subActualW) / 2);
+
+  const prevBaselineForNumber = hasSubtitle
+    ? subBaselineYs[subBaselineYs.length - 1]
+    : lastTitleBaseline;
+  const numCfg = COVER_SACH_LAYOUT.cupNumber;
+  const numberBaselineY = prevBaselineForNumber + numCfg.gapBelowPrevBaseline;
+  const numAscent = Math.round(numCfg.fontSize * 0.72);
+  const numDescent = Math.round(numCfg.fontSize * 0.14);
+  const numW = Math.round(
+    estimateCoverTextWidthPx(issueNumber, numCfg.fontSize, 'sach', 0, numCfg.fontWeight) +
+      (numCfg.ruleWidth + numCfg.ruleGap) * 2
+  );
+  const numX0 = Math.round((COVER_LAYOUT.canvasWidth - numW) / 2);
+
+  const hdr = COVER_SACH_LAYOUT.header;
+  const hdrHalfH = Math.round(hdr.fontSize * 0.8);
+  const hdrTop = hdr.centerY - hdrHalfH;
+  const hdrW = 360;
+  const hdrX0 = Math.round((COVER_LAYOUT.canvasWidth - hdrW) / 2);
+
+  return {
+    style: 'sach',
+    canvasWidth: COVER_LAYOUT.canvasWidth,
+    canvasHeight: COVER_LAYOUT.canvasHeight,
+    issueNumber,
+    titleText,
+    brandText,
+    footScreenY: nhanBase.footScreenY,
+    ...(typeof nhanBase.stageLiftDeltaPx === 'number'
+      ? {
+          stageLiftDeltaPx: nhanBase.stageLiftDeltaPx,
+          depthBelowFootPx: nhanBase.depthBelowFootPx,
+        }
+      : {}),
+    brand: {
+      text: brandText,
+      centerY: hdr.centerY,
+      fontSize: hdr.fontSize,
+      dotDiameter: hdr.dotDiameter,
+      dotGap: hdr.dotGap,
+    },
+    ...(hasSubtitle
+      ? {
+          subtitle: {
+            text: rawSubtitle,
+            lines: subLayout.lines,
+            fontSize: subLayout.fontSize,
+            baselineYs: subBaselineYs,
+            maxLineWidthPx: subLayout.maxLineWidthPx,
+            bbox: {
+              x0: subX0,
+              y0: subBaselineYs[0] - subAscent,
+              x1: subX0 + subActualW,
+              y1: subBaselineYs[subBaselineYs.length - 1] + subDescent,
+            },
+          },
+        }
+      : {}),
+    cupNumberBlock: {
+      text: issueNumber,
+      fontSize: numCfg.fontSize,
+      baselineY: numberBaselineY,
+      ruleWidth: numCfg.ruleWidth,
+      ruleHeight: numCfg.ruleHeight,
+      ruleGap: numCfg.ruleGap,
+      bbox: {
+        x0: numX0,
+        y0: numberBaselineY - numAscent,
+        x1: numX0 + numW,
+        y1: numberBaselineY + numDescent,
+      },
+    },
+    stage: nhanBase.stage,
+    cupLabel: {
+      text: brandText,
+      top: hdrTop,
+      left: hdrX0,
+      width: hdrW,
+      height: hdrHalfH * 2,
+      fontSize: hdr.fontSize,
+      centerY: hdr.centerY,
+      bbox: {
+        x0: hdrX0,
+        y0: hdrTop,
+        x1: hdrX0 + hdrW,
+        y1: hdrTop + hdrHalfH * 2,
+      },
+    },
+    title: {
+      lines: titleLayout.lines,
+      top: titleTop,
+      left: Math.round((COVER_LAYOUT.canvasWidth - COVER_SACH_LAYOUT.title.maxWidth) / 2),
+      width: COVER_SACH_LAYOUT.title.maxWidth,
+      height: titleBottom - titleTop,
+      fontSize: titleLayout.fontSize,
+      lineHeightPx: titleLayout.lineHeightPx,
+      maxLineWidthPx: titleLayout.maxLineWidthPx,
+      overflowedFloor: titleLayout.overflowedFloor,
+      lineBaselineYs,
+      bbox: {
+        x0: titleX0,
+        y0: titleTop,
+        x1: titleX0 + actualTitleW,
+        y1: titleBottom,
+      },
+    },
+    safeZone34: COVER_LAYOUT.safeZone34,
+    safeZone11: COVER_LAYOUT.safeZone11,
+  };
+}
+
 export function computeCoverLayout(params: {
   props: VideoInputProps;
   sync: TimelineSyncResult;
@@ -929,6 +1373,9 @@ export function computeCoverLayout(params: {
   );
   if (activeStyle === 'nhan') {
     return computeNhanCoverLayout(params);
+  }
+  if (activeStyle === 'sach') {
+    return computeSachCoverLayout(params);
   }
 
   const { props, sync, script, visualDNA, coverFrame, quoteFontId } = params;
@@ -1139,6 +1586,50 @@ export function validateCoverLayout(
     ) {
       warnings.push(
         `Tương phản tiêu đề/nền thấp (${contrastRatio.toFixed(2)}:1 < ${COVER_NHAN_LAYOUT.minContrastRatio}:1).`
+      );
+    }
+  } else if (layout.style === 'sach') {
+    const win = COVER_SACH_LAYOUT.stageWindow;
+    if (s.x0 < win.left || s.x1 > win.right || s.y1 > win.bottom) {
+      errors.push(
+        `Hình cảnh (${s.x0}..${s.x1}, ${s.y0}..${s.y1}) lọt ngoài cửa sổ hình (${win.left}..${win.right}, ${win.top}..${win.bottom}).`
+      );
+    }
+    if (typeof layout.stageLiftDeltaPx === 'number' && layout.stageLiftDeltaPx > 0) {
+      const belowPx = Math.round(
+        layout.depthBelowFootPx ?? Math.max(0, s.y1 - (layout.footScreenY ?? s.y1))
+      );
+      warnings.push(
+        `Cảnh có phần dưới chân nhân vật (${belowPx}px): đã nâng cảnh ${layout.stageLiftDeltaPx}px`
+      );
+    }
+    if (t.y0 < win.bottom) {
+      errors.push(
+        `Tiêu đề (${t.y0}..${t.y1}) đè lên cửa sổ hình (đáy ${win.bottom}).`
+      );
+    }
+    if (t.x0 < z.left || t.x1 > z.right || t.y1 > z.bottom) {
+      errors.push(
+        `Tiêu đề (${t.x0}..${t.x1}, ${t.y0}..${t.y1}) vượt ngoài vùng an toàn 3:4.`
+      );
+    }
+    if (layout.cupNumberBlock && layout.cupNumberBlock.bbox.y1 > z.bottom) {
+      errors.push(
+        `Số chén (${layout.cupNumberBlock.bbox.y0}..${layout.cupNumberBlock.bbox.y1}) vượt quá đáy vùng an toàn 3:4 (${z.bottom}).`
+      );
+    }
+    if (layout.title.overflowedFloor) {
+      warnings.push(
+        `Tiêu đề quá dài ngay cả ở cỡ chữ sàn ${layout.title.fontSize}px (${layout.title.maxLineWidthPx}px > ${COVER_SACH_LAYOUT.title.maxWidth}px).`
+      );
+    }
+    if (
+      typeof contrastRatio === 'number' &&
+      Number.isFinite(contrastRatio) &&
+      contrastRatio < COVER_SACH_LAYOUT.minContrastRatio
+    ) {
+      warnings.push(
+        `Tương phản tiêu đề/nền thấp (${contrastRatio.toFixed(2)}:1 < ${COVER_SACH_LAYOUT.minContrastRatio}:1).`
       );
     }
   } else {

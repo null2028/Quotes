@@ -2080,6 +2080,59 @@ async function runGate2() {
     })
   );
 
+  // 4h7c. TQ50 Unit Tests: Bìa kiểu 'sach' cho nền b1 — chọn kiểu theo nền, trích phụ đề cú lật (bỏ / + và dấu chấm cuối), chia dòng tiêu đề/phụ đề, kéo số chén lên khi không có cú lật
+  const {
+    COVER_SACH_LAYOUT,
+    extractCoverPivotSubtitle,
+    layoutSachSubtitleLines,
+    layoutSachTitleLines,
+    normalizeCoverStyle: tq50NormStyle,
+    resolveDefaultCoverStyleForTexture,
+  } = await import('../src/theme/coverLayout.ts');
+  const tq50SubClean = extractCoverPivotSubtitle({
+    segments: ['Toán dạy cộng trước trừ sau,', 'Vấp rồi… / +câu dặn vẫn còn bên tai.'],
+    pivotWord: 'câu dặn vẫn còn bên tai.',
+  });
+  const tq50SubEmpty = extractCoverPivotSubtitle({
+    segments: ['Một chiều ngồi lặng bên hiên.'],
+    pivotWord: '',
+  });
+  const tq50Title1 = layoutSachTitleLines('Câu dặn', 'cu');
+  const tq50Title2 = layoutSachTitleLines('Dừng lại cũng là bản lĩnh', 'cu');
+  const tq50SubShort = layoutSachSubtitleLines('câu dặn vẫn còn bên tai');
+  const tq50SubLong = layoutSachSubtitleLines(
+    'một lời dặn nhỏ từ năm tháng cũ vẫn còn vang mãi trong lòng người đi xa không sao quên được'
+  );
+  assertCheck(
+    unitChecks,
+    'TQ50 Bìa kiểu sach: chọn sach cho ts:b1 & nhan cho nền khác, trích phụ đề cú lật sạch / + dấu chấm cuối, chia dòng tiêu đề & phụ đề',
+    tq50NormStyle('sach') === 'sach' &&
+      resolveDefaultCoverStyleForTexture('ts:b1') === 'sach' &&
+      resolveDefaultCoverStyleForTexture('ts') === 'nhan' &&
+      resolveDefaultCoverStyleForTexture('ts:g3') === 'nhan' &&
+      resolveDefaultCoverStyleForTexture('ts:rieng:b-manh') === 'nhan' &&
+      resolveDefaultCoverStyleForTexture('p5') === 'nhan' &&
+      tq50SubClean === 'câu dặn vẫn còn bên tai' &&
+      tq50SubEmpty === '' &&
+      tq50Title1.lines.length === 1 &&
+      tq50Title1.fontSize === COVER_SACH_LAYOUT.title.singleLineFontSize &&
+      tq50Title2.lines.length === 2 &&
+      tq50Title2.fontSize <= COVER_SACH_LAYOUT.title.twoLineStartFontSize &&
+      tq50Title2.fontSize >= COVER_SACH_LAYOUT.title.minFontSize &&
+      tq50SubShort.lines.length === 1 &&
+      tq50SubShort.fontSize === 29 &&
+      tq50SubLong.lines.length === 2 &&
+      tq50SubLong.fontSize === 24,
+    JSON.stringify({
+      tq50SubClean,
+      tq50SubEmpty,
+      tq50Title1,
+      tq50Title2,
+      tq50SubShort,
+      tq50SubLong,
+    })
+  );
+
   // 4h7b. TQ36 Unit Tests: Bìa 'nhan' tự nâng cảnh khi có vật nằm dưới chân nhân vật (y1 > 977 -> nâng delta, hạ scale nếu chạm đỉnh 640, validator vẫn chặn nếu không vừa, cảnh đã vừa giữ footY=960)
   const tq36DeepBottomScript = {
     sceneId: 'TQ36_TEST_DEEP_BOTTOM',

@@ -13,8 +13,8 @@ async function main() {
   for (const arg of args) {
     if (arg.startsWith('--style=')) {
       const s = arg.slice('--style='.length);
-      if (s !== 'nhan' && s !== 'lon') {
-        throw new Error(`--style không hợp lệ: ${s} (chấp nhận: nhan | lon)`);
+      if (s !== 'nhan' && s !== 'lon' && s !== 'sach') {
+        throw new Error(`--style không hợp lệ: ${s} (chấp nhận: nhan | sach | lon)`);
       }
       coverStyle = s;
     } else if (arg.startsWith('--frame=')) {
@@ -40,7 +40,7 @@ async function main() {
 
   if (!cupId) {
     console.error(
-      'Cách dùng: npm run bia -- <cupId> [--style=nhan|lon] [--frame=<so>] [--title="..."] [--font=cu|bvp|may|dan|sach|bao]'
+      'Cách dùng: npm run bia -- <cupId> [--style=nhan|sach|lon] [--frame=<so>] [--title="..."] [--font=cu|bvp|may|dan|sach|bao]'
     );
     process.exit(1);
   }

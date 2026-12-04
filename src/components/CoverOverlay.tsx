@@ -5,6 +5,7 @@ import {
   ComputedCoverLayout,
   COVER_LAYOUT,
   COVER_NHAN_LAYOUT,
+  COVER_SACH_LAYOUT,
 } from '../theme/coverLayout';
 import { normalizeQuoteFont, QuoteFontId } from '../theme/paperLibrary';
 import {
@@ -53,6 +54,51 @@ function loadNhanBeVietnamWeight(
   return p;
 }
 
+let sachLiterata400Cache:
+  | Promise<{ fontFamily: string; waitUntilDone: () => Promise<void> }>
+  | null = null;
+let sachNotoSerif500Cache:
+  | Promise<{ fontFamily: string; waitUntilDone: () => Promise<void> }>
+  | null = null;
+
+function loadSachLiterata400(): Promise<{
+  fontFamily: string;
+  waitUntilDone: () => Promise<void>;
+}> {
+  if (sachLiterata400Cache) return sachLiterata400Cache;
+  sachLiterata400Cache = (async () => {
+    const mod = await import('@remotion/google-fonts/Literata');
+    const info = mod.loadFont('normal', {
+      weights: ['400'],
+      subsets: ['vietnamese', 'latin'],
+    });
+    return {
+      fontFamily: info.fontFamily,
+      waitUntilDone: () => info.waitUntilDone().then(() => undefined).catch(() => undefined),
+    };
+  })();
+  return sachLiterata400Cache;
+}
+
+function loadSachNotoSerif500(): Promise<{
+  fontFamily: string;
+  waitUntilDone: () => Promise<void>;
+}> {
+  if (sachNotoSerif500Cache) return sachNotoSerif500Cache;
+  sachNotoSerif500Cache = (async () => {
+    const mod = await import('@remotion/google-fonts/NotoSerif');
+    const info = mod.loadFont('normal', {
+      weights: ['500'],
+      subsets: ['vietnamese', 'latin'],
+    });
+    return {
+      fontFamily: info.fontFamily,
+      waitUntilDone: () => info.waitUntilDone().then(() => undefined).catch(() => undefined),
+    };
+  })();
+  return sachNotoSerif500Cache;
+}
+
 /**
  * TQ25 + TQ26 + TQ28: Lớp phủ Ảnh Bìa hỗ trợ 2 kiểu:
  * - `'nhan'` (mặc định): Nhãn hộp trà (`x80..1000`, `y470..1450`), viền đôi 3px/1px, CHÉN XX không chấm đỏ,
@@ -73,9 +119,12 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
     Partial<Record<QuoteFontId, string>>
   >({});
   const [nhanLabelFamily, setNhanLabelFamily] = useState<string | null>(null);
+  const [sachLiterataFamily, setSachLiterataFamily] = useState<string | null>(null);
+  const [sachNoto500Family, setSachNoto500Family] = useState<string | null>(null);
   const activeNhanLabelWeight: 300 | 400 =
     labelWeightOverride ?? COVER_NHAN_LAYOUT.cupLabel.fontWeight;
   const isNhanStyle = layout.style === 'nhan';
+  const isSachStyle = layout.style === 'sach';
 
   useEffect(() => {
     let active = true;
@@ -85,14 +134,36 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
       waitBeVietnamProNormal().catch(() => undefined),
     ];
 
-    if (isNhanStyle) {
-      const weightKey: '300' | '400' = activeNhanLabelWeight === 300 ? '300' : '400';
+    if (isNhanStyle || isSachStyle) {
+      const weightKey: '300' | '400' =
+        isSachStyle ? '300' : activeNhanLabelWeight === 300 ? '300' : '400';
       waitTasks.push(
         loadNhanBeVietnamWeight(weightKey)
           .then(async (info) => {
             await info.waitUntilDone();
             if (active) {
               setNhanLabelFamily(info.fontFamily);
+            }
+          })
+          .catch(() => undefined)
+      );
+    }
+
+    if (isSachStyle) {
+      waitTasks.push(
+        loadSachLiterata400()
+          .then(async (info) => {
+            await info.waitUntilDone();
+            if (active) {
+              setSachLiterataFamily(info.fontFamily);
+            }
+          })
+          .catch(() => undefined),
+        loadSachNotoSerif500()
+          .then(async (info) => {
+            await info.waitUntilDone();
+            if (active) {
+              setSachNoto500Family(info.fontFamily);
             }
           })
           .catch(() => undefined)
@@ -125,10 +196,12 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
       active = false;
       continueRender(handle);
     };
-  }, [activeQuoteFont, isNhanStyle, activeNhanLabelWeight, layout.style]);
+  }, [activeQuoteFont, isNhanStyle, isSachStyle, activeNhanLabelWeight, layout.style]);
 
   const labelFontStack = `"${
-    isNhanStyle && nhanLabelFamily ? nhanLabelFamily : beVietnamProFontFamily
+    (isNhanStyle || isSachStyle) && nhanLabelFamily
+      ? nhanLabelFamily
+      : beVietnamProFontFamily
   }", "Be Vietnam Pro", system-ui, sans-serif`;
   const titleFontStack = buildQuoteFontStack(
     activeQuoteFont,
@@ -315,6 +388,210 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
             </span>
           </div>
         </div>
+      </AbsoluteFill>
+    );
+  }
+
+  if (layout.style === 'sach') {
+    const hdr = layout.brand ?? {
+      text: layout.brandText || 'TRÀ NGUỘI',
+      centerY: COVER_SACH_LAYOUT.header.centerY,
+      fontSize: COVER_SACH_LAYOUT.header.fontSize,
+      dotDiameter: COVER_SACH_LAYOUT.header.dotDiameter,
+      dotGap: COVER_SACH_LAYOUT.header.dotGap,
+    };
+    const secondaryColor = palette.inkSecondary;
+    const mainInkColor = isDark
+      ? palette.inkPrimary
+      : isPrintInk
+        ? '#241F1B'
+        : isMepInk
+          ? '#211912'
+          : palette.inkPrimary;
+    const dotColor = isDark
+      ? palette.accentText || palette.accent
+      : palette.accent;
+    const sachTitleFontStack =
+      activeQuoteFont === 'cu'
+        ? `"${sachNoto500Family || notoSerifFontFamily}", "Noto Serif", Georgia, serif`
+        : titleFontStack;
+    const literataStack = `"${sachLiterataFamily || 'Literata'}", "Literata", Georgia, serif`;
+    const baselineYs = layout.title.lineBaselineYs ?? [
+      COVER_SACH_LAYOUT.title.singleLineBaselineY,
+    ];
+    const numBlock = layout.cupNumberBlock;
+
+    return (
+      <AbsoluteFill
+        style={{
+          pointerEvents: 'none',
+          mixBlendMode: !isDark && isTsPaper ? 'multiply' : 'normal',
+        }}
+      >
+        {/* Header • TRÀ NGUỘI tại y=566 — điểm đỏ duy nhất của bìa */}
+        <div
+          style={{
+            position: 'absolute',
+            top: hdr.centerY,
+            left: 0,
+            width: layout.canvasWidth,
+            transform: 'translateY(-50%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            userSelect: 'none',
+          }}
+        >
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: hdr.dotGap,
+            }}
+          >
+            <span
+              aria-hidden="true"
+              style={{
+                width: hdr.dotDiameter,
+                height: hdr.dotDiameter,
+                borderRadius: '50%',
+                backgroundColor: dotColor,
+                flexShrink: 0,
+              }}
+            />
+            <span
+              style={{
+                fontFamily: labelFontStack,
+                fontWeight: COVER_SACH_LAYOUT.header.fontWeight,
+                fontSize: hdr.fontSize,
+                lineHeight: 1,
+                letterSpacing: COVER_SACH_LAYOUT.header.letterSpacing,
+                marginRight: `-${COVER_SACH_LAYOUT.header.letterSpacing}`,
+                color: secondaryColor,
+                textTransform: 'uppercase',
+              }}
+            >
+              {hdr.text}
+            </span>
+          </div>
+        </div>
+
+        {/* Tên Chén UPPERCASE — Noto Serif 500, tracking 0.075em, căn baseline */}
+        {layout.title.lines.map((line, idx) => {
+          const baseY = baselineYs[idx] ?? baselineYs[0];
+          return (
+            <div
+              key={idx}
+              style={{
+                position: 'absolute',
+                top: Math.round(baseY - layout.title.fontSize * 0.78),
+                left: 0,
+                width: layout.canvasWidth,
+                display: 'flex',
+                alignItems: 'baseline',
+                justifyContent: 'center',
+                fontFamily: sachTitleFontStack,
+                fontSize: layout.title.fontSize,
+                fontWeight: COVER_SACH_LAYOUT.title.fontWeight,
+                lineHeight: 1,
+                letterSpacing: COVER_SACH_LAYOUT.title.letterSpacing,
+                paddingLeft: COVER_SACH_LAYOUT.title.letterSpacing,
+                color: mainInkColor,
+                whiteSpace: 'nowrap',
+                textAlign: 'center',
+              }}
+            >
+              {line}
+            </div>
+          );
+        })}
+
+        {/* Phụ đề = câu lật (Literata 400, 29→24px, inkSecondary, KHÔNG đỏ) */}
+        {layout.subtitle &&
+          layout.subtitle.lines.map((line, idx) => {
+            const baseY =
+              layout.subtitle!.baselineYs[idx] ?? layout.subtitle!.baselineYs[0];
+            return (
+              <div
+                key={idx}
+                style={{
+                  position: 'absolute',
+                  top: Math.round(baseY - layout.subtitle!.fontSize * 0.78),
+                  left: 0,
+                  width: layout.canvasWidth,
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  justifyContent: 'center',
+                  fontFamily: literataStack,
+                  fontSize: layout.subtitle!.fontSize,
+                  fontWeight: COVER_SACH_LAYOUT.subtitle.fontWeight,
+                  lineHeight: 1,
+                  color: secondaryColor,
+                  whiteSpace: 'nowrap',
+                  textAlign: 'center',
+                }}
+              >
+                {line}
+              </div>
+            );
+          })}
+
+        {/* Số chén (VD: 21) — Literata 400 96px + 2 gạch ngang mảnh 80px hai bên */}
+        {numBlock && (
+          <div
+            style={{
+              position: 'absolute',
+              top: Math.round(numBlock.baselineY - numBlock.fontSize * 0.78),
+              left: 0,
+              width: layout.canvasWidth,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              userSelect: 'none',
+            }}
+          >
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: numBlock.ruleGap,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  width: numBlock.ruleWidth,
+                  height: numBlock.ruleHeight,
+                  backgroundColor: secondaryColor,
+                  opacity: 0.65,
+                  transform: 'translateY(4px)',
+                }}
+              />
+              <span
+                style={{
+                  fontFamily: literataStack,
+                  fontSize: numBlock.fontSize,
+                  fontWeight: COVER_SACH_LAYOUT.cupNumber.fontWeight,
+                  lineHeight: 1,
+                  color: mainInkColor,
+                  fontVariantNumeric: 'lining-nums',
+                }}
+              >
+                {numBlock.text}
+              </span>
+              <span
+                aria-hidden="true"
+                style={{
+                  width: numBlock.ruleWidth,
+                  height: numBlock.ruleHeight,
+                  backgroundColor: secondaryColor,
+                  opacity: 0.65,
+                  transform: 'translateY(4px)',
+                }}
+              />
+            </div>
+          </div>
+        )}
       </AbsoluteFill>
     );
   }
