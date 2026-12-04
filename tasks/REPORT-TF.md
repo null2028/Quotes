@@ -2651,3 +2651,26 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
 ### 3. Thay đổi hành vi
 - **Thay đổi hành vi**: thêm kho nền riêng `public/nen-giay/nen-rieng/` (`ts:rieng:<id>`, không lật ngang `paperFlipX=false`) vào mục "Nền riêng" dưới ô "Thử nền giấy", kèm bảng đo tương phản 3 vùng và mặt nạ mực tự tạo; không đổi vòng xoay 5 tấm hay Chén không dùng nền riêng.
 - **ĐỀ XUẤT (mặc định TẮT, đã ghi `#22–#24` trong `docs/DE-XUAT.md`)**: (1) ghim nền riêng vào từng `data/cups/*.json`; (2) nút gỡ nền riêng chuyển vào `nen-rieng/da-go/`; (3) tuỳ chọn nâng sáng vùng bóng khi có cảnh báo tương phản.
+
+---
+
+## TQ47 — Chạy thử render Chén 21 trên hai nền riêng (`A-nhẹ` và `B-mạnh`)
+
+- **Phạm vi**: chỉ chạy thử nghiệm (không sửa code, không đụng `output/quote-021/`, `videos/`, `data/cups/quote-021.json`, Airtable hay `b-manh.png`/`b-manh-2.png`). Đã nạp `A-nhe.png` qua `POST /api/nen-rieng` → `id: a-nhe` (`2160×3840`, `10.16 MB`, `inkMaskReady: true`) và render cùng Chén 21 (`quote-021`, `TN_KHOI=co`, `TN_MUC=off`, `TN_DUOI=2.5s`, `930f = 15.5s`, `base`) trên 3 nền vào `qa-artifacts-ci/TQ47-nen-rieng/`.
+
+| Cấu hình | Nền thực tế | MP4 (MB / kbps) | Render | Bìa `nhan` F425 | Mực chữ p1 / TV | Header p1 / TV | `• TRÀ NGUỘI` p1 / TV | Mặt trời đỏ p1 / TV (minBg) | Khoảng cách mép trái (thật / max `x=80`) |
+|---|---|---:|---:|---|---:|---:|---:|---|---|
+| Cũ (`output/quote-021/`) | `p5` (20/11, `18.0s`) | `2.46 MB / 1144` | — | — | — | — | — | — | — |
+| **Đối chứng** | `ts:g3` (`flipX=true`) | `9.72 MB / 5260` | `27.2s` | `8.49:1` (`0` cb) | `3.75 / 10.21` | `3.35 / 5.16` | `2.10 / 3.38` | `1.28 / 1.80` (`0.405 / 1.58:1`) | — (không mép gỗ) |
+| **A-nhẹ** | `ts:rieng:a-nhe` (`flipX=false`) | `9.77 MB / 5284` | `27.4s` | `9.09:1` (`0` cb) | `5.60 / 12.59` | `2.45 / 4.39` | `2.96 / 4.21` | `1.29 / 2.20` (`0.451 / 1.69:1`) | `57 px` / `34 px` |
+| **B-mạnh** | `ts:rieng:b-manh` (`flipX=false`) | `9.76 MB / 5281` | `25.4s` | `9.46:1` (`0` cb) | `5.89 / 13.07` | `2.57 / 4.55` | `2.99 / 4.25` | `1.28 / 2.28` (`0.489 / 1.80:1`) | `57 px` / `34 px` |
+
+- **Khối chữ & mép giấy**: cả 3 cấu hình khớp vị trí `containerLeft=103`, `railLeftX=105`, `textRightX=869 <= 880` (`W_khoi=766`); mép gỗ→giấy trái vùng chữ nằm `x=18..46`, cách khối chữ thật `57px` (và `34px` ngay cả khi câu giãn tối đa tới `x=80`), 4 khung MP4 liên tiếp (`f=840..843`) ổn định (`mean Δ = 0.014–0.029`, không nháy viền).
+- **Nhận xét mắt thường & vấn đề ghi nhận**:
+  - **Tương phản khối chữ, sân khấu, `• TRÀ NGUỘI` & mặt trời đỏ** trên cả `A-nhẹ` và `B-mạnh` đều **tốt hơn đối chứng `ts:g3`** (giấy sáng sạch hơn, mặt trời đỏ nổi hơn); `B-mạnh` nhỉnh nhẹ về độ tương phản và độ nổi thớ giấy.
+  - **Header (`CHÉN 21 — CÂU DẶN`)**: bóng lá loang rơi qua vùng chữ tiêu đề khiến tương phản giảm nhẹ so với `ts:g3` (`TV 4.39 / 4.55` vs `5.16`), vẫn đọc được nhưng hơi rối nền hơn.
+  - **Bìa `nhan` (`so-sanh-bia.png`)**: góc dưới-phải khung viền đôi (`x≈900..1000, y≈1350..1450`) bị cành hoa trắng tiền cảnh chạm nhẹ lên đường viền khung (không đè chữ tiêu đề hay `• TRÀ NGUỘI`).
+  - **Dung lượng MP4**: cả 3 cấu hình `ts` (kể cả đối chứng `ts:g3`) đều chạm trần bitrate `base` `~5.26–5.28 Mbps` (`9.72–9.77 MB`, gấp ~4× bản `p5` `2.46 MB`) do mật độ chi tiết thớ giấy; `A-nhẹ`/`B-mạnh` gần như không làm tăng dung lượng thêm so với `ts:g3` (`+0.04–0.05 MB`).
+- **Tệp kết quả (gitignored)**: bảng đo đầy đủ `qa-artifacts-ci/TQ47-nen-rieng/so-do.md`, ảnh ghép `so-sanh-moc-b.png`, `so-sanh-moc-c.png`, `crop-100-ba-vung.png`, `so-sanh-bia.png`, và 3 thư mục `doi-chung/`, `a-nhe/`, `b-manh/` (mỗi thư mục đủ MP4 + 4 ảnh mốc `a/b/c/d` + bìa `bia-nhan.png` + `metadata.json`).
+- **ĐỀ XUẤT (mặc định TẮT, chưa sửa code)**: nếu chủ kênh chọn đưa `A-nhẹ` hoặc `B-mạnh` vào dùng chính thức, cân nhắc (1) làm dịu nhẹ bóng lá dải `y=240..330` hoặc giữ `A-nhẹ`/`B-mạnh` tuỳ gu vì chênh Header nhỏ, và (2) dịch nhẹ hoặc mờ bớt cụm hoa góc dưới-phải (`x>900, y>1350`) nếu muốn viền bìa `nhan` sạch hoàn toàn.
+
