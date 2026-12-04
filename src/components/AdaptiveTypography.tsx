@@ -1011,6 +1011,10 @@ export const AdaptiveTypography: React.FC<{
         ? '0 0 0.55px color-mix(in srgb, currentColor 18%, transparent)'
         : undefined;
   const isPoem = props.textFormat === 'POEM';
+  // TQ53: Chỉ áp căn chỉnh chữ ký kênh "• TRÀ NGUỘI" khi nền là ts:b1 (đồng bộ với header TQ52)
+  const isB1Seal =
+    props.paperMode === 'giay' &&
+    (props.paperTexture ?? '').trim().toLowerCase() === 'ts:b1';
 
   const rawAuthor = (props.author ?? '').trim();
   const hasAuthor = rawAuthor.length > 0;
@@ -1216,7 +1220,7 @@ export const AdaptiveTypography: React.FC<{
         paddingTop: 4,
         paddingBottom: 4,
         boxSizing: 'border-box',
-        overflow: keepFontSize ? 'visible' : 'hidden',
+        overflow: keepFontSize || isB1Seal ? 'visible' : 'hidden',
       }}
     >
       {/* Đệm đàn hồi phía trên theo Archetype layout để giữ liên kết sân khấu (bỏ khi ngang+khe chốt khe dưới sân khấu) */}
@@ -1488,11 +1492,12 @@ export const AdaptiveTypography: React.FC<{
 
         <div
           style={{
+            position: isB1Seal ? 'relative' : undefined,
             marginTop: sealMarginTop,
             paddingLeft: railToTextOffsetPx,
             display: 'flex',
             alignItems: 'center',
-            gap: 12,
+            gap: isB1Seal ? undefined : 12,
             opacity: sealProgress * 0.88,
             transform:
               Math.abs(sealTranslateY) >= 0.01
@@ -1501,13 +1506,27 @@ export const AdaptiveTypography: React.FC<{
           }}
         >
           <span
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: '50%',
-              backgroundColor: palette.accentText || palette.accent,
-              display: 'inline-block',
-            }}
+            style={
+              isB1Seal
+                ? {
+                    position: 'absolute',
+                    left: -0.9,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    width: 9,
+                    height: 9,
+                    borderRadius: '50%',
+                    backgroundColor: palette.accentText || palette.accent,
+                    display: 'inline-block',
+                  }
+                : {
+                    width: 7,
+                    height: 7,
+                    borderRadius: '50%',
+                    backgroundColor: palette.accentText || palette.accent,
+                    display: 'inline-block',
+                  }
+            }
           />
           <span
             style={{

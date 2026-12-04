@@ -2733,6 +2733,18 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
   - **Bit-exact & cổng kiểm tra**: dải header (`y=240..340`) của `quote-010` trên `ts` xoay vòng và `ts:g3` so với `HEAD` (`c71d08e`) đạt **`diffPx = 0` (`maxChDiff = 0`)**; `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS** (`summary.json`).
 - **Thay đổi hành vi**: riêng trên nền `ts:b1`, header video chuyển chấm đỏ lên trước chữ `"CHÉN"` (tâm `x≈116`, chữ giữ `x=132`) và gạch dưới chạy đúng bề rộng dòng chữ thật; mọi nền khác giữ nguyên bit-exact.
 
+---
+
+## TQ53 — "• TRÀ NGUỘI" sau quote trên nền `b1`: chấm đỏ trên trục thanh đỏ, chữ thẳng mép thơ
+
+- **Đã làm**: mở rộng đúng khối chữ ký `• TRÀ NGUỘI` trong `src/components/AdaptiveTypography.tsx` (cờ `isB1Seal` chỉ bật khi `paperMode==='giay'` và `paperTexture==='ts:b1'`). Khi `isB1Seal`: chấm đỏ đổi sang `9px` (bằng chấm header `b1`, cùng màu) đặt `position: absolute; left: -0.9` (tâm `3.6px` = đúng trục giữa thanh đỏ dọc `left: 2, width: 3.2`, tự đi theo vị trí khối của `TN_KHOI=co`), bỏ `gap: 12` để `"TRÀ NGUỘI"` thẳng mép trái chữ thơ (`paddingLeft: railToTextOffsetPx`), giữ nguyên kiểu chữ (`Be Vietnam Pro`, `fontWeight: 500`, `fontSize: 20px`, `letterSpacing: 0.24em`, `inkSecondary`), vị trí dọc và nhịp hiện; bật `overflow: visible` cho khung khối khi `isB1Seal` để không cắt mép trái chấm `9px`. Cập nhật `docs/BAN-DO-HE-THONG.md` (`#19`).
+- **Bằng chứng (`qa-artifacts-ci/TQ53-chu-ky-b1/`, gitignored)**:
+  - **Chén 21 (`ts:b1 + in`)** (`so-sanh-c21-vs-ref.png` đặt cạnh hàng đích): tâm thanh đỏ `x=106.0`, tâm chấm đỏ `x=106.0` (**`Δ=0px`**, đường kính `9px`), mép trái chữ thơ `x=124`, mép trái `"TRÀ"` `x=125` (**`Δ=1px`**), cách mép giấy trái `72px`.
+  - **Câu ngắn (`quote-010`, `left=132`) & câu dài giãn gần tối đa (`left=86`)** (`so-sanh-3-vi-tri-khoi.png`): câu ngắn tâm thanh/chấm `135.0/135.0` (`Δ=0px`), thơ/`"TRÀ"` `155/154` (`Δ=1px`), cách mép giấy `101px`; câu dài tâm thanh/chấm `89.0/89.0` (`Δ=0px`), thơ/`"TRÀ"` `108/108` (`Δ=0px`), cách mép giấy `38px` (ở trần `x=80` vẫn cách `32px`).
+  - **Bit-exact & cổng kiểm tra**: vùng khối chữ + chữ ký (`y=860..1540`) của `quote-010` trên `ts` xoay vòng và `ts:g3` so với `HEAD` (`9033048`) đạt **`diffPx = 0` (`maxChDiff = 0`)**; `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS** (`summary.json`).
+- **Thay đổi hành vi**: riêng trên nền `ts:b1`, chữ ký `• TRÀ NGUỘI` sau quote dùng chấm đỏ `9px` căn trục thanh đỏ dọc và chữ `"TRÀ NGUỘI"` (`Be Vietnam Pro 500, 20px, 0.24em`) thẳng mép trái chữ thơ; mọi nền khác giữ nguyên bit-exact.
+
+
 
 
 
