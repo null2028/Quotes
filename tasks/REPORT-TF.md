@@ -2722,6 +2722,18 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
 - **Bit-exact & cổng kiểm tra**: bìa `nhan` (`ts` xoay vòng) và `lon` của `quote-010` vs `HEAD` (`11d33b7`) giữ `0` pixel lệch trên toàn bộ giấy, khung và chữ (chỉ `585px`/`527px` ở nhân vật do thay đổi có sẵn trước task tại `CloakedTraveler.tsx`/`src/stage/`); `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS**.
 - **Thay đổi hành vi**: bìa tự xuất dùng kiểu `'sach'` khi nền xuất là `ts:b1` (mọi nền khác giữ `'nhan'`, `nhan`/`lon` giữ nguyên bit-exact); CLI & API chấp nhận `coverStyle='sach'`.
 
+---
+
+## TQ52 — Header video trên nền `b1`: gạch đúng bề rộng chữ, chấm đỏ treo đầu dòng
+
+- **Đã làm**: mở rộng đúng `PaperHeaderOverlay` trong `src/components/MinimalistBackground.tsx` (thêm prop `isB1Header`, truyền `true` CHỈ khi nền là `ts:b1` tại `MinimalistBackground.tsx` và `src/compositions/QuoteVideoComposition.tsx`). Trên `ts:b1`: chấm đỏ `9px` treo trước `"CHÉN"` (`left: -20.5` → tâm `x≈116`, chữ giữ nguyên `x=132`), bỏ chấm bên phải và gạch suốt `x132–948`, thay bằng gạch `1.5px` màu `inkSecondary` tại đáy header (`y=319`) chạy đúng bề rộng dòng chữ thật (`left: 0, right: '0.20em'` trừ tracking thừa cuối, `maxWidth: 816` không vượt `x=948`), giữ nguyên chuyển động hiện/tan và mực `TN_MUC=in`. Cập nhật `docs/BAN-DO-HE-THONG.md` (`#20`).
+- **Bằng chứng (`qa-artifacts-ci/TQ52-header-b1/`, gitignored)**:
+  - **Chén 21 (`ts:b1 + in`)** (`so-sanh-c21-vs-ref.png` đặt cạnh hàng 2 tham chiếu + khung đang tan `f=467`): tâm chấm đỏ `(115.9, 293.5)` cách mép giấy trái (`x=77`) `35px`; chữ `x=133..410`, gạch `x=132..412` (`y=319`, lệch `1px` trái / `2px` phải `<= 2px`, `<= 948`).
+  - **Tiêu đề dài (Chén 20) & ngắn (Chén 44) (`so-sanh-3-do-dai-header.png`)**: Chén 20 chữ `133..704`, gạch `132..706` (lệch `1px`/`2px`, `<= 948`); Chén 44 chữ `133..371`, gạch `132..372` (lệch `1px`/`1px`); cả 3 đều cách mép giấy trái `35px`.
+  - **Bit-exact & cổng kiểm tra**: dải header (`y=240..340`) của `quote-010` trên `ts` xoay vòng và `ts:g3` so với `HEAD` (`c71d08e`) đạt **`diffPx = 0` (`maxChDiff = 0`)**; `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS** (`summary.json`).
+- **Thay đổi hành vi**: riêng trên nền `ts:b1`, header video chuyển chấm đỏ lên trước chữ `"CHÉN"` (tâm `x≈116`, chữ giữ `x=132`) và gạch dưới chạy đúng bề rộng dòng chữ thật; mọi nền khác giữ nguyên bit-exact.
+
+
 
 
 

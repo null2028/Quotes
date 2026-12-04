@@ -339,6 +339,7 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
                   jobId={props.id}
                   sync={sync}
                   isTsPaper={false}
+                  isB1Header={!tsResolved.isCustom && tsResolved.sheetId === 'b1'}
                 />
                 <AdaptiveTypography
                   props={props}

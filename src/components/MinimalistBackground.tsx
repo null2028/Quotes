@@ -309,7 +309,8 @@ export const PaperHeaderOverlay: React.FC<{
   jobId?: string;
   sync?: TimelineSyncResult;
   isTsPaper: boolean;
-}> = ({ palette, title, jobId = '01', sync, isTsPaper }) => {
+  isB1Header?: boolean;
+}> = ({ palette, title, jobId = '01', sync, isTsPaper, isB1Header = false }) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
   const { swissGrid } = LAYOUT_TOKENS;
@@ -362,6 +363,78 @@ export const PaperHeaderOverlay: React.FC<{
   const headerLabel = title
     ? `CHÉN ${issueNumber}  —  ${title.toUpperCase()}`
     : `CHÉN ${issueNumber}  —  TRÀ NGUỘI`;
+
+  if (isB1Header) {
+    // TQ52: Trên nền ts:b1 — chấm đỏ treo trước chữ "CHÉN" (tâm x≈116, chữ giữ x=132),
+    // gạch dưới dài đúng bề rộng dòng chữ thật (bỏ tracking thừa 0.20em cuối, tối đa x=948).
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          top: swissGrid.headerTop,
+          left: swissGrid.headerLeft,
+          width: swissGrid.headerWidth,
+          height: swissGrid.headerHeight,
+          display: 'flex',
+          alignItems: 'center',
+          opacity: headerOpacity,
+          transform: `translateY(${headerLiftY.toFixed(2)}px)`,
+          willChange: 'opacity, transform',
+          ...(isTsPaper ? { mixBlendMode: 'multiply' as const } : {}),
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: -20.5,
+            top: '50%',
+            width: 9,
+            height: 9,
+            borderRadius: '50%',
+            backgroundColor: palette.accentText || palette.accent,
+            display: 'inline-block',
+            opacity: dotOpacity,
+            transform: `translateY(-50%) scale(${dotScale.toFixed(3)})`,
+          }}
+        />
+        <div
+          style={{
+            position: 'relative',
+            display: 'inline-flex',
+            alignItems: 'center',
+            height: '100%',
+            maxWidth: swissGrid.headerWidth,
+          }}
+        >
+          <span
+            style={{
+              fontFamily: `${beVietnamProFontFamily}, 'Be Vietnam Pro', sans-serif`,
+              fontSize: 21,
+              fontWeight: 500,
+              letterSpacing: '0.20em',
+              color: palette.inkSecondary,
+              textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {headerLabel}
+          </span>
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: '0.20em',
+              bottom: 0,
+              height: 1.5,
+              backgroundColor: palette.inkSecondary,
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -714,6 +787,10 @@ export const MinimalistBackground: React.FC<{
           jobId={jobId}
           sync={sync}
           isTsPaper={isTsPaper}
+          isB1Header={
+            isPaperMode &&
+            (paperTexture ?? '').trim().toLowerCase() === 'ts:b1'
+          }
         />
       )}
     </AbsoluteFill>
