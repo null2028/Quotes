@@ -2744,6 +2744,20 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
   - **Bit-exact & cổng kiểm tra**: vùng khối chữ + chữ ký (`y=860..1540`) của `quote-010` trên `ts` xoay vòng và `ts:g3` so với `HEAD` (`9033048`) đạt **`diffPx = 0` (`maxChDiff = 0`)**; `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS** (`summary.json`).
 - **Thay đổi hành vi**: riêng trên nền `ts:b1`, chữ ký `• TRÀ NGUỘI` sau quote dùng chấm đỏ `9px` căn trục thanh đỏ dọc và chữ `"TRÀ NGUỘI"` (`Be Vietnam Pro 500, 20px, 0.24em`) thẳng mép trái chữ thơ; mọi nền khác giữ nguyên bit-exact.
 
+---
+
+## TQ51 — Thử hồ sơ xuất `hq` (12M) so với `base` (5M) trên Chén 21 (`ts:b1`, `TN_MUC=in`)
+
+| Bản (`930f · 60fps · H.264 High L4.2 · yuv420p · bt709 · AAC 48kHz 125.6k`) | Size | Avg / Đỉnh 1s | Render | SSIM/PSNR toàn khung | SSIM/PSNR khối chữ `x80–880 y862–1538` | Sau nén TT `~2.5M` (toàn / chữ) |
+|---|---:|---|---:|---|---|---|
+| `base` (`qa-artifacts-ci/TQ51-hq/Chen 21 - base.mp4`) | `9.94 MB` | `5.24 / 5.41 Mbps` (chạm trần 5M) | `95.3s` | `0.99118 / 45.13 dB` | `0.99082 / 47.00 dB` | `0.97883 / 42.67 dB` · `0.97633 / 43.25 dB` |
+| `hq` (`qa-artifacts-ci/TQ51-hq/Chen 21 - hq.mp4`) | `15.52 MB` | `8.26 / 8.82 Mbps` (dư dưới 12M) | `99.8s` | `0.99572 / 46.64 dB` | `0.99618 / 51.22 dB` | `0.98129 / 43.12 dB` · `0.97944 / 44.03 dB` |
+
+- **Ảnh crop 100% & số liệu gốc**: `qa-artifacts-ci/TQ51-hq/so-sanh-crop-100.png` (f780: dòng thơ, mặt trời đỏ, mép giấy răng cưa), `qa-artifacts-ci/TQ51-hq/tq51-summary.json`. H.264 Level 4.2 High đủ dư cho 12 Mbps @ 1080p60 (giới hạn chuẩn 62.5 Mbps).
+- **Kết luận**: `hq` vượt `base` rõ cả trước nén (`+4.22 dB` / `+0.00536 SSIM` vùng chữ) lẫn sau mô phỏng nén TikTok 2.5 Mbps (`+0.78 dB` / `+0.00311 SSIM` vùng chữ), chỉ chậm hơn `+4.5s` (`+4.7%`) và chưa chạm trần 12M (đỉnh `8.82 Mbps`).
+- **Thay đổi hành vi**: Không (thử nghiệm, không sửa code/mặc định). **ĐỀ XUẤT (mặc định TẮT)**: giữ `base` chờ chủ kênh đăng thử 2 MP4 lên TikTok ("Chỉ mình tôi", bật Upload HD) và đo lại bản TikTok thật; nếu bản TikTok của `hq` hơn rõ thì chuyển mặc định sang `hq` (không cần thêm hồ sơ max 15M vì `hq` mới đạt đỉnh `8.82 Mbps`).
+
+
 
 
 
