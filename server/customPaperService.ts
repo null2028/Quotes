@@ -362,7 +362,8 @@ export function generateCustomPaperInkMask(id: string): {
 export function ensureCustomPaperInkMask(id: string): boolean {
   if (!isValidCustomPaperId(id)) return false;
   const outMuc = path.resolve(CUSTOM_PAPER_MUC_DIR, `${id}.png`);
-  if (fs.existsSync(outMuc)) return true;
+  const outPrintMuc = path.resolve(CUSTOM_PAPER_MUC_DIR, `${id}-in.png`);
+  if (fs.existsSync(outMuc) && fs.existsSync(outPrintMuc)) return true;
   return generateCustomPaperInkMask(id).ok;
 }
 

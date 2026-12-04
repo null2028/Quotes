@@ -54,9 +54,9 @@ export type PaperTextureValue =
 const CUSTOM_PAPER_ID_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
 /**
- * TQ16 + TQ18 (27/11): Mực thấm / mép mực theo thớ giấy (chỉ có tác dụng khi nền là `ts` / `ts:<id>`, mặc định `'off'`).
+ * TQ16 + TQ18 (27/11) + TQ48 (04/12): Mực thấm / mép mực / in sách theo thớ giấy (chỉ có tác dụng khi nền là `ts` / `ts:<id>` / `ts:rieng:<id>`, mặc định `'off'`).
  */
-export const PAPER_INK_VALUES = ['off', 'nhe', 'vua', 'mep'] as const;
+export const PAPER_INK_VALUES = ['off', 'nhe', 'vua', 'mep', 'in'] as const;
 export type PaperInkMode = (typeof PAPER_INK_VALUES)[number];
 
 export const PAPER_INK_META: Record<PaperInkMode, { label: string }> = {
@@ -64,6 +64,7 @@ export const PAPER_INK_META: Record<PaperInkMode, { label: string }> = {
   nhe: { label: 'Nhẹ' },
   vua: { label: 'Vừa' },
   mep: { label: 'Mép mực' },
+  in: { label: 'In sách' },
 };
 
 /**
@@ -92,7 +93,7 @@ export type QuoteSizeMode = (typeof QUOTE_SIZE_MODE_VALUES)[number];
 
 export function normalizePaperInk(raw: string | undefined): PaperInkMode {
   const norm = (raw ?? '').trim().toLowerCase();
-  if (norm === 'nhe' || norm === 'vua' || norm === 'mep') {
+  if (norm === 'nhe' || norm === 'vua' || norm === 'mep' || norm === 'in') {
     return norm;
   }
   return 'off';
@@ -240,6 +241,7 @@ export interface ResolvedTsPaperSheet {
   flipX: boolean;
   assetRelPath: string;
   inkMaskRelPath: string;
+  inkPrintMaskRelPath: string;
 }
 
 function resolveRotatedLibrarySheet(seed: number): ResolvedTsPaperSheet {
@@ -252,6 +254,7 @@ function resolveRotatedLibrarySheet(seed: number): ResolvedTsPaperSheet {
     flipX,
     assetRelPath: `nen-giay/thu-vien/${sheetId}.png`,
     inkMaskRelPath: `nen-giay/thu-vien/muc/${sheetId}.png`,
+    inkPrintMaskRelPath: `nen-giay/thu-vien/muc/${sheetId}-in.png`,
   };
 }
 
@@ -285,6 +288,7 @@ export function resolveTsLibrarySheet(
       flipX: false,
       assetRelPath: `nen-giay/nen-rieng/${customId}.png`,
       inkMaskRelPath: `nen-giay/nen-rieng/muc/${customId}.png`,
+      inkPrintMaskRelPath: `nen-giay/nen-rieng/muc/${customId}-in.png`,
     };
   }
   if (!isTsPaperTexture(norm)) return null;
@@ -299,6 +303,7 @@ export function resolveTsLibrarySheet(
       flipX: (seed & 1) === 1,
       assetRelPath: `nen-giay/thu-vien/${forcedId}.png`,
       inkMaskRelPath: `nen-giay/thu-vien/muc/${forcedId}.png`,
+      inkPrintMaskRelPath: `nen-giay/thu-vien/muc/${forcedId}-in.png`,
     };
   }
   return resolveRotatedLibrarySheet(seed);

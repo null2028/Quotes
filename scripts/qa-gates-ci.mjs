@@ -1610,6 +1610,13 @@ async function runGate2() {
   const tq18MepOnP5 = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'p5', undefined, undefined, 'mep', undefined, undefined);
   const tq18SuffixMep = formatPaperOverrideSuffix(tq18MepOnTs, 'quote-032');
   const tq18LogMep = formatPaperOverrideLogLine(tq18MepOnTs, 'quote-032');
+  const tq48InOnTs = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, 'in', undefined, undefined);
+  const tq48InOnCustom = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:rieng:b-manh', undefined, undefined, 'in', undefined, undefined);
+  const tq48InOnP5 = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'p5', undefined, undefined, 'in', undefined, undefined);
+  const tq48SuffixIn = formatPaperOverrideSuffix(tq48InOnTs, 'quote-032');
+  const tq48LogIn = formatPaperOverrideLogLine(tq48InOnTs, 'quote-032');
+  const tq48SheetLib = resolveTsLibrarySheet('ts:g5', 'quote-032');
+  const tq48SheetCustom = resolveTsLibrarySheet('ts:rieng:b-manh', 'quote-021');
   const tq16InvalidVals = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, 'dam_dac', 'courier_prime', 'phong_to');
   const tq17BvpGiu = resolvePaperBgConfig('MINIMAL_LIGHT', undefined, undefined, 'ts:g5', undefined, undefined, 'off', 'bvp', 'giu');
   const tq16SuffixOff = formatPaperOverrideSuffix(tq16Def, 'quote-032');
@@ -1653,11 +1660,20 @@ async function runGate2() {
       normalizePaperInk('VUA') === 'vua' &&
       normalizePaperInk('mep') === 'mep' &&
       normalizePaperInk('MEP') === 'mep' &&
+      normalizePaperInk('in') === 'in' &&
+      normalizePaperInk('IN') === 'in' &&
       normalizePaperInk('khong_hop_le') === 'off' &&
       tq18MepOnTs.paperInk === 'mep' &&
       tq18MepOnP5.paperInk === 'off' &&
       tq18SuffixMep === '-ts-g5-off-xam-mmep' &&
       tq18LogMep.includes('[nen-thu] ts-g5 · off · xam · muc=mep') &&
+      tq48InOnTs.paperInk === 'in' &&
+      tq48InOnCustom.paperInk === 'in' &&
+      tq48InOnP5.paperInk === 'off' &&
+      tq48SuffixIn === '-ts-g5-off-xam-min' &&
+      tq48LogIn.includes('[nen-thu] ts-g5 · off · xam · muc=in') &&
+      tq48SheetLib?.inkPrintMaskRelPath === 'nen-giay/thu-vien/muc/g5-in.png' &&
+      tq48SheetCustom?.inkPrintMaskRelPath === 'nen-giay/nen-rieng/muc/b-manh-in.png' &&
       normalizeQuoteFont('bvp') === 'bvp' &&
       normalizeQuoteFont('BVP') === 'bvp' &&
       normalizeQuoteFont('may') === 'may' &&

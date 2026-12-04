@@ -2674,3 +2674,26 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
 - **Tệp kết quả (gitignored)**: bảng đo đầy đủ `qa-artifacts-ci/TQ47-nen-rieng/so-do.md`, ảnh ghép `so-sanh-moc-b.png`, `so-sanh-moc-c.png`, `crop-100-ba-vung.png`, `so-sanh-bia.png`, và 3 thư mục `doi-chung/`, `a-nhe/`, `b-manh/` (mỗi thư mục đủ MP4 + 4 ảnh mốc `a/b/c/d` + bìa `bia-nhan.png` + `metadata.json`).
 - **ĐỀ XUẤT (mặc định TẮT, chưa sửa code)**: nếu chủ kênh chọn đưa `A-nhẹ` hoặc `B-mạnh` vào dùng chính thức, cân nhắc (1) làm dịu nhẹ bóng lá dải `y=240..330` hoặc giữ `A-nhẹ`/`B-mạnh` tuỳ gu vì chênh Header nhỏ, và (2) dịch nhẹ hoặc mờ bớt cụm hoa góc dưới-phải (`x>900, y>1350`) nếu muốn viền bìa `nhan` sạch hoàn toàn.
 
+---
+
+## TQ48 — Mực "In sách" (`TN_MUC=in`, mặc định TẮT) & dọn kho nền riêng
+
+- **Đã làm**: mở rộng đúng cơ chế `TN_MUC` (`PAPER_INK_VALUES` / `PAPER_INK_META` / `normalizePaperInk` trong `src/theme/paperLibrary.ts`) thêm `'in'` ("In sách", mặc định TẮT, chỉ áp khi nền là `ts*`); mở rộng `scripts/nen-chinh-tam.mjs` (`--muc` & `--muc-one`) sinh mặt nạ tĩnh `muc/<id>-in.png` (`hp σ≈2.45px + biến thiên chậm σ≈35px + lốm đốm`, kẹp `0.55..1.15`, `mean=0.93–0.94`); thêm bộ lọc SVG `<BookPrintInkFilter>` (`feGaussianBlur σ=0.45px` + ink gain `×1.14` + `feComposite in` với `muc/<id>-in.png`) và mực đen ngả ấm `#241F1B` trong `QuoteVideoComposition.tsx`, `MinimalistBackground.tsx` (`PaperHeaderOverlay`), `CoverOverlay.tsx` — áp `multiply` lên Header, Khối chữ, `• TRÀ NGUỘI`, Sân khấu (cả vật đỏ) và Bìa tự xuất (khi đang chọn `in`); cập nhật `customPaperService.ts`, `renderQueueService.ts`, `PaperTestPanel.tsx` (nút "In sách"), unit test `qa-gates-ci.mjs`, và chuyển `a-nhe` + `b-manh-2` (cùng `muc/` & `.meta/`) sang `public/nen-giay/nen-rieng/da-go/` (chỉ giữ `b-manh`).
+
+| Chỉ số (Chén 21 trên `ts:rieng:b-manh`, `base`, `930f=15.5s`) | `TN_MUC=off` | `TN_MUC=in` ("In sách") | Ghi chú |
+|---|---:|---:|---|
+| Dung lượng / Bitrate MP4 (`renderSec`) | `9.76 MB / 5280 kbps` (`26.6s`) | `9.83 MB / 5315 kbps` (`104.3s`) | `+0.07 MB` (`+0.7%`); nén TikTok `~2.3 Mbps`: `4.25 MB / 2299 kbps` (thớ giấy vẫn rõ ở 100%) |
+| Header (`f=18`) p1 / TV | `2.72 / 4.56` | `2.68 / 4.42` | `-1.5% / -3.1%` |
+| Sân khấu (`f=680`) p1 / TV | `5.53 / 12.68` | `5.80 / 12.36` | `+4.9% / -2.5%` |
+| Khối chữ (`f=840`) p1 / TV | `5.89 / 13.06` | `5.73 / 11.55` | `p1 -2.7%`, `TV -11.6%` (vẫn `11.55:1` >> AAA 7:1 do mực ấm `#241F1B` + thớ giấy) |
+| `• TRÀ NGUỘI` (`f=840`) p1 / TV | `3.01 / 4.26` | `3.59 / 5.20` | `+19% / +22%` |
+| Mặt trời đỏ (`f=680`) p1 / TV | `1.26 / 2.28` | `1.27 / 2.93` | `+28.5%` trung vị, lộ rõ thớ giấy xuyên qua mặt trời |
+| Bìa `nhan` (`F425`) contrast / cảnh báo | `13.31:1` (`0` cb) | `12.67:1` (`0` cb) | Bìa tự xuất dùng cùng mức `in` khi đang chọn (`-4.8%`) |
+| Ổn định 8 khung liên tiếp (`f=836..843`, MP4) | quote `0.2015`, stage `0.3453` | quote `0.1642`, stage `0.3766` | Mặt nạ tĩnh không nhấp nháy (delta ngang `off` do chuyển động mảnh/H.264) |
+
+- **Bit-exact (`quote-010` trên `ts` xoay vòng vs `HEAD` `3b631ab`)**: `off`, `vua` và bìa có **`0` pixel lệch** trên toàn bộ nền giấy, header, khối chữ và khung bìa (sai khác nhỏ `157px`/`526px` chỉ nằm gọn trong nét nhân vật do thay đổi chưa commit có sẵn từ trước ở `CloakedTraveler.tsx`/`src/stage/`).
+- **Cổng kiểm tra & Studio UI**: `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS** (đã thêm unit test `normalizePaperInk('in')`, `resolvePaperBgConfig`, `inkPrintMaskRelPath`); Studio UI hiển thị nút **"In sách"** trong mục Mực và danh sách Nền riêng chỉ còn **`B-manh`** (`GET /api/nen-rieng` trả duy nhất `b-manh`).
+- **Tệp bằng chứng (`qa-artifacts-ci/TQ48-in-muc/`, gitignored)**: `so-sanh-moc-c-vs-mock.png`, `so-sanh-moc-b.png`, `crop-100-ba-vung.png`, `crop-100-tiktok-2.5mbps.png`, `studio-ui-in-sach.png`, `summary.json`, `bitexact/bitexact.json`.
+- **Thay đổi hành vi**: thêm tuỳ chọn mực `TN_MUC=in` ("In sách", mặc định TẮT) vào `PAPER_INK_VALUES` và nút "In sách" trong ô Thử nền giấy, áp `multiply` + mặt nạ thớ tĩnh lên cả Header/Chữ/Sân khấu/Bìa khi bật; chuyển `a-nhe` & `b-manh-2` sang `nen-rieng/da-go/`. Không đổi hành vi mặc định khi tắt.
+
+

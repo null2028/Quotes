@@ -321,20 +321,101 @@ function buildInkFiberMask(srcRgb) {
   return { gray, p02, p98 };
 }
 
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function normalizeZeroMeanUnitStd(arr) {
+  let sum = 0;
+  for (let i = 0; i < arr.length; i++) sum += arr[i];
+  const mean = sum / arr.length;
+  let sq = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const d = arr[i] - mean;
+    sq += d * d;
+  }
+  const invStd = 1 / (Math.sqrt(sq / arr.length) + 1e-6);
+  const out = new Float32Array(arr.length);
+  for (let i = 0; i < arr.length; i++) {
+    out[i] = (arr[i] - mean) * invStd;
+  }
+  return out;
+}
+
+/**
+ * TQ48: Mặt nạ tĩnh "In sách" (`muc/<id>-in.png`) theo tham số bản 2:
+ *   hp = (L - blur(L, σ≈2.5px)) / std
+ *   mod = clamp(1 - 0.16*clamp(hp,-2.5,2.5) - 0.05*lowv - 0.06*clamp(speck,-3,3), 0.55, 1.15)
+ * Lưu kênh alpha phủ mực `clamp(mod, 0.55, 1.0) * 255` (xám 8-bit 1080×1920), bất biến giữa các khung.
+ */
+function buildInkPrintMask(srcRgb) {
+  const L = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const o = i * 3;
+    L[i] = (0.2126 * srcRgb[o] + 0.7152 * srcRgb[o + 1] + 0.0722 * srcRgb[o + 2]) / 255;
+  }
+  // 3-pass box blur radius 2 => sigma = sqrt(6) ≈ 2.45px (~2.5px ở 1080x1920)
+  const lp = blurFloat2D(L, W, H, [2, 2, 2]);
+  const hpRaw = new Float32Array(N);
+  for (let i = 0; i < N; i++) hpRaw[i] = L[i] - lp[i];
+  const hp = normalizeZeroMeanUnitStd(hpRaw);
+
+  // Nhiễu tất định (seed 7) cho biến thiên chậm (σ≈35px) và lốm đốm mịn (σ≈0.7-0.8px)
+  const rng = mulberry32(7);
+  const noiseA = new Float32Array(N);
+  const noiseB = new Float32Array(N);
+  for (let i = 0; i < N; i++) noiseA[i] = rng();
+  for (let i = 0; i < N; i++) noiseB[i] = rng();
+
+  const lowv = normalizeZeroMeanUnitStd(blurFloat2D(noiseA, W, H, radiiForSigma(35)));
+  const speck = normalizeZeroMeanUnitStd(blurFloat2D(noiseB, W, H, [1]));
+
+  const gray = Buffer.allocUnsafe(N);
+  let minMod = 1.0;
+  let sumMod = 0;
+  for (let i = 0; i < N; i++) {
+    const hpC = Math.max(-2.5, Math.min(2.5, hp[i]));
+    const spC = Math.max(-3.0, Math.min(3.0, speck[i]));
+    const modRaw = 1.0 - 0.16 * hpC - 0.05 * lowv[i] - 0.06 * spC;
+    const modClamped = Math.max(0.55, Math.min(1.15, modRaw));
+    const covAlpha = Math.min(1.0, modClamped);
+    if (covAlpha < minMod) minMod = covAlpha;
+    sumMod += covAlpha;
+    gray[i] = Math.round(covAlpha * 255);
+  }
+  return { gray, minMod, meanMod: sumMod / N };
+}
+
+function resolvePrintMaskPath(mucOutPath) {
+  const dir = path.dirname(mucOutPath);
+  const ext = path.extname(mucOutPath) || '.png';
+  const base = path.basename(mucOutPath, ext);
+  return path.join(dir, `${base}-in${ext}`);
+}
+
 function generateLibraryInkMasks() {
   const libDir = path.join(ROOT, 'public/nen-giay/thu-vien');
   const mucDir = path.join(libDir, 'muc');
   fs.mkdirSync(mucDir, { recursive: true });
   const ids = ['g3', 'g5', 'h6', 'h1', 'g4'];
-  console.log(`Đang xuất ${ids.length} mặt nạ mực (xám 1080×1920) -> ${path.relative(ROOT, mucDir)} ...`);
+  console.log(`Đang xuất ${ids.length} bộ mặt nạ mực + in sách (xám 1080×1920) -> ${path.relative(ROOT, mucDir)} ...`);
   for (const id of ids) {
     const srcPng = path.join(libDir, `${id}.png`);
     const outPng = path.join(mucDir, `${id}.png`);
+    const outPrintPng = path.join(mucDir, `${id}-in.png`);
     const srcRgb = decodePngRgb24(srcPng);
     const { gray, p02, p98 } = buildInkFiberMask(srcRgb);
     encodeGray8ToPng(gray, W, H, outPng);
+    const printRes = buildInkPrintMask(srcRgb);
+    encodeGray8ToPng(printRes.gray, W, H, outPrintPng);
     console.log(
-      `  + muc/${id}.png (chi_tiet-1 p02=${p02.toFixed(4)} .. p98=${p98.toFixed(4)})`
+      `  + muc/${id}.png (p02=${p02.toFixed(4)}..p98=${p98.toFixed(4)}) + muc/${id}-in.png (mean=${printRes.meanMod.toFixed(3)}, min=${printRes.minMod.toFixed(2)})`
     );
   }
 }
@@ -634,8 +715,11 @@ async function main() {
     const srcRgb = decodePngRgb24(opts.inPath, true);
     const { gray, p02, p98 } = buildInkFiberMask(srcRgb);
     encodeGray8ToPng(gray, W, H, opts.outPath);
+    const printOutPath = resolvePrintMaskPath(opts.outPath);
+    const printRes = buildInkPrintMask(srcRgb);
+    encodeGray8ToPng(printRes.gray, W, H, printOutPath);
     console.log(
-      `Đã xuất mặt nạ mực ${path.relative(ROOT, opts.outPath)} (chi_tiet-1 p02=${p02.toFixed(4)} .. p98=${p98.toFixed(4)})`
+      `Đã xuất mặt nạ mực ${path.relative(ROOT, opts.outPath)} (p02=${p02.toFixed(4)}..p98=${p98.toFixed(4)}) + ${path.relative(ROOT, printOutPath)} (mean=${printRes.meanMod.toFixed(3)})`
     );
     return;
   }

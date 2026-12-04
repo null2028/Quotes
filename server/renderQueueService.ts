@@ -636,10 +636,16 @@ function syncCustomPaperIntoBundle(id: string): void {
   fs.mkdirSync(bundleCustomDir, { recursive: true });
   fs.copyFileSync(srcPng, path.resolve(bundleCustomDir, `${id}.png`));
   const srcMuc = path.resolve(CUSTOM_PAPER_MUC_DIR, `${id}.png`);
-  if (fs.existsSync(srcMuc)) {
+  const srcPrintMuc = path.resolve(CUSTOM_PAPER_MUC_DIR, `${id}-in.png`);
+  if (fs.existsSync(srcMuc) || fs.existsSync(srcPrintMuc)) {
     const bundleMucDir = path.resolve(bundleCustomDir, 'muc');
     fs.mkdirSync(bundleMucDir, { recursive: true });
-    fs.copyFileSync(srcMuc, path.resolve(bundleMucDir, `${id}.png`));
+    if (fs.existsSync(srcMuc)) {
+      fs.copyFileSync(srcMuc, path.resolve(bundleMucDir, `${id}.png`));
+    }
+    if (fs.existsSync(srcPrintMuc)) {
+      fs.copyFileSync(srcPrintMuc, path.resolve(bundleMucDir, `${id}-in.png`));
+    }
   }
 }
 
@@ -1917,16 +1923,24 @@ export async function renderCupCoverToFile(params: {
     paperCfg.paperMode === 'giay' &&
     paperCfg.paperInk === 'mep' &&
     pal.id === 'MINIMAL_LIGHT';
+  const isPrintInk =
+    paperCfg.paperMode === 'giay' &&
+    paperCfg.paperInk === 'in' &&
+    pal.id === 'MINIMAL_LIGHT';
   const titleFgHex =
     activeCoverStyle === 'nhan'
       ? isDark
         ? pal.inkPrimary
-        : isMepInk
+        : isPrintInk
+          ? '#241F1B'
+          : isMepInk
+            ? '#211912'
+            : COVER_NHAN_LAYOUT.frame.lightInk
+      : isPrintInk && pal.id === 'MINIMAL_LIGHT'
+        ? '#241F1B'
+        : isMepInk && pal.id === 'MINIMAL_LIGHT'
           ? '#211912'
-          : COVER_NHAN_LAYOUT.frame.lightInk
-      : isMepInk && pal.id === 'MINIMAL_LIGHT'
-        ? '#211912'
-        : pal.inkPrimary;
+          : pal.inkPrimary;
   const contrastRatio = measureTitleContrastOnPng(
     pngPath,
     layout.title.bbox,

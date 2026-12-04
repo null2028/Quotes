@@ -303,6 +303,119 @@ export const PaperDiagonalLightOverlay: React.FC<{
   );
 };
 
+export const PaperHeaderOverlay: React.FC<{
+  palette: ThemePalette;
+  title?: string;
+  jobId?: string;
+  sync?: TimelineSyncResult;
+  isTsPaper: boolean;
+}> = ({ palette, title, jobId = '01', sync, isTsPaper }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames, fps } = useVideoConfig();
+  const { swissGrid } = LAYOUT_TOKENS;
+
+  const safeTotalFrames = Math.max(2, durationInFrames);
+  const durationSec = safeTotalFrames / Math.max(1, fps || LAYOUT_TOKENS.fps);
+  const loopProgress = (frame % safeTotalFrames) / safeTotalFrames;
+  const tau = Math.PI * 2;
+  const kBreath = Math.max(2, Math.round(durationSec / 3.9));
+
+  const breathWave = 0.5 + 0.5 * Math.cos(loopProgress * tau * kBreath);
+  const dotOpacity = 0.74 + breathWave * 0.26;
+  const dotScale = 0.93 + breathWave * 0.13;
+
+  let headerOpacity = 1;
+  let headerLiftY = 0;
+  if (sync) {
+    if (frame <= sync.headerDissolveStartFrame) {
+      headerOpacity = 1;
+      headerLiftY = 0;
+    } else if (frame < sync.headerDissolveEndFrame) {
+      const span = Math.max(
+        1,
+        sync.headerDissolveEndFrame - sync.headerDissolveStartFrame
+      );
+      const u = Math.max(
+        0,
+        Math.min(1, (frame - sync.headerDissolveStartFrame) / span)
+      );
+      const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      headerOpacity = 1 - ease;
+      headerLiftY = -3.2 * ease;
+    } else if (frame < sync.loopRestoreStartFrame) {
+      headerOpacity = 0;
+      headerLiftY = -3.2;
+    } else {
+      const span = Math.max(1, safeTotalFrames - 1 - sync.loopRestoreStartFrame);
+      const u = Math.max(
+        0,
+        Math.min(1, (frame - sync.loopRestoreStartFrame) / span)
+      );
+      const ease = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      headerOpacity = ease;
+      headerLiftY = 2.4 * (1 - ease);
+    }
+  }
+
+  const numMatch = jobId.match(/\d+/);
+  const issueNumber = numMatch ? numMatch[0].slice(-2).padStart(2, '0') : '01';
+  const headerLabel = title
+    ? `CHÉN ${issueNumber}  —  ${title.toUpperCase()}`
+    : `CHÉN ${issueNumber}  —  TRÀ NGUỘI`;
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: swissGrid.headerTop,
+        left: swissGrid.headerLeft,
+        width: swissGrid.headerWidth,
+        height: swissGrid.headerHeight,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        borderBottom: `1.5px solid ${palette.surfaceSubtle}`,
+        opacity: headerOpacity,
+        transform: `translateY(${headerLiftY.toFixed(2)}px)`,
+        willChange: 'opacity, transform',
+        ...(isTsPaper ? { mixBlendMode: 'multiply' as const } : {}),
+      }}
+    >
+      <span
+        style={{
+          fontFamily: `${beVietnamProFontFamily}, 'Be Vietnam Pro', sans-serif`,
+          fontSize: 21,
+          fontWeight: 500,
+          letterSpacing: '0.20em',
+          color: palette.inkSecondary,
+          textTransform: 'uppercase',
+        }}
+      >
+        {headerLabel}
+      </span>
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+        }}
+      >
+        <span
+          style={{
+            width: 9,
+            height: 9,
+            borderRadius: '50%',
+            backgroundColor: palette.accentText || palette.accent,
+            display: 'inline-block',
+            opacity: dotOpacity,
+            transform: `scale(${dotScale.toFixed(3)})`,
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+
 export const MinimalistBackground: React.FC<{
   palette: ThemePalette;
   brandText?: string;
@@ -595,55 +708,13 @@ export const MinimalistBackground: React.FC<{
       </svg>
 
       {!hideHeader && (
-        <div
-          style={{
-            position: 'absolute',
-            top: swissGrid.headerTop,
-            left: swissGrid.headerLeft,
-            width: swissGrid.headerWidth,
-            height: swissGrid.headerHeight,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderBottom: `1.5px solid ${palette.surfaceSubtle}`,
-            opacity: headerOpacity,
-            transform: `translateY(${headerLiftY.toFixed(2)}px)`,
-            willChange: 'opacity, transform',
-            ...(isTsPaper ? { mixBlendMode: 'multiply' as const } : {}),
-          }}
-        >
-          <span
-            style={{
-              fontFamily: `${beVietnamProFontFamily}, 'Be Vietnam Pro', sans-serif`,
-              fontSize: 21,
-              fontWeight: 500,
-              letterSpacing: '0.20em',
-              color: palette.inkSecondary,
-              textTransform: 'uppercase',
-            }}
-          >
-            {headerLabel}
-          </span>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            <span
-              style={{
-                width: 9,
-                height: 9,
-                borderRadius: '50%',
-                backgroundColor: palette.accentText || palette.accent,
-                display: 'inline-block',
-                opacity: dotOpacity,
-                transform: `scale(${dotScale.toFixed(3)})`,
-              }}
-            />
-          </div>
-        </div>
+        <PaperHeaderOverlay
+          palette={palette}
+          title={title}
+          jobId={jobId}
+          sync={sync}
+          isTsPaper={isTsPaper}
+        />
       )}
     </AbsoluteFill>
   );

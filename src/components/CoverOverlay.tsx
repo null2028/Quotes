@@ -22,6 +22,7 @@ export interface CoverOverlayProps {
   quoteFont?: QuoteFontId;
   isTsPaper?: boolean;
   isMepInk?: boolean;
+  isPrintInk?: boolean;
   labelWeightOverride?: 300 | 400;
 }
 
@@ -64,6 +65,7 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
   quoteFont,
   isTsPaper = false,
   isMepInk = false,
+  isPrintInk = false,
   labelWeightOverride,
 }) => {
   const activeQuoteFont = normalizeQuoteFont(quoteFont);
@@ -141,12 +143,16 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
     const f = layout.nhanFrame ?? COVER_NHAN_LAYOUT.frame;
     const labelColor = isDark
       ? palette.inkPrimary
-      : COVER_NHAN_LAYOUT.frame.lightInk;
+      : isPrintInk
+        ? '#241F1B'
+        : COVER_NHAN_LAYOUT.frame.lightInk;
     const titleColor = isDark
       ? palette.inkPrimary
-      : isMepInk
-        ? '#211912'
-        : COVER_NHAN_LAYOUT.frame.lightInk;
+      : isPrintInk
+        ? '#241F1B'
+        : isMepInk
+          ? '#211912'
+          : COVER_NHAN_LAYOUT.frame.lightInk;
     const dotColor = isDark
       ? palette.accentText || palette.accent
       : palette.accent;
@@ -315,7 +321,11 @@ export const CoverOverlay: React.FC<CoverOverlayProps> = ({
 
   // Kiểu 'lon' (TQ25 bit-exact)
   const inkColor =
-    isMepInk && palette.id === 'MINIMAL_LIGHT' ? '#211912' : palette.inkPrimary;
+    isPrintInk && palette.id === 'MINIMAL_LIGHT'
+      ? '#241F1B'
+      : isMepInk && palette.id === 'MINIMAL_LIGHT'
+        ? '#211912'
+        : palette.inkPrimary;
 
   return (
     <AbsoluteFill
