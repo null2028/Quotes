@@ -1471,7 +1471,7 @@ async function runGate2() {
     unitChecks,
     'TQ35 Bỏ h5 & g1: chỉ còn 5 tấm (g3,g5,h6,h1,g4), phân bố đều trên 250 jobId, ảnh cất vào thu-vien-loai/ & ts:h5/ts:g1 tự rơi về ts kèm log cảnh báo',
     PAPER_LIBRARY_IDS.join(',') === 'g3,g5,h6,h1,g4' &&
-      PAPER_LIBRARY_DISPLAY_ORDER.join(',') === 'g3,g4,g5,h1,h6' &&
+      PAPER_LIBRARY_DISPLAY_ORDER.join(',') === 'g3,g4,g5,h1,h6,b1' &&
       !PAPER_TEXTURE_VALUES.includes('ts:h5') &&
       !PAPER_TEXTURE_VALUES.includes('ts:g1') &&
       tq35Deterministic &&
@@ -1491,6 +1491,42 @@ async function runGate2() {
       tq35FilesArchivedOk,
       warnCount: tq35WarnLogs.length,
     })
+  );
+
+  // 4h2c. TQ49 Unit Tests: tấm thư viện chỉ-ép b1 (không vào xoay vòng PAPER_LIBRARY_IDS, luôn flipX=false, có mặt nạ b1 & b1-in)
+  const {
+    PAPER_LIBRARY_FORCE_ONLY_IDS,
+    PAPER_LIBRARY_META,
+    isPaperLibraryId,
+    resolvePaperTextureFileTag: tq49ResolveTag,
+  } = await import('../src/theme/paperLibrary.ts');
+  const tq49B1Odd = resolveTsLibrarySheet('ts:b1', 'quote-021');
+  const tq49B1Even = resolveTsLibrarySheet('ts:b1', 'quote-010');
+  const tq49G3Odd = resolveTsLibrarySheet('ts:g3', 'quote-021');
+  const tq49FilesOk =
+    fs.existsSync(path.join(ROOT, 'public/nen-giay/thu-vien/b1.png')) &&
+    fs.existsSync(path.join(ROOT, 'public/nen-giay/thu-vien/muc/b1.png')) &&
+    fs.existsSync(path.join(ROOT, 'public/nen-giay/thu-vien/muc/b1-in.png'));
+  assertCheck(
+    unitChecks,
+    'TQ49 Tấm chỉ-ép b1: không vào xoay vòng PAPER_LIBRARY_IDS, hiện cuối PAPER_LIBRARY_DISPLAY_ORDER, luôn flipX=false, đủ file b1/muc/b1-in',
+    PAPER_LIBRARY_IDS.join(',') === 'g3,g5,h6,h1,g4' &&
+      PAPER_LIBRARY_FORCE_ONLY_IDS.join(',') === 'b1' &&
+      PAPER_LIBRARY_DISPLAY_ORDER.join(',') === 'g3,g4,g5,h1,h6,b1' &&
+      PAPER_LIBRARY_META.b1?.label === 'B1 giấy trên bàn gỗ' &&
+      PAPER_TEXTURE_VALUES.includes('ts:b1') &&
+      isPaperLibraryId('b1') === true &&
+      tq49B1Odd?.sheetId === 'b1' &&
+      tq49B1Odd?.isCustom === false &&
+      tq49B1Odd?.flipX === false &&
+      tq49B1Even?.flipX === false &&
+      tq49G3Odd?.flipX === true &&
+      tq49B1Odd?.assetRelPath === 'nen-giay/thu-vien/b1.png' &&
+      tq49B1Odd?.inkMaskRelPath === 'nen-giay/thu-vien/muc/b1.png' &&
+      tq49B1Odd?.inkPrintMaskRelPath === 'nen-giay/thu-vien/muc/b1-in.png' &&
+      tq49ResolveTag('ts:b1', 'quote-021') === 'ts-b1' &&
+      tq49FilesOk,
+    JSON.stringify({ tq49B1Odd, tq49B1Even, tq49G3Odd, tq49FilesOk })
   );
 
   // 4h2b. TQ46 Unit Tests: ts:rieng:<id>, slugify, không vào PAPER_LIBRARY_IDS, flipX=false, thiếu id rơi về xoay vòng kèm log, chặn đường dẫn

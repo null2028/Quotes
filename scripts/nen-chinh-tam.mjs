@@ -403,7 +403,7 @@ function generateLibraryInkMasks() {
   const libDir = path.join(ROOT, 'public/nen-giay/thu-vien');
   const mucDir = path.join(libDir, 'muc');
   fs.mkdirSync(mucDir, { recursive: true });
-  const ids = ['g3', 'g5', 'h6', 'h1', 'g4'];
+  const ids = ['g3', 'g5', 'h6', 'h1', 'g4', 'b1'];
   console.log(`Đang xuất ${ids.length} bộ mặt nạ mực + in sách (xám 1080×1920) -> ${path.relative(ROOT, mucDir)} ...`);
   for (const id of ids) {
     const srcPng = path.join(libDir, `${id}.png`);

@@ -1,16 +1,17 @@
-# Thư viện 5 tấm nền giấy (`TQ15` · `TQ21` · `TQ35`)
+# Thư viện tấm nền giấy (`TQ15` · `TQ21` · `TQ35` · `TQ49`)
 
-Bộ 5 tấm nền giấy GPT đang dùng chính thức (cỡ chuẩn `1080×1920`, chỉnh ánh sáng tần thấp `lp σ≈40px` và giữ nguyên thớ giấy `chi_tiet` bằng `scripts/nen-chinh-tam.mjs`). Ngày 02/12 (`TQ35`), 2 tấm `h5` và `g1` đã được loại khỏi xoay vòng và chuyển sang `public/nen-giay/thu-vien-loai/`.
+Bộ 5 tấm nền giấy xoay vòng chính thức + 1 tấm chỉ-ép `b1` (cỡ chuẩn `1080×1920`, giữ sRGB; các tấm xoay vòng chỉnh ánh sáng tần thấp `lp σ≈40px` và giữ nguyên thớ giấy `chi_tiet` bằng `scripts/nen-chinh-tam.mjs`). Ngày 02/12 (`TQ35`), 2 tấm `h5` và `g1` đã được loại khỏi xoay vòng và chuyển sang `public/nen-giay/thu-vien-loai/`.
 
-## Danh sách 5 tấm đang dùng & tham số tạo
+## Danh sách 5 tấm xoay vòng + tấm chỉ-ép (`b1`) & tham số tạo
 
-| id | Tấm | Tệp nguồn | Mức chỉnh | Tham số (`scripts/nen-chinh-tam.mjs`) |
+| id | Tấm | Tệp nguồn | Chế độ | Mức chỉnh / Tham số tạo |
 | :--- | :--- | :--- | :--- | :--- |
-| `g3` | G3 rèm mỏng | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3/G3-rem-mong.png` | gốc | không chỉnh (`cp` nguyên bản) |
-| `g4` | G4 một vệt | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3/G4-mot-vet.png` | gốc | không chỉnh (`cp` nguyên bản) |
-| `g5` | G5 chiều muộn | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3/G5-chieu-muon.png` | gốc | không chỉnh (`cp` nguyên bản) |
-| `h1` | H1 góc chạm | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4/H1-goc-cham.png` | nhẹ | `--ah 0.60` |
-| `h6` | H6 kính mờ | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4/H6-kinh-mo.png` | nhẹ | `--ah 0.88` |
+| `g3` | G3 rèm mỏng | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3/G3-rem-mong.png` | xoay vòng · lật | gốc (`cp` nguyên bản) |
+| `g4` | G4 một vệt | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3/G4-mot-vet.png` | xoay vòng · lật | gốc (`cp` nguyên bản) |
+| `g5` | G5 chiều muộn | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-3/G5-chieu-muon.png` | xoay vòng · lật | gốc (`cp` nguyên bản) |
+| `h1` | H1 góc chạm | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4/H1-goc-cham.png` | xoay vòng · lật | nhẹ (`--ah 0.60`) |
+| `h6` | H6 kính mờ | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4/H6-kinh-mo.png` | xoay vòng · lật | nhẹ (`--ah 0.88`) |
+| `b1` | B1 giấy trên bàn gỗ | `public/nen-giay/nen-rieng/b-manh.png` (`2160×3840`, md5 `9866dd393f87ac06393a7044ac1a93ed`) | **chỉ ép, không xoay vòng, không lật (`flipX=false`)** | thu nhỏ `1080×1920` Lanczos giữ sRGB không crop (`ffmpeg -i b-manh.png -vf scale=1080:1920:flags=lanczos -pix_fmt rgb24 b1.png`); mặt nạ `muc/b1.png` + `muc/b1-in.png` qua `scripts/nen-chinh-tam.mjs --muc-one` |
 
 ## Tấm đã loại (cất tại `public/nen-giay/thu-vien-loai/`, KHÔNG xoá)
 

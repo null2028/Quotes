@@ -2696,4 +2696,17 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
 - **Tệp bằng chứng (`qa-artifacts-ci/TQ48-in-muc/`, gitignored)**: `so-sanh-moc-c-vs-mock.png`, `so-sanh-moc-b.png`, `crop-100-ba-vung.png`, `crop-100-tiktok-2.5mbps.png`, `studio-ui-in-sach.png`, `summary.json`, `bitexact/bitexact.json`.
 - **Thay đổi hành vi**: thêm tuỳ chọn mực `TN_MUC=in` ("In sách", mặc định TẮT) vào `PAPER_INK_VALUES` và nút "In sách" trong ô Thử nền giấy, áp `multiply` + mặt nạ thớ tĩnh lên cả Header/Chữ/Sân khấu/Bìa khi bật; chuyển `a-nhe` & `b-manh-2` sang `nen-rieng/da-go/`. Không đổi hành vi mặc định khi tắt.
 
+---
+
+## TQ49 — Đưa nền "giấy dó trên bàn gỗ" (`b1`) vào mục "Ép tấm" (không vào xoay vòng)
+
+- **Tạo ảnh & mặt nạ**: từ `public/nen-giay/nen-rieng/b-manh.png` (`2160×3840`, md5 `9866dd393f87ac06393a7044ac1a93ed`, không đụng file gốc) xuất `public/nen-giay/thu-vien/b1.png` (`1080×1920`, sRGB `iec61966-2-1`, `3.0 MB`) bằng `ffmpeg -i public/nen-giay/nen-rieng/b-manh.png -vf scale=1080:1920:flags=lanczos -pix_fmt rgb24 -frames:v 1 -update 1 public/nen-giay/thu-vien/b1.png`, rồi sinh `muc/b1.png` (`1.4 MB`) & `muc/b1-in.png` (`1.1 MB`, `mean=0.943`) qua `scripts/nen-chinh-tam.mjs --muc-one` (đã thêm `b1` vào `--muc`).
+- **Mở rộng thư viện chỉ-ép (`src/theme/paperLibrary.ts`)**: giữ nguyên `PAPER_LIBRARY_IDS = ['g3','g5','h6','h1','g4']` (`% 5`), thêm `PAPER_LIBRARY_FORCE_ONLY_IDS = ['b1']`, `PAPER_LIBRARY_NO_FLIP_IDS = ['b1']` (luôn `flipX=false`), `PAPER_TEXTURE_VALUES` thêm `'ts:b1'`, `PAPER_LIBRARY_DISPLAY_ORDER` thêm `'b1'` ở cuối, `PAPER_LIBRARY_META.b1 = { label: 'B1 giấy trên bàn gỗ' }`; không tự đổi mực khi chọn `b1`. Cập nhật `public/nen-giay/thu-vien/README.md`, `docs/BAN-DO-HE-THONG.md` (`#29`), `docs/DE-XUAT.md` (`#25–#26`) và `scripts/qa-gates-ci.mjs`.
+- **Bằng chứng (`qa-artifacts-ci/TQ49-b1/`, gitignored)**:
+  - Render thật Chén 21 `ts:b1` + `TN_MUC=in`: `metadata.json` ghi đúng `paperTexture: "ts:b1"`, `paperLibrarySheet: "b1"`, `paperFlipX: false`, `paperInk: "in"`, `paperSuffix: "-ts-b1-off-xam-min"`; so cạnh bản TQ48 (`ts:rieng:b-manh` + `in`) ở cả `f=840` & `f=680` (`so-sanh-bmanh-vs-b1-c.png`, `so-sanh-bmanh-vs-b1-b.png`) lệch chỉ `meanChDiff = 0.721/255` (`p99 = 2`, `max = 12`) do thu nhỏ Lanczos `2160→1080`, không lật.
+  - **Bit-exact (`quote-010` vs `HEAD` `064b52b`)**: cả `ts` xoay vòng lẫn `ts:g3` ép tấm đều `p99ChDiff = 0` (`meanChDiff = 0.002`, `0` pixel lệch trên nền giấy/header/chữ; sai khác cục bộ `157px`/`858px` chỉ thuộc nét nhân vật từ thay đổi chưa commit có sẵn trước task ở `CloakedTraveler.tsx`/`src/stage/`). Phân phối xoay vòng `tq35SampleCounts` không đổi (`0` Chén rơi vào `b1`).
+  - **Studio UI & cổng kiểm tra**: `studio-ui-b1.png` (1440×920) xác nhận 6 nút Ép tấm kết thúc bằng `"B1 giấy trên bàn gỗ"`, badge `ts-b1-off-xam`, Mực giữ nguyên `Tắt`; `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS**.
+- **Thay đổi hành vi**: thêm nút thứ 6 `"B1 giấy trên bàn gỗ"` (`ts:b1`, chỉ ép, không xoay vòng, `flipX=false`, không đổi mực) vào mục "Ép tấm"; không đổi bất kỳ Chén nào dùng xoay vòng `ts`. **ĐỀ XUẤT (mặc định TẮT, đã ghi `#25–#26` trong `docs/DE-XUAT.md`)**: (1) tự gợi ý/chọn mực "In sách" khi ép `b1`; (2) đưa `b1` vào vòng xoay `% 5 → % 6`.
+
+
 

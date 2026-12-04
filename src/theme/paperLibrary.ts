@@ -12,7 +12,17 @@ export const PAPER_LIBRARY_IDS = [
   'g4',
 ] as const;
 
-export type PaperLibraryId = (typeof PAPER_LIBRARY_IDS)[number];
+/**
+ * TQ49 (04/12): Các tấm thư viện chỉ dùng để "Ép tấm" (`ts:<id>`), KHÔNG đưa vào vòng xoay `PAPER_LIBRARY_IDS`.
+ */
+export const PAPER_LIBRARY_FORCE_ONLY_IDS = ['b1'] as const;
+
+export type PaperLibraryId =
+  | (typeof PAPER_LIBRARY_IDS)[number]
+  | (typeof PAPER_LIBRARY_FORCE_ONLY_IDS)[number];
+
+/** Các tấm thư viện cố định hướng (lá/hoa ở một góc) — không bao giờ lật ngang (`flipX = false`). */
+export const PAPER_LIBRARY_NO_FLIP_IDS: readonly PaperLibraryId[] = ['b1'] as const;
 
 export const DEPRECATED_PAPER_LIBRARY_IDS = ['h5', 'g1'] as const;
 
@@ -22,6 +32,7 @@ export const PAPER_LIBRARY_DISPLAY_ORDER: readonly PaperLibraryId[] = [
   'g5',
   'h1',
   'h6',
+  'b1',
 ] as const;
 
 export const PAPER_LIBRARY_META: Record<PaperLibraryId, { label: string }> = {
@@ -30,6 +41,7 @@ export const PAPER_LIBRARY_META: Record<PaperLibraryId, { label: string }> = {
   g5: { label: 'G5 chiều muộn' },
   h1: { label: 'H1 góc chạm' },
   h6: { label: 'H6 kính mờ' },
+  b1: { label: 'B1 giấy trên bàn gỗ' },
 };
 
 export const PAPER_TEXTURE_VALUES = [
@@ -42,6 +54,7 @@ export const PAPER_TEXTURE_VALUES = [
   'ts:h6',
   'ts:h1',
   'ts:g4',
+  'ts:b1',
 ] as const;
 
 export const CUSTOM_PAPER_TEXTURE_PREFIX = 'ts:rieng:' as const;
@@ -132,7 +145,10 @@ export function isPaperFlipX(jobId: string): boolean {
 }
 
 export function isPaperLibraryId(value: string): value is PaperLibraryId {
-  return (PAPER_LIBRARY_IDS as readonly string[]).includes(value);
+  return (
+    (PAPER_LIBRARY_IDS as readonly string[]).includes(value) ||
+    (PAPER_LIBRARY_FORCE_ONLY_IDS as readonly string[]).includes(value)
+  );
 }
 
 export function isValidCustomPaperId(id: string): boolean {
@@ -297,10 +313,11 @@ export function resolveTsLibrarySheet(
   }
   const forcedId = norm.slice(3);
   if (isPaperLibraryId(forcedId)) {
+    const noFlip = (PAPER_LIBRARY_NO_FLIP_IDS as readonly string[]).includes(forcedId);
     return {
       sheetId: forcedId,
       isCustom: false,
-      flipX: (seed & 1) === 1,
+      flipX: noFlip ? false : (seed & 1) === 1,
       assetRelPath: `nen-giay/thu-vien/${forcedId}.png`,
       inkMaskRelPath: `nen-giay/thu-vien/muc/${forcedId}.png`,
       inkPrintMaskRelPath: `nen-giay/thu-vien/muc/${forcedId}-in.png`,
