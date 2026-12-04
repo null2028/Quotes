@@ -11,6 +11,7 @@ import {
   isTsPaperTexture,
   normalizePaperInk,
   normalizeQuoteFont,
+  resolveTsCoverPaperSheet,
   resolveTsLibrarySheet,
   type ResolvedTsPaperSheet,
 } from '../theme/paperLibrary';
@@ -121,6 +122,12 @@ const CoverCompositionView: React.FC<{
     quoteFontId: normalizeQuoteFont(props.quoteFont),
     coverStyle: normalizeCoverStyle(props.coverStyle),
   });
+  // TQ54: Bìa kiểu 'sach' trên nền ts:b1 dùng ảnh nền bìa riêng (thu-vien/bia/b1.png + mặt nạ mực tương ứng)
+  const coverTsResolved = resolveTsCoverPaperSheet(tsResolved, coverLayout.style);
+  const coverAssetOverride =
+    coverTsResolved && coverTsResolved !== tsResolved
+      ? coverTsResolved.assetRelPath
+      : undefined;
 
   return (
     <AbsoluteFill>
@@ -137,28 +144,29 @@ const CoverCompositionView: React.FC<{
         paperTexture={props.paperTexture}
         paperTone={props.paperTone}
         hideHeader={true}
+        tsAssetRelPathOverride={coverAssetOverride}
       />
       {hasDiagonalLight && (
         <PaperDiagonalLightOverlay
           lightMode={props.paperLight as 'n3' | 'n5'}
         />
       )}
-      {isPrintInk && tsResolved ? (
+      {isPrintInk && coverTsResolved ? (
         <>
           <BookPrintInkFilter
             id={inkPrintFilterId}
-            maskRelPath={tsResolved.inkPrintMaskRelPath}
+            maskRelPath={coverTsResolved.inkPrintMaskRelPath}
           />
           <AbsoluteFill style={{ mixBlendMode: 'multiply' }}>
             <AbsoluteFill
               style={{
                 filter: `url(#${inkPrintFilterId})`,
-                ...(tsResolved.flipX ? { transform: 'scaleX(-1)' } : {}),
+                ...(coverTsResolved.flipX ? { transform: 'scaleX(-1)' } : {}),
               }}
             >
               <AbsoluteFill
                 style={
-                  tsResolved.flipX ? { transform: 'scaleX(-1)' } : undefined
+                  coverTsResolved.flipX ? { transform: 'scaleX(-1)' } : undefined
                 }
               >
                 <MotionStageRouter

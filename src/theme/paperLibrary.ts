@@ -24,6 +24,9 @@ export type PaperLibraryId =
 /** Các tấm thư viện cố định hướng (lá/hoa ở một góc) — không bao giờ lật ngang (`flipX = false`). */
 export const PAPER_LIBRARY_NO_FLIP_IDS: readonly PaperLibraryId[] = ['b1'] as const;
 
+/** TQ54 (04/12): Các tấm thư viện có ảnh nền bìa riêng (`public/nen-giay/thu-vien/bia/<id>.png`) chỉ dùng cho `coverStyle='sach'`. */
+export const PAPER_LIBRARY_COVER_ASSET_IDS: readonly PaperLibraryId[] = ['b1'] as const;
+
 export const DEPRECATED_PAPER_LIBRARY_IDS = ['h5', 'g1'] as const;
 
 export const PAPER_LIBRARY_DISPLAY_ORDER: readonly PaperLibraryId[] = [
@@ -324,6 +327,29 @@ export function resolveTsLibrarySheet(
     };
   }
   return resolveRotatedLibrarySheet(seed);
+}
+
+export function resolveTsCoverPaperSheet(
+  tsResolved: ResolvedTsPaperSheet | null,
+  coverStyle: string | undefined
+): ResolvedTsPaperSheet | null {
+  if (
+    tsResolved &&
+    !tsResolved.isCustom &&
+    coverStyle === 'sach' &&
+    (PAPER_LIBRARY_COVER_ASSET_IDS as readonly string[]).includes(
+      tsResolved.sheetId
+    )
+  ) {
+    return {
+      ...tsResolved,
+      flipX: false,
+      assetRelPath: `nen-giay/thu-vien/bia/${tsResolved.sheetId}.png`,
+      inkMaskRelPath: `nen-giay/thu-vien/bia/muc/${tsResolved.sheetId}.png`,
+      inkPrintMaskRelPath: `nen-giay/thu-vien/bia/muc/${tsResolved.sheetId}-in.png`,
+    };
+  }
+  return tsResolved;
 }
 
 export function resolvePaperTextureFileTag(

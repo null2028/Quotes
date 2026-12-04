@@ -2746,6 +2746,19 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
 
 ---
 
+## TQ54 — Bìa kiểu `sach` trên nền `b1` dùng ảnh nền bìa riêng (`thu-vien/bia/b1.png`)
+
+- **Tạo tài sản & mặt nạ**: từ `docs/tham-chieu/nen-giay/gui-gpt/vong-6/ra-3/bia-b1-A.png` (`2160×3840`, giữ nguyên bản gốc) xuất `public/nen-giay/thu-vien/bia/b1.png` (`1080×1920`, sRGB `iec61966-2-1`, `2.7 MB`) bằng `ffmpeg -i docs/tham-chieu/nen-giay/gui-gpt/vong-6/ra-3/bia-b1-A.png -vf scale=1080:1920:flags=lanczos -pix_fmt rgb24 -frames:v 1 -update 1 public/nen-giay/thu-vien/bia/b1.png`, rồi sinh `bia/muc/b1.png` (`1.4 MB`) & `bia/muc/b1-in.png` (`1.0 MB`, `mean=0.947`) qua `scripts/nen-chinh-tam.mjs --muc-one` (đã mở rộng `--muc`).
+- **Mở rộng cơ chế bìa sẵn có**: thêm `PAPER_LIBRARY_COVER_ASSET_IDS = ['b1']` & `resolveTsCoverPaperSheet` (`src/theme/paperLibrary.ts`), truyền `tsAssetRelPathOverride` vào `MinimalistBackground.tsx` và dùng `coverTsResolved.inkPrintMaskRelPath` trong `CoverCompositionView` (`QuoteVideoComposition.tsx`) CHỈ khi `coverStyle==='sach'` và nền là `ts:b1` (`flipX=false`, không thêm vào Ép tấm/xoay vòng). Cập nhật `public/nen-giay/thu-vien/README.md`, `docs/BAN-DO-HE-THONG.md` (`#20`) và unit test `qa-gates-ci.mjs`.
+- **Bằng chứng (`qa-artifacts-ci/TQ54-nen-bia-b1/`, gitignored)**:
+  - **Chén 21 (`ts:b1 + in`) đặt cạnh mẫu đích (`so-sanh-c21-vs-mau-dich.png`) & 3 biến thể cắt 3:4 (`so-sanh-3-bien-the-3x4.png`)**: viền gỗ 4 cạnh trong ô 3:4 (`y240–1680`) đều đẹp: trái `58px`, phải `59px`, trên `71px`, dưới `55px`; khoảng cách nhỏ nhất từ chữ/cảnh tới mép giấy: Chén 21 `66px` (`11.77:1`, `0` cb), Chén 20 tên 2 dòng `177px` (`11.68:1`, `0` cb), không câu lật `66px` (`11.77:1`, `0` cb) — tất cả `>= 40px`.
+  - **Xuất thật video trên `ts:b1 + in` (`quote-010`)**: khung video giữ nguyên `thu-vien/b1.png` (`0` pixel lệch nền/header/chữ so với `HEAD` `3efece9`), còn bìa tự xuất `style=sach (nen b1)` dùng nền bìa mới (`autoCoverWoodMargins3x4`: `58/59/70/55px`, `11.07:1`; đã khôi phục sạch `output/` & `videos/`).
+  - **Bit-exact & cổng kiểm tra**: bìa `nhan` (`ts` xoay vòng) và `lon` trên `quote-010` vs `HEAD` (`3efece9`) giữ `0` pixel lệch trên nền giấy, khung và chữ; `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS** (`summary.json`).
+- **Thay đổi hành vi**: riêng bìa `coverStyle='sach'` trên nền `ts:b1` dùng ảnh nền bìa riêng `thu-vien/bia/b1.png` + mặt nạ mực `bia/muc/b1*.png` (không lật); video trên `ts:b1`, bìa `nhan`/`lon` và mọi nền khác giữ nguyên.
+
+
+---
+
 ## TQ51 — Thử hồ sơ xuất `hq` (12M) so với `base` (5M) trên Chén 21 (`ts:b1`, `TN_MUC=in`)
 
 | Bản (`930f · 60fps · H.264 High L4.2 · yuv420p · bt709 · AAC 48kHz 125.6k`) | Size | Avg / Đỉnh 1s | Render | SSIM/PSNR toàn khung | SSIM/PSNR khối chữ `x80–880 y862–1538` | Sau nén TT `~2.5M` (toàn / chữ) |

@@ -418,6 +418,24 @@ function generateLibraryInkMasks() {
       `  + muc/${id}.png (p02=${p02.toFixed(4)}..p98=${p98.toFixed(4)}) + muc/${id}-in.png (mean=${printRes.meanMod.toFixed(3)}, min=${printRes.minMod.toFixed(2)})`
     );
   }
+  // TQ54: Tấm nền bìa riêng (vd thu-vien/bia/b1.png) nếu có
+  const biaDir = path.join(libDir, 'bia');
+  const biaMucDir = path.join(biaDir, 'muc');
+  if (fs.existsSync(biaDir)) {
+    for (const id of ids) {
+      const biaSrc = path.join(biaDir, `${id}.png`);
+      if (!fs.existsSync(biaSrc)) continue;
+      fs.mkdirSync(biaMucDir, { recursive: true });
+      const srcRgb = decodePngRgb24(biaSrc);
+      const { gray, p02, p98 } = buildInkFiberMask(srcRgb);
+      encodeGray8ToPng(gray, W, H, path.join(biaMucDir, `${id}.png`));
+      const printRes = buildInkPrintMask(srcRgb);
+      encodeGray8ToPng(printRes.gray, W, H, path.join(biaMucDir, `${id}-in.png`));
+      console.log(
+        `  + bia/muc/${id}.png (p02=${p02.toFixed(4)}..p98=${p98.toFixed(4)}) + bia/muc/${id}-in.png (mean=${printRes.meanMod.toFixed(3)})`
+      );
+    }
+  }
 }
 
 function encodeRgb24ToPng(rgbBuf, w, h, outPath) {

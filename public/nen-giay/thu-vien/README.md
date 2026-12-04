@@ -12,6 +12,7 @@ Bộ 5 tấm nền giấy xoay vòng chính thức + 1 tấm chỉ-ép `b1` (c�
 | `h1` | H1 góc chạm | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4/H1-goc-cham.png` | xoay vòng · lật | nhẹ (`--ah 0.60`) |
 | `h6` | H6 kính mờ | `docs/tham-chieu/nen-giay/thu-vien-ung-vien/vong-4/H6-kinh-mo.png` | xoay vòng · lật | nhẹ (`--ah 0.88`) |
 | `b1` | B1 giấy trên bàn gỗ | `public/nen-giay/nen-rieng/b-manh.png` (`2160×3840`, md5 `9866dd393f87ac06393a7044ac1a93ed`) | **chỉ ép, không xoay vòng, không lật (`flipX=false`)** | thu nhỏ `1080×1920` Lanczos giữ sRGB không crop (`ffmpeg -i b-manh.png -vf scale=1080:1920:flags=lanczos -pix_fmt rgb24 b1.png`); mặt nạ `muc/b1.png` + `muc/b1-in.png` qua `scripts/nen-chinh-tam.mjs --muc-one` |
+| `bia/b1` | Nền bìa riêng B1 (`TQ54`) | `docs/tham-chieu/nen-giay/gui-gpt/vong-6/ra-3/bia-b1-A.png` (`2160×3840`) | **chỉ dùng cho bìa `coverStyle='sach'` trên `ts:b1`, không vào Ép tấm / xoay vòng, không lật** | thu nhỏ `1080×1920` Lanczos giữ sRGB không crop (`ffmpeg -i docs/tham-chieu/nen-giay/gui-gpt/vong-6/ra-3/bia-b1-A.png -vf scale=1080:1920:flags=lanczos -pix_fmt rgb24 public/nen-giay/thu-vien/bia/b1.png`); mặt nạ `bia/muc/b1.png` + `bia/muc/b1-in.png` qua `scripts/nen-chinh-tam.mjs --muc-one` |
 
 ## Tấm đã loại (cất tại `public/nen-giay/thu-vien-loai/`, KHÔNG xoá)
 

@@ -502,6 +502,7 @@ export const MinimalistBackground: React.FC<{
   paperTexture?: PaperTextureValue;
   paperTone?: 'xam' | 'am' | 'giua';
   hideHeader?: boolean;
+  tsAssetRelPathOverride?: string;
 }> = ({
   palette,
   title,
@@ -514,6 +515,7 @@ export const MinimalistBackground: React.FC<{
   paperTexture,
   paperTone,
   hideHeader = false,
+  tsAssetRelPathOverride,
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
@@ -614,7 +616,7 @@ export const MinimalistBackground: React.FC<{
   const paperLightAngleDeg = lightFromLeft ? 132 : 228;
   const paperSrc = staticFile(
     tsResolved
-      ? tsResolved.assetRelPath
+      ? tsAssetRelPathOverride || tsResolved.assetRelPath
       : isMinPaper
       ? `nen-giay/paper-remotion/min-${activePaperTone}.png`
       : `nen-giay/paper-remotion/${activePaperTexture}.png`
