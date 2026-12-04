@@ -2764,6 +2764,15 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
 - **Bằng chứng (`qa-artifacts-ci/TQ55-header-b1/`, gitignored)**: Chén 21 (`ts:b1 + in`, `f=60`, `header-c21-tq52-vs-tq55.png`) khớp từng pixel với TQ52 ở vùng chữ + chấm (`diffPx = 0`) và sạch gạch hoàn toàn so với nền `b1.png` ở `y=316..323` (`diffPx = 0`); dải header `quote-010` trên `ts` xoay vòng và `ts:g3` khớp từng pixel với `HEAD` (`f26827f`, `diffPx = 0`); `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS** (`summary.json`).
 - **Thay đổi hành vi**: bỏ gạch dưới header video trên nền `ts:b1` (giữ chấm đỏ đầu dòng & chữ ở `x=132`); mọi nền khác giữ nguyên bit-exact.
 
+---
+
+## TQ56 — Bỏ chấm đỏ ở header video trên nền `b1`
+
+- **Đã làm**: xoá phần chấm đỏ khỏi nhánh `isB1Header` của `PaperHeaderOverlay` (`src/components/MinimalistBackground.tsx`), giữ nguyên chữ `"CHÉN XX — TIÊU ĐỀ"` tại `x=132` (cỡ/màu/tracking/nhịp hiện-tan) và không đụng chữ ký `• TRÀ NGUỘI` hay bìa `sach`; cập nhật `docs/BAN-DO-HE-THONG.md` (`#20`).
+- **Bằng chứng (`qa-artifacts-ci/TQ56-header-b1/`, gitignored)**: Chén 21 (`ts:b1 + in`, `f=60`, `header-c21-tq55-vs-tq56.png`) khớp từng pixel với TQ55 ở vùng chữ (`diffPx = 0`), cả vùng chấm cũ bên trái lẫn bên phải trùng khớp nền `b1.png` (`diffPx = 0`); dải header `quote-010` trên `ts` xoay vòng và `ts:g3` khớp từng pixel với `HEAD` (`8c15bbb`, `diffPx = 0`); `npm run typecheck`, `npm run ui:build`, `npm run qa:ci` đều **PASS** (`summary.json`).
+- **Thay đổi hành vi**: bỏ chấm đỏ ở header video trên nền `ts:b1` (chỉ còn chữ `"CHÉN XX — TIÊU ĐỀ"` tại `x=132`); mọi nền khác giữ nguyên bit-exact.
+
+
 
 
 ---

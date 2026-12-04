@@ -365,7 +365,7 @@ export const PaperHeaderOverlay: React.FC<{
     : `CHÉN ${issueNumber}  —  TRÀ NGUỘI`;
 
   if (isB1Header) {
-    // TQ52 + TQ55: Trên nền ts:b1 — chấm đỏ treo trước chữ "CHÉN" (tâm x≈116, chữ giữ x=132), không gạch dưới.
+    // TQ52 + TQ55 + TQ56: Trên nền ts:b1 — chỉ còn chữ "CHÉN XX — TIÊU ĐỀ" tại x=132 (không gạch dưới, không chấm đỏ).
     return (
       <div
         style={{
@@ -382,21 +382,6 @@ export const PaperHeaderOverlay: React.FC<{
           ...(isTsPaper ? { mixBlendMode: 'multiply' as const } : {}),
         }}
       >
-        <span
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            left: -20.5,
-            top: '50%',
-            width: 9,
-            height: 9,
-            borderRadius: '50%',
-            backgroundColor: palette.accentText || palette.accent,
-            display: 'inline-block',
-            opacity: dotOpacity,
-            transform: `translateY(-50%) scale(${dotScale.toFixed(3)})`,
-          }}
-        />
         <span
           style={{
             fontFamily: `${beVietnamProFontFamily}, 'Be Vietnam Pro', sans-serif`,
