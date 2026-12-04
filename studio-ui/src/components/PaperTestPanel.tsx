@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, RotateCcw, Upload } from 'lucide-react';
 import { isLegacyPublishedCupId } from '../../../src/engine/visualDnaResolver';
 import {
   PAPER_INK_VALUES,
@@ -9,6 +9,7 @@ import {
   QUOTE_FONT_VALUES,
   QUOTE_FONT_META,
   QUOTE_SIZE_MODE_VALUES,
+  extractCustomPaperId,
   isTsPaperTexture,
   normalizePaperInk,
   normalizePaperTexture,
@@ -21,6 +22,8 @@ import {
   type QuoteFontId,
   type QuoteSizeMode,
 } from '../../../src/theme/paperLibrary';
+import { studioApi } from '../api';
+import type { CustomPaperItem } from '../types';
 
 export type PaperTestTexture = Exclude<PaperTextureValue, 'p1'>;
 export type PaperTestLight = 'off' | 'n3' | 'n5';
@@ -148,18 +151,30 @@ export function toPaperOverridePayload(
 
 export function formatPaperTestBadge(
   sel: PaperTestSelection,
-  cupId = 'quote-001'
+  cupId = 'quote-001',
+  customPapers?: CustomPaperItem[]
 ): string {
-  const tsResolved = resolveTsLibrarySheet(sel.texture, cupId);
+  const customId = extractCustomPaperId(sel.texture);
   const parts: string[] = [];
-  if (tsResolved) {
-    const label = PAPER_LIBRARY_META[tsResolved.sheetId].label;
-    const flipTag = tsResolved.flipX ? ' · lật' : '';
-    parts.push(sel.texture === 'ts' ? `Thư viện → ${label}${flipTag}` : `${label}${flipTag}`);
-    if (sel.muc !== 'off') parts.push(`mực ${PAPER_INK_META[sel.muc].label.toLowerCase()}`);
+  if (customId !== null) {
+    const matched = customPapers?.find((item) => item.id === customId);
+    parts.push(`Nền riêng → ${matched ? matched.name : customId}`);
+    if (sel.muc !== 'off') {
+      parts.push(`mực ${PAPER_INK_META[sel.muc].label.toLowerCase()}`);
+    }
   } else {
-    const texLabel = sel.texture === 'min' ? 'mịn' : 'nền cũ (p5)';
-    parts.push(`${texLabel} · ${LIGHT_LABELS[sel.light]} · ${TONE_LABELS[sel.tone]}`);
+    const tsResolved = resolveTsLibrarySheet(sel.texture, cupId);
+    if (tsResolved) {
+      const label = tsResolved.isCustom
+        ? `Nền riêng → ${tsResolved.sheetId}`
+        : (PAPER_LIBRARY_META[tsResolved.sheetId as keyof typeof PAPER_LIBRARY_META]?.label ?? tsResolved.sheetId);
+      const flipTag = tsResolved.flipX ? ' · lật' : '';
+      parts.push(sel.texture === 'ts' ? `Thư viện → ${label}${flipTag}` : `${label}${flipTag}`);
+      if (sel.muc !== 'off') parts.push(`mực ${PAPER_INK_META[sel.muc].label.toLowerCase()}`);
+    } else {
+      const texLabel = sel.texture === 'min' ? 'mịn' : 'nền cũ (p5)';
+      parts.push(`${texLabel} · ${LIGHT_LABELS[sel.light]} · ${TONE_LABELS[sel.tone]}`);
+    }
   }
   if (sel.font !== 'cu') {
     parts.push(`chữ ${QUOTE_FONT_META[sel.font].label.toLowerCase()}`);
@@ -249,6 +264,60 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
   const isLegacyCup = isLegacyPublishedCupId(cupId);
   const resolvedTs = resolveTsLibrarySheet(value.texture, cupId);
   const [isOpen, setIsOpen] = useState<boolean>(!isDefault);
+  const [customPapers, setCustomPapers] = useState<CustomPaperItem[]>([]);
+  const [customUploadBusy, setCustomUploadBusy] = useState(false);
+  const [customUploadError, setCustomUploadError] = useState<string | null>(null);
+  const [isDragOverCustom, setIsDragOverCustom] = useState(false);
+  const [lastUploadedCustomId, setLastUploadedCustomId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    studioApi
+      .getCustomPapers()
+      .then((res) => {
+        if (!cancelled && Array.isArray(res.items)) {
+          setCustomPapers(res.items);
+        }
+      })
+      .catch(() => {
+        // ignore if server unavailable in static render
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleUploadCustomFile = async (file: File | undefined | null) => {
+    if (!file) return;
+    setCustomUploadError(null);
+    setCustomUploadBusy(true);
+    try {
+      const res = await studioApi.uploadCustomPaper(file);
+      setCustomPapers(res.items);
+      setLastUploadedCustomId(res.item.id);
+    } catch (err: unknown) {
+      setCustomUploadError(
+        err instanceof Error ? err.message : 'Không nạp được ảnh nền riêng.'
+      );
+    } finally {
+      setCustomUploadBusy(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const selectedCustomId = extractCustomPaperId(value.texture);
+  const activeInspectItem =
+    (selectedCustomId
+      ? customPapers.find((c) => c.id === selectedCustomId)
+      : undefined) ??
+    (lastUploadedCustomId
+      ? customPapers.find((c) => c.id === lastUploadedCustomId)
+      : undefined) ??
+    null;
+
   const fileSuffixTag = resolvePaperTextureFileTag(value.texture, cupId);
   const effectiveLight = isTsMode ? 'off' : value.light;
   const effectiveTone = isTsMode ? 'xam' : value.tone;
@@ -334,7 +403,7 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
           data-testid="paper-test-active-badge"
           className="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-[10px] font-bold text-amber-950 flex items-center justify-between gap-1.5"
         >
-          <span className="truncate">{formatPaperTestBadge(value, cupId)}</span>
+          <span className="truncate">{formatPaperTestBadge(value, cupId, customPapers)}</span>
           <span
             className="font-mono text-[9.5px] shrink-0 text-amber-900"
             title="Thông số nền giấy được lưu vào metadata.json (tên file vẫn là Chén XX - Title.mp4)"
@@ -350,12 +419,12 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
           >
             {isLegacyCup ? (
               <span>Mặc định Chén cũ (001–007): nền cũ (p5)</span>
-            ) : resolvedTs ? (
+            ) : resolvedTs && !resolvedTs.isCustom ? (
               <>
                 <span className="truncate">
                   Mặc định thư viện:{' '}
                   <strong className="text-tea-ink">
-                    {PAPER_LIBRARY_META[resolvedTs.sheetId].label}
+                    {PAPER_LIBRARY_META[resolvedTs.sheetId as keyof typeof PAPER_LIBRARY_META]?.label ?? resolvedTs.sheetId}
                     {resolvedTs.flipX ? ' · lật' : ''}
                   </strong>
                 </span>
@@ -429,6 +498,182 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
                 );
               })}
             </div>
+          </div>
+
+          <div
+            data-testid="paper-custom-dropzone"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragOverCustom(true);
+            }}
+            onDragLeave={() => setIsDragOverCustom(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragOverCustom(false);
+              const f = e.dataTransfer?.files?.[0];
+              void handleUploadCustomFile(f);
+            }}
+            className={`rounded-lg border p-1.5 space-y-1.5 transition ${
+              isDragOverCustom
+                ? 'border-tea-accent bg-amber-50/90'
+                : 'border-dashed border-tea-border/90 bg-tea-bg/30'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[10px] font-semibold text-tea-muted whitespace-nowrap">
+                Nền riêng
+              </span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                data-testid="paper-custom-file-input"
+                className="hidden"
+                onChange={(e) => void handleUploadCustomFile(e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                data-testid="paper-custom-upload-btn"
+                disabled={customUploadBusy}
+                onClick={() => fileInputRef.current?.click()}
+                className="px-2 py-0.5 rounded-md border border-tea-border bg-white text-[9.5px] font-semibold text-tea-ink hover:border-tea-accent transition flex items-center gap-1 disabled:opacity-50"
+              >
+                <Upload className="w-3 h-3" />
+                {customUploadBusy ? 'Đang kiểm…' : 'Nạp ảnh nền…'}
+              </button>
+            </div>
+
+            {customUploadError && (
+              <div
+                data-testid="paper-custom-error"
+                className="px-2 py-1 rounded-md bg-red-50 border border-red-300 text-[9.5px] font-medium text-red-800 leading-snug"
+              >
+                {customUploadError}
+              </div>
+            )}
+
+            {customPapers.length === 0 ? (
+              <div
+                data-testid="paper-custom-empty"
+                className="text-[9.5px] text-tea-muted py-0.5"
+              >
+                Chưa có nền riêng · Kéo thả PNG/JPG/WebP 9:16 (≥ 1080×1920) vào đây
+              </div>
+            ) : (
+              <div
+                data-testid="paper-custom-list"
+                className="flex flex-wrap gap-1"
+              >
+                {customPapers.map((item) => {
+                  const active = value.texture === item.textureValue;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-testid={`paper-test-texture-${item.textureValue}`}
+                      aria-pressed={active}
+                      title={`${item.name} (${item.width}×${item.height})`}
+                      onClick={() => {
+                        setLastUploadedCustomId(item.id);
+                        onChange({
+                          ...value,
+                          texture: item.textureValue,
+                          light: 'off',
+                          tone: 'xam',
+                        });
+                      }}
+                      className={`px-1.5 py-0.5 rounded-md border text-[9.5px] font-semibold transition flex items-center gap-1.5 max-w-[140px] ${
+                        active
+                          ? 'border-tea-accent bg-tea-accent text-white shadow-2xs'
+                          : 'border-tea-border bg-white text-tea-ink hover:border-tea-accent/60'
+                      }`}
+                    >
+                      <img
+                        src={item.url}
+                        alt={item.name}
+                        className="w-3.5 h-6 object-cover rounded-[2px] border border-black/15 shrink-0"
+                      />
+                      <span className="truncate">{item.name}</span>
+                      {item.contrast.hasWarnings && (
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            active ? 'bg-amber-200' : 'bg-amber-500'
+                          }`}
+                          title="Có vùng tương phản thấp"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {activeInspectItem && (
+              <div
+                data-testid="paper-custom-contrast-table"
+                className="pt-1 border-t border-tea-border/60 space-y-1 text-[9px]"
+              >
+                <div className="flex items-center justify-between text-tea-muted">
+                  <span className="font-semibold text-tea-ink truncate">
+                    {activeInspectItem.name} ({activeInspectItem.width}×{activeInspectItem.height})
+                  </span>
+                  <span className="shrink-0">Không lật · cover 1080×1920</span>
+                </div>
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="text-tea-muted border-b border-tea-border/50">
+                      <th className="py-0.5 pr-1 font-medium">Vùng</th>
+                      <th className="py-0.5 px-1 font-medium">Mực p1/TV</th>
+                      <th className="py-0.5 px-1 font-medium">Phụ TV</th>
+                      <th className="py-0.5 pl-1 font-medium">Đỏ TV/p1</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeInspectItem.contrast.regions.map((r) => (
+                      <tr key={r.key} className="border-b border-tea-border/30 last:border-0">
+                        <td className="py-0.5 pr-1 font-medium text-tea-ink">{r.label}</td>
+                        <td
+                          className={`py-0.5 px-1 font-mono ${
+                            r.lowInk ? 'text-amber-800 font-bold' : 'text-tea-ink'
+                          }`}
+                        >
+                          {r.inkP1}/{r.inkMedian}
+                        </td>
+                        <td
+                          className={`py-0.5 px-1 font-mono ${
+                            r.lowSecondary ? 'text-amber-800 font-bold' : 'text-tea-ink'
+                          }`}
+                        >
+                          {r.secondaryMedian}
+                        </td>
+                        <td
+                          className={`py-0.5 pl-1 font-mono ${
+                            r.lowAccent ? 'text-amber-800 font-bold' : 'text-tea-ink'
+                          }`}
+                        >
+                          {r.accentMedian}/{r.accentP1}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {activeInspectItem.contrast.warnings.length > 0 && (
+                  <div
+                    data-testid="paper-custom-contrast-warnings"
+                    className="px-1.5 py-1 rounded bg-amber-50 border border-amber-400/60 text-amber-900 space-y-0.5"
+                  >
+                    {activeInspectItem.contrast.warnings.map((w, idx) => (
+                      <div key={idx}>⚠ {w}</div>
+                    ))}
+                  </div>
+                )}
+                {activeInspectItem.inkMaskWarning && (
+                  <div className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-400/60 text-amber-900">
+                    ⚠ {activeInspectItem.inkMaskWarning}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {isTsMode ? (

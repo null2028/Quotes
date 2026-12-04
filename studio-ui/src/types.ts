@@ -248,3 +248,39 @@ export interface MusicTrackMeta {
   durationSec: number | null;
   url: string;
 }
+
+export interface CustomPaperRegionContrast {
+  key: 'header' | 'stage' | 'quote';
+  label: string;
+  inkP1: number;
+  inkMedian: number;
+  secondaryMedian: number;
+  accentMedian: number;
+  accentP1: number;
+  lowInk: boolean;
+  lowSecondary: boolean;
+  lowAccent: boolean;
+}
+
+export interface CustomPaperContrastReport {
+  regions: CustomPaperRegionContrast[];
+  warnings: string[];
+  hasWarnings: boolean;
+}
+
+export interface CustomPaperItem {
+  id: string;
+  name: string;
+  fileName: string;
+  originalFileName: string;
+  textureValue: `ts:rieng:${string}`;
+  url: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+  sourceFormat: 'png' | 'jpeg' | 'webp';
+  uploadedAt: string;
+  inkMaskReady: boolean;
+  inkMaskWarning?: string;
+  contrast: CustomPaperContrastReport;
+}

@@ -27,6 +27,8 @@ import {
   PAPER_INK_VALUES,
   QUOTE_FONT_VALUES,
   QUOTE_SIZE_MODE_VALUES,
+  extractCustomPaperId,
+  isCustomTsPaperTexture,
   isDeprecatedTsPaperTexture,
   isTsPaperTexture,
   normalizePaperInk,
@@ -40,7 +42,14 @@ import {
   type PaperTextureValue,
   type QuoteFontId,
   type QuoteSizeMode,
+  type ResolvedTsPaperSheet,
 } from '../src/theme/paperLibrary';
+import {
+  CUSTOM_PAPER_DIR,
+  CUSTOM_PAPER_MUC_DIR,
+  ensureCustomPaperInkMask,
+  getAvailableCustomPaperIds,
+} from './customPaperService';
 import {
   buildQuoteFontStack,
   computeQuoteTypographyLayout,
@@ -397,7 +406,8 @@ export function sanitizePaperOverride(
     const t = obj.texture.trim().toLowerCase();
     if (
       (PAPER_TEXTURE_VALUES as readonly string[]).includes(t) ||
-      isDeprecatedTsPaperTexture(t)
+      isDeprecatedTsPaperTexture(t) ||
+      isCustomTsPaperTexture(t)
     ) {
       out.texture = normalizePaperTexture(t);
     }
@@ -618,6 +628,69 @@ export function resolvePaperBgConfig(
   };
 }
 
+function syncCustomPaperIntoBundle(id: string): void {
+  if (!cachedBundleLocation) return;
+  const srcPng = path.resolve(CUSTOM_PAPER_DIR, `${id}.png`);
+  if (!fs.existsSync(srcPng)) return;
+  const bundleCustomDir = path.resolve(cachedBundleLocation, 'public/nen-giay/nen-rieng');
+  fs.mkdirSync(bundleCustomDir, { recursive: true });
+  fs.copyFileSync(srcPng, path.resolve(bundleCustomDir, `${id}.png`));
+  const srcMuc = path.resolve(CUSTOM_PAPER_MUC_DIR, `${id}.png`);
+  if (fs.existsSync(srcMuc)) {
+    const bundleMucDir = path.resolve(bundleCustomDir, 'muc');
+    fs.mkdirSync(bundleMucDir, { recursive: true });
+    fs.copyFileSync(srcMuc, path.resolve(bundleMucDir, `${id}.png`));
+  }
+}
+
+export function resolvePaperCfgForRender(
+  paperCfg: PaperBgConfig,
+  cupId: string
+): {
+  paperCfg: PaperBgConfig;
+  tsResolved: ResolvedTsPaperSheet | null;
+} {
+  if (paperCfg.paperMode !== 'giay' || !isTsPaperTexture(paperCfg.paperTexture)) {
+    return { paperCfg, tsResolved: null };
+  }
+  const requestedCustomId = extractCustomPaperId(paperCfg.paperTexture);
+  const availableCustomIds =
+    requestedCustomId !== null ? getAvailableCustomPaperIds() : undefined;
+  const tsResolved = resolveTsLibrarySheet(paperCfg.paperTexture, cupId, {
+    availableCustomIds,
+  });
+  if (!tsResolved) {
+    return { paperCfg, tsResolved: null };
+  }
+  if (requestedCustomId !== null && !tsResolved.isCustom) {
+    return {
+      paperCfg: {
+        ...paperCfg,
+        paperTexture: 'ts',
+      },
+      tsResolved,
+    };
+  }
+  if (tsResolved.isCustom) {
+    let nextInk = paperCfg.paperInk;
+    if (nextInk !== 'off' && !ensureCustomPaperInkMask(tsResolved.sheetId)) {
+      console.warn(
+        `[nen-giay] ts:rieng:${tsResolved.sheetId} không có mặt nạ mực, dùng mực off`
+      );
+      nextInk = 'off';
+    }
+    syncCustomPaperIntoBundle(tsResolved.sheetId);
+    return {
+      paperCfg:
+        nextInk === paperCfg.paperInk
+          ? paperCfg
+          : { ...paperCfg, paperInk: nextInk },
+      tsResolved,
+    };
+  }
+  return { paperCfg, tsResolved };
+}
+
 function warnKeepSizeOverflowIfNeeded(
   props: VideoInputProps,
   syncInfo: ReturnType<typeof computeTimelineSync>,
@@ -778,18 +851,21 @@ async function processRenderQueue(): Promise<void> {
         fs.mkdirSync(VIDEOS_EXPORT_DIR, { recursive: true });
 
         const grainBoost = resolveGrainBoost();
-        const { paperCfg, appliedOverride } = resolvePaperBgWithOverride(
-          normalizedProps.themeId,
-          queuedPaperOverride,
-          normalizedProps.id
-        );
-        const tsResolvedForLog =
-          paperCfg.paperMode === 'giay' && isTsPaperTexture(paperCfg.paperTexture)
-            ? resolveTsLibrarySheet(paperCfg.paperTexture, normalizedProps.id)
-            : null;
+        const { paperCfg: rawPaperCfg, appliedOverride } =
+          resolvePaperBgWithOverride(
+            normalizedProps.themeId,
+            queuedPaperOverride,
+            normalizedProps.id
+          );
+        const { paperCfg, tsResolved: tsResolvedForLog } =
+          resolvePaperCfgForRender(rawPaperCfg, normalizedProps.id);
         if (tsResolvedForLog) {
           console.log(
-            `[nen-ts] ${normalizedProps.id} → ts:${tsResolvedForLog.sheetId} (flipX=${tsResolvedForLog.flipX})`
+            `[nen-ts] ${normalizedProps.id} → ${
+              tsResolvedForLog.isCustom
+                ? `ts:rieng:${tsResolvedForLog.sheetId}`
+                : `ts:${tsResolvedForLog.sheetId}`
+            } (flipX=${tsResolvedForLog.flipX})`
           );
         }
         if (appliedOverride) {
@@ -1054,13 +1130,20 @@ async function processRenderQueue(): Promise<void> {
             ...(paperCfg.paperMode
               ? {
                   paperTexture: tsResolvedForLog
-                    ? (`ts:${tsResolvedForLog.sheetId}` as const)
+                    ? tsResolvedForLog.isCustom
+                      ? (`ts:rieng:${tsResolvedForLog.sheetId}` as const)
+                      : (`ts:${tsResolvedForLog.sheetId}` as const)
                     : paperCfg.paperTexture,
                   ...(tsResolvedForLog
-                    ? {
-                        paperLibrarySheet: tsResolvedForLog.sheetId,
-                        paperFlipX: tsResolvedForLog.flipX,
-                      }
+                    ? tsResolvedForLog.isCustom
+                      ? {
+                          paperCustomFile: `${tsResolvedForLog.sheetId}.png`,
+                          paperFlipX: false,
+                        }
+                      : {
+                          paperLibrarySheet: tsResolvedForLog.sheetId,
+                          paperFlipX: tsResolvedForLog.flipX,
+                        }
                     : {}),
                   paperStrength: paperCfg.paperStrength,
                   ...(paperCfg.paperLight !== 'off'
@@ -1111,6 +1194,9 @@ async function processRenderQueue(): Promise<void> {
             ],
           },
           ...(paperSuffix ? { paperSuffix } : {}),
+          ...(tsResolvedForLog?.isCustom
+            ? { paperCustomFile: `${tsResolvedForLog.sheetId}.png` }
+            : {}),
           videoFile: videoFileName,
         };
         const autoCoverEnabled = isAutoCoverExportEnabled();
@@ -1244,6 +1330,7 @@ export async function renderCupWithProfileToFile(params: {
   outVideoPath: string;
   outMetaPath?: string;
   bgmOverride?: Partial<VideoInputProps['bgm']>;
+  paperOverride?: PaperTestOverride;
   quoteBlockAlign?: QuoteBlockAlignMode;
 }): Promise<{
   videoPath: string;
@@ -1300,25 +1387,20 @@ export async function renderCupWithProfileToFile(params: {
   fs.writeFileSync(path.resolve(bundleAudioDir, audioFileName), wavBuf);
 
   const grainBoost = resolveGrainBoost();
-  const paperCfg = resolvePaperBgConfig(
+  const { paperCfg: rawPaperCfg } = resolvePaperBgWithOverride(
     normalizedProps.themeId,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
+    params.paperOverride,
     normalizedProps.id
   );
-  const tsResolvedForLog =
-    paperCfg.paperMode === 'giay' && isTsPaperTexture(paperCfg.paperTexture)
-      ? resolveTsLibrarySheet(paperCfg.paperTexture, normalizedProps.id)
-      : null;
+  const { paperCfg, tsResolved: tsResolvedForLog } =
+    resolvePaperCfgForRender(rawPaperCfg, normalizedProps.id);
   if (tsResolvedForLog) {
     console.log(
-      `[nen-ts] ${normalizedProps.id} → ts:${tsResolvedForLog.sheetId} (flipX=${tsResolvedForLog.flipX})`
+      `[nen-ts] ${normalizedProps.id} → ${
+        tsResolvedForLog.isCustom
+          ? `ts:rieng:${tsResolvedForLog.sheetId}`
+          : `ts:${tsResolvedForLog.sheetId}`
+      } (flipX=${tsResolvedForLog.flipX})`
     );
   }
   const textStyleCfg = resolveQuoteTextStyleEnv();
@@ -1480,13 +1562,20 @@ export async function renderCupWithProfileToFile(params: {
     ...(paperCfg.paperMode
       ? {
           paperTexture: tsResolvedForLog
-            ? (`ts:${tsResolvedForLog.sheetId}` as const)
+            ? tsResolvedForLog.isCustom
+              ? (`ts:rieng:${tsResolvedForLog.sheetId}` as const)
+              : (`ts:${tsResolvedForLog.sheetId}` as const)
             : paperCfg.paperTexture,
           ...(tsResolvedForLog
-            ? {
-                paperLibrarySheet: tsResolvedForLog.sheetId,
-                paperFlipX: tsResolvedForLog.flipX,
-              }
+            ? tsResolvedForLog.isCustom
+              ? {
+                  paperCustomFile: `${tsResolvedForLog.sheetId}.png`,
+                  paperFlipX: false,
+                }
+              : {
+                  paperLibrarySheet: tsResolvedForLog.sheetId,
+                  paperFlipX: tsResolvedForLog.flipX,
+                }
             : {}),
           paperStrength: paperCfg.paperStrength,
           ...(paperCfg.paperLight !== 'off'
@@ -1518,6 +1607,11 @@ export async function renderCupWithProfileToFile(params: {
     seamlessLoop: true,
   };
 
+  const paperSuffix =
+    paperCfg.paperMode === 'giay' || params.paperOverride
+      ? formatPaperOverrideSuffix(paperCfg, normalizedProps.id)
+      : undefined;
+
   if (params.outMetaPath) {
     fs.mkdirSync(path.dirname(params.outMetaPath), { recursive: true });
     fs.writeFileSync(
@@ -1530,6 +1624,10 @@ export async function renderCupWithProfileToFile(params: {
           durationInFrames: syncInfo.durationInFrames,
           durationSeconds: Number((syncInfo.durationInFrames / syncInfo.fps).toFixed(2)),
           encodingSpec,
+          ...(paperSuffix ? { paperSuffix } : {}),
+          ...(tsResolvedForLog?.isCustom
+            ? { paperCustomFile: `${tsResolvedForLog.sheetId}.png` }
+            : {}),
           videoFile: path.basename(params.outVideoPath),
         },
         null,
@@ -1547,17 +1645,33 @@ export async function renderCupWithProfileToFile(params: {
   };
 }
 
-function hexRelativeLuminance(hex: string): number {
+export function srgbChannelToLinear(c: number): number {
+  const s = c / 255;
+  return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+}
+
+export function rgbRelativeLuminance(r: number, g: number, b: number): number {
+  return (
+    0.2126 * srgbChannelToLinear(r) +
+    0.7152 * srgbChannelToLinear(g) +
+    0.0722 * srgbChannelToLinear(b)
+  );
+}
+
+export function hexRelativeLuminance(hex: string): number {
   const clean = hex.replace('#', '');
   if (clean.length !== 6) return 0.05;
-  const toLin = (c: number) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-  };
-  const r = toLin(parseInt(clean.slice(0, 2), 16));
-  const g = toLin(parseInt(clean.slice(2, 4), 16));
-  const b = toLin(parseInt(clean.slice(4, 6), 16));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return rgbRelativeLuminance(
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16)
+  );
+}
+
+export function computeWcagContrastRatio(lumA: number, lumB: number): number {
+  const hi = Math.max(lumA, lumB);
+  const lo = Math.min(lumA, lumB);
+  return (hi + 0.05) / (lo + 0.05);
 }
 
 function measureTitleContrastOnPng(
@@ -1582,16 +1696,12 @@ function measureTitleContrastOnPng(
     const x1 = Math.max(x0 + 1, Math.min(1080, Math.ceil(titleBBox.x1)));
     const y0 = Math.max(0, Math.min(1919, Math.floor(titleBBox.y0)));
     const y1 = Math.max(y0 + 1, Math.min(1920, Math.ceil(titleBBox.y1)));
-    const toLin = (v: number) => {
-      const s = v / 255;
-      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-    };
 
     const lums: number[] = [];
     for (let y = y0; y < y1; y += 3) {
       for (let x = x0; x < x1; x += 3) {
         const o = (y * 1080 + x) * 3;
-        lums.push(0.2126 * toLin(buf[o]) + 0.7152 * toLin(buf[o + 1]) + 0.0722 * toLin(buf[o + 2]));
+        lums.push(rgbRelativeLuminance(buf[o], buf[o + 1], buf[o + 2]));
       }
     }
     if (lums.length === 0) return undefined;
@@ -1602,7 +1712,7 @@ function measureTitleContrastOnPng(
         ? Math.min(lums.length - 1, Math.floor(lums.length * 0.65))
         : Math.max(0, Math.floor(lums.length * 0.35));
     const bgLum = lums[pctIdx];
-    const ratio = (Math.max(fgLum, bgLum) + 0.05) / (Math.min(fgLum, bgLum) + 0.05);
+    const ratio = computeWcagContrastRatio(fgLum, bgLum);
     return Number(ratio.toFixed(2));
   } catch {
     return undefined;
@@ -1677,7 +1787,7 @@ export async function renderCupCoverToFile(params: {
   );
   const visualDNA = resolveVisualDNA(effectiveProps, resolvedScript);
 
-  const paperCfg = resolvePaperBgConfig(
+  const rawPaperCfg = resolvePaperBgConfig(
     effectiveProps.themeId,
     params.paperOverride ? 'giay' : undefined,
     undefined,
@@ -1689,6 +1799,7 @@ export async function renderCupCoverToFile(params: {
     params.paperOverride?.co,
     effectiveProps.id
   );
+  const { paperCfg } = resolvePaperCfgForRender(rawPaperCfg, effectiveProps.id);
   const activeQuoteFont: QuoteFontId =
     params.quoteFontOverride ??
     (paperCfg.quoteFont !== 'cu'

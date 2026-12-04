@@ -28,3 +28,4 @@ Bộ 5 tấm nền giấy GPT đang dùng chính thức (cỡ chuẩn `1080×192
   - Lật ngang nhân đôi kiểu: `paperFlipX = (hashPaperSeed(jobId) & 1) === 1` (`scaleX(-1)`).
 - Có thể ép cố định 1 tấm bằng `TN_NEN_TAM=ts:<id>` (ví dụ `ts:g5`). Nếu truyền `ts:h5` hoặc `ts:g1`, engine tự rơi về xoay vòng `'ts'` và in `[nen-giay] ts:<id> đã bị loại (TQ35), dùng xoay vòng`.
 - Khi dùng `ts` / `ts:<id>`: ánh sáng đã nướng sẵn trong tấm nên engine tự ép `paperLight = 'off'` (bỏ qua `TN_NEN_SANG`) và không áp `TN_NEN_MAU`, chữ/mực nhân (`multiply`) lên tấm nền, không đụng sân khấu.
+- **Kho nền riêng (`TQ46`)**: ảnh người dùng tự nạp qua ô "Thử nền giấy" nằm riêng tại `public/nen-giay/nen-rieng/<id>.png` (chọn tường minh bằng `ts:rieng:<id>`, không lật ngang `flipX = false`, mặt nạ mực tại `public/nen-giay/nen-rieng/muc/<id>.png`), **không** đưa vào 5 tấm xoay vòng của `PAPER_LIBRARY_IDS`.

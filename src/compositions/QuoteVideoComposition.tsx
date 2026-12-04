@@ -128,11 +128,16 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
     tsResolved !== null ||
     (props.paperMode === 'giay' && isTsPaperTexture(props.paperTexture));
   const activePaperInk = tsResolved ? normalizePaperInk(props.paperInk) : 'off';
+  const inkSheetKey = tsResolved
+    ? tsResolved.isCustom
+      ? `rieng-${tsResolved.sheetId}`
+      : tsResolved.sheetId
+    : '';
   const inkMaskId = tsResolved
-    ? `tq16-ink-${tsResolved.sheetId}-${activePaperInk}`
+    ? `tq16-ink-${inkSheetKey}-${activePaperInk}`
     : '';
   const inkEdgeFilterId = tsResolved
-    ? `tq18-mep-${tsResolved.sheetId}`
+    ? `tq18-mep-${inkSheetKey}`
     : '';
   const hasDiagonalLight =
     props.paperMode === 'giay' &&
@@ -216,9 +221,7 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
                 colorInterpolationFilters="sRGB"
               >
                 <feImage
-                  href={staticFile(
-                    `nen-giay/thu-vien/muc/${tsResolved.sheetId}.png`
-                  )}
+                  href={staticFile(tsResolved.inkMaskRelPath)}
                   x={0}
                   y={0}
                   width={LAYOUT_TOKENS.width}
@@ -365,9 +368,7 @@ export const QuoteVideoComposition: React.FC<VideoInputProps> = (props) => {
                     fill="#ffffff"
                   />
                   <image
-                    href={staticFile(
-                      `nen-giay/thu-vien/muc/${tsResolved.sheetId}.png`
-                    )}
+                    href={staticFile(tsResolved.inkMaskRelPath)}
                     x={0}
                     y={0}
                     width={LAYOUT_TOKENS.width}

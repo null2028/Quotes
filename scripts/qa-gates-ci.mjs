@@ -1493,6 +1493,112 @@ async function runGate2() {
     })
   );
 
+  // 4h2b. TQ46 Unit Tests: ts:rieng:<id>, slugify, không vào PAPER_LIBRARY_IDS, flipX=false, thiếu id rơi về xoay vòng kèm log, chặn đường dẫn
+  const {
+    extractCustomPaperId,
+    isCustomTsPaperTexture,
+    isValidCustomPaperId,
+    resolvePaperTextureFileTag,
+    slugifyCustomPaperName,
+  } = await import('../src/theme/paperLibrary.ts');
+  const tq46SlugValid = slugifyCustomPaperName('Giấy Dó Bàn Gỗ.png');
+  const tq46SlugLong = slugifyCustomPaperName('tờ giấy dó rất dài quá bốn mươi ký tự chuẩn hoá tên file ảnh nền.webp');
+  let tq46BlockedDotDot = false;
+  let tq46BlockedSlash = false;
+  try {
+    slugifyCustomPaperName('../evil.png');
+  } catch {
+    tq46BlockedDotDot = true;
+  }
+  try {
+    slugifyCustomPaperName('a/b.png');
+  } catch {
+    tq46BlockedSlash = true;
+  }
+  const tq46ValidTex = 'ts:rieng:giay-do-ban-go';
+  const tq46ResValid = resolveTsLibrarySheet(tq46ValidTex, 'quote-010', {
+    availableCustomIds: new Set(['giay-do-ban-go']),
+  });
+  const tq46TagValid = resolvePaperTextureFileTag(tq46ValidTex, 'quote-010');
+  const tq46WarnLogs = [];
+  const origWarnTq46 = console.warn;
+  let tq46ResMissing = null;
+  try {
+    console.warn = (...args) => {
+      tq46WarnLogs.push(args.map((a) => String(a)).join(' '));
+    };
+    tq46ResMissing = resolveTsLibrarySheet('ts:rieng:khong-ton-tai', 'quote-010', {
+      availableCustomIds: new Set(),
+    });
+  } finally {
+    console.warn = origWarnTq46;
+  }
+  const tq46SanValid = sanitizePaperOverride({ texture: tq46ValidTex });
+  const tq46SanEvil = sanitizePaperOverride({ texture: 'ts:rieng:../evil' });
+  const tq46SchemaValid = Tq35VideoInputSchema.safeParse({
+    id: 'quote-999',
+    segments: ['Một câu ngắn', 'chậm lại thôi'],
+    pivotWord: 'chậm',
+    motion: {
+      archetype: 'TENSION_RELEASE',
+      stageProp: 'Chén trà',
+      metaphor: 'Tĩnh lặng',
+    },
+    paperTexture: tq46ValidTex,
+  });
+  const tq46SchemaEvil = Tq35VideoInputSchema.safeParse({
+    id: 'quote-999',
+    segments: ['Một câu ngắn', 'chậm lại thôi'],
+    pivotWord: 'chậm',
+    motion: {
+      archetype: 'TENSION_RELEASE',
+      stageProp: 'Chén trà',
+      metaphor: 'Tĩnh lặng',
+    },
+    paperTexture: 'ts:rieng:../evil',
+  });
+  assertCheck(
+    unitChecks,
+    'TQ46 ts:rieng:<id>: phân giải id hợp lệ (flipX=false), giữ nguyên xoay vòng 5 tấm, thiếu id rơi về ts + log [nen-giay], chặn ../ và slugify <=40 ký tự',
+    tq46SlugValid === 'giay-do-ban-go' &&
+      tq46SlugLong.length <= 40 &&
+      tq46BlockedDotDot &&
+      tq46BlockedSlash &&
+      isValidCustomPaperId('giay-do-ban-go') &&
+      !isValidCustomPaperId('../evil') &&
+      isCustomTsPaperTexture(tq46ValidTex) &&
+      !isCustomTsPaperTexture('ts:rieng:../evil') &&
+      extractCustomPaperId(' TS:RIENG:Giay-Do ') === 'giay-do' &&
+      tq35NormalizePaperTexture(tq46ValidTex, 'p5') === tq46ValidTex &&
+      tq35NormalizePaperTexture('ts:rieng:../evil', 'p5') === 'p5' &&
+      !PAPER_LIBRARY_IDS.includes('giay-do-ban-go') &&
+      tq46ResValid?.isCustom === true &&
+      tq46ResValid?.sheetId === 'giay-do-ban-go' &&
+      tq46ResValid?.flipX === false &&
+      tq46ResValid?.assetRelPath === 'nen-giay/nen-rieng/giay-do-ban-go.png' &&
+      tq46ResValid?.inkMaskRelPath === 'nen-giay/nen-rieng/muc/giay-do-ban-go.png' &&
+      tq46TagValid === 'ts-rieng-giay-do-ban-go' &&
+      tq46ResMissing !== null &&
+      tq46ResMissing.isCustom === false &&
+      PAPER_LIBRARY_IDS.includes(tq46ResMissing.sheetId) &&
+      tq46WarnLogs.some((l) => l.includes('[nen-giay] ts:rieng:khong-ton-tai không tìm thấy, dùng xoay vòng')) &&
+      tq46SanValid?.texture === tq46ValidTex &&
+      tq46SanEvil === undefined &&
+      tq46SchemaValid.success &&
+      !tq46SchemaEvil.success,
+    JSON.stringify({
+      tq46SlugValid,
+      tq46SlugLongLen: tq46SlugLong.length,
+      tq46BlockedDotDot,
+      tq46BlockedSlash,
+      tq46ResValid,
+      tq46ResMissing,
+      tq46SanValid,
+      tq46SanEvil,
+      tq46WarnLogs,
+    })
+  );
+
   // 4h3. TQ16 + TQ17 Unit Tests: Parse TN_MUC, TN_CHU_FONT (bvp) & TN_CHU_CO (giu), mặc định off/cu/co, giá trị lạ rơi về mặc định, hậu tố & log chỉ gắn khi bật, và computeQuoteTypographyLayout keepFontSize
   const { normalizePaperInk, normalizeQuoteFont, normalizeQuoteSizeMode } = await import('../src/theme/paperLibrary.ts');
   const { computeQuoteTypographyLayout, buildQuoteFontStack } = await import('../src/components/AdaptiveTypography.tsx');

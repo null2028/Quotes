@@ -44,7 +44,14 @@ export const PAPER_TEXTURE_VALUES = [
   'ts:g4',
 ] as const;
 
-export type PaperTextureValue = (typeof PAPER_TEXTURE_VALUES)[number];
+export const CUSTOM_PAPER_TEXTURE_PREFIX = 'ts:rieng:' as const;
+export const CUSTOM_PAPER_ID_MAX_LEN = 40;
+export type CustomPaperTextureValue = `ts:rieng:${string}`;
+export type PaperTextureValue =
+  | (typeof PAPER_TEXTURE_VALUES)[number]
+  | CustomPaperTextureValue;
+
+const CUSTOM_PAPER_ID_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
 /**
  * TQ16 + TQ18 (27/11): Mực thấm / mép mực theo thớ giấy (chỉ có tác dụng khi nền là `ts` / `ts:<id>`, mặc định `'off'`).
@@ -127,11 +134,73 @@ export function isPaperLibraryId(value: string): value is PaperLibraryId {
   return (PAPER_LIBRARY_IDS as readonly string[]).includes(value);
 }
 
+export function isValidCustomPaperId(id: string): boolean {
+  return typeof id === 'string' && CUSTOM_PAPER_ID_RE.test(id);
+}
+
+export function isCustomTsPaperTexture(
+  value: string | undefined | null
+): value is CustomPaperTextureValue {
+  if (typeof value !== 'string') return false;
+  if (!value.startsWith(CUSTOM_PAPER_TEXTURE_PREFIX)) return false;
+  return isValidCustomPaperId(value.slice(CUSTOM_PAPER_TEXTURE_PREFIX.length));
+}
+
+export function extractCustomPaperId(
+  value: string | undefined | null
+): string | null {
+  const norm = (value ?? '').trim().toLowerCase();
+  if (!isCustomTsPaperTexture(norm)) return null;
+  return norm.slice(CUSTOM_PAPER_TEXTURE_PREFIX.length);
+}
+
+export function isValidPaperTextureValue(
+  value: unknown
+): value is PaperTextureValue {
+  if (typeof value !== 'string') return false;
+  return (
+    (PAPER_TEXTURE_VALUES as readonly string[]).includes(value) ||
+    isCustomTsPaperTexture(value)
+  );
+}
+
+export function slugifyCustomPaperName(rawFileName: string): string {
+  const trimmed = String(rawFileName ?? '').trim();
+  if (!trimmed) {
+    throw new Error('Tên file nền riêng trống.');
+  }
+  if (
+    trimmed.includes('\0') ||
+    trimmed.includes('/') ||
+    trimmed.includes('\\') ||
+    trimmed.includes('..')
+  ) {
+    throw new Error('Tên file không hợp lệ (chứa ký tự đường dẫn).');
+  }
+  const withoutExt = trimmed.replace(/\.(png|jpe?g|webp)$/i, '').replace(/\.[^.]+$/, '');
+  const ascii = withoutExt
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase();
+  const slug = ascii
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, CUSTOM_PAPER_ID_MAX_LEN)
+    .replace(/-+$/g, '');
+  if (!slug || !isValidCustomPaperId(slug)) {
+    throw new Error('Tên file sau chuẩn hoá không tạo được mã nền hợp lệ (a-z, 0-9, -).');
+  }
+  return slug;
+}
+
 export function isTsPaperTexture(
   value: string | undefined
-): value is Extract<PaperTextureValue, 'ts' | `ts:${PaperLibraryId}`> {
+): value is Extract<PaperTextureValue, 'ts' | `ts:${PaperLibraryId}` | CustomPaperTextureValue> {
   if (!value) return false;
   if (value === 'ts') return true;
+  if (isCustomTsPaperTexture(value)) return true;
   if (value.startsWith('ts:')) {
     return isPaperLibraryId(value.slice(3));
   }
@@ -159,34 +228,80 @@ export function normalizePaperTexture(
   if ((PAPER_TEXTURE_VALUES as readonly string[]).includes(norm)) {
     return norm as PaperTextureValue;
   }
+  if (isCustomTsPaperTexture(norm)) {
+    return norm as CustomPaperTextureValue;
+  }
   return fallback;
+}
+
+export interface ResolvedTsPaperSheet {
+  sheetId: string;
+  isCustom: boolean;
+  flipX: boolean;
+  assetRelPath: string;
+  inkMaskRelPath: string;
+}
+
+function resolveRotatedLibrarySheet(seed: number): ResolvedTsPaperSheet {
+  const flipX = (seed & 1) === 1;
+  const idx = (seed >>> 9) % PAPER_LIBRARY_IDS.length;
+  const sheetId = PAPER_LIBRARY_IDS[idx];
+  return {
+    sheetId,
+    isCustom: false,
+    flipX,
+    assetRelPath: `nen-giay/thu-vien/${sheetId}.png`,
+    inkMaskRelPath: `nen-giay/thu-vien/muc/${sheetId}.png`,
+  };
 }
 
 export function resolveTsLibrarySheet(
   paperTexture: string | undefined,
-  jobId: string
-): { sheetId: PaperLibraryId; flipX: boolean } | null {
+  jobId: string,
+  options?: { availableCustomIds?: ReadonlySet<string> | readonly string[] }
+): ResolvedTsPaperSheet | null {
   const norm = (paperTexture ?? '').trim().toLowerCase();
+  const seed = hashPaperSeed(jobId);
   if (isDeprecatedTsPaperTexture(norm)) {
     console.warn(`[nen-giay] ${norm} đã bị loại (TQ35), dùng xoay vòng`);
-    const seed = hashPaperSeed(jobId);
-    const flipX = (seed & 1) === 1;
-    const idx = (seed >>> 9) % PAPER_LIBRARY_IDS.length;
-    return { sheetId: PAPER_LIBRARY_IDS[idx], flipX };
+    return resolveRotatedLibrarySheet(seed);
   }
-  if (!isTsPaperTexture(paperTexture)) return null;
-  const seed = hashPaperSeed(jobId);
-  const flipX = (seed & 1) === 1;
-  if (paperTexture === 'ts') {
-    const idx = (seed >>> 9) % PAPER_LIBRARY_IDS.length;
-    return { sheetId: PAPER_LIBRARY_IDS[idx], flipX };
+  const customId = extractCustomPaperId(norm);
+  if (customId !== null) {
+    const avail = options?.availableCustomIds;
+    const hasCustom =
+      avail === undefined
+        ? true
+        : Array.isArray(avail)
+          ? avail.includes(customId)
+          : (avail as ReadonlySet<string>).has(customId);
+    if (!hasCustom) {
+      console.warn(`[nen-giay] ts:rieng:${customId} không tìm thấy, dùng xoay vòng`);
+      return resolveRotatedLibrarySheet(seed);
+    }
+    return {
+      sheetId: customId,
+      isCustom: true,
+      flipX: false,
+      assetRelPath: `nen-giay/nen-rieng/${customId}.png`,
+      inkMaskRelPath: `nen-giay/nen-rieng/muc/${customId}.png`,
+    };
   }
-  const forcedId = paperTexture.slice(3);
+  if (!isTsPaperTexture(norm)) return null;
+  if (norm === 'ts') {
+    return resolveRotatedLibrarySheet(seed);
+  }
+  const forcedId = norm.slice(3);
   if (isPaperLibraryId(forcedId)) {
-    return { sheetId: forcedId, flipX };
+    return {
+      sheetId: forcedId,
+      isCustom: false,
+      flipX: (seed & 1) === 1,
+      assetRelPath: `nen-giay/thu-vien/${forcedId}.png`,
+      inkMaskRelPath: `nen-giay/thu-vien/muc/${forcedId}.png`,
+    };
   }
-  const idx = (seed >>> 9) % PAPER_LIBRARY_IDS.length;
-  return { sheetId: PAPER_LIBRARY_IDS[idx], flipX };
+  return resolveRotatedLibrarySheet(seed);
 }
 
 export function resolvePaperTextureFileTag(
@@ -195,7 +310,9 @@ export function resolvePaperTextureFileTag(
 ): string {
   const resolved = resolveTsLibrarySheet(paperTexture, jobId);
   if (resolved) {
-    return `ts-${resolved.sheetId}`;
+    return resolved.isCustom
+      ? `ts-rieng-${resolved.sheetId}`
+      : `ts-${resolved.sheetId}`;
   }
   return paperTexture;
 }

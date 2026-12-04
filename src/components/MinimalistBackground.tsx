@@ -428,7 +428,7 @@ export const MinimalistBackground: React.FC<{
   const paperLightAngleDeg = lightFromLeft ? 132 : 228;
   const paperSrc = staticFile(
     tsResolved
-      ? `nen-giay/thu-vien/${tsResolved.sheetId}.png`
+      ? tsResolved.assetRelPath
       : isMinPaper
       ? `nen-giay/paper-remotion/min-${activePaperTone}.png`
       : `nen-giay/paper-remotion/${activePaperTexture}.png`

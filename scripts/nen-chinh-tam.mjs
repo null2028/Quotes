@@ -94,12 +94,14 @@ function parseArgs(argv) {
       opts.mode = 'batch';
     } else if (a === '--muc') {
       opts.mode = 'muc';
+    } else if (a === '--muc-one') {
+      opts.mode = 'muc-one';
     } else if (a === '--in') {
-      opts.mode = 'single';
+      if (opts.mode !== 'muc-one') opts.mode = 'single';
       opts.inPath = path.resolve(ROOT, argv[++i]);
     } else if (a === '--out') {
       const val = path.resolve(ROOT, argv[++i]);
-      if (opts.mode === 'single') opts.outPath = val;
+      if (opts.mode === 'single' || opts.mode === 'muc-one') opts.outPath = val;
       else opts.outDir = val;
     } else if (a === '--ah') {
       opts.ah = Number(argv[++i]);
@@ -115,6 +117,7 @@ function parseArgs(argv) {
           'Cách dùng:',
           '  node scripts/nen-chinh-tam.mjs --batch-tq15b [--out qa-artifacts-ci/TQ15b-chinh]',
           '  node scripts/nen-chinh-tam.mjs --muc',
+          '  node scripts/nen-chinh-tam.mjs --muc-one --in <nguồn.png> --out <muc.png>',
           '  node scripts/nen-chinh-tam.mjs --in <nguồn.png> --out <đích.png> [--ah 1] [--as 1] [--sm 0]',
         ].join('\n')
       );
@@ -123,13 +126,16 @@ function parseArgs(argv) {
       throw new Error(`Tham số không hợp lệ: ${a}`);
     }
   }
-  if (opts.mode === 'single' && (!opts.inPath || !opts.outPath)) {
-    throw new Error('Chế độ --in cần truyền đủ --in và --out');
+  if ((opts.mode === 'single' || opts.mode === 'muc-one') && (!opts.inPath || !opts.outPath)) {
+    throw new Error(`Chế độ ${opts.mode === 'muc-one' ? '--muc-one' : '--in'} cần truyền đủ --in và --out`);
   }
   return opts;
 }
 
-function decodePngRgb24(pngPath) {
+function decodePngRgb24(pngPath, cover = false) {
+  const vf = cover
+    ? `scale=${W}:${H}:force_original_aspect_ratio=increase:flags=bicubic,crop=${W}:${H}`
+    : `scale=${W}:${H}:flags=bicubic`;
   const raw = execFileSync(
     FFMPEG,
     [
@@ -138,7 +144,7 @@ function decodePngRgb24(pngPath) {
       '-i',
       pngPath,
       '-vf',
-      `scale=${W}:${H}:flags=bicubic`,
+      vf,
       '-f',
       'image2pipe',
       '-vcodec',
@@ -620,6 +626,17 @@ async function main() {
 
   if (opts.mode === 'muc') {
     generateLibraryInkMasks();
+    return;
+  }
+
+  if (opts.mode === 'muc-one') {
+    fs.mkdirSync(path.dirname(opts.outPath), { recursive: true });
+    const srcRgb = decodePngRgb24(opts.inPath, true);
+    const { gray, p02, p98 } = buildInkFiberMask(srcRgb);
+    encodeGray8ToPng(gray, W, H, opts.outPath);
+    console.log(
+      `Đã xuất mặt nạ mực ${path.relative(ROOT, opts.outPath)} (chi_tiet-1 p02=${p02.toFixed(4)} .. p98=${p98.toFixed(4)})`
+    );
     return;
   }
 

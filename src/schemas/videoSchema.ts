@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import {
   PAPER_INK_VALUES,
-  PAPER_TEXTURE_VALUES,
   QUOTE_FONT_VALUES,
   QUOTE_SIZE_MODE_VALUES,
+  PaperTextureValue,
   isDeprecatedTsPaperTexture,
+  isValidPaperTextureValue,
   normalizePaperTexture,
 } from '../theme/paperLibrary';
 import { StageScriptSchema } from '../stage/stageScriptSchema';
@@ -172,7 +173,13 @@ export const VideoInputSchema = z.object({
       typeof val === 'string' && isDeprecatedTsPaperTexture(val)
         ? normalizePaperTexture(val)
         : val,
-    z.enum(PAPER_TEXTURE_VALUES).optional()
+    z
+      .string()
+      .refine(
+        (v): v is PaperTextureValue => isValidPaperTextureValue(v),
+        'Giá trị paperTexture không hợp lệ'
+      )
+      .optional()
   ),
   /** TQ11: Đèn chéo tĩnh & tông màu nền giấy (mặc định undefined = 'off' / 'xam', không đổi hành vi cũ) */
   paperLight: z.enum(['off', 'n3', 'n5']).optional(),

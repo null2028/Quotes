@@ -3,6 +3,7 @@ import {
   CauDaChotMeta,
   CupBundleImport,
   CupRecord,
+  CustomPaperItem,
   MusicTrackMeta,
   SceneCodeResponse,
   StageScriptResponse,
@@ -324,4 +325,23 @@ export const studioApi = {
     requestJson<{ ok: boolean; message: string }>('/api/system/shutdown', {
       method: 'POST',
     }),
+
+  getCustomPapers: () =>
+    requestJson<{ items: CustomPaperItem[] }>('/api/nen-rieng'),
+
+  uploadCustomPaper: async (file: File) => {
+    const url = `/api/nen-rieng?filename=${encodeURIComponent(file.name)}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-File-Name': encodeURIComponent(file.name),
+      },
+      body: file,
+    });
+    return parseApiResponse<{ item: CustomPaperItem; items: CustomPaperItem[] }>(
+      res,
+      url
+    );
+  },
 };

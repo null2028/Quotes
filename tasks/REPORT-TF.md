@@ -2610,3 +2610,44 @@ Nút thủ công cũ `"Lưu lên Airtable"` / `"Lưu nháp Airtable"` gọi `pus
 
 ### 3. Thay đổi hành vi
 - **Thay đổi hành vi**: mặc định khối chữ của Chén mới chuyển từ căn tâm `480` (`TN_KHOI=ngang`) sang khung mặc định Chén 10 `left = 132` (`W_khoi <= 732`) và giãn mượt tới `80..880` khi câu dài (`TN_KHOI=co`). Chén `quote-001..007`, layout ngoài `CLASSIC_TOP_STAGE`, `coverMode` và video đã xuất không đổi; vẫn chọn lại `ngang`/`cu`/`ngang+khe` qua `TN_KHOI`.
+
+---
+
+## TQ46 — Nạp ảnh nền riêng vào ô "Thử nền giấy" (`ts:rieng:<id>`)
+
+### 1. Đã làm gì
+- **Kho nền riêng & chuẩn hoá ảnh (`src/theme/paperLibrary.ts`, `server/customPaperService.ts`)**:
+  - Thư mục `public/nen-giay/nen-rieng/<id>.png` (`id` chuẩn hoá không dấu `a-z0-9-`, tối đa 40 ký tự qua `slugifyCustomPaperName`), **không** thêm vào `PAPER_LIBRARY_IDS` nên vòng xoay 5 tấm `ts` (`g3,g5,h6,h1,g4`, công thức `(hashPaperSeed(jobId) >>> 9) % 5`) giữ nguyên 100%.
+  - Giá trị chọn mới `ts:rieng:<id>` hỗ trợ trong `PAPER_TEXTURE_VALUES` mở rộng (`PaperTextureValue`), `isValidPaperTextureValue`, `isTsPaperTexture`, `normalizePaperTexture`, `resolveTsLibrarySheet`, `resolvePaperTextureFileTag`, `VideoInputSchema`, `MinimalistBackground.tsx` (`tsResolved.assetRelPath`) và `QuoteVideoComposition.tsx` (`tsResolved.inkMaskRelPath`).
+  - Nền riêng luôn khoá `paperFlipX = false` (không lật ngang), `paperLight = 'off'`, không áp `TN_NEN_MAU`, chữ nhân `multiply` lên tấm; `id` không còn trong kho rơi về xoay vòng `'ts'` kèm log `[nen-giay] ts:rieng:<id> không tìm thấy, dùng xoay vòng`.
+  - **Không thêm dependency ngoài** (`package.json` giữ nguyên): giải mã PNG/JPG bằng `ffmpeg`/`ffprobe` đi kèm Remotion (`@remotion/compositor-darwin-arm64`), hỗ trợ WebP qua system `ffmpeg` hoặc `/usr/bin/sips`; ảnh PNG gốc được lưu nguyên độ phân giải trong `public/nen-giay/nen-rieng/<id>.png` (JPG/WebP chuyển lossless sang PNG nguyên cỡ), còn khi render Video/Preview dùng CSS `object-fit: cover` về `1080×1920` (không bóp méo).
+- **API & kiểm tra khi nạp (`server/index.ts`, `server/customPaperService.ts`, `scripts/nen-chinh-tam.mjs`)**:
+  - Thêm `GET /api/nen-rieng` và `POST /api/nen-rieng` (chỉ nhận kết nối `localhost`, chặn `..`/`/`/`\`/`\0`, kiểm magic bytes `PNG`/`JPEG`/`WebP`, giới hạn `30MB`, không ghi đè file trùng bằng hậu tố `-2`, `-3`, …) cùng mount tĩnh `/nen-giay`.
+  - **Chặn cứng**: không đọc được ảnh; hoặc nhỏ hơn `1080×1920`; hoặc lệch tỉ lệ 9:16 > 1%.
+  - **Cảnh báo vàng (không chặn)** bằng chính `rgbRelativeLuminance`/`hexRelativeLuminance`/`computeWcagContrastRatio` dùng chung với `measureTitleContrastOnPng` (`server/renderQueueService.ts`) trên ảnh quy `cover` `1080×1920` tại 3 vùng `Header` (`x132–948 y268–320`), `Sân khấu` (`x132–948 y342–832`), `Khối chữ` (`x80–880 y862–1538`) với mực `#1E1B18` (`p1 < 7`), chữ phụ `#6B6259` (`TV < 4.5`), đỏ `#CE472E` (`TV < 2.5`).
+  - Bổ sung `--muc-one` trong `scripts/nen-chinh-tam.mjs` để tạo sẵn mặt nạ thớ giấy `public/nen-giay/nen-rieng/muc/<id>.png` khi nạp; nếu lỗi thì chỉ ghi cảnh báo và tự về `muc = off` khi render.
+- **Studio UI & Render (`studio-ui/src/components/PaperTestPanel.tsx`, `api.ts`, `types.ts`, `server/renderQueueService.ts`)**:
+  - Thêm mục **"Nền riêng"** dưới **"Ép tấm"**: nút `"Nạp ảnh nền…"`, vùng kéo thả (`PNG/JPG/WebP`), hàng nút thumbnail + tên, badge `"Đang thử nền: Nền riêng → <tên>"` và bảng đo tương phản 3 vùng + cảnh báo vàng.
+  - `resolvePaperCfgForRender` & `processRenderQueue` / `renderCupWithProfileToFile`: đồng bộ file nền & mặt nạ vào bundle Remotion, ghi `paperTexture: "ts:rieng:<id>"`, `paperCustomFile: "<id>.png"`, `paperFlipX: false`, `paperSuffix` vào `metadata.json`; giữ nguyên tên file TQ43 `Chén XX - Title.mp4/.png`.
+- **Unit test & tài liệu**: thêm test `4h2b` trong `scripts/qa-gates-ci.mjs`; cập nhật `public/nen-giay/thu-vien/README.md`, `docs/BAN-DO-HE-THONG.md` (`#29`), `docs/DE-XUAT.md` (`#22–#24`).
+
+### 2. Bằng chứng
+- **Ảnh giao diện Studio UI (1440×920)** (tạo bằng ảnh thử tự phóng từ `g3.png` lên `2160×3840`, đã dọn khỏi `public/nen-giay/nen-rieng/` sau khi kiểm chứng):
+  - Mục Nền riêng trống: `/Users/tbc/.gemini/antigravity/brain/bd481104-2653-42bc-a162-a4c7f8f9cb8c/tq46_ui_empty.png`
+  - Sau khi nạp `thu-nen-g3-4k.png` (`2160×3840`, tạo `muc/thu-nen-g3-4k.png` `1080×1920`, bảng đo 3 vùng: Header `Mực p1/TV 9.49/11.17 · Phụ TV 3.89 · Đỏ TV/p1 3/2.55`, Sân khấu `8.25/10.91 · 3.8 · 2.93/2.21`, Khối chữ `6.37/11.48 · 4 · 3.08/1.71`): `/Users/tbc/.gemini/antigravity/brain/bd481104-2653-42bc-a162-a4c7f8f9cb8c/tq46_ui_uploaded.png`
+  - Đang chọn nền riêng (`Đang thử nền: Nền riêng → thu-nen-g3-4k` + hậu tố `ts-rieng-thu-nen-g3-4k-off-xam`): `/Users/tbc/.gemini/antigravity/brain/bd481104-2653-42bc-a162-a4c7f8f9cb8c/tq46_ui_selected.png`
+- **4 trường hợp nạp bị chặn (`POST /api/nen-rieng`, HTTP 400 thật)**:
+  - `(a)` Ảnh nhỏ `900×1600`: `Ảnh 900×1600 quá nhỏ, cần tối thiểu 1080×1920 (tỉ lệ 9:16). Gợi ý: phóng ảnh lên 2160×3840 trước khi nạp.`
+  - `(b)` Ảnh vuông `2000×2000` (`1200×1200` bị chặn ở bước `< 1920` trước): `Tỉ lệ ảnh 2000×2000 (1.000) lệch khung dọc 9:16 (0.563) quá 1% (lệch 77.8%). Cần ảnh dọc 9:16 tối thiểu 1080×1920 — gợi ý chuẩn 2160×3840.`
+  - `(c)` File chữ đổi đuôi `.png` (`gia-anh.png`): `Chữ ký file không phải ảnh PNG, JPG hoặc WebP hợp lệ.`
+  - `(d)` Tên chứa `../evil.png`: `Tên file không hợp lệ (chứa ký tự đường dẫn).`
+  - Nạp trùng tên lần 2: trả `200`, tự đổi thành `thu-nen-g3-4k-2.png` (không ghi đè).
+- **Render MP4 thật & fallback id thiếu**:
+  - Render `quote-010` với `ts:rieng:thu-nen-g3-4k` ra `Chén 10 - Người nhà.mp4` (`630` khung, đúng TQ43), log `[nen-ts] quote-010 → ts:rieng:thu-nen-g3-4k (flipX=false)`, `metadata.json` ghi đủ `paperTexture: "ts:rieng:thu-nen-g3-4k"`, `paperCustomFile: "thu-nen-g3-4k.png"`, `paperFlipX: false`, `paperSuffix: "-ts-rieng-thu-nen-g3-4k-off-xam"`. Khung giữa (`f=300`) & cuối (`f=530`): `tq46_render_mid.png` & `tq46_render_end.png`.
+  - Id không tồn tại (`ts:rieng:khong-co-that`): in `[nen-giay] ts:rieng:khong-co-that không tìm thấy, dùng xoay vòng` và rơi về tấm xoay vòng `h6 (flipX=true)`.
+  - Đối chiếu bit-exact `quote-010` dùng `ts` xoay vòng mặc định (không chọn nền riêng): `ts` vs `ts:h6` cho `diffPx = 0`; `after1` vs `after2` cho `diffPx = 0`; so `before` trước task trên vùng nền/header (`y < 342`) và toàn bộ khối chữ (`y >= 832`) đạt **`diffPx = 0`** (sai khác nhỏ `726px`, `maxDiff <= 6/255` nằm gọn trong nét nhân vật sân khấu `x=453..669, y=641..776` giữa 2 phiên Chromium).
+- **Cổng kiểm tra (`npm run typecheck`, `studio-ui tsc --noEmit`, `npm run ui:build`, `npm run qa:ci`)**: tất cả **PASS** (`52/52` unit tests PASS).
+
+### 3. Thay đổi hành vi
+- **Thay đổi hành vi**: thêm kho nền riêng `public/nen-giay/nen-rieng/` (`ts:rieng:<id>`, không lật ngang `paperFlipX=false`) vào mục "Nền riêng" dưới ô "Thử nền giấy", kèm bảng đo tương phản 3 vùng và mặt nạ mực tự tạo; không đổi vòng xoay 5 tấm hay Chén không dùng nền riêng.
+- **ĐỀ XUẤT (mặc định TẮT, đã ghi `#22–#24` trong `docs/DE-XUAT.md`)**: (1) ghim nền riêng vào từng `data/cups/*.json`; (2) nút gỡ nền riêng chuyển vào `nen-rieng/da-go/`; (3) tuỳ chọn nâng sáng vùng bóng khi có cảnh báo tương phản.

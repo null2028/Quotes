@@ -32,6 +32,11 @@ import {
   resolveMusicTrackAbsolutePath,
   saveUploadedMusicTrack,
 } from './nhacNenService';
+import {
+  listCustomPapers,
+  MAX_CUSTOM_PAPER_BYTES,
+  saveUploadedCustomPaper,
+} from './customPaperService';
 import { VideoInputSchema } from '../src/schemas/videoSchema';
 import { heuristicFallbackMapper } from '../src/automation/semanticMapper';
 import { ensureValidPivotSubstring } from '../src/automation/validator';
@@ -50,6 +55,7 @@ const PROJECT_ROOT = path.resolve(__dirname, '..');
 const SKILL_DIR = path.resolve(PROJECT_ROOT, '.agents/skills/dao-dien-tra-nguoi');
 const AUDIO_DIR = path.resolve(PROJECT_ROOT, 'public/audio');
 const OUTPUT_DIR = path.resolve(PROJECT_ROOT, 'output');
+const NEN_GIAY_DIR = path.resolve(PROJECT_ROOT, 'public/nen-giay');
 const AUTO_TRIGGER_PATH = path.resolve(
   PROJECT_ROOT,
   'data/auto-render-trigger.json'
@@ -63,9 +69,10 @@ export function createStudioApiApp() {
   app.use(cors());
   app.use('/api', express.json({ limit: '5mb' }));
 
-  // Phục vụ trực tiếp các video MP4 đã xuất và các tệp WAV Foley tổng hợp
+  // Phục vụ trực tiếp các video MP4 đã xuất, WAV Foley và kho ảnh nền giấy (gồm nen-rieng/)
   app.use('/output', express.static(OUTPUT_DIR));
   app.use('/audio', express.static(AUDIO_DIR));
+  app.use('/nen-giay', express.static(NEN_GIAY_DIR));
 
   // 1. Health Check & Clean Shutdown (TF3 #3: kèm mã commit + giờ khởi động server)
   const serverStartedDate = new Date();
@@ -782,6 +789,63 @@ export function createStudioApiApp() {
       });
     }
   });
+
+  const isLocalApiRequest = (req: express.Request): boolean => {
+    const ip = (req.ip || req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
+    return ip === '' || ip === '127.0.0.1' || ip === '::1' || ip === 'localhost';
+  };
+
+  // Kho nền riêng (TQ46 — public/nen-giay/nen-rieng/, chỉ kết nối local)
+  app.get('/api/nen-rieng', (req, res) => {
+    if (!isLocalApiRequest(req)) {
+      res.status(403).json({ error: 'API nền riêng chỉ nhận kết nối nội bộ (localhost).' });
+      return;
+    }
+    try {
+      res.json({ items: listCustomPapers() });
+    } catch (err: unknown) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
+
+  app.post(
+    '/api/nen-rieng',
+    express.raw({
+      type: '*/*',
+      limit: `${Math.ceil(MAX_CUSTOM_PAPER_BYTES / (1024 * 1024)) + 2}mb`,
+    }),
+    (req, res) => {
+      if (!isLocalApiRequest(req)) {
+        res.status(403).json({ error: 'API nền riêng chỉ nhận kết nối nội bộ (localhost).' });
+        return;
+      }
+      try {
+        const rawHeaderName = req.header('x-file-name');
+        const rawQueryName =
+          typeof req.query.filename === 'string' ? req.query.filename : '';
+        let decodedHeader = '';
+        if (rawHeaderName) {
+          try {
+            decodedHeader = decodeURIComponent(rawHeaderName);
+          } catch {
+            decodedHeader = rawHeaderName;
+          }
+        }
+        const rawFileName = rawQueryName || decodedHeader;
+        const bodyBuf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+        const item = saveUploadedCustomPaper(rawFileName, bodyBuf);
+        invalidateRemotionBundleCache();
+        const items = listCustomPapers();
+        res.json({ item, items });
+      } catch (err: unknown) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
 
   return app;
 }
