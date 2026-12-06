@@ -23,7 +23,7 @@ import {
   type QuoteSizeMode,
 } from '../../../src/theme/paperLibrary';
 import { studioApi } from '../api';
-import type { CustomPaperItem } from '../types';
+import type { CustomPaperItem, CustomPaperUsage } from '../types';
 
 export type PaperTestTexture = Exclude<PaperTextureValue, 'p1'>;
 export type PaperTestLight = 'off' | 'n3' | 'n5';
@@ -270,6 +270,12 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
   const [isDragOverCustom, setIsDragOverCustom] = useState(false);
   const [lastUploadedCustomId, setLastUploadedCustomId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // Gỡ nền riêng: bước 1 bấm "Xoá" → tải nơi đang dùng → bước 2 xác nhận trong khung (không dùng window.confirm).
+  const [deleteTarget, setDeleteTarget] = useState<CustomPaperItem | null>(null);
+  const [deleteUsage, setDeleteUsage] = useState<CustomPaperUsage | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -305,6 +311,50 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
+    }
+  };
+
+  const cancelDeleteCustom = () => {
+    setDeleteTarget(null);
+    setDeleteUsage(null);
+    setDeleteError(null);
+  };
+
+  const startDeleteCustom = async (item: CustomPaperItem) => {
+    setDeleteTarget(item);
+    setDeleteUsage(null);
+    setDeleteError(null);
+    setDeleteNotice(null);
+    setDeleteBusy(true);
+    try {
+      const res = await studioApi.getCustomPaperUsage(item.id);
+      setDeleteUsage(res.usage);
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : 'Không kiểm được nền đang dùng ở đâu.');
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
+
+  const confirmDeleteCustom = async () => {
+    if (!deleteTarget || !deleteUsage || deleteUsage.inRenderQueue) return;
+    const target = deleteTarget;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      const res = await studioApi.deleteCustomPaper(target.id, deleteUsage.warnings.length > 0);
+      setCustomPapers(res.items);
+      if (lastUploadedCustomId === target.id) setLastUploadedCustomId(null);
+      if (value.texture === target.textureValue) {
+        onChange({ ...value, texture: DEFAULT_PAPER_TEST.texture });
+      }
+      setDeleteNotice(`Đã xoá "${target.name}" (cất ở nen-rieng/da-go/${res.result.removedAs}.png).`);
+      setDeleteTarget(null);
+      setDeleteUsage(null);
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : 'Không xoá được nền riêng.');
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
@@ -616,6 +666,15 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
               </div>
             )}
 
+            {deleteNotice && (
+              <div
+                data-testid="paper-custom-delete-notice"
+                className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-300 text-emerald-900"
+              >
+                {deleteNotice}
+              </div>
+            )}
+
             {activeInspectItem && (
               <div
                 data-testid="paper-custom-contrast-table"
@@ -625,8 +684,81 @@ export const PaperTestPanel: React.FC<PaperTestPanelProps> = ({
                   <span className="font-semibold text-tea-ink truncate">
                     {activeInspectItem.name} ({activeInspectItem.width}×{activeInspectItem.height})
                   </span>
-                  <span className="shrink-0">Không lật · cover 1080×1920</span>
+                  <span className="shrink-0 flex items-center gap-1.5">
+                    Không lật · cover 1080×1920
+                    <button
+                      type="button"
+                      data-testid="paper-custom-delete-btn"
+                      disabled={deleteBusy}
+                      onClick={() => void startDeleteCustom(activeInspectItem)}
+                      className="px-1.5 py-0.5 rounded border border-red-300 bg-white text-red-700 font-semibold hover:bg-red-50 disabled:opacity-50"
+                      title="Xoá nền riêng này khỏi danh sách (cất vào nen-rieng/da-go/)"
+                    >
+                      Xoá
+                    </button>
+                  </span>
                 </div>
+                {deleteTarget && deleteTarget.id === activeInspectItem.id && (
+                  <div
+                    data-testid="paper-custom-delete-confirm"
+                    className="px-1.5 py-1 rounded bg-red-50 border border-red-300 text-red-900 space-y-1"
+                  >
+                    {deleteBusy && !deleteUsage ? (
+                      <div>Đang kiểm nền này đang được dùng ở đâu…</div>
+                    ) : deleteUsage ? (
+                      <>
+                        <div className="font-semibold">
+                          Xoá nền "{deleteTarget.name}"?
+                          {value.texture === deleteTarget.textureValue
+                            ? ' Nền này đang được chọn; xoá xong ô thử nền về xoay vòng ts.'
+                            : ''}
+                        </div>
+                        {deleteUsage.warnings.map((w, idx) => (
+                          <div key={idx} data-testid="paper-custom-delete-warning">
+                            ⚠ {w}
+                          </div>
+                        ))}
+                        <div className="text-red-800/80">
+                          Ảnh được cất vào nen-rieng/da-go/, chép ngược lại nếu cần khôi phục.
+                        </div>
+                        <div className="flex gap-1.5 pt-0.5">
+                          <button
+                            type="button"
+                            data-testid="paper-custom-delete-yes"
+                            disabled={deleteBusy || deleteUsage.inRenderQueue}
+                            onClick={() => void confirmDeleteCustom()}
+                            className="px-2 py-0.5 rounded bg-red-600 text-white font-semibold hover:bg-red-700 disabled:opacity-50"
+                          >
+                            {deleteUsage.warnings.length > 0 ? 'Vẫn xoá' : 'Xoá'}
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="paper-custom-delete-no"
+                            disabled={deleteBusy}
+                            onClick={cancelDeleteCustom}
+                            className="px-2 py-0.5 rounded border border-tea-border bg-white text-tea-ink font-semibold"
+                          >
+                            Huỷ
+                          </button>
+                        </div>
+                      </>
+                    ) : null}
+                    {deleteError && (
+                      <div data-testid="paper-custom-delete-error" className="font-semibold">
+                        {deleteError}
+                        {!deleteUsage && (
+                          <button
+                            type="button"
+                            onClick={cancelDeleteCustom}
+                            className="ml-1.5 underline"
+                          >
+                            Đóng
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="text-tea-muted border-b border-tea-border/50">

@@ -24,6 +24,7 @@ import {
   renderCupCoverToFile,
   buildTraNguoiCaption,
   resolveRemotionFfmpegBinaries,
+  isTextureInRenderQueue,
   CupRecord,
 } from './renderQueueService';
 import {
@@ -33,10 +34,13 @@ import {
   saveUploadedMusicTrack,
 } from './nhacNenService';
 import {
+  getCustomPaperUsage,
   listCustomPapers,
   MAX_CUSTOM_PAPER_BYTES,
+  removeCustomPaper,
   saveUploadedCustomPaper,
 } from './customPaperService';
+import { CUSTOM_PAPER_TEXTURE_PREFIX, isValidCustomPaperId } from '../src/theme/paperLibrary';
 import { VideoInputSchema } from '../src/schemas/videoSchema';
 import { heuristicFallbackMapper } from '../src/automation/semanticMapper';
 import { ensureValidPivotSubstring } from '../src/automation/validator';
@@ -873,6 +877,79 @@ export function createStudioApiApp() {
       }
     }
   );
+
+  // Gỡ nền riêng: xem nền đang được dùng ở đâu trước khi xoá (chỉ kết nối local)
+  app.get('/api/nen-rieng/:id/usage', (req, res) => {
+    if (!isLocalApiRequest(req)) {
+      res.status(403).json({ error: 'API nền riêng chỉ nhận kết nối nội bộ (localhost).' });
+      return;
+    }
+    const id = String(req.params.id ?? '');
+    if (!isValidCustomPaperId(id)) {
+      res.status(400).json({ error: 'Mã nền riêng không hợp lệ.' });
+      return;
+    }
+    try {
+      const usage = getCustomPaperUsage(id, {
+        inRenderQueue: isTextureInRenderQueue(`${CUSTOM_PAPER_TEXTURE_PREFIX}${id}`),
+      });
+      if (!usage.exists) {
+        res.status(404).json({ error: `Không tìm thấy nền riêng "${id}".` });
+        return;
+      }
+      res.json({ usage });
+    } catch (err: unknown) {
+      res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  // Gỡ nền riêng: chuyển file sang nen-rieng/da-go/ (không xoá thật).
+  // Bắt buộc `?xacNhan=<id>` (UI chỉ gửi sau khi người dùng bấm xác nhận); nếu nền đang có cảnh báo
+  // (Chén đã xuất bằng nó, TN_NEN_TAM ép nó, ảnh nguồn b1) thì cần thêm `force=1`. Đang xuất → luôn chặn.
+  app.delete('/api/nen-rieng/:id', (req, res) => {
+    if (!isLocalApiRequest(req)) {
+      res.status(403).json({ error: 'API nền riêng chỉ nhận kết nối nội bộ (localhost).' });
+      return;
+    }
+    const id = String(req.params.id ?? '');
+    if (!isValidCustomPaperId(id)) {
+      res.status(400).json({ error: 'Mã nền riêng không hợp lệ.' });
+      return;
+    }
+    if (String(req.query.xacNhan ?? '') !== id) {
+      res.status(400).json({ error: 'Thiếu xác nhận xoá (xacNhan phải trùng mã nền).' });
+      return;
+    }
+    try {
+      const usage = getCustomPaperUsage(id, {
+        inRenderQueue: isTextureInRenderQueue(`${CUSTOM_PAPER_TEXTURE_PREFIX}${id}`),
+      });
+      if (!usage.exists) {
+        res.status(404).json({ error: `Không tìm thấy nền riêng "${id}".` });
+        return;
+      }
+      if (usage.inRenderQueue) {
+        res.status(409).json({
+          error: 'Nền này đang được dùng để xuất video. Đợi xuất xong rồi xoá.',
+          usage,
+        });
+        return;
+      }
+      const force = req.query.force === '1' || req.query.force === 'true';
+      if (usage.warnings.length > 0 && !force) {
+        res.status(409).json({
+          error: 'Nền này đang được dùng ở nơi khác, cần xác nhận lại (force=1).',
+          usage,
+        });
+        return;
+      }
+      const result = removeCustomPaper(id);
+      invalidateRemotionBundleCache();
+      res.json({ result, usage, items: listCustomPapers() });
+    } catch (err: unknown) {
+      res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+    }
+  });
 
   return app;
 }

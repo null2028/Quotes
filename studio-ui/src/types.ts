@@ -285,3 +285,13 @@ export interface CustomPaperItem {
   inkMaskWarning?: string;
   contrast: CustomPaperContrastReport;
 }
+
+export interface CustomPaperUsage {
+  id: string;
+  exists: boolean;
+  exportedCups: Array<{ cupId: string; title?: string }>;
+  envPinned: boolean;
+  isB1Source: boolean;
+  inRenderQueue: boolean;
+  warnings: string[];
+}

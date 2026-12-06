@@ -119,6 +119,21 @@ let isWorkerRunning = false;
 const pendingCupQueue: string[] = [];
 // TQ12: Bản đồ trong bộ nhớ giữ tuỳ chọn thử nền giấy theo cupId (mất khi khởi động lại server)
 const pendingPaperOverrideByCupId = new Map<string, PaperTestOverride>();
+// Nền (texture) của Chén đang xuất trong hàng đợi, để chặn gỡ nền riêng giữa chừng.
+let activeRenderPaperTexture: string | null = null;
+
+/** Nền riêng có đang được hàng đợi xuất dùng (Chén đang chờ hoặc đang xuất) không. */
+export function isTextureInRenderQueue(texture: string): boolean {
+  const target = texture.trim().toLowerCase();
+  if (activeRenderPaperTexture && activeRenderPaperTexture.trim().toLowerCase() === target) {
+    return true;
+  }
+  for (const id of pendingCupQueue) {
+    const ov = pendingPaperOverrideByCupId.get(id);
+    if (ov?.texture && String(ov.texture).trim().toLowerCase() === target) return true;
+  }
+  return false;
+}
 
 interface FfmpegBinaryResolution {
   ffmpegBin: string;
@@ -793,6 +808,9 @@ async function processRenderQueue(): Promise<void> {
       const nextCupId = pendingCupQueue.shift()!;
       const queuedPaperOverride = pendingPaperOverrideByCupId.get(nextCupId);
       pendingPaperOverrideByCupId.delete(nextCupId);
+      activeRenderPaperTexture = queuedPaperOverride?.texture
+        ? String(queuedPaperOverride.texture)
+        : null;
       const cups = loadCups();
       const target = cups.find((c) => c.id === nextCupId);
       if (!target) continue;
@@ -1326,6 +1344,7 @@ async function processRenderQueue(): Promise<void> {
       }
     }
   } finally {
+    activeRenderPaperTexture = null;
     isWorkerRunning = false;
   }
 }

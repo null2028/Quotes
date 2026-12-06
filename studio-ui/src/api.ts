@@ -4,6 +4,7 @@ import {
   CupBundleImport,
   CupRecord,
   CustomPaperItem,
+  CustomPaperUsage,
   MusicTrackMeta,
   SceneCodeResponse,
   StageScriptResponse,
@@ -364,4 +365,20 @@ export const studioApi = {
       url
     );
   },
+
+  getCustomPaperUsage: (id: string) =>
+    requestJson<{ usage: CustomPaperUsage }>(
+      `/api/nen-rieng/${encodeURIComponent(id)}/usage`
+    ),
+
+  deleteCustomPaper: (id: string, force: boolean) =>
+    requestJson<{
+      result: { id: string; removedAs: string; movedFiles: string[] };
+      items: CustomPaperItem[];
+    }>(
+      `/api/nen-rieng/${encodeURIComponent(id)}?xacNhan=${encodeURIComponent(id)}${
+        force ? '&force=1' : ''
+      }`,
+      { method: 'DELETE' }
+    ),
 };

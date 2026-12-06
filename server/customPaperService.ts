@@ -590,3 +590,170 @@ export function saveUploadedCustomPaper(
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
+
+// ── Gỡ nền riêng (nút "Xoá" trong ô Thử nền giấy) ─────────────────────────────
+// Không xoá thật: chuyển ảnh + mặt nạ mực + .meta sang `nen-rieng/da-go/` (đúng ĐỀ XUẤT 2 của TQ46),
+// để lỡ tay vẫn khôi phục được bằng cách chép ngược về `nen-rieng/`.
+
+export const CUSTOM_PAPER_REMOVED_DIR = path.resolve(CUSTOM_PAPER_DIR, 'da-go');
+const OUTPUT_DIR = path.resolve(PROJECT_ROOT, 'output');
+/** Ảnh gốc của tấm `b1` (README thư viện): gỡ nó không làm hỏng `b1` nhưng mất bản nguồn 2160×3840 ngay trong kho. */
+export const CUSTOM_PAPER_B1_SOURCE_ID = 'b-manh';
+
+export interface CustomPaperUsage {
+  id: string;
+  exists: boolean;
+  /** Chén đã xuất MP4 bằng nền này (đọc `output/<id>/metadata.json`). Xuất lại sẽ rơi về xoay vòng `ts`. */
+  exportedCups: Array<{ cupId: string; title?: string }>;
+  /** `TN_NEN_TAM` của server đang ép đúng nền này. */
+  envPinned: boolean;
+  /** Ảnh nguồn của tấm `b1`. */
+  isB1Source: boolean;
+  /** Có Chén đang chờ/đang xuất bằng nền này (do index.ts điền từ hàng đợi render). */
+  inRenderQueue: boolean;
+  warnings: string[];
+}
+
+function assertCustomPaperIdSafe(id: string): void {
+  if (!isValidCustomPaperId(id)) {
+    throw new Error(`Mã nền riêng "${String(id).slice(0, 60)}" không hợp lệ.`);
+  }
+  const pngPath = path.resolve(CUSTOM_PAPER_DIR, `${id}.png`);
+  if (path.dirname(pngPath) !== CUSTOM_PAPER_DIR) {
+    throw new Error('Đường dẫn vượt ngoài kho nền riêng.');
+  }
+}
+
+function collectPaperTextures(node: unknown, out: Set<string>, depth = 0): void {
+  if (!node || typeof node !== 'object' || depth > 4) return;
+  for (const [key, val] of Object.entries(node as Record<string, unknown>)) {
+    if (key === 'paperTexture' && typeof val === 'string') {
+      out.add(val.trim().toLowerCase());
+    } else if (val && typeof val === 'object') {
+      collectPaperTextures(val, out, depth + 1);
+    }
+  }
+}
+
+export function findCupsExportedWithCustomPaper(
+  id: string,
+  outputDir: string = OUTPUT_DIR
+): Array<{ cupId: string; title?: string }> {
+  const target = `${CUSTOM_PAPER_TEXTURE_PREFIX}${id}`;
+  const found: Array<{ cupId: string; title?: string }> = [];
+  if (!fs.existsSync(outputDir)) return found;
+  for (const ent of fs.readdirSync(outputDir, { withFileTypes: true })) {
+    if (!ent.isDirectory()) continue;
+    const metaPath = path.join(outputDir, ent.name, 'metadata.json');
+    if (!fs.existsSync(metaPath)) continue;
+    try {
+      const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as Record<string, unknown>;
+      const textures = new Set<string>();
+      collectPaperTextures(meta, textures);
+      if (textures.has(target)) {
+        found.push({
+          cupId: typeof meta.id === 'string' ? meta.id : ent.name,
+          ...(typeof meta.title === 'string' ? { title: meta.title } : {}),
+        });
+      }
+    } catch {
+      // metadata hỏng: bỏ qua
+    }
+  }
+  found.sort((a, b) => a.cupId.localeCompare(b.cupId));
+  return found;
+}
+
+export function getCustomPaperUsage(
+  id: string,
+  opts: { inRenderQueue?: boolean; outputDir?: string } = {}
+): CustomPaperUsage {
+  assertCustomPaperIdSafe(id);
+  const exists = fs.existsSync(path.resolve(CUSTOM_PAPER_DIR, `${id}.png`));
+  const exportedCups = findCupsExportedWithCustomPaper(id, opts.outputDir);
+  const envPinned =
+    String(process.env.TN_NEN_TAM ?? '').trim().toLowerCase() ===
+    `${CUSTOM_PAPER_TEXTURE_PREFIX}${id}`;
+  const isB1Source = id === CUSTOM_PAPER_B1_SOURCE_ID;
+  const inRenderQueue = Boolean(opts.inRenderQueue);
+  const warnings: string[] = [];
+  if (inRenderQueue) {
+    warnings.push('Đang có Chén chờ/đang xuất bằng nền này — đợi xuất xong rồi mới xoá được.');
+  }
+  if (exportedCups.length > 0) {
+    const list = exportedCups
+      .map((c) => (c.title ? `${c.cupId} (${c.title})` : c.cupId))
+      .join(', ');
+    warnings.push(
+      `${exportedCups.length} Chén đã xuất bằng nền này: ${list}. Video đã xuất không đổi, nhưng xuất lại sẽ rơi về xoay vòng ts.`
+    );
+  }
+  if (envPinned) {
+    warnings.push('Biến TN_NEN_TAM đang ép đúng nền này; sau khi xoá, render sẽ rơi về xoay vòng ts.');
+  }
+  if (isB1Source) {
+    warnings.push('Đây là ảnh nguồn 2160×3840 của tấm b1 (tấm b1 vẫn chạy bình thường vì đã có bản riêng trong thư viện).');
+  }
+  return { id, exists, exportedCups, envPinned, isB1Source, inRenderQueue, warnings };
+}
+
+function pickFreeRemovedId(id: string): string {
+  const taken = (candidate: string) =>
+    fs.existsSync(path.resolve(CUSTOM_PAPER_REMOVED_DIR, `${candidate}.png`)) ||
+    fs.existsSync(path.resolve(CUSTOM_PAPER_REMOVED_DIR, '.meta', `${candidate}.json`));
+  if (!taken(id)) return id;
+  for (let n = 2; n <= 999; n++) {
+    const candidate = `${id}-${n}`;
+    if (!taken(candidate)) return candidate;
+  }
+  throw new Error(`Thư mục da-go đã có quá nhiều bản "${id}".`);
+}
+
+export interface RemoveCustomPaperResult {
+  id: string;
+  /** Tên đã dùng trong `da-go/` (có thể thêm hậu tố -2, -3 nếu trùng). */
+  removedAs: string;
+  movedFiles: string[];
+}
+
+/**
+ * Gỡ một nền riêng khỏi kho: chuyển `<id>.png`, `muc/<id>.png`, `muc/<id>-in.png`, `.meta/<id>.json`
+ * sang `nen-rieng/da-go/` (cùng cấu trúc). Không đụng bất kỳ file nào ngoài kho nền riêng.
+ */
+export function removeCustomPaper(id: string): RemoveCustomPaperResult {
+  assertCustomPaperIdSafe(id);
+  const srcPng = path.resolve(CUSTOM_PAPER_DIR, `${id}.png`);
+  if (!fs.existsSync(srcPng) || !fs.statSync(srcPng).isFile()) {
+    throw new Error(`Không tìm thấy nền riêng "${id}".`);
+  }
+  const removedAs = pickFreeRemovedId(id);
+  const moves: Array<[string, string]> = [
+    [srcPng, path.resolve(CUSTOM_PAPER_REMOVED_DIR, `${removedAs}.png`)],
+    [
+      path.resolve(CUSTOM_PAPER_MUC_DIR, `${id}.png`),
+      path.resolve(CUSTOM_PAPER_REMOVED_DIR, 'muc', `${removedAs}.png`),
+    ],
+    [
+      path.resolve(CUSTOM_PAPER_MUC_DIR, `${id}-in.png`),
+      path.resolve(CUSTOM_PAPER_REMOVED_DIR, 'muc', `${removedAs}-in.png`),
+    ],
+    [
+      path.resolve(CUSTOM_PAPER_META_DIR, `${id}.json`),
+      path.resolve(CUSTOM_PAPER_REMOVED_DIR, '.meta', `${removedAs}.json`),
+    ],
+  ];
+  const movedFiles: string[] = [];
+  for (const [from, to] of moves) {
+    if (!fs.existsSync(from)) continue;
+    if (!from.startsWith(CUSTOM_PAPER_DIR + path.sep) || !to.startsWith(CUSTOM_PAPER_REMOVED_DIR + path.sep)) {
+      throw new Error('Đường dẫn vượt ngoài kho nền riêng.');
+    }
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.renameSync(from, to);
+    movedFiles.push(path.relative(CUSTOM_PAPER_DIR, to));
+  }
+  console.log(
+    `[nen-giay] Đã gỡ ts:rieng:${id} → nen-rieng/da-go/${removedAs}.png (${movedFiles.length} file)`
+  );
+  return { id, removedAs, movedFiles };
+}
