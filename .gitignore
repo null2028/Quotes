@@ -38,3 +38,8 @@ nhac-nen/
 
 # Ảnh nháp do Claude xuất (không lưu git)
 Claude outputs/
+
+# Ảnh thử/ảnh nháp nền giấy (giữ trên máy, không lưu git; ghi chú .md vẫn lưu)
+docs/tham-chieu/nen-giay/gui-gpt/**/*.png
+docs/tham-chieu/nen-giay/gui-gpt/**/*.jpg
+public/nen-giay/trang-vo/

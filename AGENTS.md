@@ -34,7 +34,7 @@ Các bước Claude Code chạy:
 
 Không dùng `gemini-cli`: từ 18/06/2026 tài khoản cá nhân đã chuyển sang `agy`. Chi tiết cơ chế ở dòng 31 của [docs/BAN-DO-HE-THONG.md](docs/BAN-DO-HE-THONG.md).
 
-> `CONTEXT.md` là sổ tay cũ thời V8.3.1 (15s cố định, trần 40 âm tiết, làm việc qua GitHub MCP). File đó **đã lỗi thời**, chỉ giữ để tra lại. Khi hai file khác nhau, làm theo `AGENTS.md`.
+> `CONTEXT.md` (sổ tay cũ thời V8.3.1) đã xoá ngày 06/12 vì mâu thuẫn với hệ thống hiện tại; cần tra lại thì xem lịch sử git. `AGENTS.md` là sổ tay duy nhất.
 
 ## 2. Bản sắc kênh, Dữ liệu Airtable & Chuẩn xuất video
 
