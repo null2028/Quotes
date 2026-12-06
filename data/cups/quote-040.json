@@ -1,0 +1,292 @@
+{
+  "id": "quote-040",
+  "cupNumber": "40",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "",
+  "scriptGoc": {
+    "title": "Lời hẹn cũ",
+    "textFormat": "PROSE",
+    "segments": [
+      "Một lời hẹn cũ",
+      "lỡ bỏ quên giữa tháng năm,",
+      "để rồi có những người…",
+      "cả đời chỉ gặp lại trong ký ức."
+    ],
+    "pivotWord": "trong ký ức",
+    "stageScript": {
+      "sceneId": "SCRIPT_LOI_HEN_CU_BAN_TRA_KY_UC_V3",
+      "name": "Bàn trà hai chỗ và chén trà người cũ",
+      "description": "Lữ khách ngồi một bên bàn trà thấp bên ô cửa sổ, đối diện là bóng mờ người cũ đang ngồi đối ẩm như dư ảnh ký ức; sang dòng 3 bóng người cũ bắt đầu tan dần rồi biến mất ở đầu dòng 4, đúng chữ 'trong ký ức' chén trà bên kia bàn bừng đỏ Chu Sa tức thì.",
+      "act1": "Bên ô cửa sổ yên tĩnh, Lữ khách ngồi uống trà cùng bóng mờ của người cũ phía đối diện, làn khói trà mảnh bay lên từ chén trà bên kia bàn.",
+      "act2AtPivot": "Bóng người đối diện tan hẳn để lại chiếc đôn gỗ trống; đúng chữ 'trong ký ức', chén trà phía bên kia bàn bừng sáng sắc đỏ Chu Sa khớp nhịp chữ.",
+      "act3Afterimage": "Máy đẩy cận vào bàn trà, ôm trọn Lữ khách khẽ nghiêng nhìn chén trà đỏ Chu Sa và chiếc đôn trống phía đối diện.",
+      "redProp": "chen_hen_cu",
+      "tags": [
+        "tu_do",
+        "ban_tra",
+        "ky_uc",
+        "don_trong"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 348,
+        "startX": 62,
+        "endX": 478
+      },
+      "atmosphere": [
+        {
+          "id": "khoi_tra_cu",
+          "type": "steam",
+          "x": 282,
+          "y": 321,
+          "colorRole": "secondary",
+          "focusRole": "ambient",
+          "opacity": 0.62,
+          "enterAt": "start+0.6s",
+          "fadeDuration": 1.2
+        }
+      ],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 222,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "sit_lean",
+          "sitProgress": 1,
+          "leanDeg": 5,
+          "seatedOn": "don_trai",
+          "seatedAtDesk": "ban_tra",
+          "lookAtTarget": "chen_hen_cu",
+          "layer": "mid",
+          "focusRole": "hero",
+          "colorRole": "ink"
+        },
+        {
+          "id": "nguoi_b",
+          "role": "nguoi_b",
+          "x": 318,
+          "scale": 1.28,
+          "facing": "left",
+          "pose": "sit_lean",
+          "sitProgress": 1,
+          "leanDeg": 4,
+          "seatedOn": "don_phai",
+          "seatedAtDesk": "ban_tra",
+          "opacity": 0.56,
+          "enterAt": "start+0.6s",
+          "fadeDuration": 1.4,
+          "layer": "mid",
+          "focusRole": "support",
+          "colorRole": "secondary"
+        }
+      ],
+      "props": [
+        {
+          "id": "may_ngoai_cua",
+          "type": "custom_may_mong_xa",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 270,
+          "y": 168,
+          "colorRole": "secondary",
+          "opacity": 0.3,
+          "enterAt": "start",
+          "fadeDuration": 0.8,
+          "idle": {
+            "type": "drift",
+            "speed": 0.18,
+            "amplitude": 1,
+            "spanX": 44,
+            "spanY": 2
+          },
+          "shapes": [
+            {
+              "d": "M -32 3 C -18 -3 -4 -2 8 1 C 18 -3 28 -1 36 3",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.34
+            }
+          ]
+        },
+        {
+          "id": "cua_so_quan",
+          "type": "porch_window",
+          "layer": "far",
+          "focusRole": "ambient",
+          "x": 270,
+          "y": -64,
+          "scale": 1.18,
+          "colorRole": "secondary",
+          "opacity": 0.54,
+          "idle": "none"
+        },
+        {
+          "id": "don_trai",
+          "type": "low_wood_stool",
+          "layer": "mid",
+          "focusRole": "support",
+          "x": 222,
+          "y": 0,
+          "scale": 1.1,
+          "colorRole": "ink",
+          "idle": "none"
+        },
+        {
+          "id": "don_phai",
+          "type": "low_wood_stool",
+          "layer": "mid",
+          "focusRole": "support",
+          "x": 318,
+          "y": 0,
+          "scale": 1.1,
+          "colorRole": "secondary",
+          "opacity": 0.85,
+          "idle": "none"
+        },
+        {
+          "id": "ban_tra",
+          "type": "low_tea_table",
+          "layer": "mid",
+          "focusRole": "support",
+          "x": 270,
+          "y": 0,
+          "scale": 1.25,
+          "colorRole": "ink",
+          "idle": "none"
+        },
+        {
+          "id": "chen_trai",
+          "type": "small_cup",
+          "layer": "mid",
+          "focusRole": "support",
+          "placedOn": "ban_tra.mat_ban_trai",
+          "x": 258,
+          "y": -17.75,
+          "scale": 1.12,
+          "colorRole": "ink",
+          "idle": "none"
+        },
+        {
+          "id": "chen_hen_cu",
+          "type": "small_cup",
+          "layer": "mid",
+          "focusRole": "hero",
+          "placedOn": "ban_tra.mat_ban_phai",
+          "x": 282,
+          "y": -17.75,
+          "scale": 1.32,
+          "colorRole": "ink",
+          "morphProgress": 0,
+          "idle": "none"
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "line_3",
+          "duration": 1.8,
+          "target": "nguoi_b",
+          "dissolveToCloud": 0.5,
+          "opacity": 0.28
+        },
+        {
+          "at": "line_4-0.2s",
+          "duration": 1.1,
+          "exactDuration": true,
+          "target": "nguoi_b",
+          "dissolveToCloud": 1,
+          "opacity": 0
+        },
+        {
+          "at": "pivot-0.08s",
+          "duration": 0.7,
+          "exactDuration": true,
+          "target": "chen_hen_cu",
+          "colorRole": "accent",
+          "morphProgress": 1
+        },
+        {
+          "at": "pivot-0.2s",
+          "duration": 1.3,
+          "exactDuration": true,
+          "target": "hero",
+          "leanDeg": 11
+        },
+        {
+          "at": "pivot-0.25s",
+          "duration": 2.2,
+          "exactDuration": true,
+          "target": "camera",
+          "zoom": 1.42,
+          "panX": 12,
+          "panY": 18
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-040",
+    "textFormat": "PROSE",
+    "title": "Lời hẹn cũ",
+    "author": "",
+    "seedComment": "",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Một lời hẹn cũ",
+      "lỡ bỏ quên giữa tháng năm,",
+      "để rồi có những người…",
+      "cả đời chỉ gặp lại trong ký ức."
+    ],
+    "pivotWord": "trong ký ức",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_LOI_HEN_CU_BAN_TRA_KY_UC_V3",
+      "archetype": "SCRIPT_LOI_HEN_CU_BAN_TRA_KY_UC_V3",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO",
+      "trackFile": "audio01-cut-14-34.mp3",
+      "trackStartSec": 0,
+      "trackGainDb": 0,
+      "trackMode": "MIX"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-040/Ch%C3%A9n%2040%20-%20L%E1%BB%9Di%20h%E1%BA%B9n%20c%C5%A9-ts-g4-off-xam-mvua-fdan-cgiu%20(nhac).mp4?v=1796177335629",
+  "shelved": true,
+  "shelvedAt": "2026-12-04T11:10:44.569Z"
+}

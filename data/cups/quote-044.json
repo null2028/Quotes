@@ -1,0 +1,364 @@
+{
+  "id": "quote-044",
+  "cupNumber": "44",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "",
+  "scriptGoc": {
+    "title": "Trái Đất bỗng vắng",
+    "textFormat": "POEM",
+    "segments": [
+      "Sẽ là một ngày nắng,",
+      "Nếu mình ở bên nhau.",
+      "Trái Đất này bỗng vắng,",
+      "Chỉ có em trong đầu."
+    ],
+    "pivotWord": "em trong đầu",
+    "stageScript": {
+      "sceneId": "SCRIPT_TRAI_DAT_BONG_VANG_HOANG_TU_BE_V2",
+      "name": "Vòng cung Trái Đất bỗng vắng và bóng em đỏ Chu Sa",
+      "description": "Lữ khách bước chậm lên đỉnh vòng cung Trái Đất thu nhỏ dưới vầng nắng tối giản và làn mây trôi liền mạch, hai bên sườn địa cầu là cụm phố nhỏ bám khít đường cong; sang dòng 3 cả thế giới hai bên mờ tan sạch, đúng chữ 'em trong đầu' bóng người thương buộc tóc đuôi ngựa hiện lên bằng sắc đỏ Chu Sa khẽ bước lại gần bên cạnh.",
+      "act1": "Lữ khách bước chậm lên đỉnh vòng cung Trái Đất dưới vầng nắng mảnh và làn mây trôi chậm, hai bên sườn địa cầu có những cụm nhà nhỏ nghiêng theo độ cong.",
+      "act2AtPivot": "Ở dòng 3 toàn bộ nhà phố cây cối hai bên mờ tan hết để lại hành tinh trống vắng; đúng chữ 'em trong đầu', bóng người thương buộc tóc đuôi ngựa hiện lên bằng sắc đỏ Chu Sa khẽ tiến lại gần bên cạnh Lữ khách.",
+      "act3Afterimage": "Máy đẩy nhẹ ôm trọn đỉnh vòng cung Trái Đất trống trải chỉ còn Lữ khách mực đen và bóng em đỏ Chu Sa đứng đối diện nhau.",
+      "redProp": "nguoi_b",
+      "tags": [
+        "tu_do",
+        "trai_dat_thu_nho",
+        "bong_vang",
+        "nguoi_b_do"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "hill",
+        "y": 368,
+        "startX": 62,
+        "endX": 478,
+        "hillCenterX": 270,
+        "hillHeight": 32,
+        "hillWidth": 360
+      },
+      "atmosphere": [],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 214,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "walk",
+          "leanDeg": 2,
+          "layer": "mid",
+          "focusRole": "hero",
+          "colorRole": "ink"
+        },
+        {
+          "id": "nguoi_b",
+          "role": "nguoi_b",
+          "ponytail": true,
+          "x": 304,
+          "scale": 1.28,
+          "facing": "left",
+          "pose": "stand",
+          "leanDeg": 2,
+          "opacity": 0,
+          "enterAt": "start",
+          "fadeDuration": 0.1,
+          "layer": "mid",
+          "focusRole": "hero",
+          "colorRole": "accent"
+        }
+      ],
+      "props": [
+        {
+          "id": "nang_som",
+          "type": "custom_vang_nang_toi_gian",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "support",
+          "x": 148,
+          "y": 174,
+          "colorRole": "secondary",
+          "opacity": 0.7,
+          "idle": {
+            "type": "pulse",
+            "speed": 0.18,
+            "amplitude": 0.22
+          },
+          "shapes": [
+            {
+              "circle": [
+                0,
+                0,
+                11
+              ],
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.62
+            },
+            {
+              "circle": [
+                0,
+                0,
+                16.5
+              ],
+              "fill": "none",
+              "role": "secondary",
+              "dashed": true,
+              "strokeScale": 0.34,
+              "opacity": 0.56,
+              "anim": {
+                "type": "spin",
+                "pivot": [
+                  0,
+                  0
+                ],
+                "speed": 0.12,
+                "direction": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "may_nang",
+          "type": "custom_may_troi_lien",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 116,
+          "y": 158,
+          "colorRole": "secondary",
+          "opacity": 0.36,
+          "enterAt": "start",
+          "fadeDuration": 0.8,
+          "idle": {
+            "type": "bob",
+            "speed": 0.16,
+            "amplitude": 0.6
+          },
+          "shapes": [
+            {
+              "d": "M -32 3 C -18 -4 -4 -3 8 1 C 18 -3 28 -1 36 3",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.36
+            },
+            {
+              "d": "M -14 8 Q 4 4 20 7",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.28,
+              "opacity": 0.62
+            }
+          ]
+        },
+        {
+          "id": "vong_dia_cau",
+          "type": "custom_vong_cung_dia_cau",
+          "anchorType": "ground",
+          "layer": "far",
+          "focusRole": "ambient",
+          "x": 270,
+          "y": 0,
+          "colorRole": "secondary",
+          "opacity": 0.3,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -92 18 Q 0 6 92 18",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.34,
+              "dashed": true
+            }
+          ]
+        },
+        {
+          "id": "the_gioi_trai",
+          "type": "custom_pho_nho_trai",
+          "anchorType": "ground",
+          "layer": "far",
+          "focusRole": "support",
+          "x": 176,
+          "y": 0,
+          "rotate": -15,
+          "colorRole": "secondary",
+          "opacity": 0.66,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -18 0 L -18 -19 L -8 -19 L -8 0 M -15 -13 L -11 -13 M -15 -8 L -11 -8",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.52
+            },
+            {
+              "d": "M -3 0 L -3 -11 L 10 -11 L 10 0 M -6 -11 L 3.5 -18 L 13 -11 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.5
+            },
+            {
+              "d": "M 18 0 L 18 -9 M 18 -9 C 13 -12 14 -19 18 -19 C 22 -19 23 -12 18 -9 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.46
+            }
+          ]
+        },
+        {
+          "id": "the_gioi_phai",
+          "type": "custom_pho_nho_phai",
+          "anchorType": "ground",
+          "layer": "far",
+          "focusRole": "support",
+          "x": 364,
+          "y": 0,
+          "rotate": 15,
+          "colorRole": "secondary",
+          "opacity": 0.66,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -18 0 L -18 -9 M -18 -9 C -23 -12 -22 -19 -18 -19 C -14 -19 -13 -12 -18 -9 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.46
+            },
+            {
+              "d": "M -10 0 L -10 -12 L 3 -12 L 3 0 M -13 -12 L -3.5 -19 L 6 -12 Z",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.5
+            },
+            {
+              "d": "M 8 0 L 8 -20 L 18 -20 L 18 0 M 11 -14 L 15 -14 M 11 -9 L 15 -9",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.52
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "start",
+          "duration": 15,
+          "target": "may_nang",
+          "toX": 268
+        },
+        {
+          "at": "start+0.2s",
+          "duration": 4.2,
+          "target": "hero",
+          "toX": 248
+        },
+        {
+          "at": "line_3-0.3s",
+          "duration": 0.4,
+          "target": "hero",
+          "pose": "stand",
+          "leanDeg": 2
+        },
+        {
+          "at": "line_3-0.3s",
+          "duration": 1.8,
+          "target": "the_gioi_trai",
+          "opacity": 0
+        },
+        {
+          "at": "line_3-0.3s",
+          "duration": 1.8,
+          "target": "the_gioi_phai",
+          "opacity": 0
+        },
+        {
+          "at": "pivot-0.08s",
+          "duration": 1,
+          "exactDuration": true,
+          "target": "nguoi_b",
+          "opacity": 1,
+          "toX": 294,
+          "leanDeg": 6
+        },
+        {
+          "at": "pivot-0.12s",
+          "duration": 1.4,
+          "exactDuration": true,
+          "target": "hero",
+          "leanDeg": 8
+        },
+        {
+          "at": "pivot-0.2s",
+          "duration": 2.4,
+          "exactDuration": true,
+          "target": "camera",
+          "zoom": 1.18,
+          "panX": 0,
+          "panY": -4
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-044",
+    "textFormat": "POEM",
+    "title": "Vắng",
+    "author": "",
+    "seedComment": "",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Sẽ là một ngày nắng,",
+      "Nếu mình ở bên nhau.",
+      "Trái Đất này bỗng vắng,",
+      "Chỉ có em trong đầu."
+    ],
+    "pivotWord": "em trong đầu",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_TRAI_DAT_BONG_VANG_HOANG_TU_BE_V2",
+      "archetype": "SCRIPT_TRAI_DAT_BONG_VANG_HOANG_TU_BE_V2",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO",
+      "trackFile": "audio01-cut-14-34.mp3",
+      "trackStartSec": 0,
+      "trackGainDb": 0,
+      "trackMode": "MIX"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-044/Ch%C3%A9n%2044%20-%20V%E1%BA%AFng-ts-h6-off-xam-mvua-fdan-cgiu%20(nhac).mp4?v=1796182068781",
+  "shelved": true,
+  "shelvedAt": "2026-12-04T11:10:13.346Z"
+}

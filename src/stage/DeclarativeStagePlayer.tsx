@@ -291,6 +291,16 @@ export const DeclarativeStagePlayer: React.FC<{
                 zeroA.poseWeights.push,
                 loopBlend
               ),
+              sitRelax: lerpNum(
+                curA.poseWeights.sitRelax ?? 0,
+                zeroA.poseWeights.sitRelax ?? 0,
+                loopBlend
+              ),
+              sitHug: lerpNum(
+                curA.poseWeights.sitHug ?? 0,
+                zeroA.poseWeights.sitHug ?? 0,
+                loopBlend
+              ),
             },
           },
         });

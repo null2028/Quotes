@@ -1,0 +1,56 @@
+{
+  "id": "nen-giay-full-man-kem-trung-tinh-2160x38",
+  "name": "nen-giay-full-man-kem-trung-tinh-2160x3840",
+  "fileName": "nen-giay-full-man-kem-trung-tinh-2160x38.png",
+  "originalFileName": "nen-giay-full-man-kem-trung-tinh-2160x3840.png",
+  "textureValue": "ts:rieng:nen-giay-full-man-kem-trung-tinh-2160x38",
+  "url": "/nen-giay/nen-rieng/nen-giay-full-man-kem-trung-tinh-2160x38.png",
+  "width": 2160,
+  "height": 3840,
+  "sizeBytes": 8041277,
+  "sourceFormat": "png",
+  "uploadedAt": "2026-12-05T09:39:37.301Z",
+  "inkMaskReady": true,
+  "contrast": {
+    "regions": [
+      {
+        "key": "header",
+        "label": "Header",
+        "inkP1": 13.35,
+        "inkMedian": 14.48,
+        "secondaryMedian": 5.04,
+        "accentMedian": 3.89,
+        "accentP1": 3.58,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "stage",
+        "label": "Sân khấu",
+        "inkP1": 13.45,
+        "inkMedian": 14.49,
+        "secondaryMedian": 5.05,
+        "accentMedian": 3.89,
+        "accentP1": 3.61,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "quote",
+        "label": "Khối chữ",
+        "inkP1": 13.48,
+        "inkMedian": 14.49,
+        "secondaryMedian": 5.05,
+        "accentMedian": 3.89,
+        "accentP1": 3.62,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      }
+    ],
+    "warnings": [],
+    "hasWarnings": false
+  }
+}

@@ -1562,7 +1562,11 @@ export function validateFreeModeStageScript(
           }
         }
       } else if (ent.kind === 'actor') {
-        const isSitting = (ent.sitProgress ?? 0) >= 0.5 || ent.pose === 'sit_lean';
+        const isSitting =
+          (ent.sitProgress ?? 0) >= 0.5 ||
+          ent.pose === 'sit_lean' ||
+          ent.pose === 'sit_relax' ||
+          ent.pose === 'sit_hug';
         const hasSeatSupport =
           isSitting &&
           (actorSeatHost.has(ent.id) ||
@@ -1595,7 +1599,11 @@ export function validateFreeModeStageScript(
     // ── CẢNH BÁO VÀNG 3: Tư thế ngồi không có mặt ngồi ──
     for (const ent of entities) {
       if (ent.kind !== 'actor' || seenSeating.has(ent.id)) continue;
-      const isSitting = (ent.sitProgress ?? 0) >= 0.5 || ent.pose === 'sit_lean';
+      const isSitting =
+        (ent.sitProgress ?? 0) >= 0.5 ||
+        ent.pose === 'sit_lean' ||
+        ent.pose === 'sit_relax' ||
+        ent.pose === 'sit_hug';
       if (!isSitting) continue;
       const hasSeat =
         actorSeatHost.has(ent.id) ||
@@ -1843,7 +1851,12 @@ export function validateStageScriptHard(
       } else {
         actorSeatHost.set(a.id, seatId);
       }
-    } else if ((a.sitProgress ?? 0) > 0.1 || a.pose === 'sit_lean') {
+    } else if (
+      (a.sitProgress ?? 0) > 0.1 ||
+      a.pose === 'sit_lean' ||
+      a.pose === 'sit_relax' ||
+      a.pose === 'sit_hug'
+    ) {
       issues.push({
         code: 'INVALID_SEATING',
         message: `Nhân vật "${a.id}": không có ghế (seatedOn: "<ghe>.mat_ghe") thì không được ngồi.`,
@@ -2464,7 +2477,13 @@ export function validateStageScriptHard(
 
       let curX = typeof actor.x === 'number' ? actor.x : 270;
       let curLean = actor.leanDeg ?? 0;
-      let curSit = actor.sitProgress ?? (actor.pose === 'sit_lean' ? 1 : 0);
+      let curSit =
+        actor.sitProgress ??
+        (actor.pose === 'sit_lean' ||
+        actor.pose === 'sit_relax' ||
+        actor.pose === 'sit_hug'
+          ? 1
+          : 0);
       let curPose = actor.pose ?? 'stand';
       let curFacing = actor.facing ?? 'right';
 

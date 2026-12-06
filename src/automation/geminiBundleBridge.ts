@@ -719,7 +719,12 @@ export function sanitizeStageScriptObject(
           next.pose = POSE_SYNONYM_MAP[key];
         }
       }
-      if (next.pose === 'sit_lean' && next.sitProgress === undefined) {
+      if (
+        (next.pose === 'sit_lean' ||
+          next.pose === 'sit_relax' ||
+          next.pose === 'sit_hug') &&
+        next.sitProgress === undefined
+      ) {
         next.sitProgress = 1;
       }
       if (next.colorRole !== undefined) {
@@ -881,7 +886,10 @@ export function auditStageVisualLayout(
   for (const actor of mainActors) {
     const scale = actor.scale ?? 1.15;
     const isSitting =
-      actor.pose === 'sit_lean' || (actor.sitProgress ?? 0) >= 0.6;
+      actor.pose === 'sit_lean' ||
+      actor.pose === 'sit_relax' ||
+      actor.pose === 'sit_hug' ||
+      (actor.sitProgress ?? 0) >= 0.6;
     const headTopY =
       (isSitting ? -34.4 : -48.2) * scale + (actor.yOffset ?? 0);
     if (headTopY < highestActorHeadY) {

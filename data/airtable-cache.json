@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-01T08:01:49.077Z",
+  "syncedAt": "2026-12-05T14:31:33.478Z",
   "selectedBaseId": "app9rk1rYkbXuIi3e",
   "selectedBaseName": "Trà Nguội",
   "selectedTableId": "tblUvm81GfyOYZ4jH",
@@ -3087,6 +3087,19 @@
           }
         },
         {
+          "id": "recTeOFYcqvlo0VOJ",
+          "createdTime": "2026-12-02T10:53:52.000Z",
+          "fields": {
+            "Chủ đề": "Tình yêu",
+            "Tone": "Nhẹ nhàng",
+            "Trạng thái": "Đã lưu",
+            "Chất": "Cổ phong",
+            "Nội dung nguyên văn": "Bởi tôi đã thấy má em hồng,\nKhiến lòng tôi nhớ, dạ tôi mong.\nDẫu nắng hay mưa, mùa đổi sắc,\nEm thích ngắm hoa, có tôi trồng.",
+            "ID": "Q177",
+            "Loại": "Thơ"
+          }
+        },
+        {
           "id": "recTk8YESwXtUdDST",
           "createdTime": "2026-11-14T13:46:33.000Z",
           "fields": {
@@ -3194,6 +3207,34 @@
               "chiêm nghiệm"
             ],
             "Loại": "Quote"
+          }
+        },
+        {
+          "id": "recUaF8IlMgm5vdWZ",
+          "createdTime": "2026-12-01T10:30:01.000Z",
+          "fields": {
+            "TikTok Caption": "Có người say vì rượu, có người chỉ cần nhìn một nụ cười là muốn say cả đời. 🍷\n\nBạn thấy lời xin phép này có đủ sức làm người ta xiêu lòng không?\n\n#tranguoi #tinhyeu #tantu",
+            "Chủ đề": "Tình yêu",
+            "Tone": "Hài hước",
+            "Cảm xúc": "Tán tỉnh · say mê · vui nhẹ",
+            "Quote tinh chỉnh": "Đêm về trăng đứng cạnh sao,\nRượu nồng ủ kỹ, uống vào ngất ngây.\nCòn em xinh đẹp thế này,\nCho anh xin phép… được say cả đời.",
+            "Trạng thái": "Đã lưu",
+            "Chất": "Hóm hỉnh",
+            "Visual direction": "Bối cảnh: Một quán rượu nhỏ ngoài hiên vào đêm trăng, không gian yên tĩnh, có ánh đèn lồng dịu. Nhân vật nam ngồi bên bàn gỗ, trước mặt là chén rượu còn vơi; ánh mắt hướng về cô gái ngồi đối diện, nở nụ cười hơi ngượng nhưng chân thành. Trăng và vài vì sao hiện rõ phía sau, gợi hai câu mở đầu. Bố cục tập trung vào ánh mắt và khoảng cách gần gũi giữa hai người; chén rượu chỉ là chi tiết phụ. Ánh sáng đêm xanh dịu pha ánh đèn ấm, bảng màu xanh đêm, nâu gỗ, kem và vàng nhạt. Phong cách cinematic painterly semi-realism, tinh tế, tự nhiên, không minh họa quá lố.",
+            "Visual": "Cao",
+            "Hiệu ứng cảm xúc": "Vui nhẹ · mỉm cười",
+            "Caption Status": "Draft",
+            "Nội dung nguyên văn": "Đêm về trăng đứng cạnh sao,\nRượu nồng ủ kỹ, uống vào ngất ngây.\nCòn em xinh đẹp thế này,\nCho anh xin phép… được say cả đời.",
+            "Thời điểm phù hợp": "Night",
+            "ID": "Q174",
+            "Tags": [
+              "tình yêu",
+              "tán tỉnh",
+              "thơ",
+              "đáng yêu",
+              "đêm"
+            ],
+            "Loại": "Thơ"
           }
         },
         {
@@ -3533,6 +3574,17 @@
               "trải nghiệm"
             ],
             "Loại": "Quote"
+          }
+        },
+        {
+          "id": "recY3bqS74bwQIzCQ",
+          "createdTime": "2026-12-04T00:54:09.000Z",
+          "fields": {
+            "Nguồn": "Hàn Mặc Tử",
+            "Trạng thái": "Đã lưu",
+            "Nội dung nguyên văn": "Hôm nay có một nửa trăng thôi,\nMột nửa trăng ai cắn vỡ rồi!\nTa nhớ mình xa thương đứt ruột!\nGió làm nên tội buổi chia phôi!!",
+            "ID": "Q178",
+            "Loại": "Thơ"
           }
         },
         {
@@ -4839,6 +4891,35 @@
           }
         },
         {
+          "id": "recmmM92gIsxXCDcw",
+          "createdTime": "2026-12-01T11:11:16.000Z",
+          "fields": {
+            "TikTok Caption": "Có những lời hẹn chẳng thành, chỉ còn ở lại trong ký ức. Bạn có từng nhớ một người mà biết rằng sẽ chẳng còn dịp gặp lại?\n\n#tranguoi #hoainiem #kyuc #tiecnuoi",
+            "Chủ đề": "Ký ức",
+            "Nguồn": "Sáng tác cùng ChatGPT",
+            "Tone": "Hoài niệm",
+            "Cảm xúc": "Tiếc nuối · hoài niệm · bâng khuâng",
+            "Quote tinh chỉnh": "Một lời hẹn cũ lỡ bỏ quên giữa tháng năm,\nđể rồi có những người… cả đời chỉ gặp lại trong ký ức.",
+            "Trạng thái": "Đã lưu",
+            "Chất": "Thi vị",
+            "Visual direction": "Một khung cảnh hoài niệm, tĩnh lặng: chiếc bàn gỗ nhỏ bên cửa sổ vào cuối chiều, trên bàn là tấm thiệp hoặc mảnh giấy ghi lời hẹn cũ đã ngả màu, cạnh đó là tách trà nguội. Ánh sáng tự nhiên dịu, bụi thời gian rất nhẹ, không có nhân vật hoặc chỉ gợi sự vắng mặt qua chiếc ghế trống. Bảng màu trầm ấm, kem giấy, nâu gỗ, xanh rêu xám; bố cục tối giản, giàu khoảng trống, cảm giác một lời hẹn bị thời gian bỏ quên. Tránh minh họa bi lụy hoặc biểu tượng chia ly trực diện.",
+            "Visual": "Trung bình",
+            "Hiệu ứng cảm xúc": "Chạm vào tiếc nuối",
+            "Caption Status": "Draft",
+            "Nội dung nguyên văn": "Một lời hẹn cũ lỡ bỏ quên giữa tháng năm,\nđể rồi có những người… cả đời chỉ gặp lại trong ký ức.",
+            "Thời điểm phù hợp": "Anytime",
+            "ID": "Q176",
+            "Tags": [
+              "hoài niệm",
+              "ký ức",
+              "tiếc nuối",
+              "thời gian",
+              "gặp gỡ"
+            ],
+            "Loại": "Thơ"
+          }
+        },
+        {
           "id": "recnQQDbWCyjBGQFn",
           "createdTime": "2026-11-12T08:50:44.000Z",
           "fields": {
@@ -5106,6 +5187,34 @@
               "sống đơn giản"
             ],
             "Loại": "Thơ hài"
+          }
+        },
+        {
+          "id": "recpbDGfuWyDvCuUO",
+          "createdTime": "2026-12-01T10:51:43.000Z",
+          "fields": {
+            "TikTok Caption": "Có những lời tỏ tình chẳng cần nói thành câu, chỉ cần gửi theo một con thuyền giấy. 🍃\n\nBạn có từng gửi gắm điều gì vào một dòng nước chưa?\n\n#tranguoi #tinhyeu #tantu",
+            "Chủ đề": "Tình yêu",
+            "Tone": "Nhẹ nhàng",
+            "Cảm xúc": "Dịu dàng · tinh nghịch · rung động",
+            "Quote tinh chỉnh": "Anh gấp con thuyền giấy,\nThả trôi theo nước êm.\nViết tên mình trong đấy,\n▸ Để trôi vào… tim em.",
+            "Trạng thái": "Đã lưu",
+            "Chất": "Thi vị",
+            "Visual direction": "Bối cảnh: Một khúc sông hoặc con mương nhỏ yên ả vào buổi chiều. Cận cảnh đôi tay chàng trai đang đặt con thuyền giấy xuống mặt nước; trên thân thuyền có dòng chữ viết tay nhỏ, không cần đọc rõ. Con thuyền trôi về phía xa, nơi cô gái đứng bên bờ hoặc phản chiếu mờ trong mặt nước. Bố cục dẫn mắt theo hành trình của con thuyền, tạo cảm giác lời nhắn đang được gửi đi. Ánh sáng tự nhiên dịu, mặt nước trong và gợn nhẹ; bảng màu xanh rêu, kem giấy, nâu gỗ và ánh vàng nhạt. Phong cách cinematic painterly semi-realism, giản dị, thơ mộng, không quá lãng mạn hóa.",
+            "Visual": "Cao",
+            "Hiệu ứng cảm xúc": "Vui nhẹ · mỉm cười",
+            "Caption Status": "Draft",
+            "Nội dung nguyên văn": "Anh gấp con thuyền giấy,\nThả trôi theo nước êm.\nViết tên mình trong đấy,\n▸ Để trôi vào… tim em.",
+            "Thời điểm phù hợp": "Anytime",
+            "ID": "Q175",
+            "Tags": [
+              "tình yêu",
+              "tán tỉnh",
+              "thiên nhiên",
+              "thơ",
+              "đáng yêu"
+            ],
+            "Loại": "Thơ"
           }
         },
         {
@@ -6042,7 +6151,7 @@
           }
         }
       ],
-      "recordCount": 174
+      "recordCount": 179
     },
     {
       "id": "tblG0SqIZOVn5D2NJ",
@@ -8208,6 +8317,21 @@
           }
         },
         {
+          "id": "rec77djoQJdLXPSe1",
+          "createdTime": "2026-12-02T02:47:15.000Z",
+          "fields": {
+            "Khung giờ hợp": "🌤️ Trưa–Chiều",
+            "Tên file MP4": "Chén 42 - Trăng lạc.mp4 · 🎯 Pivot Accent",
+            "Mood": "Nhẹ nhàng",
+            "Lời dẫn trong video": "Đêm về trăng đứng cạnh sao,\nRượu nồng ủ kỹ, uống vào ngất ngây.\nEm cười, trăng lạc giữa mây,\nCho anh xin phép… được say cả đời.\n\n[Nhấn đỏ: được say cả đời]",
+            "Trạng thái": "🎬 Đã xuất MP4",
+            "Câu đã chốt": [
+              "recgKaoRCPv9AZLdm"
+            ],
+            "Mã Chén": "Chén 42 — Trăng lạc"
+          }
+        },
+        {
           "id": "rec7bw5aFz4lZwvRg",
           "createdTime": "2026-11-12T13:04:38.000Z",
           "fields": {
@@ -8269,10 +8393,15 @@
           "createdTime": "2026-11-26T08:57:23.000Z",
           "fields": {
             "Khung giờ hợp": "🌤️ Trưa–Chiều",
+            "Bình luận mồi": "Ai từng giữ một người lâu hơn họ ở lại thì thả một 🍵 cho quán biết 👇",
             "Tên file MP4": "(Đang nháp) Chén 32 - Ghé qua.mp4 · 🎯 Pivot Accent",
             "Mood": "Nhẹ nhàng",
             "Lời dẫn trong video": "Cuộc đời vốn chẳng dài.\nĐừng để một người ở lại trong lòng\nlâu hơn cả lúc họ từng ghé qua.\n\n[Nhấn đỏ: ghé qua]",
             "Trạng thái": "🎬 Đã xuất MP4",
+            "Câu đã chốt": [
+              "recTBho2CGGp1wWfk"
+            ],
+            "Caption & Hashtag": "Có những vị khách đi rồi mà ghế vẫn còn ấm. 🍵\n#tranguoi #quote #tamtrang #buongbo",
             "Mã Chén": "Chén 32 — Ghé qua"
           }
         },
@@ -8343,6 +8472,36 @@
           }
         },
         {
+          "id": "recGjmZC8L212qs4g",
+          "createdTime": "2026-12-02T03:09:39.000Z",
+          "fields": {
+            "Khung giờ hợp": "🌤️ Trưa–Chiều",
+            "Tên file MP4": "Chén 43 - Bằng lòng.mp4 · 🎯 Pivot Accent",
+            "Mood": "Nhẹ nhàng",
+            "Lời dẫn trong video": "Đặt ra bao nhiêu tiêu chuẩn,\nRồi cũng hóa bằng không.\nBởi từ ngày em đến,\nTôi vốn đã... bằng lòng.\n\n[Nhấn đỏ: bằng lòng]",
+            "Trạng thái": "🎬 Đã xuất MP4",
+            "Câu đã chốt": [
+              "recPrUiCSF8Hi4YKB"
+            ],
+            "Mã Chén": "Chén 43 — Bằng lòng"
+          }
+        },
+        {
+          "id": "recHTODeRHx4eto5N",
+          "createdTime": "2026-12-02T03:44:29.000Z",
+          "fields": {
+            "Khung giờ hợp": "🌤️ Trưa–Chiều",
+            "Tên file MP4": "(Đang nháp) Chén 45 - Đông chạm hiên.mp4 · 🎯 Pivot Accent",
+            "Mood": "Nhẹ nhàng",
+            "Lời dẫn trong video": "Tiễn thu đi, chiều loang dần màu mực,\nLá úa vàng rơi lặng dưới mưa mờ.\nGió đầu mùa khẽ lay miền ký ức,\nĐông chạm hiên, nỗi nhớ hóa thành thơ.\n\n[Nhấn đỏ: hóa thành thơ]",
+            "Trạng thái": "🎬 Đã xuất MP4",
+            "Câu đã chốt": [
+              "recVsRGatSpCpXCjg"
+            ],
+            "Mã Chén": "Chén 45 — Đông chạm hiên"
+          }
+        },
+        {
           "id": "recHf8woWjXbTlUt4",
           "createdTime": "2026-11-23T02:21:35.000Z",
           "fields": {
@@ -8358,6 +8517,21 @@
             "Caption & Hashtag": "La bàn chỉ đúng hướng Bắc, còn mắt thì không. 🍵\n#tranguoi #thathinh #choichu #diali",
             "TN-Score (7 ngày)": "8.3đ · ⚠️ Cảnh báo",
             "Mã Chén": "Chén 29 — Đảo cực"
+          }
+        },
+        {
+          "id": "recKtWcFT9QfARFbf",
+          "createdTime": "2026-12-02T02:02:08.000Z",
+          "fields": {
+            "Khung giờ hợp": "🌤️ Trưa–Chiều",
+            "Tên file MP4": "Chén 40 - Lời hẹn cũ.mp4 · 🎯 Pivot Accent",
+            "Mood": "Nhẹ nhàng",
+            "Lời dẫn trong video": "Một lời hẹn cũ\nlỡ bỏ quên giữa tháng năm,\nđể rồi có những người…\ncả đời chỉ gặp lại trong ký ức.\n\n[Nhấn đỏ: trong ký ức]",
+            "Trạng thái": "🎬 Đã xuất MP4",
+            "Câu đã chốt": [
+              "recGgX3q39A0qlvO4"
+            ],
+            "Mã Chén": "Chén 40 — Lời hẹn cũ"
           }
         },
         {
@@ -8402,6 +8576,23 @@
             "Caption & Hashtag": "Thứ giữ lưng bạn thẳng tưng mỗi dịp cuối tháng?\n\n#tranguoi #tho4cau #tholucbat #congso #haihuoc",
             "TN-Score (7 ngày)": "14.2đ · ⚠️ Cảnh báo",
             "Mã Chén": "Chén 15 — Khỏe tưng"
+          }
+        },
+        {
+          "id": "recQ43P0179FQwm2L",
+          "createdTime": "2026-12-03T07:31:56.000Z",
+          "fields": {
+            "Khung giờ hợp": "🌙 Tối muộn (21:30–23:00)",
+            "Bình luận mồi": "Ai đang có một người muốn ngồi cạnh tới bạc đầu thì thả một 🤍 👇",
+            "Tên file MP4": "(Đang nháp) Chén 46 - Qua bao mùa.mp4 · 🎯 Pivot Accent",
+            "Mood": "Nhẹ nhàng",
+            "Lời dẫn trong video": "Hoa trước hiên nhà nở lại rơi,\nGió sớm mây chiều đổi sắc trời.\nMưa nắng qua bao mùa chẳng đếm,\nTóc xanh hoá bạc… vẫn chẳng rời.\n\n[Nhấn đỏ: vẫn chẳng rời]",
+            "Trạng thái": "📝 Bản nháp",
+            "Câu đã chốt": [
+              "recqGvzAzEAiUnYA7"
+            ],
+            "Caption & Hashtag": "Hoa trước hiên năm nào cũng nở rồi rơi. 🍵\n#tranguoi #tho #tinhyeu #binhyen",
+            "Mã Chén": "Chén 46 — Qua bao mùa"
           }
         },
         {
@@ -8476,13 +8667,28 @@
           "fields": {
             "Khung giờ hợp": "🌤️ Trưa–Chiều",
             "Tên file MP4": "Chén 37 - Gần hơn.mp4 · 🎯 Pivot Accent",
+            "Ngày đăng": "2026-12-04",
             "Mood": "Nhẹ nhàng",
             "Lời dẫn trong video": "Có những hành trình\nchẳng đến nơi ta muốn,\nnhưng lại đưa ta\nđến gần hơn với chính mình.\n\n[Nhấn đỏ: chính mình]",
-            "Trạng thái": "🎬 Đã xuất MP4",
+            "Trạng thái": "✅ Đã đăng TikTok",
             "Câu đã chốt": [
               "rec1AoM3FwLH0WBZG"
             ],
             "Mã Chén": "Chén 37 — Gần hơn"
+          }
+        },
+        {
+          "id": "recUCPKdG0QHr5rtz",
+          "createdTime": "2026-12-05T00:58:26.000Z",
+          "fields": {
+            "Khung giờ hợp": "🌙 Tối muộn (21:30–23:00)",
+            "Bình luận mồi": "Lớn lên rồi mới thấy, người khó gặp lại nhất hóa ra lại chính là mình của những năm còn vô tư.",
+            "Tên file MP4": "Chén 47 - Đứa trẻ năm xưa.mp4 · 🎯 Pivot Accent",
+            "Mood": "Nhẹ nhàng",
+            "Lời dẫn trong video": "Người cần gặp đã gặp qua,\nBuồn vui gói lại, cũng là gió đưa.\nChỉ riêng đứa trẻ năm xưa,\nLạc nhau dạo ấy, / vẫn chưa thấy về.\n\n[Nhấn đỏ: vẫn chưa thấy về]",
+            "Trạng thái": "🎬 Đã xuất MP4",
+            "Caption & Hashtag": "Đi hết nửa vòng đời, người cần gặp cũng đã gặp qua — chỉ còn ống dây diều bỏ lại trên triền đê với cánh diều đứt dây bay xa mãi, đợi đứa trẻ ngày xưa chưa thấy về.\n#tranguoi #tholucbat #hoainiem #tuoitho",
+            "Mã Chén": "Chén 47 — Đứa trẻ năm xưa"
           }
         },
         {
@@ -8512,6 +8718,9 @@
             "Mood": "Nhẹ nhàng",
             "Lời dẫn trong video": "Sáu ngày tất bật lo cơm áo,\nNgược xuôi bận rộn chẳng kịp mơ.\nSáng nay thứ Bảy, pha trà chậm,\nNhắc mình… đôi lúc cũng cần thơ.\n\n[Nhấn đỏ: đôi lúc cũng cần thơ]",
             "Trạng thái": "🎬 Đã xuất MP4",
+            "Câu đã chốt": [
+              "recyuPN25ImiOMgR8"
+            ],
             "Mã Chén": "Chén 35 — Cần thơ"
           }
         },
@@ -8556,6 +8765,9 @@
             "Mood": "Nhẹ nhàng",
             "Lời dẫn trong video": "Giữa đông hoa nở sớm mai,\nChắc là cây đã yêu ai mất rồi.\nNgười ta chỉ ghé qua thôi,\nMà cây thương nhớ…\ncả đời không nguôi.\n\n[Nhấn đỏ: cả đời không nguôi]",
             "Trạng thái": "🎬 Đã xuất MP4",
+            "Câu đã chốt": [
+              "recKr28YZcdJi71DO"
+            ],
             "Mã Chén": "Chén 39 — Yêu ai"
           }
         },
@@ -8586,6 +8798,35 @@
               "recuxemHT9k6LmYQl"
             ],
             "Mã Chén": "Chén 33 — Hoang đường"
+          }
+        },
+        {
+          "id": "recamw0BubHBuQYZM",
+          "createdTime": "2026-12-02T03:22:50.000Z",
+          "fields": {
+            "Khung giờ hợp": "🌤️ Trưa–Chiều",
+            "Tên file MP4": "Chén 44 - Vắng.mp4 · 🎯 Pivot Accent",
+            "Mood": "Nhẹ nhàng",
+            "Lời dẫn trong video": "Sẽ là một ngày nắng,\nNếu mình ở bên nhau.\nTrái Đất này bỗng vắng,\nChỉ có em trong đầu.\n\n[Nhấn đỏ: em trong đầu]",
+            "Trạng thái": "🎬 Đã xuất MP4",
+            "Câu đã chốt": [
+              "recpQmFiquI59veqC"
+            ],
+            "Mã Chén": "Chén 44 — Vắng"
+          }
+        },
+        {
+          "id": "recbgMlcPGbMBL5RO",
+          "createdTime": "2026-12-05T03:33:57.000Z",
+          "fields": {
+            "Khung giờ hợp": "🌙 Tối muộn (21:30–23:00)",
+            "Bình luận mồi": "Bạn thuộc team ngắm biển hay vào rừng sâu?",
+            "Tên file MP4": "Chén 48 - Đến tuổi.mp4 · 🎯 Pivot Accent",
+            "Mood": "Nhẹ nhàng",
+            "Lời dẫn trong video": "Đến tuổi chẳng thích ồn ào,\nThích đi ngắm biển,\n+thích vào rừng sâu.\nChẳng còn nghĩ ngợi gì lâu,\nChỉ cần những thứ…\nbên nhau thật lòng.\n\n[Nhấn đỏ: bên nhau thật lòng]",
+            "Trạng thái": "🎬 Đã xuất MP4",
+            "Caption & Hashtag": "Càng lớn càng ít chỗ muốn đi, ít người muốn gặp.\n#tranguoi #tho #tamtrang #truongthanh",
+            "Mã Chén": "Chén 48 — Đến tuổi"
           }
         },
         {
@@ -8709,6 +8950,21 @@
           }
         },
         {
+          "id": "recqSXNt06nbQk82e",
+          "createdTime": "2026-12-02T02:20:32.000Z",
+          "fields": {
+            "Khung giờ hợp": "🌤️ Trưa–Chiều",
+            "Tên file MP4": "Chén 41 - Thuyền giấy.mp4 · 🎯 Pivot Accent",
+            "Mood": "Nhẹ nhàng",
+            "Lời dẫn trong video": "Anh gấp con thuyền giấy,\nThả trôi theo nước êm.\nViết tên mình trong đấy,\nĐể trôi vào… tim em.\n\n[Nhấn đỏ: tim em]",
+            "Trạng thái": "🎬 Đã xuất MP4",
+            "Câu đã chốt": [
+              "recgVX9EwU4r2t2hJ"
+            ],
+            "Mã Chén": "Chén 41 — Thuyền giấy"
+          }
+        },
+        {
           "id": "recw9a28OhrdEygqw",
           "createdTime": "2026-11-12T13:04:38.000Z",
           "fields": {
@@ -8754,7 +9010,7 @@
           }
         }
       ],
-      "recordCount": 39
+      "recordCount": 48
     },
     {
       "id": "tblh6mY4AwQbryx1J",
@@ -10548,7 +10804,7 @@
           "id": "rec1AoM3FwLH0WBZG",
           "createdTime": "2026-11-30T02:18:35.000Z",
           "fields": {
-            "Tiến độ chén (tự động)": "🎬 Đã xuất MP4",
+            "Tiến độ chén (tự động)": "✅ Đã đăng TikTok",
             "Caption": "Có những ngã rẽ mình không chọn, mà giờ lại thấy biết ơn. 🍵",
             "Chén": [
               "recT7BhtGkGuh9Qde"
@@ -10768,6 +11024,32 @@
           }
         },
         {
+          "id": "recGgX3q39A0qlvO4",
+          "createdTime": "2026-12-02T04:37:02.000Z",
+          "fields": {
+            "Tiến độ chén (tự động)": "🎬 Đã xuất MP4",
+            "Caption": "Có những cái hẹn tưởng còn nhiều dịp để giữ. 🍵",
+            "Chén": [
+              "recKtWcFT9QfARFbf"
+            ],
+            "Hashtag": "#tranguoi #quote #tamtrang #kyuc",
+            "Thể": "Văn xuôi",
+            "Ngày chốt": "2026-12-02",
+            "Ý": "Một lời hẹn bị lỡ có thể thành lần cuối được gặp một người.",
+            "Dải": "M",
+            "Bình luận mồi": "Ai còn nợ ai một lời hẹn thì thả một 🕰️ cho quán đếm 👇",
+            "Giờ đăng": "Tối",
+            "Trạng thái": "Đã có kịch bản",
+            "Bản lề": "Tưởng chỉ lỡ một lời hẹn → hoá ra lỡ cả một người.",
+            "Cụm lật": "trong ký ức",
+            "Câu": "Một lời hẹn cũ\nlỡ bỏ quên giữa tháng năm,\nđể rồi có những người…\ncả đời chỉ gặp lại trong ký ức.",
+            "Tên bài": "Lời hẹn cũ",
+            "Motif": "M4 Thời gian",
+            "Số âm tiết": 23,
+            "Mảng": "Trầm"
+          }
+        },
+        {
           "id": "recJ59WDYFOp0xvMN",
           "createdTime": "2026-11-25T02:58:30.000Z",
           "fields": {
@@ -10827,6 +11109,35 @@
           }
         },
         {
+          "id": "recKr28YZcdJi71DO",
+          "createdTime": "2026-12-01T12:43:45.000Z",
+          "fields": {
+            "Tiến độ chén (tự động)": "🎬 Đã xuất MP4",
+            "Caption": "Hà Nội giữa đông, có cây trổ hoa trái mùa. 🍵",
+            "Chén": [
+              "recYaF48v5a7axDny"
+            ],
+            "Hashtag": "#tranguoi #tholucbat #thuongtham #hanoimuadong",
+            "Thể": "Lục bát",
+            "Vần cuối": "ai · ôi (mai–ai, rồi–thôi–nguôi)",
+            "Ngày chốt": "2026-12-01",
+            "Ý": "Người ta chỉ đi ngang qua một lần, còn mình thì nhớ mãi.",
+            "Dải": "M",
+            "Bình luận mồi": "Ai từng thương một người chỉ ghé qua thì thả một 🌸 cho cây đỡ lẻ 👇",
+            "Giờ đăng": "Tối",
+            "Trạng thái": "Đã có kịch bản",
+            "Bản lề": "Tưởng kể chuyện cây trổ hoa trái mùa → hoá ra là chuyện một người thương một người chỉ ghé qua.",
+            "Cụm lật": "cả đời không nguôi",
+            "Vật đỏ gợi ý": "Bông hoa nở trái mùa giữa đông",
+            "Câu": "Giữa đông hoa nở sớm mai,\nChắc là cây đã yêu ai mất rồi.\nNgười ta chỉ ghé qua thôi,\nMà cây thương nhớ…\ncả đời không nguôi.",
+            "Ghi chú": "Đã dựng thành Chén 39. Cùng mạch \"ghé qua\" với Ghé qua & Chiều mưa — đăng cách nhau.",
+            "Tên bài": "Yêu ai",
+            "Motif": "M1 Vật lật nghĩa",
+            "Số âm tiết": 28,
+            "Mảng": "Trầm"
+          }
+        },
+        {
           "id": "recL1uUyF3rXk3Bbe",
           "createdTime": "2026-11-25T03:03:04.000Z",
           "fields": {
@@ -10847,6 +11158,33 @@
             "Số âm tiết": 15,
             "Mảng": "Thả thính",
             "Thứ tự đăng": 8
+          }
+        },
+        {
+          "id": "recPrUiCSF8Hi4YKB",
+          "createdTime": "2026-12-02T04:37:32.000Z",
+          "fields": {
+            "Tiến độ chén (tự động)": "🎬 Đã xuất MP4",
+            "Caption": "Danh sách tiêu chuẩn người yêu dài cả trang giấy. 🍵",
+            "Chén": [
+              "recGjmZC8L212qs4g"
+            ],
+            "Hashtag": "#tranguoi #thathinh #choichu #tinhyeu",
+            "Thể": "Văn xuôi",
+            "Ngày chốt": "2026-12-02",
+            "Ý": "Gặp đúng người thì mọi tiêu chuẩn tự xoá.",
+            "Dải": "M",
+            "Bình luận mồi": "Ai từng gạch hết tiêu chuẩn vì một người thì thả một ✏️ 👇",
+            "Giờ đăng": "Trưa",
+            "Trạng thái": "Đã có kịch bản",
+            "Bản lề": "Tưởng tiêu chuẩn \"bằng không\" là thất bại → hoá ra là đã \"bằng lòng\" với em.",
+            "Cụm lật": "bằng lòng",
+            "Vật đỏ gợi ý": "Tờ danh sách tiêu chuẩn bị gạch hết",
+            "Câu": "Đặt ra bao nhiêu tiêu chuẩn,\nRồi cũng hóa bằng không.\nBởi từ ngày em đến,\nTôi vốn đã... bằng lòng.",
+            "Tên bài": "Bằng lòng",
+            "Motif": "M1 Vật lật nghĩa",
+            "Số âm tiết": 21,
+            "Mảng": "Thả thính"
           }
         },
         {
@@ -10906,10 +11244,11 @@
           "id": "recTBho2CGGp1wWfk",
           "createdTime": "2026-11-25T04:05:30.000Z",
           "fields": {
-            "Tiến độ chén (tự động)": "🎬 Đã xuất MP4",
+            "Tiến độ chén (tự động)": "🎬 Đã xuất MP4, 🎬 Đã xuất MP4",
             "Caption": "Có những vị khách đi rồi mà ghế vẫn còn ấm. 🍵",
             "Chén": [
-              "recRDMjIHU2nE1e63"
+              "recRDMjIHU2nE1e63",
+              "recArOUxjCHbr6N4j"
             ],
             "Hashtag": "#tranguoi #quote #tamtrang #buongbo",
             "Thể": "Văn xuôi",
@@ -10917,7 +11256,7 @@
             "Ngày chốt": "2026-11-25",
             "Ý": "Có những người chỉ đi qua đời mình một quãng ngắn, nhưng mình lại giữ họ trong lòng rất lâu.",
             "Dải": "M",
-            "Bình luận mồi": "Người ta ghé một buổi chiều. Mình dọn mãi chưa xong.",
+            "Bình luận mồi": "Ai từng giữ một người lâu hơn họ ở lại thì thả một 🍵 cho quán biết 👇",
             "Giờ đăng": "Tối",
             "Trạng thái": "Đã chốt câu",
             "Bản lề": "Tưởng nói về độ dài đời người → hoá ra đặt cạnh độ ngắn của một lần ghé qua.",
@@ -10956,6 +11295,32 @@
             "Tên bài": "Hai chèo",
             "Motif": "M5 Hành trình",
             "Số âm tiết": 28,
+            "Mảng": "Trầm"
+          }
+        },
+        {
+          "id": "recVsRGatSpCpXCjg",
+          "createdTime": "2026-12-02T04:37:32.000Z",
+          "fields": {
+            "Tiến độ chén (tự động)": "🎬 Đã xuất MP4",
+            "Caption": "Hà Nội tiễn thu, gió đầu mùa đã về. 🍵",
+            "Chén": [
+              "recHTODeRHx4eto5N"
+            ],
+            "Hashtag": "#tranguoi #tho #hanoimuadong #giaomua",
+            "Thể": "Văn xuôi",
+            "Ngày chốt": "2026-12-02",
+            "Ý": "Giao mùa thu sang đông khơi dậy nỗi nhớ, và nỗi nhớ ấy thành thơ.",
+            "Dải": "L",
+            "Bình luận mồi": "Ai nghe gió đầu mùa mà nhớ một người thì thả một 🍂 👇",
+            "Giờ đăng": "Tối",
+            "Trạng thái": "Đã có kịch bản",
+            "Bản lề": "Tưởng tả cảnh giao mùa → hoá ra là nỗi nhớ hoá thành thơ.",
+            "Cụm lật": "hóa thành thơ",
+            "Câu": "Tiễn thu đi, chiều loang dần màu mực,\nLá úa vàng rơi lặng dưới mưa mờ.\nGió đầu mùa khẽ lay miền ký ức,\nĐông chạm hiên, nỗi nhớ hóa thành thơ.",
+            "Tên bài": "Đông chạm hiên",
+            "Motif": "M4 Thời gian",
+            "Số âm tiết": 32,
             "Mảng": "Trầm"
           }
         },
@@ -11036,6 +11401,60 @@
           }
         },
         {
+          "id": "recgKaoRCPv9AZLdm",
+          "createdTime": "2026-12-02T04:37:02.000Z",
+          "fields": {
+            "Tiến độ chén (tự động)": "🎬 Đã xuất MP4",
+            "Caption": "Đêm nay trời có trăng, có sao, có rượu. 🍵",
+            "Chén": [
+              "rec77djoQJdLXPSe1"
+            ],
+            "Hashtag": "#tranguoi #thathinh #tholucbat #tinhyeu",
+            "Thể": "Lục bát",
+            "Ngày chốt": "2026-12-02",
+            "Ý": "Nụ cười của người mình thương làm say hơn mọi thứ rượu.",
+            "Dải": "M",
+            "Bình luận mồi": "Ai từng say một nụ cười thì thả một 🍶 👇",
+            "Giờ đăng": "Tối",
+            "Trạng thái": "Đã có kịch bản",
+            "Bản lề": "Tưởng kể đêm trăng uống rượu → hoá ra xin được say em cả đời.",
+            "Cụm lật": "say cả đời",
+            "Vật đỏ gợi ý": "Chén rượu dưới trăng",
+            "Câu": "Đêm về trăng đứng cạnh sao,\nRượu nồng ủ kỹ, uống vào ngất ngây.\nEm cười, trăng lạc giữa mây,\nCho anh xin phép… được say cả đời.",
+            "Tên bài": "Say cả đời",
+            "Motif": "M8 Đối chiếu",
+            "Số âm tiết": 28,
+            "Mảng": "Thả thính"
+          }
+        },
+        {
+          "id": "recgVX9EwU4r2t2hJ",
+          "createdTime": "2026-12-02T04:37:02.000Z",
+          "fields": {
+            "Tiến độ chén (tự động)": "🎬 Đã xuất MP4",
+            "Caption": "Hồi bé gấp thuyền giấy chỉ để chơi. 🍵",
+            "Chén": [
+              "recqSXNt06nbQk82e"
+            ],
+            "Hashtag": "#tranguoi #thathinh #thovui #tinhyeu",
+            "Thể": "Ngũ ngôn",
+            "Ngày chốt": "2026-12-02",
+            "Ý": "Người đang thích ai thường tìm cách gửi mình đến người ấy thật khẽ.",
+            "Dải": "M",
+            "Bình luận mồi": "Ai từng muốn thả tên mình trôi tới một người thì thả một 🛶 👇",
+            "Giờ đăng": "Trưa",
+            "Trạng thái": "Đã có kịch bản",
+            "Bản lề": "Tưởng gấp thuyền giấy thả chơi → hoá ra gửi tên mình vào tim em.",
+            "Cụm lật": "tim em",
+            "Vật đỏ gợi ý": "Con thuyền giấy",
+            "Câu": "Anh gấp con thuyền giấy,\nThả trôi theo nước êm.\nViết tên mình trong đấy,\nĐể trôi vào… tim em.",
+            "Tên bài": "Thuyền giấy",
+            "Motif": "M1 Vật lật nghĩa",
+            "Số âm tiết": 20,
+            "Mảng": "Thả thính"
+          }
+        },
+        {
           "id": "reckkYIncxjTLkFOY",
           "createdTime": "2026-11-25T03:03:04.000Z",
           "fields": {
@@ -11056,6 +11475,32 @@
             "Số âm tiết": 17,
             "Mảng": "Thả thính",
             "Thứ tự đăng": 5
+          }
+        },
+        {
+          "id": "recpQmFiquI59veqC",
+          "createdTime": "2026-12-02T04:37:32.000Z",
+          "fields": {
+            "Tiến độ chén (tự động)": "🎬 Đã xuất MP4",
+            "Caption": "Có những ngày nắng chỉ cần đúng một người. 🍵",
+            "Chén": [
+              "recamw0BubHBuQYZM"
+            ],
+            "Hashtag": "#tranguoi #thathinh #thovui #tinhyeu",
+            "Thể": "Ngũ ngôn",
+            "Ngày chốt": "2026-12-02",
+            "Ý": "Khi thích một người, cả thế giới chỉ còn lại người đó.",
+            "Dải": "M",
+            "Bình luận mồi": "Ai đang có một người \"trong đầu\" cả ngày thì thả một ☀️ 👇",
+            "Giờ đăng": "Trưa",
+            "Trạng thái": "Đã có kịch bản",
+            "Bản lề": "Tưởng Trái Đất vắng người → hoá ra chỉ vì trong đầu chỉ còn em.",
+            "Cụm lật": "em trong đầu",
+            "Câu": "Sẽ là một ngày nắng,\nNếu mình ở bên nhau.\nTrái Đất này bỗng vắng,\nChỉ có em trong đầu.",
+            "Tên bài": "Vắng",
+            "Motif": "M6 Đổi quy mô",
+            "Số âm tiết": 20,
+            "Mảng": "Thả thính"
           }
         },
         {
@@ -11087,6 +11532,33 @@
             "Số âm tiết": 28,
             "Mảng": "Thả thính",
             "Thứ tự đăng": 1
+          }
+        },
+        {
+          "id": "recqGvzAzEAiUnYA7",
+          "createdTime": "2026-12-03T13:36:04.000Z",
+          "fields": {
+            "Tiến độ chén (tự động)": "📝 Bản nháp",
+            "Caption": "Hoa trước hiên năm nào cũng nở rồi rơi. 🍵",
+            "Chén": [
+              "recQ43P0179FQwm2L"
+            ],
+            "Hashtag": "#tranguoi #tho #tinhyeu #binhyen",
+            "Thể": "Thất ngôn",
+            "Vần cuối": "ơi (rơi · trời · rời)",
+            "Ngày chốt": "2026-12-03",
+            "Ý": "Mọi thứ quanh mình đều đổi theo mùa, chỉ có người bên cạnh là vẫn ở lại.",
+            "Dải": "M",
+            "Bình luận mồi": "Ai đang có một người muốn ngồi cạnh tới bạc đầu thì thả một 🤍 👇",
+            "Giờ đăng": "Tối",
+            "Trạng thái": "Đã có kịch bản",
+            "Bản lề": "Tưởng tả hoa nở hoa rơi, mùa đổi thay → hoá ra là chuyện hai người ở cạnh nhau đến bạc đầu.",
+            "Cụm lật": "vẫn chẳng rời",
+            "Câu": "Hoa trước hiên nhà nở lại rơi,\nGió sớm mây chiều đổi sắc trời.\nMưa nắng qua bao mùa chẳng đếm,\nTóc xanh hoá bạc… vẫn chẳng rời.",
+            "Tên bài": "Qua bao mùa",
+            "Motif": "M4 Thời gian",
+            "Số âm tiết": 28,
+            "Mảng": "Suy ngẫm"
           }
         },
         {
@@ -11231,14 +11703,18 @@
           "id": "recyuPN25ImiOMgR8",
           "createdTime": "2026-11-28T02:13:25.000Z",
           "fields": {
+            "Tiến độ chén (tự động)": "🎬 Đã xuất MP4",
             "Caption": "Thứ Bảy không đặt báo thức. 🍵",
+            "Chén": [
+              "recV6KqbG2zqM6Eym"
+            ],
             "Hashtag": "#tranguoi #cuoituan #binhyen #tra",
             "Thể": "Thất ngôn",
             "Vần cuối": "ơ (mơ · thơ)",
             "Ngày chốt": "2026-11-28",
             "Ý": "Sau một tuần chỉ lo mưu sinh, một buổi sáng chậm nhắc mình rằng đời cũng cần chút thơ.",
             "Dải": "M",
-            "Bình luận mồi": "Ấm trà hôm nay pha lâu gấp ba ngày thường. Mà chẳng ai giục.",
+            "Bình luận mồi": "Ai sáng nay cũng đang pha trà chậm thì thả một ☕ 👇",
             "Giờ đăng": "Sáng",
             "Trạng thái": "Đã chốt câu",
             "Bản lề": "Tưởng kể chuyện cơm áo bộn bề → hoá ra sáng thứ Bảy mới nhớ ra mình cần thơ.",
@@ -11253,7 +11729,7 @@
           }
         }
       ],
-      "recordCount": 26
+      "recordCount": 34
     }
   ]
 }

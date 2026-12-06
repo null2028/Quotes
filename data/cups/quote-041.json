@@ -1,0 +1,449 @@
+{
+  "id": "quote-041",
+  "cupNumber": "41",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "",
+  "scriptGoc": {
+    "title": "Thuyền giấy",
+    "textFormat": "POEM",
+    "segments": [
+      "Anh gấp con thuyền giấy,",
+      "Thả trôi theo nước êm.",
+      "Viết tên mình trong đấy,",
+      "Để trôi vào… tim em."
+    ],
+    "pivotWord": "tim em",
+    "stageScript": {
+      "sceneId": "SCRIPT_THUYEN_GIAY_GON_TIM_DO_V4",
+      "name": "Thuyền giấy mực đen và vòng gợn nước trái tim đỏ",
+      "description": "Hai bờ đất thoai thoải ôm lấy dòng nước êm; bờ trái Lữ khách thả chiếc thuyền giấy mực đen trôi rất chậm sang bờ phải nơi người thương buộc tóc đuôi ngựa đứng chờ; đúng chữ 'tim em', thuyền giấy vẫn giữ mực đen nhưng trên mặt nước dưới mũi thuyền loang ra hai vòng gợn sóng hình trái tim màu đỏ Chu Sa.",
+      "act1": "Bên bờ trái dòng nước êm gợn sóng nhẹ, Lữ khách khẽ cúi thả chiếc thuyền giấy mực đen bắt đầu trôi chậm từ dòng 2 sang bờ đối diện.",
+      "act2AtPivot": "Thuyền giấy mực đen vừa chạm sát bờ bên kia đúng chữ 'tim em', hai vòng gợn nước hình trái tim đỏ Chu Sa khẽ loang rộng ra trên mặt nước trước chân người thương.",
+      "act3Afterimage": "Máy đẩy nhẹ giữ trọn cả hai bóng người bên hai bờ, chiếc thuyền giấy mực đen và vòng gợn sóng trái tim đỏ đang nhịp thở trên mặt nước êm.",
+      "redProp": "gon_tim_nuoc",
+      "tags": [
+        "tu_do",
+        "thuyen_giay",
+        "gon_song_tim",
+        "hai_bo_nuoc"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "custom_path",
+        "y": 344,
+        "startX": 62,
+        "endX": 478,
+        "points": [
+          [
+            62,
+            344
+          ],
+          [
+            184,
+            344
+          ],
+          [
+            212,
+            351
+          ],
+          [
+            334,
+            351
+          ],
+          [
+            362,
+            344
+          ],
+          [
+            478,
+            344
+          ]
+        ]
+      },
+      "atmosphere": [],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 176,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "stand",
+          "leanDeg": 14,
+          "layer": "mid",
+          "focusRole": "hero",
+          "colorRole": "ink"
+        },
+        {
+          "id": "nguoi_b",
+          "role": "nguoi_b",
+          "ponytail": true,
+          "x": 370,
+          "scale": 1.28,
+          "facing": "left",
+          "pose": "stand",
+          "leanDeg": 2,
+          "layer": "mid",
+          "focusRole": "hero",
+          "colorRole": "ink"
+        }
+      ],
+      "props": [
+        {
+          "id": "may_em",
+          "type": "custom_may_mong_chieu",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 270,
+          "y": 162,
+          "colorRole": "secondary",
+          "opacity": 0.32,
+          "enterAt": "start",
+          "fadeDuration": 0.8,
+          "idle": {
+            "type": "drift",
+            "speed": 0.18,
+            "amplitude": 1,
+            "spanX": 40,
+            "spanY": 2
+          },
+          "shapes": [
+            {
+              "d": "M -32 3 C -18 -3 -4 -2 8 1 C 18 -3 28 -1 36 3",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.34
+            }
+          ]
+        },
+        {
+          "id": "song_nuoc_tren",
+          "type": "custom_song_nuoc_mem_1",
+          "anchorType": "ground",
+          "layer": "far",
+          "focusRole": "support",
+          "x": 272,
+          "y": 0,
+          "colorRole": "secondary",
+          "opacity": 0.54,
+          "enterAt": "start",
+          "fadeDuration": 0.8,
+          "idle": {
+            "type": "drift",
+            "speed": 0.22,
+            "amplitude": 1,
+            "spanX": 18,
+            "spanY": 0.8
+          },
+          "shapes": [
+            {
+              "d": "M -54 2.8 C -38 1.0 -22 4.4 -6 2.6 C 8 1.2 22 3.8 36 2.4",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.46
+            },
+            {
+              "d": "M 42 3.4 C 50 2.0 58 4.4 66 3.0",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.4,
+              "opacity": 0.78
+            }
+          ]
+        },
+        {
+          "id": "song_nuoc_duoi",
+          "type": "custom_song_nuoc_mem_2",
+          "anchorType": "ground",
+          "layer": "far",
+          "focusRole": "support",
+          "x": 276,
+          "y": 0,
+          "colorRole": "secondary",
+          "opacity": 0.46,
+          "enterAt": "start",
+          "fadeDuration": 0.8,
+          "idle": {
+            "type": "drift",
+            "speed": 0.2,
+            "amplitude": 1,
+            "spanX": 16,
+            "spanY": 0.6
+          },
+          "shapes": [
+            {
+              "d": "M -44 7.6 C -28 5.8 -12 9.2 4 7.4 C 20 5.8 36 8.8 50 7.2",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.4
+            },
+            {
+              "d": "M -22 12.0 C -6 10.6 10 13.0 26 11.4",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.34,
+              "opacity": 0.7
+            }
+          ]
+        },
+        {
+          "id": "co_bo_trai",
+          "type": "custom_co_ven_bo_trai",
+          "anchorType": "ground",
+          "layer": "far",
+          "focusRole": "ambient",
+          "x": 134,
+          "y": 0,
+          "colorRole": "secondary",
+          "opacity": 0.48,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -6 0 C -7 -10 -10 -18 -14 -24 M 0 0 C 0 -12 3 -20 7 -26 M 5 0 C 7 -8 10 -14 14 -18",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.44,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  0,
+                  0
+                ],
+                "speed": 0.22,
+                "amplitude": 3.5,
+                "phase": 0
+              }
+            }
+          ]
+        },
+        {
+          "id": "co_bo_phai",
+          "type": "custom_co_ven_bo_phai",
+          "anchorType": "ground",
+          "layer": "far",
+          "focusRole": "ambient",
+          "x": 412,
+          "y": 0,
+          "colorRole": "secondary",
+          "opacity": 0.48,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -5 0 C -7 -9 -10 -16 -13 -21 M 1 0 C 2 -12 5 -20 9 -25 M 6 0 C 8 -8 12 -14 15 -17",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.44,
+              "anim": {
+                "type": "swing",
+                "pivot": [
+                  1,
+                  0
+                ],
+                "speed": 0.22,
+                "amplitude": 3.5,
+                "phase": 0.45
+              }
+            }
+          ]
+        },
+        {
+          "id": "gon_tim_nuoc",
+          "type": "custom_gon_song_trai_tim",
+          "anchorType": "ground",
+          "layer": "mid",
+          "focusRole": "hero",
+          "x": 320,
+          "y": 0,
+          "scale": 0.65,
+          "colorRole": "accent",
+          "opacity": 0,
+          "drawProgress": 0,
+          "idle": {
+            "type": "pulse",
+            "speed": 0.22,
+            "amplitude": 0.45
+          },
+          "shapes": [
+            {
+              "d": "M 0 11.2 C -9.5 7.4 -21.5 3.8 -21.5 -0.2 C -21.5 -3.6 -11.8 -4.4 0 -1.2 C 11.8 -4.4 21.5 -3.6 21.5 -0.2 C 21.5 3.8 9.5 7.4 0 11.2 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.72
+            },
+            {
+              "d": "M 0 15.6 C -14.2 10.6 -31.5 5.4 -31.5 0.0 C -31.5 -4.8 -17.0 -6.0 0 -2.2 C 17.0 -6.0 31.5 -4.8 31.5 0.0 C 31.5 5.4 14.2 10.6 0 15.6 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.46,
+              "opacity": 0.72
+            },
+            {
+              "d": "M 0 6.8 C -4.2 4.6 -9.4 2.4 -9.4 0.2 C -9.4 -1.4 -4.8 -1.8 0 0.0 C 4.8 -1.8 9.4 -1.4 9.4 0.2 C 9.4 2.4 4.2 4.6 0 6.8 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.42,
+              "opacity": 0.62
+            }
+          ]
+        },
+        {
+          "id": "thuyen_giay",
+          "type": "custom_thuyen_giay_gap",
+          "anchorType": "ground",
+          "layer": "mid",
+          "focusRole": "hero",
+          "x": 220,
+          "y": -1,
+          "scale": 1.15,
+          "colorRole": "ink",
+          "idle": {
+            "type": "bob",
+            "speed": 0.26,
+            "amplitude": 0.55
+          },
+          "shapes": [
+            {
+              "d": "M -14 -5 L 14 -5 L 9.5 0 L -9.5 0 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.88
+            },
+            {
+              "d": "M -6.5 -5 L 0 -14.5 L 6.5 -5",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.84
+            },
+            {
+              "d": "M -14 -5 L -5.5 -8.5 L 0 -5 L 5.5 -8.5 L 14 -5",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.56
+            },
+            {
+              "d": "M 0 -14.5 L 0 -5",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.46,
+              "opacity": 0.72
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "line_2-0.2s",
+          "duration": 1.8,
+          "target": "hero",
+          "leanDeg": 4
+        },
+        {
+          "at": "line_2-0.3s",
+          "duration": 6.4,
+          "target": "thuyen_giay",
+          "toX": 320
+        },
+        {
+          "at": "pivot-0.25s",
+          "duration": 1.4,
+          "exactDuration": true,
+          "target": "nguoi_b",
+          "leanDeg": 12
+        },
+        {
+          "at": "pivot-0.08s",
+          "duration": 0.55,
+          "exactDuration": true,
+          "target": "gon_tim_nuoc",
+          "opacity": 1
+        },
+        {
+          "at": "pivot-0.08s",
+          "duration": 1.35,
+          "exactDuration": true,
+          "target": "gon_tim_nuoc",
+          "drawProgress": 1
+        },
+        {
+          "at": "pivot-0.08s",
+          "duration": 2.2,
+          "exactDuration": true,
+          "target": "gon_tim_nuoc",
+          "scale": 1.05
+        },
+        {
+          "at": "pivot-0.2s",
+          "duration": 2.4,
+          "exactDuration": true,
+          "target": "camera",
+          "zoom": 1.16,
+          "panX": 12,
+          "panY": 8
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-041",
+    "textFormat": "POEM",
+    "title": "Thuyền giấy",
+    "author": "",
+    "seedComment": "",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Anh gấp con thuyền giấy,",
+      "Thả trôi theo nước êm.",
+      "Viết tên mình trong đấy,",
+      "Để trôi vào… tim em."
+    ],
+    "pivotWord": "tim em",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_THUYEN_GIAY_GON_TIM_DO_V4",
+      "archetype": "SCRIPT_THUYEN_GIAY_GON_TIM_DO_V4",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO",
+      "trackFile": "audio01-cut-14-34.mp3",
+      "trackStartSec": 0,
+      "trackGainDb": 0,
+      "trackMode": "MIX"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-041/Ch%C3%A9n%2041%20-%20Thuy%E1%BB%81n%20gi%E1%BA%A5y%20(nhac).mp4?v=1796282386827",
+  "shelved": true,
+  "shelvedAt": "2026-12-03T07:30:04.674Z"
+}

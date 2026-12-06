@@ -1,0 +1,471 @@
+{
+  "id": "quote-046",
+  "cupNumber": "46",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "Đời người chẳng cần hẹn ước lớn lao, chỉ cần qua bao mùa mưa nắng vẫn còn người ngồi chung hiên nhà.\n#tranguoi #thohay #binhyen #tinhyeu",
+  "scriptGoc": {
+    "title": "Qua bao mùa",
+    "textFormat": "POEM",
+    "segments": [
+      "Hoa trước hiên nhà nở lại rơi,",
+      "Gió sớm mây chiều đổi sắc trời.",
+      "Mưa nắng qua bao mùa chẳng đếm,",
+      "Tóc xanh hoá bạc… vẫn chẳng rời."
+    ],
+    "pivotWord": "vẫn chẳng rời",
+    "targetDurationSeconds": 15,
+    "gioDang": "Toi",
+    "customCaption": "Đời người chẳng cần hẹn ước lớn lao, chỉ cần qua bao mùa mưa nắng vẫn còn người ngồi chung hiên nhà.\n#tranguoi #thohay #binhyen #tinhyeu",
+    "seedComment": "Ở cạnh một người đủ lâu, đôi khi chẳng cần nói gì — chỉ cần ngồi chung một bậc hiên nhìn trời đổi sắc là thấy đủ.",
+    "stageScript": {
+      "che_do": "tu_do",
+      "sceneId": "qua-bao-mua-v10",
+      "name": "Qua bao mùa",
+      "description": "Hai người ngồi thẳng cùng nhìn ra sân trên bậc thềm trước hiên nhà, khu vực bên phải thoáng hoàn toàn để đặt bàn trà gỗ thấp thuần nét vẽ; phía trên là mái hiên cong cổ kính và giàn hoa dây leo. Đến nhịp vẫn chẳng rời, cả hai khẽ ngả nhẹ vào nhau trong khi chùm hoa trên giàn bừng đỏ Chu Sa.",
+      "redProp": "hoa_hien",
+      "terrain": {
+        "type": "flat",
+        "y": 350,
+        "startX": 74,
+        "endX": 466
+      },
+      "atmosphere": [
+        {
+          "id": "gio_hien",
+          "type": "wind",
+          "direction": "right",
+          "count": 4,
+          "colorRole": "ink",
+          "opacity": 0.22
+        }
+      ],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 224,
+          "yOffset": -1,
+          "scale": 1.3,
+          "facing": "front",
+          "pose": "sit_relax",
+          "leanDeg": 0,
+          "layer": "mid",
+          "semanticLayer": "giua"
+        },
+        {
+          "id": "nguoi_b",
+          "role": "nguoi_b",
+          "x": 254,
+          "yOffset": 0,
+          "scale": 1.24,
+          "facing": "front",
+          "pose": "sit_hug",
+          "ponytail": true,
+          "leanDeg": 0,
+          "layer": "mid",
+          "semanticLayer": "giua"
+        }
+      ],
+      "props": [
+        {
+          "id": "may_chieu",
+          "layer": "sky",
+          "semanticLayer": "nen",
+          "anchorKind": "troi",
+          "x": 128,
+          "y": 150,
+          "opacity": 0.28,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -36 2 Q -18 -9 -2 -3 Q 15 -10 32 -1 Q 46 2 54 6",
+              "fill": "none",
+              "strokeScale": 0.42
+            }
+          ]
+        },
+        {
+          "id": "hien_nha_va_them",
+          "layer": "far",
+          "semanticLayer": "nen",
+          "anchorKind": "dat",
+          "x": 260,
+          "y": 0,
+          "opacity": 0.68,
+          "idle": "none",
+          "shapes": [
+            {
+              "line": [
+                -150,
+                0,
+                22,
+                0
+              ],
+              "strokeScale": 0.42
+            },
+            {
+              "line": [
+                -140,
+                -12,
+                26,
+                -12
+              ],
+              "strokeScale": 0.6
+            },
+            {
+              "line": [
+                -140,
+                -12,
+                -146,
+                0
+              ],
+              "strokeScale": 0.4
+            },
+            {
+              "line": [
+                26,
+                -12,
+                22,
+                0
+              ],
+              "strokeScale": 0.4
+            },
+            {
+              "line": [
+                -130,
+                -176,
+                -130,
+                -12
+              ],
+              "strokeScale": 0.62
+            },
+            {
+              "d": "M -162 -175 Q -96 -194 -16 -177",
+              "fill": "none",
+              "strokeScale": 0.66
+            },
+            {
+              "d": "M -150 -170 Q -92 -184 -24 -172",
+              "fill": "none",
+              "strokeScale": 0.34
+            },
+            {
+              "line": [
+                -130,
+                -168,
+                92,
+                -164
+              ],
+              "strokeScale": 0.44
+            }
+          ]
+        },
+        {
+          "id": "day_leo_gian",
+          "layer": "fore",
+          "semanticLayer": "truoc",
+          "anchorKind": "tuong",
+          "x": 134,
+          "y": -170,
+          "opacity": 0.62,
+          "idle": {
+            "type": "sway",
+            "speed": 0.45,
+            "amplitude": 0.14
+          },
+          "shapes": [
+            {
+              "d": "M -4 3 C 40 -7 98 -5 156 6 C 194 13 226 11 246 4",
+              "fill": "none",
+              "strokeScale": 0.48
+            },
+            {
+              "d": "M 34 -1 C 38 14 43 26 39 38",
+              "fill": "none",
+              "strokeScale": 0.34
+            },
+            {
+              "d": "M 78 -2 C 88 11 96 22 106 30",
+              "fill": "none",
+              "strokeScale": 0.32
+            },
+            {
+              "d": "M 156 6 C 172 16 186 23 202 25",
+              "fill": "none",
+              "strokeScale": 0.3
+            },
+            {
+              "d": "M 54 8 Q 61 3 66 10 Q 59 14 54 8 Z",
+              "fill": "none",
+              "strokeScale": 0.3
+            },
+            {
+              "d": "M 122 2 Q 129 -3 134 4 Q 127 8 122 2 Z",
+              "fill": "none",
+              "strokeScale": 0.3
+            }
+          ]
+        },
+        {
+          "id": "hoa_hien",
+          "layer": "mid",
+          "semanticLayer": "giua",
+          "anchorKind": "troi",
+          "x": 236,
+          "y": -160,
+          "opacity": 0.4,
+          "scale": 1,
+          "idle": {
+            "type": "sway",
+            "speed": 0.5,
+            "amplitude": 0.16
+          },
+          "shapes": [
+            {
+              "d": "M -62 12 Q -66 7 -62 3 Q -58 7 -62 12 M -62 12 Q -57 11 -55 15 Q -60 17 -62 12 M -62 12 Q -64 17 -68 15 Q -68 11 -62 12 M -62 12 Q -68 11 -67 7 Q -63 7 -62 12",
+              "fill": "none",
+              "strokeScale": 0.42
+            },
+            {
+              "d": "M -30 -4 Q -35 -10 -29 -14 Q -24 -10 -30 -4 M -30 -4 Q -24 -6 -22 -1 Q -27 1 -30 -4 M -30 -4 Q -26 2 -30 4 Q -34 1 -30 -4 M -30 -4 Q -36 0 -37 -5 Q -34 -8 -30 -4 M -30 -4 Q -36 -9 -32 -13 Q -29 -10 -30 -4",
+              "fill": "none",
+              "strokeScale": 0.44
+            },
+            {
+              "d": "M 6 6 Q 2 1 7 -3 Q 11 1 6 6 M 6 6 Q 12 5 13 9 Q 9 11 6 6 M 6 6 Q 7 12 3 11 Q 2 7 6 6 M 6 6 Q 0 7 1 3 Q 4 2 6 6",
+              "fill": "none",
+              "strokeScale": 0.42
+            },
+            {
+              "d": "M 56 14 Q 53 9 58 6 Q 62 10 56 14 M 56 14 Q 62 13 62 18 Q 58 19 56 14 M 56 14 Q 54 19 50 17 Q 51 13 56 14",
+              "fill": "none",
+              "strokeScale": 0.4
+            },
+            {
+              "d": "M 88 2 Q 92 -3 97 0 Q 94 5 88 2",
+              "fill": "none",
+              "strokeScale": 0.38
+            }
+          ],
+          "altShapes": [
+            {
+              "d": "M -62 12 Q -66 7 -62 3 Q -58 7 -62 12 M -62 12 Q -57 11 -55 15 Q -60 17 -62 12 M -62 12 Q -64 17 -68 15 Q -68 11 -62 12 M -62 12 Q -68 11 -67 7 Q -63 7 -62 12",
+              "fill": "accent",
+              "fillOpacity": 0.44,
+              "role": "accent",
+              "strokeScale": 0.46
+            },
+            {
+              "d": "M -30 -4 Q -35 -10 -29 -14 Q -24 -10 -30 -4 M -30 -4 Q -24 -6 -22 -1 Q -27 1 -30 -4 M -30 -4 Q -26 2 -30 4 Q -34 1 -30 -4 M -30 -4 Q -36 0 -37 -5 Q -34 -8 -30 -4 M -30 -4 Q -36 -9 -32 -13 Q -29 -10 -30 -4",
+              "fill": "accent",
+              "fillOpacity": 0.48,
+              "role": "accent",
+              "strokeScale": 0.48
+            },
+            {
+              "d": "M 6 6 Q 2 1 7 -3 Q 11 1 6 6 M 6 6 Q 12 5 13 9 Q 9 11 6 6 M 6 6 Q 7 12 3 11 Q 2 7 6 6 M 6 6 Q 0 7 1 3 Q 4 2 6 6",
+              "fill": "accent",
+              "fillOpacity": 0.46,
+              "role": "accent",
+              "strokeScale": 0.46
+            },
+            {
+              "d": "M 56 14 Q 53 9 58 6 Q 62 10 56 14 M 56 14 Q 62 13 62 18 Q 58 19 56 14 M 56 14 Q 54 19 50 17 Q 51 13 56 14",
+              "fill": "accent",
+              "fillOpacity": 0.44,
+              "role": "accent",
+              "strokeScale": 0.44
+            },
+            {
+              "d": "M 88 2 Q 92 -3 97 0 Q 94 5 88 2",
+              "fill": "accent",
+              "fillOpacity": 0.4,
+              "role": "accent",
+              "strokeScale": 0.42
+            }
+          ]
+        },
+        {
+          "id": "ban_tra",
+          "layer": "mid",
+          "semanticLayer": "giua",
+          "anchorKind": "dat",
+          "x": 324,
+          "y": 0,
+          "opacity": 0.78,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -22 -17 Q 0 -17.8 22 -17 Q 22.4 -14.8 21.2 -14.6 Q 0 -15.2 -21.2 -14.6 Q -22.4 -14.8 -22 -17 Z",
+              "fill": "none",
+              "strokeScale": 0.56
+            },
+            {
+              "line": [
+                -17,
+                -14.6,
+                -18.5,
+                0
+              ],
+              "strokeScale": 0.52
+            },
+            {
+              "line": [
+                17,
+                -14.6,
+                18.5,
+                0
+              ],
+              "strokeScale": 0.52
+            },
+            {
+              "line": [
+                -17.8,
+                -5.5,
+                17.8,
+                -5.5
+              ],
+              "strokeScale": 0.36
+            },
+            {
+              "d": "M -13 -17.2 Q -13 -23.2 -8 -23.2 Q -3 -23.2 -3 -17.2 Z",
+              "fill": "none",
+              "strokeScale": 0.42
+            },
+            {
+              "d": "M -9.5 -23.2 Q -8 -24.8 -6.5 -23.2",
+              "fill": "none",
+              "strokeScale": 0.38
+            },
+            {
+              "d": "M -3 -20.8 Q 0.5 -20.8 -0.2 -18.2",
+              "fill": "none",
+              "strokeScale": 0.36
+            },
+            {
+              "d": "M -13 -19.8 L -16.5 -21.8",
+              "fill": "none",
+              "strokeScale": 0.38
+            },
+            {
+              "d": "M 3 -20.6 Q 3.6 -17.2 6 -17.2 Q 8.4 -17.2 9 -20.6 Z",
+              "fill": "none",
+              "strokeScale": 0.38
+            },
+            {
+              "d": "M 12 -20.6 Q 12.6 -17.2 15 -17.2 Q 17.4 -17.2 18 -20.6 Z",
+              "fill": "none",
+              "strokeScale": 0.38
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "target": "may_chieu",
+          "at": "start",
+          "duration": 15,
+          "toX": 405,
+          "exactDuration": true
+        },
+        {
+          "target": "nguoi_b",
+          "at": "pivot-0.08s",
+          "duration": 1.5,
+          "leanDeg": -8.5,
+          "exactDuration": true
+        },
+        {
+          "target": "hero",
+          "at": "pivot+0.12s",
+          "duration": 1.4,
+          "leanDeg": 6.5,
+          "exactDuration": true
+        },
+        {
+          "target": "hoa_hien",
+          "at": "pivot-0.08s",
+          "duration": 0.8,
+          "colorRole": "accent",
+          "morphProgress": 1,
+          "opacity": 0.96,
+          "scale": 1.05,
+          "exactDuration": true
+        },
+        {
+          "target": "camera",
+          "at": "pivot-0.08s",
+          "duration": 2.5,
+          "zoom": 1.08,
+          "panX": -2,
+          "panY": 2,
+          "exactDuration": true
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-046",
+    "textFormat": "POEM",
+    "title": "Qua bao mùa",
+    "author": "",
+    "customCaption": "Đời người chẳng cần hẹn ước lớn lao, chỉ cần qua bao mùa mưa nắng vẫn còn người ngồi chung hiên nhà.\n#tranguoi #thohay #binhyen #tinhyeu",
+    "seedComment": "Ở cạnh một người đủ lâu, đôi khi chẳng cần nói gì — chỉ cần ngồi chung một bậc hiên nhìn trời đổi sắc là thấy đủ.",
+    "gioDang": "toi",
+    "publishSlot": "Night",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Hoa trước hiên nhà nở lại rơi,",
+      "Gió sớm mây chiều đổi sắc trời.",
+      "Mưa nắng qua bao mùa chẳng đếm,",
+      "Tóc xanh hoá bạc… vẫn chẳng rời."
+    ],
+    "pivotWord": "vẫn chẳng rời",
+    "highlightStyle": "BOTH",
+    "durationMode": "FIXED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_QUA_BAO_MUA_V10",
+      "archetype": "SCRIPT_QUA_BAO_MUA_V10",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO",
+      "trackFile": "audio01-cut-14-34.mp3",
+      "trackStartSec": 0,
+      "trackGainDb": 0,
+      "trackMode": "MIX"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-046/Ch%C3%A9n%2046%20-%20Qua%20bao%20m%C3%B9a%20(nhac).mp4?v=1796288584845",
+  "shelved": true,
+  "shelvedAt": "2026-12-03T09:03:09.110Z"
+}

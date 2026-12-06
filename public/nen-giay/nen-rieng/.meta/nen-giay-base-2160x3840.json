@@ -1,0 +1,56 @@
+{
+  "id": "nen-giay-base-2160x3840",
+  "name": "nen-giay-base-2160x3840",
+  "fileName": "nen-giay-base-2160x3840.png",
+  "originalFileName": "nen-giay-base-2160x3840.png",
+  "textureValue": "ts:rieng:nen-giay-base-2160x3840",
+  "url": "/nen-giay/nen-rieng/nen-giay-base-2160x3840.png",
+  "width": 2160,
+  "height": 3840,
+  "sizeBytes": 7318704,
+  "sourceFormat": "png",
+  "uploadedAt": "2026-12-05T02:56:49.143Z",
+  "inkMaskReady": true,
+  "contrast": {
+    "regions": [
+      {
+        "key": "header",
+        "label": "Header",
+        "inkP1": 11.46,
+        "inkMedian": 13.27,
+        "secondaryMedian": 4.62,
+        "accentMedian": 3.56,
+        "accentP1": 3.08,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "stage",
+        "label": "Sân khấu",
+        "inkP1": 12.06,
+        "inkMedian": 13.33,
+        "secondaryMedian": 4.64,
+        "accentMedian": 3.58,
+        "accentP1": 3.24,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "quote",
+        "label": "Khối chữ",
+        "inkP1": 12.28,
+        "inkMedian": 13.35,
+        "secondaryMedian": 4.65,
+        "accentMedian": 3.58,
+        "accentP1": 3.29,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      }
+    ],
+    "warnings": [],
+    "hasWarnings": false
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "b-manh-2",
+  "name": "B-manh",
+  "fileName": "b-manh-2.png",
+  "originalFileName": "B-manh.png",
+  "textureValue": "ts:rieng:b-manh-2",
+  "url": "/nen-giay/nen-rieng/b-manh-2.png",
+  "width": 2160,
+  "height": 3840,
+  "sizeBytes": 10174544,
+  "sourceFormat": "png",
+  "uploadedAt": "2026-12-04T07:04:27.786Z",
+  "inkMaskReady": true,
+  "contrast": {
+    "regions": [
+      {
+        "key": "header",
+        "label": "Header",
+        "inkP1": 7.53,
+        "inkMedian": 11.03,
+        "secondaryMedian": 3.84,
+        "accentMedian": 2.96,
+        "accentP1": 2.02,
+        "lowInk": false,
+        "lowSecondary": true,
+        "lowAccent": false
+      },
+      {
+        "key": "stage",
+        "label": "Sân khấu",
+        "inkP1": 8.19,
+        "inkMedian": 12.36,
+        "secondaryMedian": 4.31,
+        "accentMedian": 3.32,
+        "accentP1": 2.2,
+        "lowInk": false,
+        "lowSecondary": true,
+        "lowAccent": false
+      },
+      {
+        "key": "quote",
+        "label": "Khối chữ",
+        "inkP1": 9.52,
+        "inkMedian": 12.31,
+        "secondaryMedian": 4.29,
+        "accentMedian": 3.3,
+        "accentP1": 2.55,
+        "lowInk": false,
+        "lowSecondary": true,
+        "lowAccent": false
+      }
+    ],
+    "warnings": [
+      "Header: chữ phụ trung vị = 3.84:1 (< 4.5:1)",
+      "Sân khấu: chữ phụ trung vị = 4.31:1 (< 4.5:1)",
+      "Khối chữ: chữ phụ trung vị = 4.29:1 (< 4.5:1)"
+    ],
+    "hasWarnings": true
+  }
+}

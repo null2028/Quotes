@@ -51,6 +51,8 @@ export interface CupRecord {
   shelvedAt?: string;
   /** TQ41: Trạng thái bìa đọc động từ `output/<cupId>/metadata.json` khi nạp RAM (không ghi vào data/cups/*.json) */
   coverMeta?: CupCoverMeta;
+  /** Thời điểm gần nhất đã đẩy nguyên file gốc + caption + bình luận mồi sang Telegram */
+  telegramSentAt?: string;
   props: VideoInputProps;
 }
 

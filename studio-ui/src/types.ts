@@ -112,6 +112,7 @@ export interface CupRecord {
   shelved?: boolean;
   shelvedAt?: string;
   coverMeta?: CupCoverMeta;
+  telegramSentAt?: string;
   props: VideoInputProps;
 }
 

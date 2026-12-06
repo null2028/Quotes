@@ -1,5 +1,899 @@
 [
   {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_HOA_HONG_MEO_V9",
+    "name": "Bình tưới cụm hoa hồng và mèo nhỏ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Chiếc bình tưới khẽ nghiêng xuống, từng đợt giọt nước rơi chậm rãi từ đầu vòi xuống gốc cụm hoa hồng non đang khẽ lay; chú mèo nhỏ ngồi bên phải vẫy đuôi chậm nhìn.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', nước ngừng rơi, bình tưới nâng thẳng và lùi nhẹ; cụm hoa hồng giữa sân khấu bung nở ba đóa hồng nhiều lớp cánh và hai nụ hồng đỏ Chu Sa.",
+    "act3Afterimage": "Không gian lắng lại, chú mèo nhỏ ngồi vẫy đuôi nhẹ bên cụm hoa hồng đỏ Chu Sa đung đưa trong gió.",
+    "redProp": "chau_hoa_hong",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "toi_gian",
+      "binh_tuoi",
+      "hoa_hong",
+      "meo"
+    ],
+    "usageCount": 2
+  },
+  {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_HOA_HONG_MEO_V8",
+    "name": "Bình tưới cụm hoa hồng và mèo nhỏ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Chiếc bình tưới khẽ nghiêng xuống, từng đợt giọt nước rơi chậm rãi từ đầu vòi xuống gốc cụm hoa hồng non đang khẽ lay; chú mèo nhỏ ngồi bên phải vẫy đuôi chậm nhìn.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', nước ngừng rơi, bình tưới nâng thẳng và lùi nhẹ; cụm hoa hồng giữa sân khấu bung nở ba đóa hồng nhiều lớp cánh và hai nụ hồng đỏ Chu Sa.",
+    "act3Afterimage": "Không gian lắng lại, chú mèo nhỏ ngồi vẫy đuôi nhẹ bên cụm hoa hồng đỏ Chu Sa đung đưa trong gió.",
+    "redProp": "chau_hoa_hong",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "toi_gian",
+      "binh_tuoi",
+      "hoa_hong",
+      "meo"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_HOA_HONG_MEO_V7",
+    "name": "Bình tưới cụm hoa hồng và mèo nhỏ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Chiếc bình tưới khẽ nghiêng xuống, từng đợt giọt nước rơi đều từ đầu vòi xuống gốc cụm hoa hồng non đang khẽ lay; chú mèo nhỏ ngồi bên phải vẫy đuôi chậm rãi nhìn.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', nước ngừng rơi, bình tưới nâng thẳng và lùi nhẹ; cụm hoa hồng giữa sân khấu bung nở năm đóa đỏ Chu Sa loang mực son.",
+    "act3Afterimage": "Không gian lắng lại, chú mèo nhỏ ngồi vẫy đuôi nhẹ bên cụm hoa hồng đỏ Chu Sa đung đưa trong gió.",
+    "redProp": "chau_hoa_hong",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "toi_gian",
+      "binh_tuoi",
+      "hoa_hong",
+      "meo"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_HOA_HONG_MEO_V6",
+    "name": "Bình tưới cụm hoa hồng và mèo nhỏ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Chiếc bình tưới khẽ nghiêng xuống, từng đợt giọt nước rơi đều từ đầu vòi xuống gốc cụm hoa hồng non giữa khung; chú mèo nhỏ ngồi bên phải ngoe nguẩy đuôi nhìn.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', nước ngừng rơi, bình tưới nâng thẳng và lùi nhẹ; cụm hoa hồng giữa sân khấu bung nở năm đóa đỏ Chu Sa loang mực son.",
+    "act3Afterimage": "Không gian lắng lại, chú mèo nhỏ vẫn ngồi ngoe nguẩy đuôi bên cụm hoa hồng đỏ Chu Sa khẽ đung đưa trong gió nhẹ.",
+    "redProp": "chau_hoa_hong",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "toi_gian",
+      "binh_tuoi",
+      "hoa_hong",
+      "meo"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_HOA_HONG_MEO_V5",
+    "name": "Bình tưới cụm hoa hồng và mèo nhỏ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Chiếc bình tưới khẽ nghiêng xuống rót từng đợt tia nước mảnh chảy từ vòi xuống gốc rồi tan dần dưới chậu hoa hồng non; chú mèo nhỏ ngồi bên cạnh lặng lẽ nhìn.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', đợt nước cuối tan hẳn, bình tưới nâng thẳng và lùi nhẹ; cụm hoa hồng bung nở năm đóa đỏ Chu Sa loang mực son.",
+    "act3Afterimage": "Không gian lắng lại, chú mèo nhỏ vẫn ngồi yên bên chậu hoa hồng đỏ Chu Sa khẽ đung đưa trong gió nhẹ.",
+    "redProp": "chau_hoa_hong",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "toi_gian",
+      "binh_tuoi",
+      "hoa_hong",
+      "meo"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_HOA_HONG_V4",
+    "name": "Bình tưới cụm hoa hồng",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Chiếc bình tưới khẽ nghiêng xuống, từng tia nước mảnh bắt đầu rót từ đầu vòi xuống gốc cụm hoa hồng non trong chiếc chậu gốm nhỏ.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', tia nước tắt dần, bình tưới nâng thẳng và lùi nhẹ; cụm hoa hồng bung nở năm đóa đỏ Chu Sa cánh xoắn mềm.",
+    "act3Afterimage": "Không gian lắng lại, cụm hoa hồng đỏ Chu Sa khẽ đung đưa nhẹ trên chiếc chậu gốm nhỏ.",
+    "redProp": "chau_hoa_hong",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "toi_gian",
+      "binh_tuoi",
+      "hoa_hong"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_BINH_TUOI_V3",
+    "name": "Bình tưới cây non nở hoa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Trên nền sân thoáng rộng chỉ có chậu gốm nhỏ với cây non mực đen và chiếc bình tưới nghiêng phía trên đang đều đặn rót tia nước mảnh xuống gốc.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', tia nước ngừng rơi, bình tưới khẽ nâng thẳng và lùi nhẹ; từ cây non trong chậu bung nở chùm hoa đỏ Chu Sa loang nhẹ.",
+    "act3Afterimage": "Không gian lắng lại, chùm hoa đỏ Chu Sa trên chậu gốm khẽ đung đưa trong gió nhẹ.",
+    "redProp": "chau_hoa_do",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "toi_gian",
+      "binh_tuoi",
+      "chau_hoa"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_GOC_SAN_V2",
+    "name": "Góc sân chờ em ngắm hoa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Dưới vầng nắng mảnh và mây trôi chậm, góc hiên có chiếc ghế gỗ trống cùng bình tưới nhỏ hướng sang chậu gốm mới phác nét nụ hoa mờ; một làn mưa mảnh lướt ngang qua sân.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', mưa tan và nắng hửng lại, chùm năm đóa hoa trên cành trong chậu bừng nở sắc đỏ Chu Sa loang nhẹ, nghiêng về phía chiếc ghế trống.",
+    "act3Afterimage": "Góc sân yên ắng sau mưa, ghế trống và bình tưới nằm lặng lẽ bên hiên, chùm hoa đỏ khẽ lay trong gió nhẹ.",
+    "redProp": "chum_hoa_do",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "tinh_vat",
+      "goc_san",
+      "chau_hoa"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_TINH_VAT_V1",
+    "name": "Góc thềm nhà và chậu hoa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Dưới vầng nắng mảnh và mây trôi chậm, góc sân có chậu đất mới nhú mầm đặt giữa chiếc bình tưới và cái xẻng nhỏ; đợt mưa xiên lướt ngang qua sân.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', mưa tạnh và nắng hửng lại, khóm hoa trong chậu vươn cành bung nở ba đóa đỏ Chu Sa cánh mềm.",
+    "act3Afterimage": "Góc sân yên ắng sau mưa, bình tưới và xẻng nhỏ vẫn nằm lặng lẽ hai bên chậu hoa đỏ khẽ rung trong gió.",
+    "redProp": "chau_hoa_do",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "tinh_vat",
+      "san_nha",
+      "chau_hoa"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_SAN_NHA_V1",
+    "name": "Góc sân nhà và chậu hoa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Ngoài góc sân nhà dưới nắng nhẹ, Lữ khách bước lại gần chậu đất trên nền sân, cúi mình chăm mầm nhỏ khi đợt mưa mảnh lướt ngang.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', mưa tan, Lữ khách khẽ lùi nửa bước và khóm hoa trong chậu bung nở ba đóa đỏ Chu Sa; bóng em phía đối diện khẽ nghiêng mình ngắm hoa.",
+    "act3Afterimage": "Góc sân yên ắng sau mưa, bình tưới đặt lặng lẽ bên hiên, hai bóng mực đứng hai bên chậu hoa đỏ khẽ rung trong nắng.",
+    "redProp": "chau_hoa_san",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "san_nha",
+      "chau_hoa"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_BO_TUONG_V1",
+    "name": "Hoa vươn qua bờ tường",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Dưới vầng nắng mảnh, bóng em đứng bên phải bờ tường thấp, còn Lữ khách bước lại bên trái cúi mình chăm gốc cành gầy qua đợt mưa lướt ngang.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', mưa tạnh, nhành hoa vươn cong qua mép tường bung nở ba đóa đỏ Chu Sa sang phía em; Lữ khách đứng thẳng nhìn theo, bóng em khẽ ngước ngắm hoa.",
+    "act3Afterimage": "Trời quang trở lại, hai bóng mực đứng hai bên bờ tường thấp, nối với nhau bằng nhành hoa đỏ khẽ rung trong gió nhẹ.",
+    "redProp": "nhanh_hoa_do",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "bo_tuong",
+      "trong_hoa"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_CO_TOI_TRONG_CUA_SO",
+    "name": "Lữ khách trồng hoa bên cửa sổ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Lữ khách đứng cạnh khung cửa sổ nhìn về phía chậu đất trống đặt trên đôn gỗ, rồi bước lại vươn tay gieo mầm và chăm chậu qua đợt mưa ngoài kính.",
+    "act2AtPivot": "Đúng nhịp 'có tôi trồng', mưa ngoài cửa tạnh hẳn, Lữ khách khẽ lùi nửa bước trong khi khóm hoa trong chậu bung nở ba bông đỏ Chu Sa rực rỡ.",
+    "act3Afterimage": "Trong nhà yên ắng, chiếc bình tưới đặt lặng lẽ một bên, Lữ khách đứng nhìn khóm hoa đỏ khẽ đung đưa trên đôn gỗ.",
+    "redProp": "chau_hoa_do",
+    "tags": [
+      "tinh_yeu",
+      "tha_thinh",
+      "cua_so",
+      "trong_hoa"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_BEN_NHAU_THAT_LONG_LEU_RUNG_V6",
+    "name": "Bên nhau thật lòng",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Góc rừng thông đêm thoáng rộng dưới vầng trăng khuyết và chòm sao góc trên bên phải: chiếc lều chữ A cổ điển, hai chiếc cốc nhỏ đặt trên khúc gỗ cưa gọn gàng bên cạnh đống củi đang cháy lửa nhỏ bập bùng. Đến nhịp bên nhau thật lòng, ngọn lửa trại bừng lớn ba lưỡi lửa đỏ Chu Sa ấm áp.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "lua_trai",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 7
+  },
+  {
+    "sceneId": "SCRIPT_BEN_NHAU_THAT_LONG_LEU_RUNG_V5",
+    "name": "Bên nhau thật lòng",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Góc rừng thông thoáng rộng không bóng người: chiếc lều chữ A cổ điển, hai chiếc cốc đặt trên khúc gỗ cưa có vân vỏ tự nhiên bên cạnh đống củi đang cháy lửa nhỏ bập bùng. Đến nhịp bên nhau thật lòng, ngọn lửa trại bùng lớn ba lưỡi lửa uốn lượn đỏ Chu Sa ấm áp.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "lua_trai",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_BEN_NHAU_THAT_LONG_LEU_RUNG_V4",
+    "name": "Bên nhau thật lòng",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Góc rừng thông thoáng rộng không bóng người: chiếc lều chữ A cổ điển, hai chiếc cốc nhỏ đặt trên khúc gỗ thấp cạnh đống củi đang cháy lửa nhỏ liu riu. Đến nhịp bên nhau thật lòng, ngọn lửa trại bùng lớn rực đỏ Chu Sa ấm áp.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "lua_trai",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_BEN_NHAU_THAT_LONG_LEU_RUNG_V3",
+    "name": "Bên nhau thật lòng",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Góc rừng thông thoáng rộng không bóng người: hai dáng thông mảnh bên trái, chiếc lều mềm nét, hai chiếc cốc nhỏ đặt sát nhau trên phiến đá trước đống củi khô. Đến nhịp bên nhau thật lòng, ngọn lửa trại bừng đỏ Chu Sa ấm áp giữa khoảng không gian tĩnh lặng.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "lua_trai",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_BEN_NHAU_THAT_LONG_LEU_RUNG_V2",
+    "name": "Bên nhau thật lòng",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Góc cắm trại không bóng người trên sườn đồi rừng thông: bóng phố thị mờ xa bên trái dần tan biến, giữa rừng là chiếc lều nhỏ cùng hai chiếc cốc đặt sát nhau trước đống củi. Đến nhịp bên nhau thật lòng, đốm lửa trại bừng đỏ Chu Sa ấm áp giữa cả khu rừng tĩnh lặng.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "lua_trai",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_BEN_NHAU_THAT_LONG_V1",
+    "name": "Bên nhau thật lòng",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Góc rừng thông tĩnh lặng: bóng phố thị mờ xa bên trái dần tan biến theo gió, hai người ngồi cạnh nhau trên khúc gỗ nhìn về khoảng rừng và đống củi trước mặt. Đến nhịp bên nhau thật lòng, đốm lửa trại bừng đỏ Chu Sa ấm áp trong khi cả hai khẽ ngả nhẹ vào nhau.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "lua_trai",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DUA_TRE_NAM_XUA_CUON_DAY_V6",
+    "name": "Đứa trẻ năm xưa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Triền đê lộng gió không bóng người: dưới cỏ nằm lẻ loi một ống cuộn dây diều có đầu dây đứt phất phơ trong gió, còn phía góc trời xa là cánh diều giấy chao nhẹ với dải đuôi liền mạch và sợi dây đứt đong đưa chậm rãi theo gió. Đến nhịp chưa thấy về, cánh diều ngoài xa bừng đỏ Chu Sa.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "canh_dieu",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 2
+  },
+  {
+    "sceneId": "SCRIPT_DUA_TRE_NAM_XUA_CUON_DAY_V5",
+    "name": "Đứa trẻ năm xưa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Triền đê lộng gió không bóng người: dưới cỏ nằm lẻ loi một ống cuộn dây diều có đầu dây đứt phất phơ trong gió, còn phía góc trời xa là cánh diều giấy chao nhẹ với đuôi diều hai đoạn và sợi dây đứt uốn lượn lệch pha theo gió. Đến nhịp chưa thấy về, cánh diều ngoài xa bừng đỏ Chu Sa.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "canh_dieu",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DUA_TRE_NAM_XUA_CUON_DAY_V4",
+    "name": "Đứa trẻ năm xưa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Triền đê lộng gió không bóng người: dưới cỏ nằm lẻ loi một ống cuộn dây diều có đầu dây đứt phất phơ trong gió, còn phía góc trời xa là cánh diều giấy trôi dần ra xa. Đến nhịp chưa thấy về, cánh diều ngoài xa bừng đỏ Chu Sa, lơ lửng mãi không kéo lại được.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "canh_dieu",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DUA_TRE_NAM_XUA_CHONG_CHONG_V3",
+    "name": "Đứa trẻ năm xưa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Bờ nước chiều không bóng người: chiếc chong chóng giấy cắm lẻ loi bên mép bờ trái khẽ xoay chậm trong gió, còn những vòng gợn sóng cũ trên mặt nước bên phải dần tan hết. Đến nhịp chưa thấy về, bốn cánh chong chóng giấy bừng đỏ Chu Sa giữa bến vắng.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "chong_chong",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DUA_TRE_NAM_XUA_XICH_DU_V2",
+    "name": "Đứa trẻ năm xưa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Khung cảnh tĩnh vật không nhân vật: cành cây cổ vươn từ mép trái treo chiếc xích đu trống hai dây thừng mảnh khẽ đung đưa trong gió chiều. Đến nhịp chưa thấy về, tấm ván ngồi trống của xích đu bừng đỏ Chu Sa, lặng lẽ lay nhẹ giữa khoảng sân vắng.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "xich_du",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DUA_TRE_NAM_XUA_V1",
+    "name": "Đứa trẻ năm xưa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Trên triền đê thoai thoải lộng gió chiều, Lữ khách đi chậm lên dốc lướt qua một bóng người ngược chiều rồi bóng ấy mờ tan theo gió. Khi dừng lại giữa dốc ngước nhìn, cánh diều giấy đứt dây nhỏ bé ngoài góc trời xa bừng đỏ Chu Sa, lơ lửng mãi ngoài tầm với.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "canh_dieu",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_QUA_BAO_MUA_V10",
+    "name": "Qua bao mùa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Hai người ngồi thẳng cùng nhìn ra sân trên bậc thềm trước hiên nhà, khu vực bên phải thoáng hoàn toàn để đặt bàn trà gỗ thấp thuần nét vẽ; phía trên là mái hiên cong cổ kính và giàn hoa dây leo. Đến nhịp vẫn chẳng rời, cả hai khẽ ngả nhẹ vào nhau trong khi chùm hoa trên giàn bừng đỏ Chu Sa.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "hoa_hien",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 2
+  },
+  {
+    "sceneId": "SCRIPT_QUA_BAO_MUA_V9",
+    "name": "Qua bao mùa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Hai người ngồi thẳng cùng nhìn ra sân trên bậc thềm trước hiên nhà, khu vực bên phải thoáng hoàn toàn để đặt bàn trà gỗ thấp thuần nét vẽ; phía trên là mái hiên cong cổ kính và giàn hoa dây leo. Đến nhịp vẫn chẳng rời, người bên cạnh khẽ tựa đầu nhẹ vào vai trong khi chùm hoa trên giàn bừng đỏ Chu Sa.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "hoa_hien",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_QUA_BAO_MUA_V8",
+    "name": "Qua bao mùa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Hai người ngồi thẳng cùng nhìn ra sân trước hiên nhà, bên cạnh đặt chiếc bàn trà gỗ thấp thuần nét vẽ cùng ấm và hai chén trà nhỏ; phía trên là mái hiên cong cổ kính và giàn hoa dây leo. Đến nhịp vẫn chẳng rời, người bên cạnh khẽ nghiêng đầu tựa nhẹ vào vai trong khi chùm hoa trên giàn bừng đỏ Chu Sa.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "hoa_hien",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_QUA_BAO_MUA_V7",
+    "name": "Qua bao mùa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Hai người ngồi cạnh nhau trên bậc thềm trước hiên nhà, bên cạnh đặt chiếc bàn trà gỗ thấp thuần nét vẽ cùng ấm và hai chén trà nhỏ; phía trên là mái hiên cong cổ kính và giàn hoa dây leo. Đến nhịp vẫn chẳng rời, người bên cạnh khẽ tựa đầu vào vai trong khi chùm hoa trên giàn bừng đỏ Chu Sa.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "hoa_hien",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_QUA_BAO_MUA_V6",
+    "name": "Qua bao mùa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Hai người ngồi góc chéo 3/4 trên bậc thềm trước hiên phía sau bàn trà gỗ thấp sáng nét; phía trên là mái hiên cong cổ kính và giàn hoa dây leo rủ nhánh. Đến nhịp vẫn chẳng rời, người bên cạnh khẽ tựa đầu vào vai trong khi chùm hoa trên giàn bừng đỏ Chu Sa.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "hoa_hien",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_QUA_BAO_MUA_V5",
+    "name": "Qua bao mùa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Hai người ngồi góc chéo 3/4 trên bậc thềm trước hiên phía sau bàn trà thấp; phía trên là mái hiên cổ kính và giàn hoa dây leo rủ nhánh. Đến nhịp vẫn chẳng rời, người bên cạnh khẽ tựa đầu vào vai trong khi chùm hoa trên giàn bừng đỏ Chu Sa.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "hoa_hien",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_QUA_BAO_MUA_V4",
+    "name": "Qua bao mùa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Hai người ngồi cạnh nhau trên bậc thềm trước hiên dưới giàn hoa qua bao mùa gió mây; đến nhịp vẫn chẳng rời, người bên cạnh khẽ tựa đầu vào vai trong khi chùm hoa trên giàn bừng đỏ Chu Sa.",
+    "act2AtPivot": "Chuyển hóa mượt tại điểm bẻ lái pivotWord",
+    "act3Afterimage": "Dư âm tĩnh lặng đến cuối video",
+    "redProp": "hoa_hien",
+    "tags": [
+      "script",
+      "v7"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_QUA_BAO_MUA_GIAN_HOA_BAC_THEM_V1",
+    "name": "Bậc thềm dưới giàn hoa qua bao mùa mưa nắng",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Hai bóng người ngồi cạnh nhau trên bậc thềm dưới giàn hoa mảnh trong khi cánh hoa rơi chậm, mây trôi liền mạch, nắng dịu rồi cơn mưa thưa lướt qua và tạnh.",
+    "act2AtPivot": "Đúng cụm 'vẫn chẳng rời', dọc dây leo trên giàn hoa phía trên đầu hai người nở rộ chùm hoa và nụ đỏ Chu Sa, hai người khẽ nghiêng nhẹ về phía nhau.",
+    "act3Afterimage": "Máy đẩy nhẹ giữ trọn giàn hoa đỏ Chu Sa nở lại phía trên đôi bóng người ngồi yên trên bậc thềm.",
+    "redProp": "hoa_gian_do",
+    "tags": [
+      "tu_do",
+      "gian_hoa",
+      "bac_them",
+      "bon_mua"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DONG_CHAM_HIEN_TINH_VAT_CHEN_TRA_V6",
+    "name": "Góc hiên cổ thuỷ mặc, bàn trà và hương thơ đỏ Chu Sa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Dưới góc mái hiên cổ cong võng có ô cửa tròn mảnh, chén trà đặt đơn độc trên bàn trà thấp tỏa khói nhẹ; kế bên là cây mùa đông vươn cao trong màn mưa mờ cùng hai chiếc lá úa nét mảnh chao rơi chậm.",
+    "act2AtPivot": "Chiếc lá cuối thu thanh thoát tách khỏi đầu nhánh cây từ dòng 3 rơi chao nhẹ vào giữa lòng chén trà, đúng chữ 'hóa thành thơ' liền bừng đỏ Chu Sa cùng hai vòng gợn nước và làn hương thơ mảnh vươn lên trên mặt trà.",
+    "act3Afterimage": "Máy đẩy chậm cận vào bàn trà dưới hiên cổ, ôm trọn chén trà mang chiếc lá đỏ Chu Sa và làn hương thơ uốn lượn dịu dàng.",
+    "redProp": "la_do_mat_tra",
+    "tags": [
+      "tu_do",
+      "tinh_vat",
+      "hien_co_thuy_mac",
+      "huong_tho_do"
+    ],
+    "usageCount": 3
+  },
+  {
+    "sceneId": "SCRIPT_DONG_CHAM_HIEN_TINH_VAT_CHEN_TRA_V5",
+    "name": "Góc hiên cổ thuỷ mặc, bàn trà và hương thơ đỏ Chu Sa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Dưới góc mái hiên cổ cong võng có ô cửa tròn mảnh, chén trà đặt đơn độc trên bàn trà thấp tỏa khói nhẹ; kế bên là cây mùa đông vươn cao trong màn mưa mờ cùng hai chiếc lá úa chao rơi chậm.",
+    "act2AtPivot": "Chiếc lá cuối thu tách khỏi đầu nhánh cây từ dòng 3 rơi chao nhẹ vào giữa lòng chén trà, đúng chữ 'hóa thành thơ' liền bừng đỏ Chu Sa cùng hai vòng gợn nước và làn hương thơ mảnh vươn lên trên mặt trà.",
+    "act3Afterimage": "Máy đẩy chậm cận vào bàn trà dưới hiên cổ, ôm trọn chén trà mang chiếc lá đỏ Chu Sa và làn hương thơ uốn lượn dịu dàng.",
+    "redProp": "la_do_mat_tra",
+    "tags": [
+      "tu_do",
+      "tinh_vat",
+      "hien_co_thuy_mac",
+      "huong_tho_do"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DONG_CHAM_HIEN_TINH_VAT_CHEN_TRA_V4",
+    "name": "Góc hiên cổ thuỷ mặc, bàn trà và chiếc lá đỏ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Dưới góc mái hiên cổ cong võng, chén trà đặt đơn độc trên bàn trà thấp tỏa làn khói mảnh; ngay sát bên là cây mùa đông vươn cao trong màn mưa mờ cùng hai chiếc lá úa chao rơi chậm.",
+    "act2AtPivot": "Chiếc lá cuối thu tách khỏi đầu nhánh cây vươn gần phía trên bàn trà từ dòng 3, rơi chao nhẹ theo gió đáp gọn lên mặt trà trong lòng chén rồi bừng đỏ Chu Sa kèm hai vòng gợn nước mảnh đúng chữ 'hóa thành thơ'.",
+    "act3Afterimage": "Máy đẩy chậm cận vào bàn trà dưới hiên cổ, giữ trọn chén trà mang chiếc lá đỏ Chu Sa và dáng cành cây mùa đông vươn phía trên.",
+    "redProp": "la_do_mat_tra",
+    "tags": [
+      "tu_do",
+      "tinh_vat",
+      "hien_co_thuy_mac",
+      "bare_tree"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DONG_CHAM_HIEN_TINH_VAT_CHEN_TRA_V3",
+    "name": "Bàn trà đơn độc dưới hiên đông và chiếc lá đỏ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Dưới góc hiên cổ có cột gỗ và mái ngói, chén trà đặt đơn độc trên bàn trà thấp tỏa làn khói mảnh nhìn ra cây mùa đông ngoài sân trong màn mưa mờ và hai chiếc lá úa chao rơi chậm.",
+    "act2AtPivot": "Chiếc lá cuối thu tách khỏi đầu nhánh cây mùa đông từ dòng 3 chao rơi thật chậm, vừa đáp nhẹ lên mặt trà trong lòng chén liền bừng đỏ Chu Sa kèm hai vòng gợn nước mảnh đúng chữ 'hóa thành thơ'.",
+    "act3Afterimage": "Máy đẩy chậm cận vào bàn trà dưới hiên đông, giữ trọn chén trà mang chiếc lá đỏ Chu Sa và dáng cành cây mùa đông ngoài sân.",
+    "redProp": "la_do_mat_tra",
+    "tags": [
+      "tu_do",
+      "tinh_vat",
+      "ban_tra_hien",
+      "bare_tree"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DONG_CHAM_HIEN_TINH_VAT_CHEN_TRA_V1",
+    "name": "Chén trà đơn độc bên hiên đông và chiếc lá đỏ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Trên bậu hiên gỗ vắng bóng người, chén trà gốm đặt đơn độc tỏa làn khói mảnh nhìn ra nhành cây thu đung đưa trong màn mưa mờ và những chiếc lá úa chao rơi chậm.",
+    "act2AtPivot": "Chiếc lá cuối thu chao rơi từ đầu cành vừa đáp nhẹ lên mặt nước trong chén trà liền bừng đỏ Chu Sa kèm hai vòng gợn nước mảnh đúng chữ 'hóa thành thơ'.",
+    "act3Afterimage": "Máy đẩy chậm cận vào chén trà gốm đơn độc mang chiếc lá đỏ Chu Sa nằm yên trên bậu hiên chiều đông.",
+    "redProp": "la_do_mat_tra",
+    "tags": [
+      "tu_do",
+      "tinh_vat",
+      "chen_tra_hien",
+      "la_do_mat_tra"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DONG_CHAM_HIEN_CUA_SO_LA_DO_V1",
+    "name": "Khung cửa gỗ chiều mưa và chiếc lá đỏ trên trang sổ mở",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Lữ khách ngồi lặng bên khung cửa gỗ có cuốn sổ mở trên bậu cửa, ngoài ô cửa màn mưa mờ rơi và lá thu chao lượn trong gió đầu mùa.",
+    "act2AtPivot": "Chiếc lá cuối thu chao rơi qua khung cửa vừa đáp nhẹ lên giữa trang sổ mở liền bừng sắc đỏ Chu Sa đúng chữ 'hóa thành thơ'.",
+    "act3Afterimage": "Máy đẩy chậm ôm trọn bóng Lữ khách khẽ cúi nhìn trang sổ mở có chiếc lá đỏ Chu Sa nằm yên bên ô cửa chiều đông.",
+    "redProp": "la_cuoi_thu_do",
+    "tags": [
+      "tu_do",
+      "cua_so_go",
+      "so_mo",
+      "la_do_dau_trang"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DONG_CHAM_HIEN_DEN_LONG_V1",
+    "name": "Góc hiên mưa chiều và chiếc đèn lồng đỏ Chu Sa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Dưới góc mái hiên cổ, Lữ khách đứng lặng nhìn màn mưa mờ và ba chiếc lá thu chao lượn rơi chậm ngoài sân, trên đầu hiên chiếc đèn lồng giấy khẽ đung đưa theo gió.",
+    "act2AtPivot": "Đúng cụm 'hóa thành thơ', chiếc đèn lồng treo đầu hiên bừng sáng sắc đỏ Chu Sa kèm quầng sáng mảnh, Lữ khách khẽ ngước nhìn lên ánh đèn.",
+    "act3Afterimage": "Máy đẩy nhẹ giữ trọn bóng Lữ khách dưới mái hiên cổ và chiếc đèn lồng đỏ Chu Sa đung đưa dịu dàng giữa chiều đông.",
+    "redProp": "den_long_hien",
+    "tags": [
+      "tu_do",
+      "den_long",
+      "hien_mua",
+      "la_thu_roi"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_DONG_CHAM_HIEN_AN_THU_THO_DO_V1",
+    "name": "Án thư bên hiên mưa chiều và nét thơ đỏ Chu Sa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Dưới góc mái hiên cổ, Lữ khách ngồi lặng bên án thư trải cuộn giấy gió nhìn ra màn mưa mờ và ba chiếc lá thu chao lượn rơi chậm ngoài sân.",
+    "act2AtPivot": "Đúng cụm 'hóa thành thơ', từ mặt cuộn giấy gió tự vẽ nét hiện lên những cột chữ thư pháp uốn lượn cùng dấu triện vuông đỏ Chu Sa.",
+    "act3Afterimage": "Máy đẩy nhẹ giữ trọn Lữ khách khẽ cúi nhìn khổ thơ đỏ Chu Sa bên án thư dưới góc hiên chiều đông tĩnh lặng.",
+    "redProp": "tho_chu_sa",
+    "tags": [
+      "tu_do",
+      "an_thu",
+      "hien_mua",
+      "thu_phap_do"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_TRAI_DAT_BONG_VANG_HOANG_TU_BE_V2",
+    "name": "Vòng cung Trái Đất bỗng vắng và bóng em đỏ Chu Sa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Lữ khách bước chậm lên đỉnh vòng cung Trái Đất dưới vầng nắng mảnh và làn mây trôi chậm, hai bên sườn địa cầu có những cụm nhà nhỏ nghiêng theo độ cong.",
+    "act2AtPivot": "Ở dòng 3 toàn bộ nhà phố cây cối hai bên mờ tan hết để lại hành tinh trống vắng; đúng chữ 'em trong đầu', bóng người thương buộc tóc đuôi ngựa hiện lên bằng sắc đỏ Chu Sa khẽ tiến lại gần bên cạnh Lữ khách.",
+    "act3Afterimage": "Máy đẩy nhẹ ôm trọn đỉnh vòng cung Trái Đất trống trải chỉ còn Lữ khách mực đen và bóng em đỏ Chu Sa đứng đối diện nhau.",
+    "redProp": "nguoi_b",
+    "tags": [
+      "tu_do",
+      "trai_dat_thu_nho",
+      "bong_vang",
+      "nguoi_b_do"
+    ],
+    "usageCount": 2
+  },
+  {
+    "sceneId": "SCRIPT_TRAI_DAT_BONG_VANG_HOANG_TU_BE_V1",
+    "name": "Vòng cung Trái Đất bỗng vắng và bóng em đỏ Chu Sa",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Lữ khách đứng trên đỉnh vòng cung Trái Đất dưới vầng nắng sớm và làn mây trôi chậm, hai bên sườn địa cầu có bóng nhà phố và cây cối tí hon.",
+    "act2AtPivot": "Ở dòng 3 toàn bộ phố xá cây cối hai bên mờ tan hết để lại hành tinh vắng lặng; đúng chữ 'em trong đầu', bóng người thương buộc tóc đuôi ngựa hiện lên bằng sắc đỏ Chu Sa ngay bên cạnh Lữ khách.",
+    "act3Afterimage": "Máy đẩy nhẹ ôm trọn đỉnh vòng cung Trái Đất trống trải chỉ còn Lữ khách mực đen và bóng em đỏ Chu Sa đứng đối diện nhau.",
+    "redProp": "nguoi_b",
+    "tags": [
+      "tu_do",
+      "trai_dat_thu_nho",
+      "bong_vang",
+      "nguoi_b_do"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_BANG_LONG_GAP_MAY_BAY_V2",
+    "name": "Tờ tiêu chuẩn gấp thành máy bay giấy đỏ bay đi",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Lữ khách đứng nhìn tờ giấy ghi các dòng tiêu chuẩn lơ lửng trước mặt; người thương bước chậm từ bên phải tiến vào dừng lại đối diện.",
+    "act2AtPivot": "Đúng chữ 'bằng lòng', chính tờ giấy tiêu chuẩn gấp biến hình thành chiếc máy bay giấy đỏ Chu Sa rồi bay lượn cong mềm lên bầu trời phía trên hai người.",
+    "act3Afterimage": "Máy đẩy nhẹ giữ trọn hai bóng người đứng đối diện nhau dưới khoảng trời có chiếc máy bay giấy đỏ Chu Sa đang lượn êm.",
+    "redProp": "giay_tieu_chuan",
+    "tags": [
+      "tu_do",
+      "tieu_chuan",
+      "gap_may_bay_giay",
+      "nguoi_b"
+    ],
+    "usageCount": 2
+  },
+  {
+    "sceneId": "SCRIPT_BANG_LONG_MAY_BAY_GIAY_V1",
+    "name": "Tờ tiêu chuẩn tan đi, máy bay giấy đỏ bay lên",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Lữ khách đứng nhìn tờ giấy ghi các dòng tiêu chuẩn trước mặt; tờ giấy mờ tan dần ở dòng 2 trong khi người thương bước chậm từ phải tiến vào đứng đối diện.",
+    "act2AtPivot": "Đúng chữ 'bằng lòng', một chiếc máy bay giấy đỏ Chu Sa lướt cong mềm từ khoảng giữa hai người bay lên khoảng trời thoáng phía trên.",
+    "act3Afterimage": "Máy đẩy nhẹ giữ trọn hai bóng người đứng đối diện nhau dưới khoảng trời có chiếc máy bay giấy đỏ Chu Sa bồng bềnh.",
+    "redProp": "may_bay_do",
+    "tags": [
+      "tu_do",
+      "tieu_chuan",
+      "may_bay_giay",
+      "nguoi_b"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_SAY_CA_DOI_MAI_NGOI_SAO_BANG_V4",
+    "name": "Ngồi trên mái ngói ngắm trăng sao và sao băng tan thành bụi",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Lữ khách và người thương ngồi trên bờ nóc mái ngói cổ cạnh vò rượu gốm dưới vầng trăng khuyết và chòm sao; làn mây mỏng trôi chậm không ngừng lướt qua che nhẹ vầng trăng ở dòng 3.",
+    "act2AtPivot": "Đúng cụm 'say cả đời', vệt sao băng mềm mại màu đỏ Chu Sa lướt cong ngang bầu trời đêm rồi tan dần thành dải bụi sao li ti trên đầu hai người.",
+    "act3Afterimage": "Máy đẩy nhẹ giữ trọn mái ngói cổ, hai bóng người khẽ nghiêng về phía nhau và dải bụi sao đỏ Chu Sa lấp lánh giữa đêm trăng.",
+    "redProp": "sao_bang_do",
+    "tags": [
+      "tu_do",
+      "mai_ngoi_co",
+      "trang_sao",
+      "sao_bang_bui"
+    ],
+    "usageCount": 5
+  },
+  {
+    "sceneId": "SCRIPT_SAY_CA_DOI_MAI_NGOI_SAO_BANG_V3",
+    "name": "Ngồi trên nóc mái ngói cổ ngắm trăng sao và sao băng đỏ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Lữ khách và người thương ngồi trên bờ nóc mái ngói cổ cạnh vò rượu gốm dưới bầu trời trăng khuyết và chòm sao; sang dòng 3 làn mây mỏng trôi ngang che mờ nhẹ vầng trăng.",
+    "act2AtPivot": "Đúng cụm 'say cả đời', vệt sao băng đỏ Chu Sa lướt cong ngang bầu trời đêm phía trên hai người đang khẽ nghiêng về phía nhau trên mái ngói.",
+    "act3Afterimage": "Máy đẩy nhẹ giữ trọn hình khối mái ngói cổ, hai bóng người ngồi cạnh vò rượu và vệt sao băng đỏ Chu Sa giữa đêm trăng sao.",
+    "redProp": "sao_bang_do",
+    "tags": [
+      "tu_do",
+      "mai_ngoi_co",
+      "trang_sao",
+      "sao_bang"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_SAY_CA_DOI_MAI_NGOI_SAO_BANG_V1",
+    "name": "Ngồi trên mái ngói ngắm trăng sao và vệt sao băng đỏ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Trên nóc mái ngói cổ uốn cong hai đầu, Lữ khách và người thương ngồi cạnh vò rượu gốm dưới vầng trăng khuyết và chòm sao; sang dòng 3 làn mây mỏng trôi ngang che mờ nhẹ vầng trăng.",
+    "act2AtPivot": "Đúng cụm 'say cả đời', một vệt sao băng đỏ Chu Sa vẽ nét uốn cong lướt qua nền trời đêm phía trên hai người đang khẽ nghiêng về phía nhau.",
+    "act3Afterimage": "Máy đẩy nhẹ giữ trọn hai bóng người ngồi trên mái ngói, vầng trăng lấp ló sau mây và vệt sao băng đỏ Chu Sa lấp lánh giữa trời đêm.",
+    "redProp": "sao_bang_do",
+    "tags": [
+      "tu_do",
+      "mai_ngoi",
+      "trang_sao",
+      "sao_bang"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_THUYEN_GIAY_GON_TIM_DO_V4",
+    "name": "Thuyền giấy mực đen và vòng gợn nước trái tim đỏ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Bên bờ trái dòng nước êm gợn sóng nhẹ, Lữ khách khẽ cúi thả chiếc thuyền giấy mực đen bắt đầu trôi chậm từ dòng 2 sang bờ đối diện.",
+    "act2AtPivot": "Thuyền giấy mực đen vừa chạm sát bờ bên kia đúng chữ 'tim em', hai vòng gợn nước hình trái tim đỏ Chu Sa khẽ loang rộng ra trên mặt nước trước chân người thương.",
+    "act3Afterimage": "Máy đẩy nhẹ giữ trọn cả hai bóng người bên hai bờ, chiếc thuyền giấy mực đen và vòng gợn sóng trái tim đỏ đang nhịp thở trên mặt nước êm.",
+    "redProp": "gon_tim_nuoc",
+    "tags": [
+      "tu_do",
+      "thuyen_giay",
+      "gon_song_tim",
+      "hai_bo_nuoc"
+    ],
+    "usageCount": 3
+  },
+  {
+    "sceneId": "SCRIPT_THUYEN_GIAY_HAI_BO_NUOC_EM_V3",
+    "name": "Thuyền giấy trôi chậm trên dòng nước êm",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Bên bờ trái dòng nước êm gợn sóng nhẹ, Lữ khách khẽ cúi thả chiếc thuyền giấy bắt đầu trôi chậm từ dòng 2 sang bờ đối diện nơi người thương đang đứng.",
+    "act2AtPivot": "Thuyền giấy vừa trôi tới sát bờ bên kia đúng chữ 'tim em' liền bừng sắc đỏ Chu Sa, người bên bờ khẽ cúi nhìn xuống mặt nước.",
+    "act3Afterimage": "Máy đẩy nhẹ vừa vặn giữ trọn cả hai bóng người bên hai bờ cùng chiếc thuyền giấy đỏ bồng bềnh trên mặt nước êm.",
+    "redProp": "thuyen_giay",
+    "tags": [
+      "tu_do",
+      "thuyen_giay",
+      "hai_bo_nuoc",
+      "nguoi_b"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_THUYEN_GIAY_HAI_BO_NUOC_EM_V2",
+    "name": "Thuyền giấy trôi chậm trên dòng nước êm",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Bên bờ trái dòng nước êm gợn sóng nhẹ, Lữ khách khẽ cúi thả chiếc thuyền giấy bắt đầu trôi chậm từ dòng 2 sang bờ đối diện nơi người thương đang đứng.",
+    "act2AtPivot": "Thuyền giấy vừa trôi tới sát bờ bên kia đúng chữ 'tim em' liền bừng sắc đỏ Chu Sa, người bên bờ khẽ cúi nhìn xuống mặt nước.",
+    "act3Afterimage": "Máy đẩy nhẹ chậm rãi ôm trọn chiếc thuyền giấy đỏ bồng bềnh và dáng người thương cúi nhìn bên bờ nước êm.",
+    "redProp": "thuyen_giay",
+    "tags": [
+      "tu_do",
+      "thuyen_giay",
+      "hai_bo_nuoc",
+      "nguoi_b"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_THUYEN_GIAY_HAI_BO_NUOC_EM_V1",
+    "name": "Thuyền giấy trôi qua dòng nước êm",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Bên bờ trái dòng nước êm, Lữ khách khẽ cúi thả chiếc thuyền giấy nhỏ trôi chậm sang bờ đối diện nơi người thương đang đứng.",
+    "act2AtPivot": "Đúng chữ 'tim em', chiếc thuyền giấy vừa chạm sát bờ bên kia bừng sắc đỏ Chu Sa, người bên bờ khẽ cúi nhìn xuống mặt nước.",
+    "act3Afterimage": "Máy đẩy nhẹ chậm rãi ôm trọn chiếc thuyền giấy đỏ bồng bềnh và dáng người thương cúi nhìn bên bờ nước êm.",
+    "redProp": "thuyen_giay",
+    "tags": [
+      "tu_do",
+      "thuyen_giay",
+      "hai_bo_nuoc",
+      "nguoi_b"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_LOI_HEN_CU_BAN_TRA_KY_UC_V3",
+    "name": "Bàn trà hai chỗ và chén trà người cũ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Bên ô cửa sổ yên tĩnh, Lữ khách ngồi uống trà cùng bóng mờ của người cũ phía đối diện, làn khói trà mảnh bay lên từ chén trà bên kia bàn.",
+    "act2AtPivot": "Bóng người đối diện tan hẳn để lại chiếc đôn gỗ trống; đúng chữ 'trong ký ức', chén trà phía bên kia bàn bừng sáng sắc đỏ Chu Sa khớp nhịp chữ.",
+    "act3Afterimage": "Máy đẩy cận vào bàn trà, ôm trọn Lữ khách khẽ nghiêng nhìn chén trà đỏ Chu Sa và chiếc đôn trống phía đối diện.",
+    "redProp": "chen_hen_cu",
+    "tags": [
+      "tu_do",
+      "ban_tra",
+      "ky_uc",
+      "don_trong"
+    ],
+    "usageCount": 2
+  },
+  {
+    "sceneId": "SCRIPT_LOI_HEN_CU_BAN_TRA_KY_UC_V2",
+    "name": "Bàn trà hai chỗ và chén trà người cũ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Bên ô cửa sổ yên tĩnh, Lữ khách ngồi uống trà cùng bóng mờ của người cũ phía đối diện, làn khói trà mảnh bay lên từ chén trà bên kia bàn.",
+    "act2AtPivot": "Đúng cụm 'trong ký ức', bóng người đối diện tan hẳn vào khoảng không để lại chiếc đôn gỗ trống, chén trà phía bên kia bàn bừng sáng sắc đỏ Chu Sa.",
+    "act3Afterimage": "Máy đẩy chậm cận vào bàn trà, ôm trọn Lữ khách khẽ nghiêng nhìn chén trà đỏ Chu Sa và chiếc đôn trống phía đối diện.",
+    "redProp": "chen_hen_cu",
+    "tags": [
+      "tu_do",
+      "ban_tra",
+      "ky_uc",
+      "don_trong"
+    ],
+    "usageCount": 1
+  },
+  {
+    "sceneId": "SCRIPT_LOI_HEN_CU_BAN_TRA_KY_UC_V1",
+    "name": "Bàn trà hai chỗ và chén trà người cũ",
+    "category": "TRAVELER",
+    "origin": "script",
+    "act1": "Bên ô cửa sổ yên tĩnh, Lữ khách ngồi uống trà cùng bóng mờ của người cũ phía đối diện, làn khói trà mảnh bay lên từ chén trà bên kia bàn.",
+    "act2AtPivot": "Đúng cụm 'trong ký ức', bóng người đối diện tan hẳn vào khoảng không để lại chiếc đôn gỗ trống, chén trà phía bên kia bàn chuyển sắc đỏ Chu Sa.",
+    "act3Afterimage": "Máy đẩy chậm ôm trọn Lữ khách khẽ nghiêng nhìn chén trà đỏ Chu Sa và chỗ ngồi trống phía đối diện.",
+    "redProp": "chen_hen_cu",
+    "tags": [
+      "tu_do",
+      "ban_tra",
+      "ky_uc",
+      "don_trong"
+    ],
+    "usageCount": 1
+  },
+  {
     "sceneId": "SCRIPT_YEU_AI_LA_CHAO_HOA_PIVOT_V7",
     "name": "Cây mùa đông lá chao rơi, chim bay đi đúng lúc hoa đỏ nở",
     "category": "TRAVELER",
@@ -14,7 +908,7 @@
       "la_roi_chao",
       "chim_bay_pivot"
     ],
-    "usageCount": 4
+    "usageCount": 5
   },
   {
     "sceneId": "SCRIPT_YEU_AI_CAY_SONG_DONG_V6",
@@ -684,7 +1578,7 @@
       "buổi sáng",
       "hài hước"
     ],
-    "usageCount": 2
+    "usageCount": 5
   },
   {
     "sceneId": "SCRIPT_NGUOI_LU_HANH_VA_KY_UC",

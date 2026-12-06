@@ -27,6 +27,7 @@ import {
   Link2,
   Hash,
   X,
+  Send,
 } from 'lucide-react';
 import {
   CauDaChotRecord,
@@ -179,10 +180,20 @@ export const LivePhonePreview: React.FC<Props> = ({
     tone: 'ok' | 'err';
     text: string;
   } | null>(null);
+  const [sendingTelegram, setSendingTelegram] = useState(false);
+  const [telegramSentAt, setTelegramSentAt] = useState<string | undefined>(
+    cup.telegramSentAt
+  );
+  const [telegramNote, setTelegramNote] = useState<{
+    tone: 'ok' | 'err';
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
     setTrackerNote(null);
+    setTelegramNote(null);
+    setTelegramSentAt(cup.telegramSentAt);
     void loadCachedAirtableWorkspace().then((cache) => {
       if (!active) return;
       const meta = resolveEffectiveCupTrackMeta(cup, cache);
@@ -446,6 +457,33 @@ export const LivePhonePreview: React.FC<Props> = ({
     await navigator.clipboard.writeText(textToCopy);
     setCopiedSeed(true);
     setTimeout(() => setCopiedSeed(false), 2000);
+  };
+
+  const handlePushToTelegram = async () => {
+    setTelegramNote(null);
+    setSendingTelegram(true);
+    try {
+      const res = await studioApi.pushCupToTelegram(cup.id, {
+        captionOverride: activeCaption,
+        seedCommentOverride: seedComment,
+      });
+      setTelegramSentAt(res.telegramSentAt);
+      const sizeMb = (res.sizeBytes / (1024 * 1024)).toFixed(2);
+      const coverSuffix = res.coverFileName
+        ? ' + ảnh bìa PNG gốc'
+        : ' (chưa có ảnh bìa)';
+      setTelegramNote({
+        tone: 'ok',
+        text: `Đã gửi MP4 gốc (${sizeMb} MB)${coverSuffix} + Caption & Bình luận mồi sang Telegram.`,
+      });
+    } catch (err: unknown) {
+      setTelegramNote({
+        tone: 'err',
+        text: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setSendingTelegram(false);
+    }
   };
 
   const handleRunPublishingAudit = (source: 'caption' | 'seed') => {
@@ -947,6 +985,50 @@ export const LivePhonePreview: React.FC<Props> = ({
               </>
             )}
           </button>
+
+          <button
+            type="button"
+            data-testid="push-telegram-btn"
+            disabled={isBusy || sendingTelegram || cup.status !== 'completed'}
+            onClick={() => void handlePushToTelegram()}
+            title={
+              cup.status !== 'completed'
+                ? 'Cần Xuất MP4 xong trước khi gửi sang Telegram'
+                : 'Gửi nguyên file MP4 gốc (không nén) + Caption + Bình luận mồi sang Telegram'
+            }
+            className="w-full py-1.5 px-3 rounded-xl border border-tea-border bg-white text-tea-ink text-xs font-semibold flex items-center justify-center gap-2 hover:border-tea-accent hover:text-tea-accent shadow-2xs transition disabled:opacity-50"
+          >
+            {sendingTelegram ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-tea-accent" />
+                Đang gửi file gốc sang Telegram…
+              </>
+            ) : (
+              <>
+                <Send className="w-3.5 h-3.5 text-tea-accent" />
+                {telegramSentAt
+                  ? 'Gửi lại Telegram (file gốc)'
+                  : 'Gửi Telegram (file gốc)'}
+              </>
+            )}
+          </button>
+
+          {telegramNote && (
+            <div
+              className={`p-2 rounded-lg border text-[11px] flex items-center gap-1.5 ${
+                telegramNote.tone === 'ok'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-amber-50 border-amber-200 text-amber-800'
+              }`}
+            >
+              {telegramNote.tone === 'ok' ? (
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              )}
+              <span>{telegramNote.text}</span>
+            </div>
+          )}
 
           {isActiveSceneArchived && (
             <div className="p-2 rounded-lg bg-amber-50 border border-amber-400 text-[11px] text-amber-900 flex items-center justify-between gap-2">

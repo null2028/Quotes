@@ -1,0 +1,56 @@
+{
+  "id": "nen-giay-iphone-ngang-base-ngai-b-2160x3",
+  "name": "nen-giay-iphone-ngang-base-ngai-B-2160x3840",
+  "fileName": "nen-giay-iphone-ngang-base-ngai-b-2160x3.png",
+  "originalFileName": "nen-giay-iphone-ngang-base-ngai-B-2160x3840.png",
+  "textureValue": "ts:rieng:nen-giay-iphone-ngang-base-ngai-b-2160x3",
+  "url": "/nen-giay/nen-rieng/nen-giay-iphone-ngang-base-ngai-b-2160x3.png",
+  "width": 2160,
+  "height": 3840,
+  "sizeBytes": 8481350,
+  "sourceFormat": "png",
+  "uploadedAt": "2026-12-05T11:50:19.440Z",
+  "inkMaskReady": true,
+  "contrast": {
+    "regions": [
+      {
+        "key": "header",
+        "label": "Header",
+        "inkP1": 12.69,
+        "inkMedian": 13.9,
+        "secondaryMedian": 4.84,
+        "accentMedian": 3.73,
+        "accentP1": 3.41,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "stage",
+        "label": "Sân khấu",
+        "inkP1": 12.79,
+        "inkMedian": 13.79,
+        "secondaryMedian": 4.8,
+        "accentMedian": 3.7,
+        "accentP1": 3.43,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "quote",
+        "label": "Khối chữ",
+        "inkP1": 12.56,
+        "inkMedian": 13.76,
+        "secondaryMedian": 4.79,
+        "accentMedian": 3.69,
+        "accentP1": 3.37,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      }
+    ],
+    "warnings": [],
+    "hasWarnings": false
+  }
+}

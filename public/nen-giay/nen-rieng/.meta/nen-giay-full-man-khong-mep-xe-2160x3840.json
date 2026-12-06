@@ -1,0 +1,56 @@
+{
+  "id": "nen-giay-full-man-khong-mep-xe-2160x3840",
+  "name": "nen-giay-full-man-khong-mep-xe-2160x3840",
+  "fileName": "nen-giay-full-man-khong-mep-xe-2160x3840.png",
+  "originalFileName": "nen-giay-full-man-khong-mep-xe-2160x3840.png",
+  "textureValue": "ts:rieng:nen-giay-full-man-khong-mep-xe-2160x3840",
+  "url": "/nen-giay/nen-rieng/nen-giay-full-man-khong-mep-xe-2160x3840.png",
+  "width": 2160,
+  "height": 3840,
+  "sizeBytes": 8246005,
+  "sourceFormat": "png",
+  "uploadedAt": "2026-12-05T09:30:55.801Z",
+  "inkMaskReady": true,
+  "contrast": {
+    "regions": [
+      {
+        "key": "header",
+        "label": "Header",
+        "inkP1": 13.05,
+        "inkMedian": 14.27,
+        "secondaryMedian": 4.97,
+        "accentMedian": 3.83,
+        "accentP1": 3.5,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "stage",
+        "label": "Sân khấu",
+        "inkP1": 13.15,
+        "inkMedian": 14.24,
+        "secondaryMedian": 4.96,
+        "accentMedian": 3.82,
+        "accentP1": 3.53,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "quote",
+        "label": "Khối chữ",
+        "inkP1": 13.18,
+        "inkMedian": 14.23,
+        "secondaryMedian": 4.96,
+        "accentMedian": 3.82,
+        "accentP1": 3.54,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      }
+    ],
+    "warnings": [],
+    "hasWarnings": false
+  }
+}

@@ -958,6 +958,8 @@ export function evaluateStageScriptAtFrame(
         { poseName: 'give', key: 'give' },
         { poseName: 'hold_up', key: 'holdUp' },
         { poseName: 'push', key: 'push' },
+        { poseName: 'sit_relax', key: 'sitRelax' },
+        { poseName: 'sit_hug', key: 'sitHug' },
       ];
       const poseWeightSegs: Record<
         keyof TravelerPoseWeights,
@@ -968,6 +970,8 @@ export function evaluateStageScriptAtFrame(
         give: [],
         holdUp: [],
         push: [],
+        sitRelax: [],
+        sitHug: [],
       };
       const colorEvents: Array<{
         startFrame: number;
@@ -1165,9 +1169,13 @@ export function evaluateStageScriptAtFrame(
           ? Math.sin(breathPhase) * TEMPO.STILL_LEAN_BREATH_AMP_DEG
           : 0;
       const leanDeg = rawLeanDeg + stillBreathLean;
+      const isActorInitSit =
+        actor.pose === 'sit_lean' ||
+        actor.pose === 'sit_relax' ||
+        actor.pose === 'sit_hug';
       const sitProgress = evaluateNumericChannel(
         frame,
-        actor.sitProgress ?? (actor.pose === 'sit_lean' ? 1 : 0),
+        actor.sitProgress ?? (isActorInitSit ? 1 : 0),
         sitSegs
       ).value;
       const initTea =
@@ -1211,6 +1219,8 @@ export function evaluateStageScriptAtFrame(
         give: 0,
         holdUp: 0,
         push: 0,
+        sitRelax: 0,
+        sitHug: 0,
       };
       for (const { poseName, key } of poseWeightChannels) {
         poseWeights[key] = evaluateNumericChannel(
@@ -2335,7 +2345,10 @@ export function evaluateStageScriptAtFrame(
       }
 
       const isSeatedInitially =
-        actor.sitProgress >= 0.5 || actorSpec?.pose === 'sit_lean';
+        actor.sitProgress >= 0.5 ||
+        actorSpec?.pose === 'sit_lean' ||
+        actorSpec?.pose === 'sit_relax' ||
+        actorSpec?.pose === 'sit_hug';
       const actorStartSec = isSeatedInitially
         ? (1.2 + actorIdx * 0.16) * timeScale
         : (0.35 + actorIdx * 0.16) * timeScale;

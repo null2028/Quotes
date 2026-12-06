@@ -764,7 +764,7 @@
     "seedComment": "",
     "publishSlot": "Anytime",
     "publishMood": "Nhẹ nhàng",
-    "fontSizeScale": 1,
+    "fontSizeScale": 1.0952,
     "segments": [
       "Giữa đông hoa nở sớm mai,",
       "Chắc là cây đã yêu ai mất rồi.",
@@ -810,5 +810,7 @@
     },
     "brandText": "TRÀ NGUỘI"
   },
-  "videoUrl": "/output/quote-039/Ch%C3%A9n%2039%20-%20Y%C3%AAu%20ai-ts-g4-off-xam-mvua-fdan-cgiu%20(nhac).mp4?v=1796091621198"
+  "videoUrl": "/output/quote-039/Ch%C3%A9n%2039%20-%20Y%C3%AAu%20ai-ts-g4-off-xam-mvua-fdan-cgiu%20(nhac).mp4?v=1796125493592",
+  "shelved": true,
+  "shelvedAt": "2026-12-04T11:10:48.745Z"
 }

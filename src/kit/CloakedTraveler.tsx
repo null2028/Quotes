@@ -31,6 +31,8 @@ export type TravelerPose =
   | 'stand'
   | 'push'
   | 'sit_lean'
+  | 'sit_relax'
+  | 'sit_hug'
   | 'look_up'
   | 'reach_out'
   | 'hold_up'
@@ -42,6 +44,8 @@ export interface TravelerPoseWeights {
   give: number;
   holdUp: number;
   push: number;
+  sitRelax?: number;
+  sitHug?: number;
 }
 
 export interface CloakedTravelerProps {
@@ -161,10 +165,12 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
 
   const isFront = facing === 'front';
   const dir = facing === 'left' ? -1 : 1;
+  const isSitPose =
+    pose === 'sit_lean' || pose === 'sit_relax' || pose === 'sit_hug';
   const effectiveSit =
     sitProgress !== undefined
       ? Math.max(0, Math.min(1, sitProgress))
-      : pose === 'sit_lean'
+      : isSitPose
         ? 1
         : 0;
 
@@ -214,6 +220,16 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
       ? 1
       : 0;
   const wPush = poseWeights ? poseWeights.push : pose === 'push' ? 1 : 0;
+  const wSitRelax = poseWeights
+    ? (poseWeights.sitRelax ?? 0)
+    : pose === 'sit_relax'
+      ? 1
+      : 0;
+  const wSitHug = poseWeights
+    ? (poseWeights.sitHug ?? 0)
+    : pose === 'sit_hug'
+      ? 1
+      : 0;
   const wSitSlump =
     effectiveSit * Math.max(0, Math.min(1, (leanDeg - 3) / INK_SIT_SLUMP_DIVISOR));
   // deepSlump: khả năng mới — gục đầu xuống bàn khi leanDeg > 13 và đang ngồi
@@ -262,27 +278,37 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
     breathLiftY * 0.18 +
     gazeHeadLiftY;
 
-  // Tà áo dưới (Hip Base) luôn nằm ngang vững chãi trên ghế/mặt đất; lưng áo trên uốn mượt theo cột sống
+  // Tà áo dưới (Hip Base): khi ngồi, tà trước trải mềm theo đùi (hình chữ L mềm), sit_relax hơi ngả mở lưng, sit_hug ôm gọn gối
   const backHemX =
-    (solidFill ? -9.6 : -9.0) + 0.6 * effectiveSit + hemFlutter * 0.75;
+    (solidFill ? -9.6 : -9.0) +
+    0.4 * effectiveSit -
+    1.4 * wSitRelax +
+    0.8 * wSitHug +
+    hemFlutter * (0.75 - 0.35 * effectiveSit);
   const frontHemX =
-    (solidFill ? 7.6 : 7.8) + 1.0 * effectiveSit + hemFlutter * 0.35;
+    (solidFill ? 7.6 : 7.8) +
+    3.8 * effectiveSit +
+    1.4 * wSitRelax -
+    1.2 * wSitHug +
+    hemFlutter * (0.35 - 0.15 * effectiveSit);
   const topBackX = (solidFill ? -3.3 : -3.8) + shoulderShiftX;
   const topFrontX = (solidFill ? 3.3 : 3.8) + shoulderShiftX;
   const topShoulderY = (solidFill ? -34.6 : -34.8) + shoulderDropY;
 
   const backCtrl1X = -7.8 + shoulderShiftX * 0.68;
   const backCtrl2X =
-    -10.6 + midSpineShiftX * 0.35 + hemFlutter * 0.55;
-  const frontCtrl1X = 8.2 + midSpineShiftX * 0.55;
+    -10.6 + midSpineShiftX * 0.35 - 1.4 * wSitRelax + hemFlutter * 0.55;
+  const frontCtrl1X =
+    8.2 + midSpineShiftX * 0.55 + 2.8 * effectiveSit + 1.2 * wSitHug;
   const frontCtrl2X = 7.0 + shoulderShiftX * 0.72;
+  const hemMidY = -9.0 + 0.6 * effectiveSit;
 
-  const cloakD = `M ${topBackX.toFixed(2)} ${topShoulderY.toFixed(2)} C ${backCtrl1X.toFixed(2)} ${(-26.2 + shoulderDropY * 0.65).toFixed(2)} ${backCtrl2X.toFixed(2)} -15.8 ${backHemX.toFixed(2)} -10.4 Q -1.2 -9.0 ${frontHemX.toFixed(2)} -10.8 C ${frontCtrl1X.toFixed(2)} -16.8 ${frontCtrl2X.toFixed(2)} ${(-26.4 + shoulderDropY * 0.65).toFixed(2)} ${topFrontX.toFixed(2)} ${topShoulderY.toFixed(2)} Q ${(shoulderShiftX).toFixed(2)} ${(topShoulderY - 1.0).toFixed(2)} ${topBackX.toFixed(2)} ${topShoulderY.toFixed(2)} Z`;
+  const cloakD = `M ${topBackX.toFixed(2)} ${topShoulderY.toFixed(2)} C ${backCtrl1X.toFixed(2)} ${(-26.2 + shoulderDropY * 0.65).toFixed(2)} ${backCtrl2X.toFixed(2)} -15.8 ${backHemX.toFixed(2)} -10.4 Q -0.4 ${hemMidY.toFixed(2)} ${frontHemX.toFixed(2)} -10.6 C ${frontCtrl1X.toFixed(2)} -16.6 ${frontCtrl2X.toFixed(2)} ${(-26.4 + shoulderDropY * 0.65).toFixed(2)} ${topFrontX.toFixed(2)} ${topShoulderY.toFixed(2)} Q ${(shoulderShiftX).toFixed(2)} ${(topShoulderY - 1.0).toFixed(2)} ${topBackX.toFixed(2)} ${topShoulderY.toFixed(2)} Z`;
 
   // === 2. CHÂN 2-BONE ANALYTIC IK (Hip -> Knee -> Foot) ===
   // Chiều dài đùi (thighLen) & cẳng chân (calfLen) giải bằng định lý Cosin, đầu gối luôn gập về phía trước (bendDir = -1)
-  const thighLen = 5.7 + 2.4 * effectiveSit;
-  const calfLen = 5.7 + 3.8 * effectiveSit;
+  const thighLen = 5.7 + 2.6 * effectiveSit - 0.6 * wSitHug;
+  const calfLen = 5.7 + 3.8 * effectiveSit - 0.8 * wSitHug;
   const hipY = -11.0 - stepBob + sitDrop;
 
   // Khi đi bộ, bàn chân đang bước về trước nhấc nhẹ lên khỏi mặt đất để đầu gối gập tự nhiên
@@ -290,7 +316,8 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
   const frontStepLift = act * Math.max(0, stepSin) * 1.25;
 
   const backHipX = -1.8 + 2.6 * effectiveSit;
-  const backFootTargetX = -1.8 + legSwing + 9.2 * effectiveSit;
+  const backFootTargetX =
+    -1.8 + legSwing + 9.2 * effectiveSit + 2.8 * wSitRelax - 3.6 * wSitHug;
   const backFootTargetY = -backStepLift;
   const backLegIK = solveTwoBoneIK(
     backHipX,
@@ -303,7 +330,8 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
   );
 
   const frontHipX = 1.9 + 1.2 * effectiveSit;
-  const frontFootTargetX = 1.9 - legSwing + 7.4 * effectiveSit;
+  const frontFootTargetX =
+    1.9 - legSwing + 7.4 * effectiveSit + 5.2 * wSitRelax - 4.2 * wSitHug;
   const frontFootTargetY = -frontStepLift;
   const frontLegIK = solveTwoBoneIK(
     frontHipX,
@@ -397,20 +425,38 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
     // TB3b (23/11): Khôi phục hoàn toàn hình gốc bóng mực tối giản (áo chuông, đầu tròn, 2 chân, đuôi ngựa).
     // KHÔNG hạ đầu vào áo (giữ nguyên khoảng cổ gốc ở mọi tư thế ngồi/leanDeg/gazeY); cả đầu và áo cùng hạ theo sitDrop.
     const frontSeated = effectiveSit >= 0.5;
-    const frontTiltDeg = Math.max(-10, Math.min(10, leanDeg)) * 0.45;
+    const frontTiltDeg =
+      Math.max(-14, Math.min(14, leanDeg)) * (frontSeated ? 0.42 : 0.45);
     const frontHeadX =
       frontSeated && Math.abs(leanDeg) > 0.1
-        ? Math.max(-1.8, Math.min(1.8, leanDeg * 0.18))
+        ? Math.max(-2.2, Math.min(2.2, leanDeg * 0.16))
         : 0;
     const frontHeadY = -42.3 - breathLiftY * 0.18;
     const frontHeadCenterY = frontHeadY - (solidFill ? 0.5 : 0);
     const frontTorsoScaleY = breathScaleY;
-    const frontCloakD = `M -5.4 -34.6 C -8.6 -27.2 -10.2 -17.5 -9.4 -10.4 Q 0 -9.0 9.4 -10.4 C 10.2 -17.5 8.6 -27.2 5.4 -34.6 Q 0 -35.8 -5.4 -34.6 Z`;
+    const frontHemW = frontSeated ? (wSitHug >= 0.45 ? 10.0 : 10.6) : 9.4;
+    const frontCloakD = `M -5.4 -34.6 C -8.6 -27.2 ${(-frontHemW - 0.6).toFixed(2)} -17.5 ${(-frontHemW).toFixed(2)} -10.2 Q 0 ${(frontSeated ? -8.4 : -9.0).toFixed(2)} ${frontHemW.toFixed(2)} -10.2 C ${(frontHemW + 0.6).toFixed(2)} -17.5 8.6 -27.2 5.4 -34.6 Q 0 -35.8 -5.4 -34.6 Z`;
+    const frontLeftLegD = !frontSeated
+      ? `M -3.6 ${hipY.toFixed(2)} L -3.9 -4.8 L -4.1 0`
+      : wSitHug >= 0.45
+        ? `M -3.6 ${hipY.toFixed(2)} Q -5.0 -5.8 -3.0 -0.3`
+        : wSitRelax >= 0.45
+          ? `M -3.8 ${hipY.toFixed(2)} Q -4.4 -5.2 -4.0 0`
+          : `M -3.8 ${hipY.toFixed(2)} Q -4.4 -5.4 -4.1 0`;
+    const frontRightLegD = !frontSeated
+      ? `M 3.6 ${hipY.toFixed(2)} L 3.9 -4.8 L 4.1 0`
+      : wSitHug >= 0.45
+        ? `M 3.6 ${hipY.toFixed(2)} Q 5.0 -5.8 3.0 -0.3`
+        : wSitRelax >= 0.45
+          ? `M 3.8 ${hipY.toFixed(2)} Q 4.4 -5.2 3.2 -0.3`
+          : `M 3.8 ${hipY.toFixed(2)} Q 4.4 -5.4 4.1 0`;
     const frontPonytailNode = (() => {
       if (!ponytail || washMult <= 0.005) return null;
-      const swayTail = breezeCos * 0.55;
-      const px = 5.6 + frontHeadX;
-      const tailD = `M ${px.toFixed(2)} ${(frontHeadCenterY + 1.2).toFixed(2)} C ${(px + 3.3 + swayTail * 0.4).toFixed(2)} ${(frontHeadCenterY + 2.2).toFixed(2)} ${(px + 4.4 + swayTail).toFixed(2)} ${(frontHeadCenterY + 7.4).toFixed(2)} ${(px + 2.5 + swayTail * 1.1).toFixed(2)} ${(frontHeadCenterY + 12.8).toFixed(2)} C ${(px + 1.4 + swayTail * 0.7).toFixed(2)} ${(frontHeadCenterY + 9.0).toFixed(2)} ${(px + 0.7 + swayTail * 0.35).toFixed(2)} ${(frontHeadCenterY + 5.2).toFixed(2)} ${(px - 0.4).toFixed(2)} ${(frontHeadCenterY + 2.6).toFixed(2)} Z`;
+      const swayTail = breezeCos * 0.4;
+      // Giữ dáng đuôi tóc rủ đặc trưng của nguoi_b, chỉ hơi lệch nhẹ sau gáy (px = 2.8) để nhìn thẳng tự nhiên
+      const px = 2.8 + frontHeadX;
+      const py = frontHeadCenterY;
+      const tailD = `M ${(px - 0.6).toFixed(2)} ${(py + 1.6).toFixed(2)} C ${(px + 2.4 + swayTail * 0.35).toFixed(2)} ${(py + 2.6).toFixed(2)} ${(px + 3.4 + swayTail * 0.85).toFixed(2)} ${(py + 7.0).toFixed(2)} ${(px + 2.0 + swayTail * 0.95).toFixed(2)} ${(py + 12.2).toFixed(2)} C ${(px + 0.9 + swayTail * 0.55).toFixed(2)} ${(py + 8.8).toFixed(2)} ${(px + 0.2 + swayTail * 0.25).toFixed(2)} ${(py + 5.2).toFixed(2)} ${(px - 1.0).toFixed(2)} ${(py + 2.8).toFixed(2)} Z`;
       return (
         <g>
           <path d={tailD} fill={bgColor} stroke="none" opacity={washMult} />
@@ -426,15 +472,38 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
       );
     })();
 
+    const frontFoldLeftD =
+      frontSeated && wSitHug >= 0.45
+        ? 'M -4.0 -28.0 Q -5.2 -19.2 -2.2 -14.0'
+        : frontSeated && wSitRelax >= 0.45
+          ? 'M -4.0 -28.0 Q -6.2 -19.8 -6.8 -12.6'
+          : 'M -3.8 -28.0 Q -4.4 -20.5 -4.6 -13.2';
+    const frontFoldRightD =
+      frontSeated && wSitHug >= 0.45
+        ? 'M 4.0 -28.0 Q 5.2 -19.2 2.2 -14.0'
+        : frontSeated && wSitRelax >= 0.45
+          ? 'M 4.0 -28.0 Q 5.8 -19.8 3.6 -13.4'
+          : 'M 3.8 -28.0 Q 4.4 -20.5 4.6 -13.2';
+
     return (
       <g
         transform={`translate(${x}, ${y}) scale(${scale}, ${scale})`}
         style={{ opacity }}
       >
+        {frontSeated && washMult > 0.05 && (
+          <ellipse
+            cx={0}
+            cy={(-9.2 + sitDrop).toFixed(2)}
+            rx={11.0}
+            ry={1.9}
+            fill={color}
+            opacity={0.13 * washMult}
+          />
+        )}
         {limbStrokeP > 0.002 && (
           <>
             <path
-              d={`M -3.6 ${hipY.toFixed(2)} L -3.9 -4.8 L -4.1 0`}
+              d={frontLeftLegD}
               fill="none"
               stroke={color}
               strokeWidth={effStroke * limbMult}
@@ -444,7 +513,7 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
               {...limbDrawProps}
             />
             <path
-              d={`M 3.6 ${hipY.toFixed(2)} L 3.9 -4.8 L 4.1 0`}
+              d={frontRightLegD}
               fill="none"
               stroke={color}
               strokeWidth={effStroke * limbMult}
@@ -461,6 +530,7 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
         >
           {solidFill ? (
             <>
+              {frontPonytailNode}
               {washMult > 0.005 && (
                 <path d={frontCloakD} fill={bgColor} stroke="none" opacity={washMult} />
               )}
@@ -476,16 +546,25 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
                 {...cloakDrawProps}
               />
               {washMult > 0.05 && (
-                <path
-                  d="M -1.8 -31.0 C -2.4 -23.5 -2.8 -16.8 -2.2 -10.8"
-                  fill="none"
-                  stroke={bgColor}
-                  strokeWidth={effStroke * INK_FOLD_STROKE_MULT_SOLID}
-                  strokeLinecap="round"
-                  opacity={INK_FOLD_OPACITY_SOLID * washMult}
-                />
+                <>
+                  <path
+                    d={frontFoldLeftD}
+                    fill="none"
+                    stroke={bgColor}
+                    strokeWidth={effStroke * (INK_FOLD_STROKE_MULT_SOLID * 0.85)}
+                    strokeLinecap="round"
+                    opacity={0.38 * washMult}
+                  />
+                  <path
+                    d={frontFoldRightD}
+                    fill="none"
+                    stroke={bgColor}
+                    strokeWidth={effStroke * (INK_FOLD_STROKE_MULT_SOLID * 0.85)}
+                    strokeLinecap="round"
+                    opacity={0.38 * washMult}
+                  />
+                </>
               )}
-              {frontPonytailNode}
               {washMult > 0.005 && (
                 <circle cx={frontHeadX} cy={frontHeadCenterY} r={headR} fill={bgColor} stroke="none" opacity={washMult} />
               )}
@@ -503,6 +582,7 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
             </>
           ) : (
             <>
+              {frontPonytailNode}
               {washMult > 0.005 && (
                 <path d={frontCloakD} fill={bgColor} stroke="none" opacity={washMult} />
               )}
@@ -517,7 +597,6 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
                 strokeLinejoin="round"
                 {...cloakDrawProps}
               />
-              {frontPonytailNode}
               {washMult > 0.005 && (
                 <circle cx={frontHeadX} cy={frontHeadCenterY} r={headR} fill={bgColor} opacity={washMult} />
               )}
@@ -544,6 +623,16 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
       transform={`translate(${x}, ${y}) scale(${dir * scale}, ${scale})`}
       style={{ opacity }}
     >
+      {effectiveSit >= 0.5 && washMult > 0.05 && (
+        <ellipse
+          cx={0.8}
+          cy={(-9.2 + sitDrop).toFixed(2)}
+          rx={10.8}
+          ry={2.0}
+          fill={color}
+          opacity={0.13 * washMult}
+        />
+      )}
       {/* Hai chân giải bằng 2-Bone IK: Đùi -> Đầu gối -> Bàn chân */}
       {limbStrokeP > 0.002 && (
         <>
@@ -659,8 +748,8 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
               />
             )}
 
-            {/* Cánh tay làm việc / gối lên mặt bàn khi ngồi vào bàn (khả năng mới: khuỷu tay và cẳng tay nằm trên mặt bàn, không thò xuống gầm bàn) */}
-            {limbStrokeP > 0.002 && effectiveSit > 0.4 && (
+            {/* Cánh tay làm việc / gối lên mặt bàn khi ngồi vào bàn (chỉ dùng cho sit_lean; sit_relax/sit_hug có tay riêng bên dưới cho cả solidFill & outline) */}
+            {limbStrokeP > 0.002 && effectiveSit > 0.4 && wSitRelax < 0.5 && wSitHug < 0.5 && (
               <path
                 d={(() => {
                   const elbowX = shoulderX + 3.2 + deepSlump * 1.4;
@@ -674,7 +763,7 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
                 strokeWidth={effStroke * (limbMult * 0.92)}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                opacity={limbOpacity * effectiveSit * limbInkGate}
+                opacity={limbOpacity * effectiveSit * (1 - Math.max(wSitRelax, wSitHug)) * limbInkGate}
                 {...limbDrawProps}
               />
             )}
@@ -779,6 +868,32 @@ export const CloakedTraveler: React.FC<CloakedTravelerProps> = ({
               </g>
             )}
           </>
+        )}
+
+        {/* Cánh tay cho tư thế ngồi thư giãn (chống tay ra sau) & ôm gối — hoạt động ở cả solidFill lẫn outline */}
+        {limbStrokeP > 0.002 && effectiveSit > 0.4 && wSitRelax > 0.05 && (
+          <path
+            d={`M ${(shoulderX - 4.2).toFixed(2)} ${(shoulderY + 1.4).toFixed(2)} L ${(shoulderX - 8.4).toFixed(2)} -18.6 L ${(backHemX - 3.6).toFixed(2)} -9.8`}
+            fill="none"
+            stroke={color}
+            strokeWidth={effStroke * (limbMult * 0.92)}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity={limbOpacity * effectiveSit * wSitRelax * limbInkGate}
+            {...limbDrawProps}
+          />
+        )}
+        {limbStrokeP > 0.002 && effectiveSit > 0.4 && wSitHug > 0.05 && (
+          <path
+            d={`M ${shoulderX.toFixed(2)} ${(shoulderY + 1.2).toFixed(2)} Q ${(shoulderX + 4.8).toFixed(2)} -18.8 ${(frontLegIK.jx + 0.6).toFixed(2)} ${(frontLegIK.jy + 0.8).toFixed(2)}`}
+            fill="none"
+            stroke={color}
+            strokeWidth={effStroke * (limbMult * 0.92)}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity={limbOpacity * effectiveSit * wSitHug * limbInkGate}
+            {...limbDrawProps}
+          />
         )}
 
         {limbStrokeP > 0.002 &&

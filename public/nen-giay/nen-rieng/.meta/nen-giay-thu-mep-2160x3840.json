@@ -1,0 +1,56 @@
+{
+  "id": "nen-giay-thu-mep-2160x3840",
+  "name": "nen-giay-thu-mep-2160x3840",
+  "fileName": "nen-giay-thu-mep-2160x3840.png",
+  "originalFileName": "nen-giay-thu-mep-2160x3840.png",
+  "textureValue": "ts:rieng:nen-giay-thu-mep-2160x3840",
+  "url": "/nen-giay/nen-rieng/nen-giay-thu-mep-2160x3840.png",
+  "width": 2160,
+  "height": 3840,
+  "sizeBytes": 7159722,
+  "sourceFormat": "png",
+  "uploadedAt": "2026-12-05T03:05:14.909Z",
+  "inkMaskReady": true,
+  "contrast": {
+    "regions": [
+      {
+        "key": "header",
+        "label": "Header",
+        "inkP1": 11.75,
+        "inkMedian": 13.57,
+        "secondaryMedian": 4.73,
+        "accentMedian": 3.64,
+        "accentP1": 3.15,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "stage",
+        "label": "Sân khấu",
+        "inkP1": 12.22,
+        "inkMedian": 13.5,
+        "secondaryMedian": 4.7,
+        "accentMedian": 3.62,
+        "accentP1": 3.28,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "quote",
+        "label": "Khối chữ",
+        "inkP1": 12.36,
+        "inkMedian": 13.5,
+        "secondaryMedian": 4.7,
+        "accentMedian": 3.62,
+        "accentP1": 3.32,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      }
+    ],
+    "warnings": [],
+    "hasWarnings": false
+  }
+}

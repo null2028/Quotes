@@ -255,6 +255,26 @@ export const studioApi = {
       body: JSON.stringify(options ?? {}),
     }),
 
+  pushCupToTelegram: (
+    cupId: string,
+    options?: {
+      captionOverride?: string;
+      seedCommentOverride?: string;
+    }
+  ) =>
+    requestJson<{
+      ok: boolean;
+      cup: CupRecord;
+      cups: CupRecord[];
+      telegramSentAt: string;
+      fileName: string;
+      sizeBytes: number;
+      coverFileName?: string;
+    }>(`/api/cups/${encodeURIComponent(cupId)}/push-telegram`, {
+      method: 'POST',
+      body: JSON.stringify(options ?? {}),
+    }),
+
   getAirtableCache: () =>
     requestJson<{ cache: AirtableWorkspaceCache | null }>('/api/airtable/cache'),
 

@@ -1,0 +1,321 @@
+{
+  "id": "quote-043",
+  "cupNumber": "43",
+  "status": "completed",
+  "progress": 100,
+  "captionText": "",
+  "scriptGoc": {
+    "title": "Bằng lòng",
+    "textFormat": "POEM",
+    "segments": [
+      "Đặt ra bao nhiêu tiêu chuẩn,",
+      "Rồi cũng hóa bằng không.",
+      "Bởi từ ngày em đến,",
+      "Tôi vốn đã bằng lòng."
+    ],
+    "pivotWord": "bằng lòng",
+    "stageScript": {
+      "sceneId": "SCRIPT_BANG_LONG_GAP_MAY_BAY_V2",
+      "name": "Tờ tiêu chuẩn gấp thành máy bay giấy đỏ bay đi",
+      "description": "Lữ khách đứng trên khoảng sân thoáng nhìn tờ giấy ghi những dòng tiêu chuẩn lơ lửng trước mặt trong khi người thương buộc tóc đuôi ngựa bước chậm từ phải tới đứng đối diện; đúng chữ 'bằng lòng', chính tờ giấy tiêu chuẩn gấp biến hình thành chiếc máy bay giấy đỏ Chu Sa bay lượn lên bầu trời phía trên hai người.",
+      "act1": "Lữ khách đứng nhìn tờ giấy ghi các dòng tiêu chuẩn lơ lửng trước mặt; người thương bước chậm từ bên phải tiến vào dừng lại đối diện.",
+      "act2AtPivot": "Đúng chữ 'bằng lòng', chính tờ giấy tiêu chuẩn gấp biến hình thành chiếc máy bay giấy đỏ Chu Sa rồi bay lượn cong mềm lên bầu trời phía trên hai người.",
+      "act3Afterimage": "Máy đẩy nhẹ giữ trọn hai bóng người đứng đối diện nhau dưới khoảng trời có chiếc máy bay giấy đỏ Chu Sa đang lượn êm.",
+      "redProp": "giay_tieu_chuan",
+      "tags": [
+        "tu_do",
+        "tieu_chuan",
+        "gap_may_bay_giay",
+        "nguoi_b"
+      ],
+      "che_do": "tu_do",
+      "terrain": {
+        "type": "flat",
+        "y": 348,
+        "startX": 62,
+        "endX": 478
+      },
+      "atmosphere": [],
+      "actors": [
+        {
+          "id": "hero",
+          "role": "lu_khach",
+          "x": 206,
+          "scale": 1.32,
+          "facing": "right",
+          "pose": "stand",
+          "leanDeg": 4,
+          "layer": "mid",
+          "focusRole": "hero",
+          "colorRole": "ink"
+        },
+        {
+          "id": "nguoi_b",
+          "role": "nguoi_b",
+          "ponytail": true,
+          "x": 386,
+          "scale": 1.28,
+          "facing": "left",
+          "pose": "walk",
+          "leanDeg": 2,
+          "opacity": 1,
+          "enterAt": "line_2+0.4s",
+          "fadeDuration": 1,
+          "layer": "mid",
+          "focusRole": "hero",
+          "colorRole": "ink"
+        }
+      ],
+      "props": [
+        {
+          "id": "may_troi",
+          "type": "custom_may_thoang_cham",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "ambient",
+          "x": 112,
+          "y": 158,
+          "colorRole": "secondary",
+          "opacity": 0.34,
+          "enterAt": "start",
+          "fadeDuration": 0.8,
+          "idle": {
+            "type": "bob",
+            "speed": 0.16,
+            "amplitude": 0.6
+          },
+          "shapes": [
+            {
+              "d": "M -32 3 C -18 -4 -4 -3 8 1 C 18 -3 28 -1 36 3",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.36
+            },
+            {
+              "d": "M -14 8 Q 4 4 20 7",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.28,
+              "opacity": 0.65
+            }
+          ]
+        },
+        {
+          "id": "nen_san_xa",
+          "type": "custom_chan_troi_xa",
+          "anchorType": "ground",
+          "layer": "far",
+          "focusRole": "ambient",
+          "x": 270,
+          "y": 0,
+          "colorRole": "secondary",
+          "opacity": 0.3,
+          "idle": "none",
+          "shapes": [
+            {
+              "d": "M -196 -16 C -132 -24 -68 -22 -4 -16 C 62 -10 132 -20 196 -14",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.36
+            }
+          ]
+        },
+        {
+          "id": "giay_tieu_chuan",
+          "type": "custom_giay_gap_may_bay",
+          "anchorType": "center",
+          "layer": "sky",
+          "focusRole": "hero",
+          "x": 252,
+          "y": 282,
+          "colorRole": "ink",
+          "opacity": 0.9,
+          "morphProgress": 0,
+          "idle": {
+            "type": "float",
+            "speed": 0.26,
+            "amplitude": 1.1
+          },
+          "shapes": [
+            {
+              "d": "M -11 -15 Q 0 -16 11 -15 Q 12 0 11 15 Q 0 16 -11 15 Q -12 0 -11 -15 Z",
+              "fill": "none",
+              "role": "ink",
+              "strokeScale": 0.66
+            },
+            {
+              "d": "M -6.8 -9.2 L -5.0 -7.6 L -2.8 -10.4 M -0.5 -8.8 L 6.8 -8.8",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.46
+            },
+            {
+              "d": "M -6.8 -3.2 L -5.0 -1.6 L -2.8 -4.4 M -0.5 -2.8 L 6.2 -2.8",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.46
+            },
+            {
+              "d": "M -6.8 2.8 L -5.0 4.4 L -2.8 1.6 M -0.5 3.2 L 5.6 3.2",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.46
+            },
+            {
+              "d": "M -6.8 8.8 L -5.0 10.4 L -2.8 7.6 M -0.5 9.2 L 4.4 9.2",
+              "fill": "none",
+              "role": "secondary",
+              "strokeScale": 0.44,
+              "opacity": 0.78
+            }
+          ],
+          "altShapes": [
+            {
+              "d": "M -16 -3 L 18 -11 L -3 9 L -6 1 L -16 -3 Z",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.84
+            },
+            {
+              "d": "M 18 -11 L -6 1 L -8 6 L -1 3",
+              "fill": "none",
+              "role": "accent",
+              "strokeScale": 0.56
+            },
+            {
+              "d": "M -14 5 C -24 10 -34 12 -44 16",
+              "fill": "none",
+              "role": "accent",
+              "dashed": true,
+              "strokeScale": 0.42,
+              "opacity": 0.65
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "zoom": 1,
+        "panX": 0,
+        "panY": 0
+      },
+      "timeline": [
+        {
+          "at": "start",
+          "duration": 15,
+          "target": "may_troi",
+          "toX": 268
+        },
+        {
+          "at": "line_2",
+          "duration": 2.2,
+          "target": "giay_tieu_chuan",
+          "rotate": -6
+        },
+        {
+          "at": "line_2+0.4s",
+          "duration": 4.6,
+          "target": "nguoi_b",
+          "toX": 308
+        },
+        {
+          "at": "pivot-0.3s",
+          "duration": 0.4,
+          "exactDuration": true,
+          "target": "nguoi_b",
+          "pose": "stand",
+          "leanDeg": 4
+        },
+        {
+          "at": "pivot-0.08s",
+          "duration": 0.75,
+          "exactDuration": true,
+          "target": "giay_tieu_chuan",
+          "colorRole": "accent",
+          "morphProgress": 1
+        },
+        {
+          "at": "pivot-0.08s",
+          "duration": 2.6,
+          "exactDuration": true,
+          "target": "giay_tieu_chuan",
+          "toX": 336,
+          "toY": 184,
+          "arcY": -16,
+          "rotate": -10
+        },
+        {
+          "at": "pivot-0.15s",
+          "duration": 1.5,
+          "exactDuration": true,
+          "target": "hero",
+          "leanDeg": 8
+        },
+        {
+          "at": "pivot-0.2s",
+          "duration": 2.4,
+          "exactDuration": true,
+          "target": "camera",
+          "zoom": 1.15,
+          "panX": 6,
+          "panY": -16
+        }
+      ]
+    }
+  },
+  "props": {
+    "id": "quote-043",
+    "textFormat": "POEM",
+    "title": "Bằng lòng",
+    "author": "",
+    "seedComment": "",
+    "publishSlot": "Anytime",
+    "publishMood": "Nhẹ nhàng",
+    "fontSizeScale": 1,
+    "segments": [
+      "Đặt ra bao nhiêu tiêu chuẩn,",
+      "Rồi cũng hóa bằng không.",
+      "Bởi từ ngày em đến,",
+      "Tôi vốn đã... bằng lòng."
+    ],
+    "pivotWord": "bằng lòng",
+    "highlightStyle": "BOTH",
+    "durationMode": "AUTO_SEED",
+    "targetDurationSeconds": 15,
+    "typingSpeedMsPerChar": 55,
+    "holdAfterFinishSeconds": 5.5,
+    "themeId": "MINIMAL_LIGHT",
+    "stageTuning": {
+      "offsetX": 0,
+      "offsetY": 0,
+      "scale": 1,
+      "strokeScale": 1
+    },
+    "motion": {
+      "sceneId": "SCRIPT_BANG_LONG_GAP_MAY_BAY_V2",
+      "archetype": "SCRIPT_BANG_LONG_GAP_MAY_BAY_V2",
+      "pacingMode": "CONTEMPLATIVE",
+      "stateA": {
+        "intensity": 0.85,
+        "spread": 0.25,
+        "tiltDeg": -14
+      },
+      "stateB": {
+        "intensity": 0.08,
+        "spread": 0.72,
+        "tiltDeg": 0
+      }
+    },
+    "bgm": {
+      "audioMode": "PIVOT_ACCENT",
+      "foleyPivotStyle": "AUTO",
+      "trackFile": "audio01-cut-14-34.mp3",
+      "trackStartSec": 0,
+      "trackGainDb": 0,
+      "trackMode": "MIX"
+    },
+    "brandText": "TRÀ NGUỘI"
+  },
+  "videoUrl": "/output/quote-043/Ch%C3%A9n%2043%20-%20B%E1%BA%B1ng%20l%C3%B2ng-ts-h5-off-xam-mvua-fdan-cgiu%20(nhac).mp4?v=1796181217484",
+  "shelved": true,
+  "shelvedAt": "2026-12-04T11:10:22.754Z"
+}

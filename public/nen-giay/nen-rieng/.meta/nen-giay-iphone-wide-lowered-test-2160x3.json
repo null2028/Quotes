@@ -1,0 +1,56 @@
+{
+  "id": "nen-giay-iphone-wide-lowered-test-2160x3",
+  "name": "nen-giay-iphone-wide-lowered-test-2160x3840",
+  "fileName": "nen-giay-iphone-wide-lowered-test-2160x3.png",
+  "originalFileName": "nen-giay-iphone-wide-lowered-test-2160x3840.png",
+  "textureValue": "ts:rieng:nen-giay-iphone-wide-lowered-test-2160x3",
+  "url": "/nen-giay/nen-rieng/nen-giay-iphone-wide-lowered-test-2160x3.png",
+  "width": 2160,
+  "height": 3840,
+  "sizeBytes": 8368144,
+  "sourceFormat": "png",
+  "uploadedAt": "2026-12-05T09:18:23.110Z",
+  "inkMaskReady": true,
+  "contrast": {
+    "regions": [
+      {
+        "key": "header",
+        "label": "Header",
+        "inkP1": 12.15,
+        "inkMedian": 13.73,
+        "secondaryMedian": 4.78,
+        "accentMedian": 3.68,
+        "accentP1": 3.26,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "stage",
+        "label": "Sân khấu",
+        "inkP1": 12.59,
+        "inkMedian": 13.7,
+        "secondaryMedian": 4.77,
+        "accentMedian": 3.68,
+        "accentP1": 3.38,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      },
+      {
+        "key": "quote",
+        "label": "Khối chữ",
+        "inkP1": 12.73,
+        "inkMedian": 13.67,
+        "secondaryMedian": 4.76,
+        "accentMedian": 3.67,
+        "accentP1": 3.42,
+        "lowInk": false,
+        "lowSecondary": false,
+        "lowAccent": false
+      }
+    ],
+    "warnings": [],
+    "hasWarnings": false
+  }
+}

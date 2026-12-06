@@ -50,6 +50,7 @@ import {
   resolveYtDlpBinary,
   upsertTikTokIntelRecord,
 } from './tiktokIntelService';
+import { pushCupToTelegram } from './telegramService';
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const SKILL_DIR = path.resolve(PROJECT_ROOT, '.agents/skills/dao-dien-tra-nguoi');
@@ -548,6 +549,30 @@ export function createStudioApiApp() {
           : 500;
       res
         .status(statusCode)
+        .json({ error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  // 5c. Đẩy nguyên file MP4 gốc (không nén) + Caption + Bình luận mồi sang Telegram
+  app.post('/api/cups/:id/push-telegram', (req, res) => {
+    try {
+      const captionOverride =
+        typeof req.body?.captionOverride === 'string'
+          ? req.body.captionOverride
+          : undefined;
+      const seedCommentOverride =
+        typeof req.body?.seedCommentOverride === 'string'
+          ? req.body.seedCommentOverride
+          : undefined;
+      const result = pushCupToTelegram({
+        cupId: req.params.id,
+        captionOverride,
+        seedCommentOverride,
+      });
+      res.json({ ok: true, ...result, cups: loadCups() });
+    } catch (err: unknown) {
+      res
+        .status(400)
         .json({ error: err instanceof Error ? err.message : String(err) });
     }
   });

@@ -41,6 +41,8 @@ export const TravelerPoseSchema = z.enum([
   'stand',
   'push',
   'sit_lean',
+  'sit_relax',
+  'sit_hug',
   'look_up',
   'reach_out',
   'hold_up',

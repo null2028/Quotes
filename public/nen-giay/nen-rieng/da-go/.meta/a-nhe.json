@@ -1,0 +1,61 @@
+{
+  "id": "a-nhe",
+  "name": "A-nhe",
+  "fileName": "a-nhe.png",
+  "originalFileName": "A-nhe.png",
+  "textureValue": "ts:rieng:a-nhe",
+  "url": "/nen-giay/nen-rieng/a-nhe.png",
+  "width": 2160,
+  "height": 3840,
+  "sizeBytes": 10155811,
+  "sourceFormat": "png",
+  "uploadedAt": "2026-12-04T07:09:58.508Z",
+  "inkMaskReady": true,
+  "contrast": {
+    "regions": [
+      {
+        "key": "header",
+        "label": "Header",
+        "inkP1": 6.85,
+        "inkMedian": 10.5,
+        "secondaryMedian": 3.66,
+        "accentMedian": 2.82,
+        "accentP1": 1.84,
+        "lowInk": true,
+        "lowSecondary": true,
+        "lowAccent": false
+      },
+      {
+        "key": "stage",
+        "label": "Sân khấu",
+        "inkP1": 7.58,
+        "inkMedian": 11.8,
+        "secondaryMedian": 4.11,
+        "accentMedian": 3.17,
+        "accentP1": 2.03,
+        "lowInk": false,
+        "lowSecondary": true,
+        "lowAccent": false
+      },
+      {
+        "key": "quote",
+        "label": "Khối chữ",
+        "inkP1": 9.15,
+        "inkMedian": 11.8,
+        "secondaryMedian": 4.11,
+        "accentMedian": 3.17,
+        "accentP1": 2.46,
+        "lowInk": false,
+        "lowSecondary": true,
+        "lowAccent": false
+      }
+    ],
+    "warnings": [
+      "Header: mực chính p1 = 6.85:1 (< 7:1)",
+      "Header: chữ phụ trung vị = 3.66:1 (< 4.5:1)",
+      "Sân khấu: chữ phụ trung vị = 4.11:1 (< 4.5:1)",
+      "Khối chữ: chữ phụ trung vị = 4.11:1 (< 4.5:1)"
+    ],
+    "hasWarnings": true
+  }
+}
