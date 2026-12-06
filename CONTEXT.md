@@ -1,3 +1,5 @@
+> ⚠️ **ĐÃ LỖI THỜI (đánh dấu 06/12/2026) — KHÔNG làm theo file này.** Đây là sổ tay thời Studio V8.3.1, nhiều chỗ mâu thuẫn với hệ thống hiện tại (15s cố định, trần 40 âm tiết, quy trình GitHub MCP, 3 bước làm Chén cũ). Sổ tay hiện hành là [AGENTS.md](AGENTS.md); quy trình làm Chén (chủ kênh + Gemini Web viết câu, `agy` viết JSON sân khấu, Claude Code điều phối qua `scripts/agy-dao-dien.mjs`) ở mục 1b của AGENTS.md. Giữ file này chỉ để tra lại lịch sử.
+
 # Sổ Tay Ngữ Cảnh Dự Án — TRÀ NGUỘI (`@tranguoi.15s`) · Studio V8.3.1
 
 > **Quy trình làm việc chuẩn (GitHub-Only)**: Chỉ làm việc trực tiếp với kho GitHub `null2028/Quotes` thông qua **GitHub MCP Server** (tạo nhánh riêng, commit, mở Pull Request, đọc kết quả GitHub Actions) và đồng bộ về `/Volumes/Data/Quotes` qua **GitHub Desktop**. Tuyệt đối không sử dụng bản sao tạm trên Google Drive.

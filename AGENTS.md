@@ -10,9 +10,32 @@
 - **Trà Nguội Studio** là hệ thống dựng video thơ/quote ngắn bằng **Remotion + React/Vite/Express** (`/Volumes/Data/Quotes`, chạy cục bộ tại `http://localhost:3688` qua `npm run app` hoặc `Trà Nguội.app`).
 - **Luồng chính hiện hành (Gói Chén ngữ nghĩa)**:
   0. Sáng tác câu chữ trên Gemini Web bằng skill `sang-tac-tra-nguoi` v2 (`sang-tac-tra-nguoi.zip`): Gemini đọc `references/giong-mau.md` để lên dây → mỗi lần 5 bản chỉ có thơ → chủ kênh phản hồi ngắn bằng tai ("3 giữ", "câu 2 gượng"…) → chốt → thread biên tập ghi Airtable Câu đã chốt + caption/mồi → câu chốt giữ nguyên văn sang skill đạo diễn. Skill học qua file trong thư mục (`giong-mau.md`, `cau-le.md`, `nhat-ky.md`), bản v1 bốn tầng lưu ở `references/_v1/`.
-  1. Đạo diễn trên Gemini Web dùng Skill sinh từ code (`npm run gen:skill` → `.agents/skills/dao-dien-tra-nguoi/dao-dien-tra-nguoi.zip`, kho đạo cụ 3 tầng A/B/C & 9 bộ bối cảnh `boi_canh.bo`) xuất **1 khối JSON Gói Chén** (`phien_ban_goi: 1`, không toạ độ/không `shapes`).
+  1. Đạo diễn: từ 01/12 do **`agy` (Antigravity CLI)** viết JSON sân khấu, **Claude Code điều phối** qua `scripts/agy-dao-dien.mjs` (xem mục 1b). Skill đạo diễn sinh từ code (`npm run gen:skill` → `.agents/skills/dao-dien-tra-nguoi/dao-dien-tra-nguoi.zip`, kho đạo cụ 3 tầng A/B/C & 9 bộ bối cảnh `boi_canh.bo`): mặc định **Làn tự do** (`che_do: "tu_do"`, `lan-tu-do.md` + `c19.json`), lối tắt **Gói Chén** (`phien_ban_goi: 1`, không toạ độ/không `shapes`). Dán tay skill lên Gemini Web vẫn dùng được khi `agy` không chạy.
   2. Dán vào Studio UI (`GeminiBundleImportModal`) hoặc chạy CLI (`npx tsx scripts/check-goi.mjs <file.json>`) → `parseGoiChen` → `compileSemanticStageScript` → `stageValidator` chặn cứng → `DeclarativeStagePlayer` → render MP4.
-  3. **51 kịch bản cũ** (`LEGACY_SCENE_IDS` + `data/custom-props.json`) và 12 cảnh gốc được đóng băng riêng; mọi kịch bản mới bắt buộc theo chuẩn Gói Chén + Validator chặn cứng.
+  3. Đẩy trọn gói Chén đã xuất (MP4 gốc + ảnh bìa PNG gốc + Caption + Bình luận mồi) sang Telegram qua nút **"Gửi Telegram (file gốc)"** trên Studio UI (`POST /api/cups/:id/push-telegram`) hoặc CLI (`node scripts/push-telegram.mjs <số_chén>`) — xem chi tiết cấu hình tại [docs/DAY-TELEGRAM.md](docs/DAY-TELEGRAM.md).
+  4. **51 kịch bản cũ** (`LEGACY_SCENE_IDS` + `data/custom-props.json`) và 12 cảnh gốc được đóng băng riêng; mọi kịch bản mới bắt buộc theo chuẩn Gói Chén + Validator chặn cứng.
+  4. **Đăng bài**: Chén đã Xuất MP4 → nút "Gửi Telegram (file gốc)" trong Studio hoặc `node scripts/push-telegram.mjs <số_chén>` gửi MP4 gốc + ảnh bìa + caption + bình luận mồi sang Telegram (cấu hình `.env` và cách chạy thử: [docs/TELEGRAM.md](docs/TELEGRAM.md)).
+
+## 1b. Phân vai & quy trình làm một Chén (chốt 01/12)
+
+| Ai | Làm gì |
+|---|---|
+| **Chủ kênh + Gemini Web** | Viết và chốt câu bằng skill `sang-tac-tra-nguoi` (bước 0). Câu chốt giữ nguyên văn, kể cả ký hiệu nhịp `" / "` và `"+"`. |
+| **`agy`** (`~/.local/bin/agy`, đăng nhập Google, model mặc định `gemini-4-neon-medium`) | Đọc skill `dao-dien-tra-nguoi` trong repo và viết JSON sân khấu. Luôn chạy `--mode plan`, không sửa file nào trong repo. |
+| **Claude Code** | Điều phối: gọi `agy`, chạy `check-goi`, gửi lỗi lại cho `agy` sửa, dựng ảnh preview, báo kết quả cho chủ kênh. Không tự sửa câu, không tự nhập Studio. |
+| **Chủ kênh** | Xem preview, dán JSON vào Studio (Dán Gói Chén), xem lần cuối và xuất MP4. |
+
+Các bước Claude Code chạy:
+
+1. Nhận câu đã chốt (và phương án cú lật nếu chủ kênh đã chọn).
+2. Chạy `node scripts/agy-dao-dien.mjs --cau "<câu nguyên văn>" [--phuong-an "<cú lật>"] [--goi] [--preview] [--ten <slug>] [--vong 2] [--model <id>]`. Không có `--goi` thì ra Làn tự do; không có `--phuong-an` thì `agy` tự chọn cú lật mạnh nhất.
+3. Script tự chạy `npx tsx scripts/check-goi.mjs`. Lỗi thì gửi nguyên văn lỗi lại cho `agy` trong cùng cuộc trò chuyện (`--conversation`) để sửa, tối đa `--vong` vòng (mặc định 2, tức 3 lần gọi).
+4. Qua `check-goi` và có `--preview` thì dựng ảnh bằng `scripts/run-preview.mjs`. Kết quả nằm ở `output/agy/<ten>.json`, `.png` và `.log` (đã gitignore). Thoát mã `0` là qua, `1` là hết vòng vẫn lỗi hoặc `agy` lỗi.
+5. Gửi chủ kênh ảnh preview và đường dẫn JSON. Hết vòng mà vẫn lỗi thì báo lỗi cuối, không tự sửa tay JSON nếu chưa được bảo.
+
+Không dùng `gemini-cli`: từ 18/06/2026 tài khoản cá nhân đã chuyển sang `agy`. Chi tiết cơ chế ở dòng 31 của [docs/BAN-DO-HE-THONG.md](docs/BAN-DO-HE-THONG.md).
+
+> `CONTEXT.md` là sổ tay cũ thời V8.3.1 (15s cố định, trần 40 âm tiết, làm việc qua GitHub MCP). File đó **đã lỗi thời**, chỉ giữ để tra lại. Khi hai file khác nhau, làm theo `AGENTS.md`.
 
 ## 2. Bản sắc kênh, Dữ liệu Airtable & Chuẩn xuất video
 
